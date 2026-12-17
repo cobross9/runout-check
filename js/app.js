@@ -4554,7 +4554,11 @@ function picIdle(){return !(VX.on||VX.down||_vAnim||document.hidden||(AppCore&&A
 // the page's styles as the picture's own: the stylesheets' text, body-scoped selectors re-aimed at the picture's root (which carries the
 // body's classes and data-), and last, the rules that only make sense on the page undone (the drawing's sizing, animations); every
 // <text> is left out of the image (its plate stays) and written onto the picture by the page itself (picText)
-function picCSS(W,H,GW,GH){if(!PIC.css)PIC.css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n').replace(/(^|[\s,}])body(?=[.\[:\s>])/g,'$1:root');
+// (v164) every stylesheet the page reads, in its order: the linked css/app.css as well as any <style>. Only <style> was read before, and
+//      once the styles moved into css/app.css the picture had almost none: every part and label plate painted by a class came out black
+//      the moment a finger moved the drawing. A sheet that can't be read (another site's: the web fonts) is left out; the picture writes no text
+const picSheets=()=>[...document.styleSheets].map(ss=>{try{return [...ss.cssRules].map(r=>r.cssText).join('\n')}catch(e){return ss.ownerNode&&ss.ownerNode.localName==='style'?ss.ownerNode.textContent:''}}).join('\n');
+function picCSS(W,H,GW,GH){if(!PIC.css)PIC.css=picSheets().replace(/(^|[\s,}])body(?=[.\[:\s>])/g,'$1:root');
   return PIC.css+`\nsvg.bstage,svg#bDraw,#bDraw>svg{width:${W}px!important;height:${H}px!important;left:auto!important;top:auto!important}svg.bgrid{width:${GW}px!important;height:${GH}px!important;left:auto!important;top:auto!important}*{animation:none!important;transition:none!important}text{visibility:hidden!important}`}
 // the labels, written onto the picture by the page: an image of its own has no access to the page's fonts (a label set in the fallback
 // face would jump at every gesture), so every <text> in the drawing is drawn here with the canvas, run by run (a text node at a time, so
