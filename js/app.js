@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v163 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v164 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -512,6 +512,17 @@
      Low voltage · 24 V / from the furnace), and How it works's 240 V and 24 V flow up them from the bottom. While it plays, on a
      wide screen the story card sits down at the left, clear of them (centred as before where there isn't room). The photo inset keeps
      clear of their signs (at a bottom corner it narrows to fit beside them), and is placed again once the close-up has zoomed in.
+     v164: from the user's photos of a real Lennox system (two condensers, the disconnect, a horizontal SL280 furnace in the attic). The
+     outdoor unit's louvered sides are real louvers now (they were v159's bars): a plain band top and bottom, the louvers in columns about
+     4½" wide with a flat rib between, short slats straight across about every ¾", each a lit lip over a dark opening with the coil behind;
+     the corner posts plain and rounded (no slats). The fan guard is black-coated wire with its rings about every ⅝", the plate at its
+     crown painted like the top. A Lennox 80% furnace's doors carry a field of small punched rectangular holes each (o.brand), in place of
+     the slot grilles the other brands keep.
+     Then, from the user: Lennox's colors and its oval. A new finish, Lennox gray (lgray, Lennox's own from now on: a saved Lennox still on
+     dark beige moves to it, brandFinV 5): the outdoor unit a warm medium gray with its top the same as its sides, the furnace a lighter
+     gray, as the photos show them. On a Lennox the outdoor unit's badge is the oval (white, a red ring, the name in red italic capitals),
+     and the furnace's dark plate carries the same oval; the other brands keep the plain badge and the plate with their name.
+     And from the user, a tech: a Lennox furnace has no green status light window on its blower door, so it isn't drawn on one.
    INVARIANTS (each has a test in the suite): the engine's output is identical to v105 · Tech ⇄ Client and Your System ⇄ Our Design leave
    the state, the history, every duct's length and airflow, the drawing's geometry and what's stored byte for byte unchanged · an idle app
    runs no loop task; a gesture sets one transform a frame and never rewrites the SVG; under a finger nothing is written, solved or
@@ -525,7 +536,7 @@
 const $=id=>document.getElementById(id);
 const S={cfm:100,mat:'flex',dia:6,rw:8,rh:8,len:25,stretch:1,sag:0,cut:0,kinks:0,collar:'plenum',path:'plenum',wyes:1,wyeLeg:'branch',tdia:12,tlen:20,tcfm:0,tcond:1,zdamp:0,down:2,damper:0.03,bend1:0,bend2:0,bend45:0,boot:'ceil',fr:0.08,avail:0.16,kink:40,boardf:1.2,reg:0.03,cfmTon:350,
          sup:0.10,ret:0.25,fdrop:0,cdrop:0,rated:0.50,tons:3,bcfm:0,zones:1,bypass:'baro',zcall:'all',bset:0.40,satemp:0,
-         refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0,gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65,bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:0,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc',bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bPlenStock:'',bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bFiltD:5,bCabSize:'20x25',bPos:{},bSize:{},bRetD:0,bFlexR:'8',bEff:'80',bSec:'pan',bMeter:'txv',bDrainValve:0,bVent:'gap',bStand:9,bStat:{},bNote:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bPsSrc:'est',bAttic:{head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'},bLoc:'attic',bRetChase:0,bChaseHook:'butt',bChase:'10x24',bChaseMat:'metal',bRetAt:{},bLockDucts:0,uName:'',uBrand:'',uBrandX:'',uBrandO:'',uModelI:'',uSerialI:'',uYearI:0,uModelO:'',uSerialO:'',uYearO:0,uFinish:'',brandFin:{lennox:'dbeige',goodman:'dblue',carrier:'taupe',trane:'green2',amana:'dblue',rheem:'charcoal',ruud:'charcoal'},bOut:{fin:'',pad:'concrete',wall:12,gut:1,cov:'foam',run:'wall',disc:'pull',surge:'none',hs:'none',wind:0,tie:0,comp:'scroll',side:'louver',cH:'',cF:'',cTol:6,cV:440,rH:'',rF:'',cM:0,aH:'',vH:'',aF:'',vF:'',cAuto:'',q:{}},bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1},units:null,unitIx:0,bTopN:0,bTopS:6,bNearN:0,bNearS:7,bFarN:0,bFarS:7,bEndN:0,bEndS:8,bUid:'',hid:''};
+         refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0,gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65,bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:0,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc',bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bPlenStock:'',bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bFiltD:5,bCabSize:'20x25',bPos:{},bSize:{},bRetD:0,bFlexR:'8',bEff:'80',bSec:'pan',bMeter:'txv',bDrainValve:0,bVent:'gap',bStand:9,bStat:{},bNote:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bPsSrc:'est',bAttic:{head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'},bLoc:'attic',bRetChase:0,bChaseHook:'butt',bChase:'10x24',bChaseMat:'metal',bRetAt:{},bLockDucts:0,uName:'',uBrand:'',uBrandX:'',uBrandO:'',uModelI:'',uSerialI:'',uYearI:0,uModelO:'',uSerialO:'',uYearO:0,uFinish:'',brandFin:{lennox:'lgray',goodman:'ggray',carrier:'cgray',trane:'tgray',amana:'agray',rheem:'charcoal',ruud:'rgray'},bOut:{fin:'',pad:'concrete',wall:12,gut:1,cov:'foam',run:'wall',disc:'pull',surge:'none',hs:'none',wind:0,tie:0,comp:'scroll',side:'louver',cH:'',cF:'',cTol:6,cV:440,rH:'',rF:'',cM:0,aH:'',vH:'',aF:'',vF:'',cAuto:'',q:{}},bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1},units:null,unitIx:0,bTopN:0,bTopS:6,bNearN:0,bNearS:7,bFarN:0,bFarS:7,bEndN:0,bEndS:8,bUid:'',hid:''};
 /* what belongs to one system (its drawing, readings and labels), as opposed to the Runout screen's single duct */
 const S_INIT=JSON.parse(JSON.stringify(S));
 const UNITKEYS=['avail','sup','ret','fdrop','cdrop','rated','tons','bcfm','cfmTon','zones','bypass','zcall','bset','satemp','refr','sysType','stages','meter','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','mode','cRated','cMeas','cAmps','cVolts','gIn','gDial','gSec','gHv','gAfue','gRise','gRiseLo','gRiseHi'].concat(Object.keys(S_INIT).filter(k=>/^[bu][A-Z]/.test(k)&&k!=='bLockDucts'));
@@ -599,6 +610,8 @@ if(![1,2,3.4,5.2].includes(S.stretch))S.stretch=1;if(S.sag==null)S.sag=0;if(S.cu
 if(S.refr==null)Object.assign(S,{refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0});if(S.rwb==null)S.rwb=0;if(S.mode==null)Object.assign(S,{mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0});if(S.gIn==null)Object.assign(S,{gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65});if(S.bCabSize==null)S.bCabSize='20x25';if(S.bFiltD==null)S.bFiltD=5;if(!S.bPos||typeof S.bPos!=='object')S.bPos={};if(!S.bSize||typeof S.bSize!=='object')S.bSize={};if(S.bRetD==null)S.bRetD=0;if(S.bFlexR==null)S.bFlexR='8';if(S.bEff==null)S.bEff='80';if(S.bSec==null)S.bSec='pan';if(saved.bMeter==null)S.bMeter=S.meter==='piston'?'piston':'txv';if(S.bDrainValve==null)S.bDrainValve=0;if(!S.bStat||typeof S.bStat!=='object')S.bStat={};if(!S.bNote||typeof S.bNote!=='object')S.bNote={};if(!S.bDuct||typeof S.bDuct!=='object')S.bDuct={};['bWye','bLen','bCfm'].forEach(k=>{if(!S[k]||typeof S[k]!=='object')S[k]={}});if(S.bPsSrc==null)S.bPsSrc='est';if(!S.bAttic||typeof S.bAttic!=='object')S.bAttic={head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'};if(S.bLoc==null)S.bLoc=S.bOrient==='horiz'?'attic':'closet';if(S.bRetChase==null)S.bRetChase=0;if(!S.bChaseHook)S.bChaseHook='butt';if(!S.bChase)S.bChase='10x24';if(!S.bChaseMat)S.bChaseMat='metal';if(!S.bRetAt||typeof S.bRetAt!=='object')S.bRetAt={};if(S.bDuctV!==2){if(S.bDuct&&(S.bAttic||{}).head==='tight')for(const k in S.bDuct){const r=S.bDuct[k];if(r&&r.x==='ok'&&r.q==null)r.q='round'}S.bDuctV=2}if(S.bLockDucts==null)S.bLockDucts=0;if(S.bCoil==='uncasedA')S.bCoil='casedA';if(/^cab[145]$/.test(S.bFilter)){S.bFiltD=Number(S.bFilter.slice(3));S.bFilter='cab';if(S.bFiltD>1){S.bFiltW=S.bCabSize==='16x25'?16:S.bCabSize==='24x25'?24:20;S.bFiltH=25}}if(S.bFlow==null)Object.assign(S,{bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bTopN:4,bTopS:6,bNearN:1,bNearS:7,bFarN:1,bFarS:7,bEndN:0,bEndS:8});if(S.bOrient==null)Object.assign(S,{bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:1,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc'});delete S.hang;
 if((S.brandFinV||0)<3){const bf={...(S.brandFin||{})};if((S.brandFinV||0)<2)bf.goodman='dblue';[['carrier','taupe'],['trane','green2'],['amana','dblue']].forEach(([b,f])=>{if(!bf[b])bf[b]=f});S.brandFin=bf;S.brandFinV=3}
 if((S.brandFinV||0)<4){const bf={...(S.brandFin||{})};['rheem','ruud'].forEach(b=>{if(!bf[b])bf[b]='charcoal'});S.brandFin=bf;S.brandFinV=4}// Rheem and Ruud: the warm dark gray of their factory touch-up paint
+if((S.brandFinV||0)<5){const bf={...(S.brandFin||{})};if(!bf.lennox||bf.lennox==='dbeige')bf.lennox='lgray';S.brandFin=bf;S.brandFinV=5}// (v164) Lennox gray, from the user's photos
+if((S.brandFinV||0)<6){const bf={...(S.brandFin||{})};[['goodman','dblue','ggray'],['carrier','taupe','cgray'],['trane','green2','tgray'],['amana','dblue','agray'],['ruud','charcoal','rgray']].forEach(([b,o0,n])=>{if(!bf[b]||bf[b]===o0)bf[b]=n});S.brandFin=bf;S.brandFinV=6}// (v164) each maker's own colors, from their photos
 {const feet=u=>{if(u&&u.bStand!=null&&![0,6,9].includes(Number(u.bStand)))u.bStand=9};feet(S);if(Array.isArray(S.units))S.units.forEach(feet)}// heater feet come 6" or 9"
 {const noDown=u=>{if(u&&u.bOrient==='down'){u.bOrient='up';u.bLoc='closet'}};noDown(S);if(Array.isArray(S.units))S.units.forEach(noDown)}// no downflows: a saved one comes back as an upflow in the closet
 if(Array.isArray(S.units))S.units=S.units.filter(isObj).slice(0,6);if(!Array.isArray(S.units)||!S.units.length){S.units=[unitSnap()];S.unitIx=0}S.unitIx=Math.max(0,Math.min(S.units.length-1,S.unitIx|0));}
@@ -2730,7 +2743,10 @@ function unitFront(F,L,H,o){const lod=o.lod,sc=ISO.sc,W=o.vert?L:H,T=o.vert?H:L,
   const bName=String(o.badge||'').toUpperCase().replace(/\s+/g,' ').trim().slice(0,24),two=bName.length>10&&bName.indexOf(' ')>0,bh=two?3.4:2.7;
   const plate=(cx,cy,w)=>{const [u0,v0,u1,v1]=R(cx-w/2,cy-bh/2,cx+w/2,cy+bh/2);
     return `<path d="${frrect(F,u0,v0,u1,v1,0.45)}" fill="#1a1e23" fill-opacity=".88" stroke="#000" stroke-opacity=".35" stroke-width="${sw(0.1)}"/>`+lit(u0+0.15,v0+0.15,u1-0.15,v1-0.15,0.35,'.2')
-      +(bName?fbadge(Fu,cx,cy,bName,w-1.6,{fill:'#eef0f2',fs:[1.55,1.05]}):'')};
+      +(o.brand==='lennox'?lnxOval(cx,cy,w):bName?fbadge(Fu,cx,cy,bName,w-1.6,{fill:'#eef0f2',fs:[1.55,1.05]}):'')};
+  // (v164) a Lennox's plate carries its oval, as on the user's photo: white, a red ring round it, the name in red italic capitals
+  const lnxOval=(cx,cy,w)=>{const a=Math.min(w/2-0.8,4.2),b=Math.min(bh/2-0.3,1.15),el=(p,q)=>{const r=[];for(let k=0;k<36;k++){const t=k/36*Math.PI*2;r.push([cx+p*Math.cos(t),cy+q*Math.sin(t)])}return r.map(([x,y])=>G(x,y))};
+    return `<path d="${fpath(F,el(a,b))}" fill="#ffffff" stroke="#c8102e" stroke-width="${sw(0.2)}"/>`+fbadge(Fu,cx,cy,'Lennox',a*1.5,{fill:'#c8102e',fs:[0.95]}).replace('class="ubadge"','class="ubadge" font-style="italic"')};
   // stamped slot grille: rows of short slots in a shallow pressed recess
   const grille=(x0,y0,x1,y1,rows)=>{const sl=2.4,gp=0.55,n=Math.max(2,Math.floor((x1-x0+gp)/(sl+gp))),xs=(x0+x1)/2-(n*sl+(n-1)*gp)/2,dy=(y1-y0)/rows,[a0,b0,a1,b1]=R(x0-0.4,y0-0.25,x1+0.4,y1+0.25);
     let g=`<path d="${frrect(F,a0,b0,a1,b1,0.5)}" fill="#000" fill-opacity=".05" stroke="#000" stroke-opacity=".16" stroke-width="${sw(0.1)}"/>`;
@@ -2738,11 +2754,36 @@ function unitFront(F,L,H,o){const lod=o.lod,sc=ISO.sc,W=o.vert?L:H,T=o.vert?H:L,
       g+=`<path d="${frrect(F,u0,v0,u1,v1,r)}" fill="#000" fill-opacity=".52"/>`;
       if(lod)g+=`<path d="${hz?fpath(F,[[u0+r,v0-0.1],[u1-r,v0-0.1]],false):fpath(F,[[u1+0.1,v0+r],[u1+0.1,v1-r]],false)}" stroke="#fff" stroke-opacity=".55" stroke-width="${sw(0.11)}" stroke-linecap="round" fill="none"/>`}}
     return g};
+  // (v164) a Lennox door's vents, from the user's photos (an SL280 lying in an attic): a field of small rectangular holes punched straight
+  //      through, about ¾" by ½", about 1.15" apart across the door and 1.5" apart along it, no recess round them
+  const perf=(x0,y0,x1,y1,rows)=>{const hl=0.75,px=1.15,hw=0.5,py=1.5,n=Math.max(3,Math.floor((x1-x0-hl)/px)+1),xs=(x0+x1)/2-((n-1)*px+hl)/2,ys=(y0+y1)/2-((rows-1)*py+hw)/2;let d='',l='';
+    for(let j=0;j<rows;j++){const y=ys+j*py;for(let i=0;i<n;i++){const xa=xs+i*px,[u0,v0,u1,v1]=R(xa,y,xa+hl,y+hw);d+=fpath(F,[[u0,v0],[u1,v0],[u1,v1],[u0,v1]],true);
+      if(lod)l+=fpath(F,[[u0,v0-0.08],[u1,v0-0.08]],false)}}
+    return `<path d="${d}" fill="#000" fill-opacity=".62"/>`+(l?`<path d="${l}" stroke="#fff" stroke-opacity=".45" stroke-width="${sw(0.09)}" fill="none"/>`:'')};
   // heat kit breakers behind a cutout in the door
   const breakers=(x,y)=>{const [u0,v0,u1,v1]=R(x-2.1,y-1.5,x+2.1,y+1.5);let g=`<path d="${frrect(F,u0,v0,u1,v1,0.35)}" fill="#171b1f" stroke="#000" stroke-opacity=".55" stroke-width="${sw(0.13)}"/>`;
     [-0.9,0.9].forEach(dx=>{const [a0,b0,a1,b1]=R(x+dx-0.55,y-1.05,x+dx+0.55,y+1.05),[c0,e0,c1,e1]=R(x+dx-0.28,y+0.05,x+dx+0.28,y+0.75);g+=`<path d="${frrect(F,a0,b0,a1,b1,0.12)}" fill="#3a3f45"/><path d="${frrect(F,c0,e0,c1,e1,0.08)}" fill="#0b0b0b"/>`});
     return g};
-  const dw=W-2*m,gl=Math.min(5,dw*0.34),cx=W/2;
+  const dw=W-2*m,gl=Math.min(5,dw*0.34),cx=W/2,BR=['lennox','carrier','trane','goodman','amana','ruud'].includes(o.brand)?o.brand:'';
+  // (v164) small parts from the makers' photos: a round hole in a door, a black oval slot, a latch, a quarter-turn latch, a round port
+  const hole=(x,y,r=0.32)=>{const [u,v]=G(x,y);return fring(F,u,v,r,'#0d0f11','fill-opacity=".85"')+fring(F,u,v,r*1.35,'none',`stroke="#000" stroke-opacity=".25" stroke-width="${sw(0.08)}"`)};
+  const oslot=(x,y)=>{const q=ellQ(x,y,1.3,0.42,28).map(([a,b])=>G(a,b));return `<path d="${fpath(F,q)}" fill="#1b1d20" stroke="#000" stroke-opacity=".4" stroke-width="${sw(0.08)}"/>`};
+  const knob=(x,y)=>{const [u,v]=G(x,y);return fring(F,u,v,0.42,'#000','fill-opacity=".22"')+fring(F,u,v,0.3,'#fff','fill-opacity=".35"')};
+  const qlatch=(x,y)=>{const [u0,v0,u1,v1]=R(x-0.3,y-0.6,x+0.3,y+0.6);return `<path d="${frrect(F,u0,v0,u1,v1,0.25)}" fill="#000" fill-opacity=".18" stroke="#000" stroke-opacity=".3" stroke-width="${sw(0.08)}"/>`};
+  // (Carrier) hooded louvers: each a slot with a little hood over it, in columns
+  const hood=(x0,y0,x1,y1,n,rows)=>{const gp=0.7,w=(x1-x0-(n-1)*gp)/n,py=(y1-y0)/rows;let g='',l='';
+    for(let j=0;j<rows;j++){const y=y0+j*py+py*0.3;for(let i=0;i<n;i++){const xa=x0+i*(w+gp),q=[];for(let k=0;k<=10;k++){const t=k/10;q.push(G(xa+w*t,y+0.42+0.16*Math.sin(Math.PI*t)))}
+      for(let k=10;k>=0;k--){const t=k/10;q.push(G(xa+w*t,y))}g+=fpath(F,q);if(lod)l+=fpath(F,q.slice(0,11),false)}}
+    return `<path d="${g}" fill="#000" fill-opacity=".45"/>`+(l?`<path d="${l}" stroke="#fff" stroke-opacity=".6" stroke-width="${sw(0.1)}" fill="none"/>`:'')};
+  // (Trane) a tall column of horizontal slots
+  const tcol=(x0,x1,y0,y1)=>{let g='';for(let y=y0;y+0.3<y1;y+=0.85){const [u0,v0,u1,v1]=R(x0,y,x1,y+0.3);g+=`<path d="${frrect(F,u0,v0,u1,v1,0.12)}" fill="#000" fill-opacity=".6"/>`}return g};
+  const bdg=(x,y,k=0.8,sq)=>brandBadge(Fu,x,y,BR,k,{sq});
+  if(o.ahSec&&BR){// (v164) an air handler the way each maker builds it: two panels, the upper (the blower's) the bigger, the heat kit's breakers
+    //      behind a cover where that maker puts them, the badge where they put it; no status light window on any of them
+    const gp2=0.18,down=o.vert&&o.flipV,tT=T-(o.vert?m:1),sY=T*0.42,Y=y=>down?T-y:y,rY=(x0,y0,x1,y1)=>down?[x0,T-y1,x1,T-y0]:[x0,y0,x1,y1],u0=sY+gp2,u1=tT,l1=sY-gp2;
+    let s=door(...rY(m,m,W-m,l1))+door(...rY(m,u0,W-m,u1));const at={lennox:[[W-m-3.2,u1-3],[cx,u0+1.9]],carrier:[[m+3.2,u1-3],[W-m-4.2,u1-2.6]],trane:[[cx,u1-3.4],[cx,u1-7.4]],goodman:[[m+3.4,u1-2.8],[cx,u1-6.2]],amana:[[m+3.4,u1-2.8],[cx,u1-6.6]],ruud:[[cx,u1-3.4],[cx,(m+l1)/2+1.2]]}[BR];
+    const [[bx,by],[gx,gy]]=at;s+=breakers(bx,Y(by))+bdg(gx,Y(gy),0.82);if(BR==='goodman'||BR==='amana')s+=hole(W-m-2.6,Y(u1-2.8),0.9);
+    const hb=G(bx,Y(by)),lp=G(cx,Y(T*0.27));return {s,lA:o.vert?G(cx,down?T*0.66:T*0.14):[lp[0],lp[1]-2.6],lB:o.vert?G(bx,Y(by)-2.9):[hb[0],hb[1]-4]}}
   if(o.ahSec){const down=o.vert&&o.flipV,d=[m,m,W-m,T-(o.vert?m:1)],hy=down?T*0.3:T*0.72,py=down?T*0.55:T*0.47,ly=down?T*0.76:T*0.27;
     // breakers at the blower's discharge end (the top, or the bottom on a downflow), the nameplate and the sight glass toward the blower
     let s=door(...d)+(lod?emboss(d[0]+1.5,down?d[1]+1.5:py+bh/2+1,d[2]-1.5,down?py-bh/2-1:d[3]-2.6):'')+grip(cx,d[3]-1.2,gl)+breakers(cx,hy)+plate(cx,py,dw-3.2)+led(cx,ly);
@@ -2754,11 +2795,33 @@ function unitFront(F,L,H,o){const lod=o.lod,sc=ISO.sc,W=o.vert?L:H,T=o.vert?H:L,
   const cA=[(dA[0]+dA[2])/2,(dA[1]+dA[3])/2],cB=[(dB[0]+dB[2])/2,(dB[1]+dB[3])/2];
   let s=door(...dA)+door(...dB),pc;
   let lb;
-  if(!o.eff90){const g1=[dB[0]+1.6,dB[3]-4.9,dB[2]-1.6,dB[3]-2.4],g2=[dB[0]+1.6,dB[1]+1.2,dB[2]-1.6,dB[1]+3.7],room=g1[1]-g2[3]-0.5;s+=grille(...g1,3)+grille(...g2,3);
+  let light=true,grips=true,emb=true,badge='';// (v164) each maker's doors, from their own product photos
+  if(BR==='carrier'){grips=false;emb=false;// one quarter-turn latch at each top corner of the burner door
+    if(!o.eff90){const x0=dB[0]+1.8,x1=dB[2]-1.8,y1=dB[3]-1.9,rows=Math.max(4,Math.min(10,Math.floor((dB[3]-dB[1])*0.55/0.95))),y0=y1-rows*0.95;s+=hood(x0,y0,x1,y1,4,rows);light=false;
+      pc=Math.max(dB[1]+1.8,(dB[1]+y0)/2+0.6);lb=[cB[0],(y0+y1)/2]}else{pc=dB[3]-3.4;lb=[cB[0],(dB[1]+pc)/2]}
+    s+=qlatch(dB[0]+1.1,dB[3]-1.1)+qlatch(dB[2]-1.1,dB[3]-1.1);badge=bdg(cB[0],pc,0.85)}
+  else if(BR==='trane'){grips=false;emb=false;
+    if(!o.eff90){const cwid=2.1,y0=dB[1]+1.2,y1=dB[3]-1.4;s+=tcol(dB[0]+1.3,dB[0]+1.3+cwid,y0,y1)+tcol(dB[2]-1.3-cwid,dB[2]-1.3,y0,y1);
+      {const xa=dB[0]+1.3+cwid+0.7,xb=dB[2]-1.3-cwid-0.7,q=[[xa,y0],[xb,y0],[xb,y1-1.6]];for(let k=0;k<=12;k++){const t=k/12;q.push([xb+(xa-xb)*t,y1-1.6+1.2*Math.sin(Math.PI*t)])}q.push([xa,y0]);
+        s+=`<path d="${fpath(F,q.map(p=>G(...p)))}" fill="#000" fill-opacity=".08" stroke="#000" stroke-opacity=".35" stroke-width="${sw(0.12)}"/>`}// the recessed middle panel, its top arched
+      pc=y0+(y1-y0)*0.3;lb=[cB[0],(pc+y1)/2]}else{pc=dB[3]-3.4;lb=[cB[0],(dB[1]+pc)/2]}
+    badge=bdg(cB[0],pc,0.9,true)}
+  else if(BR==='goodman'||(BR==='amana'&&!o.eff90)){grips=false;light=false;emb=!!o.eff90&&BR==='goodman';// flat doors, a small round hole in each, the badge at the top of the blower door
+    pc=dA[3]-2.4;s+=hole(cB[0],dB[1]+2.2)+hole(cA[0],pc-2.6);lb=[cB[0],(dB[1]+dB[3])/2];badge=bdg(cA[0],pc,0.85)}
+  else if(BR==='amana'){grips=false;light=false;// embossed doors, a crease across a corner of each, a round hole in each, the badge low on the burner door
+    const cr=(d,a)=>{const p=a?[[d[2]-1.2,d[1]+4],[d[2]-4,d[1]+1.2]]:[[d[0]+1.2,d[3]-3.2],[d[0]+3.2,d[3]-1.2]];return `<path d="${fpath(F,p.map(q=>G(...q)),false)}" stroke="#fff" stroke-opacity=".3" stroke-width="${sw(0.14)}" fill="none"/>`};
+    pc=dB[1]+(dB[3]-dB[1])*0.36;s+=cr(dA,1)+cr(dB,0)+cr(dB,1)+hole(cB[0],dB[3]-2.6)+hole(cA[0],(dA[1]+dA[3])/2);lb=[cB[0],(pc+dB[3])/2];badge=bdg(cB[0],pc,0.85)}
+  else if(BR==='ruud'){grips=false;light=false;// raised door outlines, a black oval slot on each door by the seam, four latch knobs at the seam, the round badge high on the burner door
+    pc=dB[3]-4.2;s+=oslot(cB[0],dB[1]+1.8)+oslot(cA[0],dA[3]-1.8)+knob(dB[0]+1.1,dB[1]+1.1)+knob(dB[2]-1.1,dB[1]+1.1)+knob(dA[0]+1.1,dA[3]-1.1)+knob(dA[2]-1.1,dA[3]-1.1);
+    if(lod)s+=emboss(dB[0]+1.4,dB[1]+1.4,dB[2]-1.4,dB[3]-1.4);lb=[cB[0],(dB[1]+pc)/2];badge=bdg(cB[0],pc,0.85)}
+  else if(!o.eff90&&BR==='lennox'){// (v164) as on the user's photos: a field of holes on each door, the blower door's toward the burner door, the burner door's toward its far end
+    const pr=(a,b)=>Math.max(2,Math.min(5,Math.floor((b-a-0.5)/1.5)+1)),fB1=dB[3]-2.4,fB0=Math.max(dB[1]+bh+2.6,fB1-7.4),fA1=dA[3]-2.4,fA0=Math.max(dA[1]+1.5,fA1-7.4);
+    s+=perf(dB[0]+1.4,fB0,dB[2]-1.4,fB1,pr(fB0,fB1))+perf(dA[0]+1.4,fA0,dA[2]-1.4,fA1,pr(fA0,fA1));pc=(dB[1]+fB0)/2;lb=[cB[0],(fB0+fB1)/2]}
+  else if(!o.eff90&&!BR){const g1=[dB[0]+1.6,dB[3]-4.9,dB[2]-1.6,dB[3]-2.4],g2=[dB[0]+1.6,dB[1]+1.2,dB[2]-1.6,dB[1]+3.7],room=g1[1]-g2[3]-0.5;s+=grille(...g1,3)+grille(...g2,3);
     if(room>bh+4.5){pc=g1[1]-1.15-bh/2;lb=[cB[0],(pc-bh/2+g2[3]+0.25)/2-0.4]}else{pc=(g1[1]+g2[3])/2;lb=[cB[0],(g2[1]+g2[3])/2]}}
-  else{pc=dB[3]-2.9-bh/2;const e0=dB[1]+1.5,e1=pc-bh/2-1.2;if(lod)s+=emboss(dB[0]+1.5,e0,dB[2]-1.5,e1);lb=[cB[0],(e0+e1)/2-0.4]}
-  if(lod)s+=emboss(dA[0]+1.5,dA[1]+1.5,dA[2]-1.5,dA[3]-2.5);
-  s+=grip(cA[0],dA[3]-1.2,gl)+grip(cB[0],dB[3]-1.2,gl)+led(dA[2]-2.4,dA[3]-1.2)+plate(cB[0],pc,dw-3.2);
+  else if(!BR||BR==='lennox'){pc=dB[3]-2.9-bh/2;const e0=dB[1]+1.5,e1=pc-bh/2-1.2;if(lod)s+=emboss(dB[0]+1.5,e0,dB[2]-1.5,e1);lb=[cB[0],(e0+e1)/2-0.4]}
+  if(lod&&emb&&BR!=='ruud')s+=emboss(dA[0]+1.5,dA[1]+1.5,dA[2]-1.5,dA[3]-2.5);
+  s+=(grips?grip(cA[0],dA[3]-1.2,gl)+grip(cB[0],dB[3]-1.2,gl):'')+(BR==='lennox'||!light?'':led(dA[2]-2.4,dA[3]-1.2))+(badge||plate(cB[0],pc,dw-3.2));// (v164) from the user: a Lennox furnace has no green light window
   return {s,lA:G(cA[0],cA[1]-1),lB:G(...lb)}}
 /* evaporator coil cabinet face: access panel with screws, and a cut-away window that shows the coil end-on — slab(s) in their real shape with the copper hairpin bends on the tube sheet */
 function coilFront(F,L,H,type,o){const lod=o.lod;let s=fpanel(F,0.8,0.8,L-0.8,H-0.8,{screws:lod?[[1.7,1.7],[1.7,H-1.7],[L-1.7,1.7],[L-1.7,H-1.7]]:[]});
@@ -3921,7 +3984,7 @@ function bDrawSVG(){bDrawSVG.filt=null;bDrawSVG.pcut=null;ISO.zl=0;bDrawSVG.fxq=
     // from here through the coil everything rides up on the stand: drawn at its own heights with ISO.zl lifting it, so in this stretch the platform is at -zU
     ISO.zl=zU;const roofL=(x,y)=>bDrawSVG.att.roof(x,y)-zU;
     const [ux,ul]=X(...pos.unit);const fr=v=>right?1-v:v;const gas=S.bHeat==='gas',e90=String(S.bEff)==='90';
-    let usvg=SP.pre('unit')+isoBoxM(ux,0,0,ul,Dd+2,W,'paint')+SP.on('unit');const uf=unitFront(FP('y',[ux,Dd+2,0]),ul,W,{kind:S.bHeat,eff90:e90,lod:LOD,flip:right,ahSec:isAH,badge:badgeTxt()});usvg+=uf.s;
+    let usvg=SP.pre('unit')+isoBoxM(ux,0,0,ul,Dd+2,W,'paint')+SP.on('unit');const uf=unitFront(FP('y',[ux,Dd+2,0]),ul,W,{kind:S.bHeat,eff90:e90,lod:LOD,flip:right,ahSec:isAH,badge:badgeTxt(),brand:S.uBrand});usvg+=uf.s;
     // the vent: out the outlet end in the strip of the furnace that stands out past the coil (the usual spot), or up out of the side. Out the end, it stands
     // in front of the coil, so it goes on after the coil (hVent); a slab coil covers the whole end, so then it's the side
     let hVent='';
@@ -4127,7 +4190,7 @@ function bDrawSVG(){bDrawSVG.filt=null;bDrawSVG.pcut=null;ISO.zl=0;bDrawSVG.fxq=
     if(S.bFilter==='cab'){const cw=S.bFiltW,cd=S.bFiltH,fx0=(L-cw)/2,fy0=(Dd-cd)/2;bDrawSVG.filt={vert:true,x0:fx0+0.5,z0:zs.filt+1,t:S.bFiltD,w:cw-1,yF:fy0+cd,door:[fx0+0.4,fx0+cw-0.4,zs.filt+0.6,zs.filt+H.filt-0.6],out:Math.min(cd*0.62,18),air:down?-1:1};part('filter',zs.filt,SP.pre('filt')+isoBoxM(fx0,fy0,zs.filt,cw,cd,H.filt,'blue')+SP.on('filt')+filterFront(FP('y',[fx0,fy0+cd,zs.filt]),cw,H.filt,down,LOD,true),[],[P(L/2,Dd,zs.filt-3),'Filter cabinet, '+S.bFiltW+'×'+S.bFiltH+'×'+S.bFiltD+'"'+(S.bFiltCond==='dirty'?' — dirty':'')+' — '+(S.bFiltD>=4?'media filter at the unit':'1" filter at the unit')],P(L/2,Dd/2,zs.filt+H.filt))}
     else part('filter',zs.filt,SP.pre('filt')+isoBox(0,0,zs.filt,L,Dd,H.filt,{dash:true,top:'transparent',tintTop:0,tint:'var(--ret)'})+SP.on('filt'),[],[P(L/2,Dd,zs.filt-3),(S.bFilter==='grille1'?'1" filters at the return grilles':'No filter')+' — tap to add a cabinet here'],P(L/2,Dd/2,zs.filt+H.filt));
     // ---- unit: painted cabinet, stacked doors, service switch on the side ----
-    let usvg=SP.pre('unit')+isoBoxM(0,0,zs.unit,L,Dd,H.unit,'paint')+SP.on('unit');const uf=unitFront(FP('y',[0,Dd,zs.unit]),L,H.unit,{kind:S.bHeat,eff90:e90,lod:LOD,vert:true,flipV:down,ahSec:isAH,badge:badgeTxt()});usvg+=uf.s;
+    let usvg=SP.pre('unit')+isoBoxM(0,0,zs.unit,L,Dd,H.unit,'paint')+SP.on('unit');const uf=unitFront(FP('y',[0,Dd,zs.unit]),L,H.unit,{kind:S.bHeat,eff90:e90,lod:LOD,vert:true,flipV:down,ahSec:isAH,badge:badgeTxt(),brand:S.uBrand});usvg+=uf.s;
     usvg+=asmG('elec',pieceOut([['disconnect',serviceSwitchX(L,Dd*0.42,zs.unit+(down?H.unit-12:5)),1]]));
     if(LOD&&!down){const ty=Dd*0.2,tz=zs.unit+H.unit*0.3;usvg+=asmG('elec',pieceOut([['tstat',isoRingX(L,ty,tz,0.55,'#111')+isoHose([[L,ty,tz],[L+1.6,ty,tz],[L+1.6,ty,vat?0.4:ceilZ]],0.24,PAL.tstat,{bend:1.4})]]))}
     if(LOD)usvg+=lab([uf.lA[0],Dd,zs.unit+uf.lA[1]],'blower',' text-anchor="middle"')+lab([uf.lB[0],Dd,zs.unit+uf.lB[1]],gas?'burners':'heat strips',' text-anchor="middle"')+asmG('elec',subLab('disconnect',lab([L+3,Dd*0.42,zs.unit+(down?H.unit-12:5)+7],'disconnect')));
@@ -4385,7 +4448,7 @@ function renderBuildNow(){plookCheck();
   $('bSheet').hidden=!sheet;$('bStage').classList.toggle('open',sheet);$('bPanel').innerHTML=sheet?`<div class="bset">${bPanelHTML()}</div>`:'';syncChips();if(sheet)xRowify();if(sheet&&buildSel==='opt')optFit();if(wasOpen&&sheet){$('bSheet').style.animation='none';$('bSheet').scrollTop=st}else $('bSheet').style.animation='';
   if(fk&&sheet){const ni=$('bPanel').querySelector('[data-ufld="'+fk+'"]');if(ni)try{ni.focus({preventScroll:true});if(fsel&&ni.setSelectionRange)ni.setSelectionRange(fsel[0],fsel[1])}catch(e){}}
   if(_fs.go&&!big){_fs.go=false;fslideTick()}
-  renderCap();wkPaint();optChip();bTopSync();syncView();syncHide();setChip();syncLock();{const fn=finNow();['white','beige','dbeige','charcoal','dblue','taupe','green2'].forEach(f=>$('bStage').classList.toggle('fin-'+f,fn===f))}if(SHOW||VIEW!=='sys')closeCfg();$('bCfg').setAttribute('aria-expanded',String(sheet&&buildSel==='sys'));
+  renderCap();wkPaint();optChip();bTopSync();syncView();syncHide();setChip();syncLock();{const fn=finNow();['white','beige','dbeige','charcoal','dblue','taupe','green2','lgray','cgray','tgray','ggray','agray','rgray'].forEach(f=>$('bStage').classList.toggle('fin-'+f,fn===f));$('bStage').classList.toggle('isah',S.bHeat!=='gas')}if(SHOW||VIEW!=='sys')closeCfg();$('bCfg').setAttribute('aria-expanded',String(sheet&&buildSel==='sys'));
   if(att){renderAttic();atticSheetTo()}
   else if(outv){renderOut();outSheetTo()}
   else if(fresh||_spot.reframe){_spot.reframe=false;setTimeout(spotGo,sheet&&!wasOpen?240:30)}
@@ -5277,13 +5340,18 @@ function capIn(){const o=outRec(),ev=capEval(o),fw=` data-capf${ev.dual?'':' hid
 function outFixed(o,iss){const n={...o,q:{}};if(iss.some(x=>x.sub==='ocap')){if(capEval(o).volt.length)n.cV=440;n.rH='';n.rF='';n.aH='';n.vH='';n.aF='';n.vF='';n.cAuto=''}if(n.pad==='ground')n.pad='concrete';if(n.surge==='rec'||n.surge==='spent')n.surge='yes';if(n.hs==='rec')n.hs='yes';if(n.wind)n.tie=1;
   if(iss.some(x=>x.sub==='olins')&&n.cov==='foam')n.cov='wrap';if(iss.some(x=>x.sub==='oclear')){if(n.wall<12)n.wall=12;n.gut=1}return n}
 /* the cabinet's paint as [sides, top], by the same finishes as the furnaces' */
-const OUT_PAINT={gray:['#e2e4e2','#d0d3d1'],white:['#f3f4f4','#b4b9be'],beige:['#ded2bb','#6a5f4f'],dbeige:['#b6a58b','#3b342a'],charcoal:['#61666c','#26292d'],dblue:['#3b5579','#1d2a3c'],taupe:['#a49a8f','#38332e'],green2:['#9fb195','#435345']};
+const OUT_PAINT={gray:['#e2e4e2','#d0d3d1'],white:['#f3f4f4','#b4b9be'],beige:['#ded2bb','#6a5f4f'],dbeige:['#b6a58b','#3b342a'],charcoal:['#61666c','#26292d'],dblue:['#3b5579','#1d2a3c'],taupe:['#a49a8f','#38332e'],green2:['#9fb195','#435345'],lgray:['#8f8e89','#9a9994'],cgray:['#8b8a86','#8b8a86'],tgray:['#4a4f4c','#3d403d'],ggray:['#505254','#55575a'],agray:['#8f9194','#47494c'],rgray:['#8e8a86','#928e8a']};// (v164) each maker's: sides, top// lgray (v164): Lennox's warm gray, the top the same as the sides, from the user's photos
 
 /* ---- the picture: the back wall of the house (brick, the slab, the eave), the yard, and each system's unit on its pad, with its disconnect,
    whip, outlet and line set. Inches, the same projection as the system drawing (P), fitted to the box; with a part picked, the view closes in
    on it. Each part is its own tap target (.og, data-os = the part, data-ou = which system) ---- */
 let _outSize=null,_outScroll='';const outSvc=W=>{const w=Math.max(8.5,W*0.29);return [w,w]};/* the service panel's front and side widths (the cut under it: w-0.6 in from the corner) */const _twc={c:null,m:new Map()};
 function txtW(t,fs,w){const k=w+'|'+fs+'|'+t;let v=_twc.m.get(k);if(v!=null)return v;try{if(!_twc.c)_twc.c=document.createElement('canvas').getContext('2d');_twc.c.font=`${w} ${fs}px ${getComputedStyle(document.body).fontFamily}`;v=_twc.c.measureText(t).width}catch(e){v=t.length*fs*0.56}if(_twc.m.size>400)_twc.m.clear();_twc.m.set(k,v);return v}
+/* (v164) how each maker builds its outdoor unit's sides, from their own product photos: cols = louvers in columns with a rib between (cw: a
+   column's width), plain rounded corner posts (solid) or posts slotted across (slots); fine = fine louvers straight across the whole
+   side, round the corners; bands = bands of fine upright slats with a flat rail between, round the corners; ribs = upright ribs with a narrow
+   opening between, round the corners. spk: the fan guard's spokes; guard 'bars': a grille of straight bars instead of rings */
+const OSTY={lennox:{lv:'cols',cw:2.9,post:'solid'},trane:{lv:'cols',cw:2.7,post:'solid'},ruud:{lv:'cols',cw:2.9,post:'slots'},carrier:{lv:'bands',post:'wrap'},goodman:{lv:'fine',post:'wrap',spk:5},amana:{lv:'ribs',post:'wrap',guard:'bars'},_:{lv:'cols',cw:4.6,post:'solid'}},oSty=u=>OSTY[outBrand(u)]||OSTY._;
 function outBigSVG(W,H,o={}){
   const dk=isDarkUI(),show=!!o.show,sel=o.sel||'',multi=Array.isArray(S.units)&&S.units.length>1,cur=multi?Math.max(0,Math.min(S.units.length-1,S.unitIx|0)):0,U=multi?S.units.map((u,i)=>i===cur?S:u||S):[S];
   const coilK=sdCoil(o.demo);// (v153) the coil's demo (dirty, clean) rather than a surge (without, with)
@@ -5833,28 +5901,48 @@ function outBigSVG(W,H,o={}){
       //      the corners rounded with the coil bent round them
       const coilC=dk?'#2c3035':'#4b5056',dirty=uq.includes('dirty');
       const bodyS=()=>rbox(x0,y0,z0+bH,W0,W0,H0-bH,rc,wire?coilC:sY,wire?{cX:cm(coilC,'#000000',.22),top:coilC}:{cX:sX,top:cm(sY,'#ffffff',.1)});
-      // (v159) after a picture the user sent: each side a framed grille over the coil, a flat frame round it, bars up and down about an
-      //      inch apart and rails across every few inches, the coil's fins upright behind every opening (olv, as the louvers' were: the
-      //      cutaway's piece draws its own, olv2); the corner posts louvered, slats across them all the way up
+      // (v164) from the user's photos of real units (Lennox): each side a stamped louvered panel over the coil. A plain band across the top
+      //      and the bottom; between them the louvers in columns about 4½" wide, a flat rib between each column, each column pressed in a
+      //      little; in each column short slats straight across about every ¾", the slat's lip catching the light and under it a narrow dark
+      //      opening with the coil's fins upright behind it (olv; the cutaway's piece draws its own, olv2). The corner posts are plain,
+      //      their rounded faces catching the light
       const louverFaces=ov=>{const open=dirty?(dk?'#3b2f22':'#5a4630'):(dk?'#0d0f11':'#272b30');
-        const fld=(F,u0,u1,c,lit,pid)=>{const fc=cm(c,'#000000',.05),hl=cm(c,'#ffffff',lit?(dk?0.12:0.5):(dk?0.06:0.24)),fw=0.8,uA=u0+fw,uB=u1-fw,vA=vb+fw,vB=vt-fw-0.4,
-            nc=Math.max(5,Math.round((uB-uA)/1.1)),pu=(uB-uA)/nc,bw2=Math.min(0.4,pu*0.36),nr=Math.max(4,Math.round((vB-vA)/3.8)),pv=(vB-vA)/nr,rt=0.45;let d='',h='',sh='';
-          for(let r2=0;r2<nr;r2++){const va=vA+r2*pv+(r2?rt/2:0),vc=vA+(r2+1)*pv-(r2<nr-1?rt/2:0);
-            for(let k=0;k<nc;k++){const ua=uA+k*pu+(k?bw2/2:0),ub=uA+(k+1)*pu-(k<nc-1?bw2/2:0);d+='M'+[F(ua,va),F(ub,va),F(ub,vc),F(ua,vc)].map(pt2).join('L')+'Z'}
-            sh+='M'+[F(uA,vc-0.3),F(uB,vc-0.3),F(uB,vc),F(uA,vc)].map(pt2).join('L')+'Z';// the rail over each row shades the top of its openings
-            if(r2)h+='M'+pt2(F(uA,va-0.07))+'L'+pt2(F(uB,va-0.07))}// the light along each rail's top
+        const os=oSty(e.u);
+        const fld=(F,u0,u1,c,lit,pid)=>{const fn=os.lv==='fine'||os.lv==='bands',fc=cm(c,'#000000',fn?.12:.05),hl=cm(c,'#ffffff',(lit?(dk?0.14:0.55):(dk?0.07:0.28))*(fn?.4:1)),lw=Math.max(.3,.1*sc).toFixed(2),Q=(a,b,cc,dd)=>'M'+[F(a,b),F(cc,b),F(cc,dd),F(a,dd)].map(pt2).join('L')+'Z';let d='',h='',e1='',e2='';
+          if(os.lv==='fine'){// fine louvers straight across, about every ½"
+            const uA=u0+0.3,uB=u1-0.3,vA=vb+0.9,vB=vt-1.4,pv=0.52,nl=Math.max(6,Math.floor((vB-vA)/pv)),v0=vB-nl*pv;
+            for(let j=0;j<nl;j++){const va=v0+j*pv,vc=va+0.22;d+=Q(uA,va,uB,vc);h+='M'+pt2(F(uA,vc+0.04))+'L'+pt2(F(uB,vc+0.04))}}
+          else if(os.lv==='bands'){// bands about 3½" high of fine upright slats, a flat rail between each band
+            const uA=u0+0.3,uB=u1-0.3,vA=vb+0.9,vB=vt-1.4,nb=Math.max(5,Math.round((vB-vA)/3.6)),pb=(vB-vA)/nb,rt=0.42,pu=0.42,sl=0.2,ns=Math.max(4,Math.floor((uB-uA)/pu));
+            for(let r2=0;r2<nb;r2++){const va=vA+r2*pb+rt/2,vc=vA+(r2+1)*pb-rt/2;for(let k=0;k<ns;k++){const ua=uA+k*pu+0.1;d+=Q(ua,va,ua+sl,vc);h+='M'+pt2(F(ua+sl+0.03,va))+'L'+pt2(F(ua+sl+0.03,vc))}
+              e1+='M'+pt2(F(uA,vc+0.05))+'L'+pt2(F(uB,vc+0.05));e2+='M'+pt2(F(uA,vc+rt*0.5))+'L'+pt2(F(uB,vc+rt*0.5))}}
+          else if(os.lv==='ribs'){// upright ribs about every 1½", a narrow opening between
+            const uA=u0+0.4,uB=u1-0.4,vA=vb+0.9,vB=vt-1.4,pu=1.5,n=Math.max(4,Math.floor((uB-uA)/pu));
+            for(let k=0;k<n;k++){const ua=uA+k*pu+0.55;d+=Q(ua,vA,ua+0.32,vB);h+='M'+pt2(F(ua+0.38,vA))+'L'+pt2(F(ua+0.38,vB))}}
+          else{// louvers in columns, a flat rib between each column, each column pressed in a little; short slats about every ¾"
+            const rw=0.75,uA=u0+0.5,uB=u1-0.5,vA=vb+1.1,vB=vt-1.8,nc=Math.max(2,Math.round((uB-uA+rw)/((os.cw||4.6)+rw))),cw=(uB-uA-(nc-1)*rw)/nc,pv=0.78,nl=Math.max(4,Math.floor((vB-vA)/pv)),v0=vB-nl*pv,go=0.32;
+            for(let k=0;k<nc;k++){const ua=uA+k*(cw+rw),ub=ua+cw;
+              for(let j=0;j<nl;j++){const va=v0+j*pv,vc=va+go;d+=Q(ua,va,ub,vc);h+='M'+pt2(F(ua,vc+0.05))+'L'+pt2(F(ub,vc+0.05))}
+              e1+='M'+pt2(F(ua,v0-0.15))+'L'+pt2(F(ua,vB+0.15))+'L'+pt2(F(ub,vB+0.15));// the column's pressed edge: in shade along the left and the top,
+              e2+='M'+pt2(F(ua,v0-0.15))+'L'+pt2(F(ub,v0-0.15))+'L'+pt2(F(ub,vB+0.15))}}//      lit along the bottom and the right
           return rq(F,u0,vb,u1,vt,fc,seam(fc))+rq(F,u0,vt-0.4,u1,vt,cm(fc,'#000000',.16))
-            +`<path class="${ov?'olv2':'olv'}" d="${d}" fill="url(#${pid})"/><path d="${sh}" fill="#000000" fill-opacity="${dk?.32:.24}"/>`
-            +`<path d="${h}" stroke="${hl}" stroke-width="${Math.max(.35,.12*sc).toFixed(2)}" fill="none"/>`
-            +`<path d="M${pt2(F(uA,vA))}L${pt2(F(uA,vB))}L${pt2(F(uB,vB))}" stroke="${cm(fc,'#000000',dk?.4:.3)}" stroke-width="${sw}" fill="none" stroke-linejoin="round"/>`
-            +`<path d="M${pt2(F(uA,vA))}L${pt2(F(uB,vA))}L${pt2(F(uB,vB))}" stroke="${cm(fc,'#ffffff',lit?(dk?.1:.4):(dk?.05:.16))}" stroke-width="${sw}" fill="none" stroke-linejoin="round"/>`};
-        // a corner post's slats: a dark gap under each one, the light along its lip
-        const slats=(F,ua,ub,c,lit)=>{let g='',l='';for(let v=vt-0.6;v-0.35>vb;v-=0.95){g+='M'+[F(ua,v-0.3),F(ub,v-0.3),F(ub,v),F(ua,v)].map(pt2).join('L')+'Z';l+='M'+pt2(F(ua,v-0.36))+'L'+pt2(F(ub,v-0.36))}
-          return `<path class="oslat" d="${g}" fill="${cm(c,'#000000',dk?.45:.34)}"/><path d="${l}" stroke="${cm(c,'#ffffff',lit?(dk?.12:.45):(dk?.06:.2))}" stroke-width="${Math.max(.35,.1*sc).toFixed(2)}" fill="none"/>`};
+            +`<path class="${ov?'olv2':'olv'}" d="${d}" fill="url(#${pid})"/>`
+            +`<path d="${h}" stroke="${hl}" stroke-width="${lw}" fill="none"/>`
+            +(e1?`<path d="${e1}" stroke="${cm(fc,'#000000',dk?.4:.3)}" stroke-width="${sw}" fill="none" stroke-linejoin="round"/>`:'')
+            +(e2?`<path d="${e2}" stroke="${cm(fc,'#ffffff',lit?(dk?.1:.4):(dk?.05:.16))}" stroke-width="${sw}" fill="none" stroke-linejoin="round"/>`:'')};
+        // a corner post: plain painted metal, its rounded face lit down the middle and turning into shade toward each edge
+        const slats=(F,ua,ub,c,lit)=>{const um=ua+(ub-ua)*0.42;
+          return `<path d="M${pt2(F(um,vb+0.3))}L${pt2(F(um,vt-0.3))}" stroke="${cm(c,'#ffffff',lit?(dk?.12:.42):(dk?.06:.2))}" stroke-width="${Math.max(.5,.35*sc).toFixed(2)}" stroke-linecap="round" fill="none"/>`
+            +`<path d="M${pt2(F(ub-0.05,vb+0.2))}L${pt2(F(ub-0.05,vt-0.2))}M${pt2(F(ua+0.05,vb+0.2))}L${pt2(F(ua+0.05,vt-0.2))}" stroke="#000000" stroke-opacity="${dk?.3:.18}" stroke-width="${sw}" fill="none"/>`};
+        // (Ruud) a corner post slotted across: a dark slot under each slat, the light along its lip
+        const slots=(F,ua,ub,c,lit)=>{let g='',l='';for(let v=vt-0.9;v-0.45>vb;v-=1.05){g+='M'+[F(ua+0.15,v-0.42),F(ub-0.15,v-0.42),F(ub-0.15,v),F(ua+0.15,v)].map(pt2).join('L')+'Z';l+='M'+pt2(F(ua+0.15,v+0.05))+'L'+pt2(F(ub-0.15,v+0.05))}
+          return `<path class="oslat" d="${g}" fill="${cm(c,'#000000',dk?.5:.42)}"/><path d="${l}" stroke="${cm(c,'#ffffff',lit?(dk?.12:.45):(dk?.06:.2))}" stroke-width="${Math.max(.35,.1*sc).toFixed(2)}" fill="none"/>`};
         if(!ov){const pM=(a,b,c2,d,e2,f2)=>`matrix(${[a,b,c2,d,e2,f2].map(v=>v.toFixed(4)).join(' ')})`,lvp=(id,tr)=>`<pattern id="${id}" patternUnits="userSpaceOnUse" width="0.45" height="1" patternTransform="${tr}"><rect width="0.45" height="1" fill="${open}"/><path d="M0.22 0V1" stroke="${cm(open,'#ffffff',dk?.17:.3)}" stroke-width="0.09"/></pattern>`;
           defs+=lvp(`olvy${i}`,pM(0.866*sc,0.5*sc,0,sc,ISO.ox-0.866*y1*sc,ISO.oy+0.5*y1*sc))+lvp(`olvx${i}`,pM(-0.866*sc,0.5*sc,0,sc,ISO.ox+0.866*x1*sc,ISO.oy+0.5*x1*sc))}
+        if(os.post==='wrap')return fld(fY,rc+0.2,W0-rc-0.2,sY,1,`olvy${i}`)+fld(fX,uX+0.9,W0-rc-0.2,sX,0,`olvx${i}`);// round the corners, no posts
+        const pp=os.post==='slots'?slots:slats;
         return fld(fY,cpw,W0-cpw,sY,1,`olvy${i}`)+fld(fX,uX+0.9,W0-cpw,sX,0,`olvx${i}`)
-          +slats(fY,rc+0.2,cpw-0.25,sY,1)+slats(fY,W0-cpw+0.25,W0-rc-0.2,sY,1)+slats(fX,W0-cpw+0.25,W0-rc-0.2,sX,0)};
+          +pp(fY,rc+0.2,cpw-0.25,sY,1)+pp(fY,W0-cpw+0.25,W0-rc-0.2,sY,1)+pp(fX,W0-cpw+0.25,W0-rc-0.2,sX,0)};
       const wireFaces=()=>{const zA=z0+bH+0.15,zB=z0+H0-0.3,fl=dk?'#666d74':'#8a9198',go=0.32,R2=rc+go,cF=[x1-rc,y1-rc],cL=[x0+rc,y1-rc],yE=y0+uX+0.6;let o2='',d='';
         // the coil's fins, upright: on the flat of the front and the side, round the front corner and the visible part of the left one
         const fin=(x,y)=>{d+=`M${pt2(P(x,y,zA))}L${pt2(P(x,y,zB))}`};
@@ -5923,7 +6011,10 @@ function outBigSVG(W,H,o={}){
           +`<g class="opanov" style="--px:${f(7.3*sc)}px;--py:${f(-0.8*sc)}px" aria-hidden="true">${panS}</g>`;
         else unit+=`<g class="og${on&&lit('ounit')?' on':''}" data-os="@panel" data-ou="${i}" tabindex="0" role="button" aria-label="Service panel: take it off to see the controls">${panS}</g>`}
       // a badge up front on the grille (v159, after the user's picture): plain blue, its corners rounded, no name on it (a wire grille has none)
-      if(!wire){const bw=Math.min(8,W0*0.27),bh=2.3,bv=vt-3.1,uc=W0/2,br=0.6,bq=[],bc2=dk?'#3d74bb':'#2f6cb3';
+      // (v164) on a Lennox, its oval badge as on the user's photos: white, a red ring round it, the name in red italic capitals
+      const obb=wire?'':brandBadge(fY,W0/2,vt-3.3,outBrand(e.u),1);// (v164) the maker's own badge, high on the front
+      if(obb)unit+=obb;
+      else if(!wire){const bw=Math.min(8,W0*0.27),bh=2.3,bv=vt-3.1,uc=W0/2,br=0.6,bq=[],bc2=dk?'#3d74bb':'#2f6cb3';
         [[uc+bw/2-br,bv-bh/2+br,-Math.PI/2],[uc+bw/2-br,bv+bh/2-br,0],[uc-bw/2+br,bv+bh/2-br,Math.PI/2],[uc-bw/2+br,bv-bh/2+br,Math.PI]].forEach(([a,b2,t0])=>{for(let k=0;k<=4;k++){const t=t0+k/4*Math.PI/2;bq.push(fY(a+br*Math.cos(t),b2+br*Math.sin(t)))}});
         unit+=`<path class="obadge" d="${pts(bq)}" fill="${bc2}" stroke="${cm(bc2,'#ffffff',dk?.3:.6)}" stroke-width="${Math.max(.5,.13*sc).toFixed(2)}" stroke-linejoin="round"/>`
           +`<path d="M${pt2(fY(uc-bw/2+br,bv+bh/2-0.34))}L${pt2(fY(uc+bw/2-br,bv+bh/2-0.34))}" stroke="#ffffff" stroke-opacity="${dk?.22:.38}" stroke-width="${Math.max(.4,.1*sc).toFixed(2)}" stroke-linecap="round"/>`}
@@ -5935,7 +6026,7 @@ function outBigSVG(W,H,o={}){
       {const zt=z1+1.42,cH=1.1,zc=zt+cH,cx=x0+W0/2,cy=y0+W0/2,R=W0*0.43,R0=R-0.7,Rc=R+0.8,rp=R*0.2,Hd=R*0.17,hz=r=>zc+Hd*(1-(r/R)*(r/R)),
           ring=(r0,z=zt,n=64)=>{const q=[];for(let k=0;k<n;k++){const t=k/n*Math.PI*2;q.push(P(cx+r0*Math.cos(t),cy+r0*Math.sin(t),z))}return q},
           rr=(xa,ya,xb,yb,r,z)=>{const q=[];[[xb-r,yb-r,0],[xa+r,yb-r,Math.PI/2],[xa+r,ya+r,Math.PI],[xb-r,ya+r,1.5*Math.PI]].forEach(([a,b2,t0])=>{for(let k=0;k<=6;k++){const t=t0+k/6*Math.PI/2;q.push(P(a+r*Math.cos(t),b2+r*Math.sin(t),z))}});return q},
-          gcol=hx(tc).reduce((q,v)=>q+v,0)<330?cm(tc,'#ffffff',dk?0.32:0.46):cm(tc,'#000000',dk?0.18:0.3),gw=Math.max(0.45,0.11*sc);
+          gcol=dk?'#3a3e43':'#26292d',gw=Math.max(0.45,0.1*sc);// (v164) the guard is black-coated wire, as on the user's photos
         unit+=`<path d="${pts(rr(x0+0.25,y0+0.25,x1-0.25,y1-0.25,1.7,zt))}" fill="none" stroke="${cm(tc,'#ffffff',dk?.1:.22)}" stroke-width="${Math.max(.5,.14*sc).toFixed(2)}"/>`
           +`<path d="${pts(rr(x0+0.45,y0+0.45,x1-0.45,y1-0.45,1.5,zt))}" fill="none" stroke="${cm(tc,'#000000',.22)}" stroke-width="${sw}"/>`;
         // the opening the fan sits in, and (v159) the round collar standing up round it: its outside on the side toward you, turning from the
@@ -5985,13 +6076,15 @@ function outBigSVG(W,H,o={}){
           // the guard over it all (see-through while the fan is the part picked): its rings rising a little from the collar's rim to the
           //      crown, the spokes over them, four
           //      bolted down at the rim
-          {const nr=Math.max(9,Math.round((R-rp)/0.85));let g='',spk='',tb='';for(let k=1;k<=nr;k++){const r=rp+(R-rp)*k/nr;g+=pts(ring(r,hz(r)))}
-            for(let j=0;j<8;j++){const t=j*Math.PI/4+Math.PI/8,c=Math.cos(t),sn=Math.sin(t),q=[];for(let k=0;k<=8;k++){const r=rp+(R-rp)*k/8;q.push(P(cx+r*c,cy+r*sn,hz(r)))}
+          {const gs=oSty(e.u),nsp=gs.spk||8,nr=Math.max(12,Math.round((R-rp)/0.6));let g='',spk='',tb='';
+            if(gs.guard==='bars'){for(let y=-R+0.3;y<R;y+=0.55){const w=Math.sqrt(Math.max(0,R*R-y*y)),q=[];for(let k=0;k<=8;k++){const x=-w+2*w*k/8;q.push(P(cx+x,cy+y,hz(Math.min(R,Math.hypot(x,y)))))}g+='M'+q.map(pt2).join('L')}}// (Amana) straight bars across the opening
+            else for(let k=1;k<=nr;k++){const r=rp+(R-rp)*k/nr;g+=pts(ring(r,hz(r)))}
+            for(let j=0;j<nsp;j++){const t=j*2*Math.PI/nsp+Math.PI/nsp,c=Math.cos(t),sn=Math.sin(t),q=[];for(let k=0;k<=8;k++){const r=rp+(R-rp)*k/8;q.push(P(cx+r*c,cy+r*sn,hz(r)))}
               if(j%2===0){q.push(P(cx+(R+0.55)*c,cy+(R+0.55)*sn,zc));const b3=P(cx+(R+0.42)*c,cy+(R+0.42)*sn,zc);tb+=`<circle cx="${f(b3[0])}" cy="${f(b3[1])}" r="${f(Math.max(.8,.32*sc))}" fill="${cm(gcol,'#000000',.25)}" stroke="${cm(gcol,'#000000',.45)}" stroke-width="${sw}"/>`}
               spk+='M'+q.map(pt2).join('L')}
             fanS+=`<g class="ofguard"><path d="${g}" fill="none" stroke="${gcol}" stroke-width="${gw.toFixed(2)}"/><path d="${spk}" fill="none" stroke="${gcol}" stroke-width="${(gw*1.7).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>${tb}</g>`}
           // the plate at the crown the motor bolts to, a ring stamped in it and its four bolts
-          {const zc=hz(rp);fanS+=`<path d="${pts(ring(rp,zc))}" fill="${cm(gcol,'#ffffff',.06)}" stroke="${cm(gcol,'#000000',.3)}" stroke-width="${sw}"/><path d="${pts(ring(rp*0.55,zc))}" fill="none" stroke="${cm(gcol,'#000000',.22)}" stroke-width="${sw}" stroke-dasharray="${f(.5*sc)} ${f(.35*sc)}"/>`;
+          {const zc=hz(rp);const cpC=cm(tc,'#000000',.12);fanS+=`<path d="${pts(ring(rp,zc))}" fill="${cpC}" stroke="${cm(cpC,'#000000',.35)}" stroke-width="${sw}"/><path d="${pts(ring(rp*0.55,zc))}" fill="none" stroke="${cm(cpC,'#000000',.22)}" stroke-width="${sw}" stroke-dasharray="${f(.5*sc)} ${f(.35*sc)}"/>`;
             for(let k=0;k<4;k++){const t=k*Math.PI/2+Math.PI/4,b3=P(cx+rp*0.72*Math.cos(t),cy+rp*0.72*Math.sin(t),zc);fanS+=`<circle cx="${f(b3[0])}" cy="${f(b3[1])}" r="${f(Math.max(.7,.28*sc))}" fill="${cm(gcol,'#000000',.4)}"/>`}}
           // worn bearings: it rattles
           if(fq.includes('noise')){const c=P(cx+rp*1.1,cy-rp*1.1,hz(rp)+1);let d='';for(let k=0;k<3;k++){const r=(1.1+k*0.9)*sc;d+=`M${f(c[0]+r*0.5)} ${f(c[1]-r*0.85)}A${f(r)} ${f(r)} 0 0 1 ${f(c[0]+r*0.5)} ${f(c[1]+r*0.85)}`}
@@ -9195,7 +9288,7 @@ function ductStep(kind,d){if(kind==='sup'){const c={};COLF.forEach(f=>{c[f]=S[f]
   else{const mn=closetRet()||chaseOn()?1:0,n=Math.max(mn,Math.min(3,(S.bRet||0)+d));if(n===S.bRet)return;S.bRet=n}
   tick();render()}
 /* how it sits, the way it's said in the field */
-const FINISHES=[['gray','Light gray','#e4e5e3'],['white','White','#ffffff'],['beige','Beige','#e2d7c1'],['dbeige','Dark beige','#b6a58b'],['charcoal','Charcoal','#5c6167'],['dblue','Dark blue','#3b5579'],['taupe','Taupe metallic','linear-gradient(135deg,#c9c1b7,#8f857a 60%,#a49a8f)'],['green2','Sage two-tone','linear-gradient(135deg,#9fb195 50%,#435345 50%)']];
+const FINISHES=[['gray','Light gray','#e4e5e3'],['white','White','#ffffff'],['beige','Beige','#e2d7c1'],['dbeige','Dark beige','#b6a58b'],['charcoal','Charcoal','#5c6167'],['dblue','Dark blue','#3b5579'],['taupe','Taupe metallic','linear-gradient(135deg,#c9c1b7,#8f857a 60%,#a49a8f)'],['green2','Sage two-tone','linear-gradient(135deg,#9fb195 50%,#435345 50%)'],['lgray','Lennox gray','linear-gradient(135deg,#aeb0af 50%,#8f8e89 50%)'],['cgray','Carrier gray','linear-gradient(135deg,#c1b8ab 50%,#8b8a86 50%)'],['tgray','Tarpaulin gray','linear-gradient(135deg,#3f444b 50%,#4a4f4c 50%)'],['ggray','Architectural gray','linear-gradient(135deg,#616264 50%,#505254 50%)'],['agray','Amana gray','linear-gradient(135deg,#5e6265 50%,#8f9194 50%)'],['rgray','Ruud gray','linear-gradient(135deg,#999492 50%,#8e8a86 50%)']];
 /* the cabinet's color: this system's own pick, else the color set for its brand, else light gray */
 const brandFinOf=b=>b&&b!=='other'?(S.brandFin||{})[b]||'':'',finNow=()=>S.uFinish||brandFinOf(S.uBrand)||'gray',finName=f=>((FINISHES.find(x=>x[0]===f)||[])[1]||'light gray').toLowerCase();
 const HOWS=[['hl','Horizontal left'],['hr','Horizontal right'],['va','Vertical · attic'],['vc','Upflow · closet']];
@@ -9264,6 +9357,29 @@ function sysPanel(){const U=S.units||[],multi=U.length>1,gas=S.bHeat==='gas',how
 function fbadge(F,u,v,txt,maxW,o={}){const t=String(txt).toUpperCase().replace(/\s+/g,' ').trim().slice(0,24);if(!t)return '';const sp=t.indexOf(' '),L=t.length>10&&sp>0?[t.slice(0,sp),t.slice(sp+1)]:[t];
   const fs=Math.min(o.fs?o.fs[L.length-1]:L.length>1?2.1:2.6,maxW/(Math.max(4,...L.map(x=>x.length))*0.8));if(fs<0.9)return '';const p=F(u,v),a=F(u+1,v),c=F(u,v-1),f=x=>x.toFixed(3),lh=fs*1.15;
   return `<text class="ubadge" transform="matrix(${f(a[0]-p[0])} ${f(a[1]-p[1])} ${f(c[0]-p[0])} ${f(c[1]-p[1])} ${f(p[0])} ${f(p[1])})" text-anchor="middle" dominant-baseline="central" style="--bfs:${fs.toFixed(2)}px;font-size:${fs.toFixed(2)}px${o.fill?';fill:'+o.fill+';fill-opacity:.94':''}">${L.map((x,i)=>`<tspan x="0" y="${f((i-(L.length-1)/2)*lh)}">${esc(x)}</tspan>`).join('')}</text>`}
+/* (v164) each maker's badge, drawn the way it looks on their equipment (from their own product photos): M maps (u, v) on a face (v up) to the
+   page, (u, v) is the badge's middle, k scales it (1 = an outdoor unit's). Returns '' for a brand with no badge drawn yet */
+function ftext(M,u,v,txt,fs,o={}){const p=M(u,v),a=M(u+1,v),c=M(u,v-1),f=x=>x.toFixed(3);
+  return `<text class="ubadge" transform="matrix(${f(a[0]-p[0])} ${f(a[1]-p[1])} ${f(c[0]-p[0])} ${f(c[1]-p[1])} ${f(p[0])} ${f(p[1])})" text-anchor="${o.anchor||'middle'}" dominant-baseline="central" style="--bfs:${fs.toFixed(2)}px;font-size:${fs.toFixed(2)}px;letter-spacing:${o.ls==null?0:o.ls}em;fill:${o.fill};fill-opacity:1;font-weight:${o.w||800}${o.it?';font-style:italic':''}${o.ff?';font-family:'+o.ff:''}">${esc(txt)}</text>`}
+const mPath=(M,q)=>'M'+q.map(([u,v])=>{const s=M(u,v);return s[0].toFixed(2)+' '+s[1].toFixed(2)}).join('L')+'Z';
+const ellQ=(u,v,a,b,n=36)=>{const q=[];for(let k=0;k<n;k++){const t=k/n*Math.PI*2;q.push([u+a*Math.cos(t),v+b*Math.sin(t)])}return q};
+const rrQ=(u,v,w,h,r)=>{const q=[],R=Math.min(r,w/2,h/2);[[u+w/2-R,v-h/2+R,-Math.PI/2],[u+w/2-R,v+h/2-R,0],[u-w/2+R,v+h/2-R,Math.PI/2],[u-w/2+R,v-h/2+R,Math.PI]].forEach(([a,b,t0])=>{for(let k=0;k<=5;k++){const t=t0+k/5*Math.PI/2;q.push([a+R*Math.cos(t),b+R*Math.sin(t)])}});return q};
+function brandBadge(M,u,v,b,k=1,o={}){const sw=x=>Math.max(.3,x*k*ISO.sc).toFixed(2),sq=!!o.sq;
+  if(b==='lennox')return `<path class="obadge" d="${mPath(M,ellQ(u,v,3.6*k,1.3*k))}" fill="#ffffff" stroke="#c8102e" stroke-width="${sw(.24)}"/>`
+    +`<path d="${mPath(M,ellQ(u,v,3.2*k,1.02*k))}" fill="none" stroke="#c8102e" stroke-opacity=".7" stroke-width="${sw(.06)}"/>`+ftext(M,u,v,'LENNOX',1.05*k,{fill:'#c8102e',it:1,w:900,ls:.06});
+  if(b==='carrier')return `<path class="obadge" d="${mPath(M,ellQ(u,v,2.9*k,1.15*k))}" fill="#1d4f9f" stroke="#d4d7db" stroke-width="${sw(.2)}"/>`
+    +`<path d="${mPath(M,ellQ(u,v,2.62*k,0.92*k))}" fill="none" stroke="#8fb0e0" stroke-opacity=".8" stroke-width="${sw(.05)}"/>`+ftext(M,u,v,'Carrier',1.0*k,{fill:'#ffffff',it:1,w:700,ff:'Georgia, "Times New Roman", serif'});
+  if(b==='trane'){if(sq)return `<path class="obadge" d="${mPath(M,rrQ(u,v,2.3*k,2.1*k,.45*k))}" fill="#2b2d30" stroke="#47494c" stroke-width="${sw(.08)}"/>`
+      +`<path d="${mPath(M,ellQ(u-0.55*k,v,.36*k,.36*k,24))}" fill="#e2352b"/>`+ftext(M,u+0.28*k,v,'TRANE',.42*k,{fill:'#e2352b',w:900,it:1});
+    return `<path class="obadge" d="${mPath(M,rrQ(u,v,6.4*k,1.35*k,.67*k))}" fill="#2b2d30" stroke="#47494c" stroke-width="${sw(.08)}"/>`
+      +`<path d="${mPath(M,ellQ(u-1.75*k,v,.5*k,.5*k,24))}" fill="#e2352b"/>`+ftext(M,u-1.05*k,v,'TRANE',.62*k,{fill:'#e2352b',w:900,it:1,anchor:'start'})}
+  if(b==='goodman')return `<path class="obadge" d="${mPath(M,rrQ(u,v,5.6*k,1.55*k,.45*k))}" fill="#d71f27"/>`
+    +`<path d="${mPath(M,rrQ(u,v,5.2*k,1.18*k,.32*k))}" fill="none" stroke="#ffffff" stroke-width="${sw(.09)}"/>`+ftext(M,u,v,'Goodman',.9*k,{fill:'#ffffff',w:800});
+  if(b==='amana')return `<path class="obadge" d="${mPath(M,rrQ(u,v,6.2*k,1.75*k,.3*k))}" fill="#121212" stroke="#3a3a3a" stroke-width="${sw(.06)}"/>`
+    +ftext(M,u,v-0.18*k,'Amana',1.05*k,{fill:'#d8232a',w:900,it:1})+ftext(M,u+0.4*k,v+0.52*k,'Heating & Air Conditioning',.28*k,{fill:'#ffffff',w:600,it:1});
+  if(b==='ruud')return `<path class="obadge" d="${mPath(M,ellQ(u,v,1.9*k,1.9*k,40))}" fill="#262626" stroke="#a7adb3" stroke-width="${sw(.24)}"/>`
+    +`<path d="${mPath(M,rrQ(u,v,3.0*k,1.2*k,.16*k))}" fill="#c8102e"/><path d="${mPath(M,rrQ(u,v,3.0*k,.8*k,.1*k))}" fill="#d6d9dc"/>`+ftext(M,u,v,'RUUD',.72*k,{fill:'#111111',w:900});
+  return ''}
 const badgeTxt=()=>brandName(S.uBrand);
 function unitWord(){const w={gas:'Furnace',ah:'Air handler',ahhp:'Heat pump air handler'}[S.bHeat]||'Furnace',b=brandName(S.uBrand);return b?b+' '+w.toLowerCase():w}
 const unitAge=()=>S.uYearI?', made '+S.uYearI+' ('+ageTxt(S.uYearI)+')':'';
