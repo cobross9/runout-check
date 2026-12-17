@@ -1,6 +1,6 @@
 /* Runout Check offline cache.
    Bump VERSION whenever any app file changes so installed copies update. */
-const VERSION = 'v164-5';
+const VERSION = 'v165-1';
 const CACHE = 'runout-' + VERSION;
 const APP = [
   './',
@@ -17,7 +17,9 @@ const APP = [
 const RUNTIME_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting()));
+  // 'reload': straight from the server, never the browser's own copy (GitHub Pages lets it keep one for 10 minutes,
+  // which would put the old files under the new version's name)
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -39,7 +41,8 @@ self.addEventListener('fetch', e => {
     if (url.pathname.startsWith('/_blob/')) return; // not ours to cache
     e.respondWith(
       caches.match(req, { ignoreSearch: true }).then(hit => {
-        const fresh = fetch(req).then(res => {
+        // (a page load's own request can't be copied with options: a new one for its address)
+        const fresh = fetch(req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache' }) : new Request(req, { cache: 'no-cache' })).then(res => {
           if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
           return res;
         });

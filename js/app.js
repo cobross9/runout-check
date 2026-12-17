@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v164 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v165 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -523,6 +523,12 @@
      gray, as the photos show them. On a Lennox the outdoor unit's badge is the oval (white, a red ring, the name in red italic capitals),
      and the furnace's dark plate carries the same oval; the other brands keep the plain badge and the plate with their name.
      And from the user, a tech: a Lennox furnace has no green status light window on its blower door, so it isn't drawn on one.
+     Then, from the user: every brand redrawn from its maker's own product photos (Lennox, Carrier, Trane, Goodman, Amana, Ruud): colors
+     (brandFinV 6), outdoor sides (OSTY), fan guard, badge (brandBadge), furnace doors and air handler panels.
+     v165: from the user (an iPad): parts and label plates turned black under a finger or a pinch. The picture read its styles from <style>
+     only, and the styles live in css/app.css now: it reads every stylesheet the page can (picSheets), and a picture made without the
+     page's styles is never used. The offline cache fetches its files fresh when it updates (GitHub Pages lets a browser reuse a file
+     for 10 minutes, which put the old app.js under the new version's name).
    INVARIANTS (each has a test in the suite): the engine's output is identical to v105 · Tech ⇄ Client and Your System ⇄ Our Design leave
    the state, the history, every duct's length and airflow, the drawing's geometry and what's stored byte for byte unchanged · an idle app
    runs no loop task; a gesture sets one transform a frame and never rewrites the SVG; under a finger nothing is written, solved or
@@ -4558,7 +4564,9 @@ function picIdle(){return !(VX.on||VX.down||_vAnim||document.hidden||(AppCore&&A
 //      once the styles moved into css/app.css the picture had almost none: every part and label plate painted by a class came out black
 //      the moment a finger moved the drawing. A sheet that can't be read (another site's: the web fonts) is left out; the picture writes no text
 const picSheets=()=>[...document.styleSheets].map(ss=>{try{return [...ss.cssRules].map(r=>r.cssText).join('\n')}catch(e){return ss.ownerNode&&ss.ownerNode.localName==='style'?ss.ownerNode.textContent:''}}).join('\n');
-function picCSS(W,H,GW,GH){if(!PIC.css)PIC.css=picSheets().replace(/(^|[\s,}])body(?=[.\[:\s>])/g,'$1:root');
+function picCSS(W,H,GW,GH){if(!PIC.css){PIC.css=picSheets().replace(/(^|[\s,}])body(?=[.\[:\s>])/g,'$1:root');
+    // (v165) without the page's own styles every part painted by a class comes out black: such a picture is never made (the drawing moves itself)
+    if(!/\.ubadge\b/.test(PIC.css)||!/\.bstage\b/.test(PIC.css)){PIC.css='';throw new Error("the page's styles could not be read")}}
   return PIC.css+`\nsvg.bstage,svg#bDraw,#bDraw>svg{width:${W}px!important;height:${H}px!important;left:auto!important;top:auto!important}svg.bgrid{width:${GW}px!important;height:${GH}px!important;left:auto!important;top:auto!important}*{animation:none!important;transition:none!important}text{visibility:hidden!important}`}
 // the labels, written onto the picture by the page: an image of its own has no access to the page's fonts (a label set in the fallback
 // face would jump at every gesture), so every <text> in the drawing is drawn here with the canvas, run by run (a text node at a time, so
