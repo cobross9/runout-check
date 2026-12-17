@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v166 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v167 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -532,6 +532,11 @@
      v166: from the user: the Equipment screen's lookup finds free installer manuals. MAN_LIB holds 299 of them (Lennox, Carrier, Trane /
      American Standard, Goodman / Amana, Ruud), each link opened and checked to be a PDF with no login; manLibFor matches what was typed
      to their families and the lookup lists the best eight, each with a button that opens it on the maker's or distributor's site.
+     v167: from the user, a premium look and feel (picked from three tries): the dark look is a gauge cluster (slate panels a tone
+     apart with no outlines, key numbers in big condensed numerals with their labels small under them, choices in a dark track with the
+     picked one raised and lit yellow, warnings as lamps, 20 / 14 / 12px corners, yellow only for what's picked and the main action;
+     css Gauge cluster). The light look is unchanged. Both get the feel: presses that answer at once,
+     sections that ease open and shut in place, and values carried to another screen ringed where they land (Feel, at the end).
    INVARIANTS (each has a test in the suite): the engine's output is identical to v105 · Tech ⇄ Client and Your System ⇄ Our Design leave
    the state, the history, every duct's length and airflow, the drawing's geometry and what's stored byte for byte unchanged · an idle app
    runs no loop task; a gesture sets one transform a frame and never rewrites the SVG; under a finger nothing is written, solved or
@@ -1487,10 +1492,10 @@ $('manList').addEventListener('click',async e=>{
   pendingDel=null;b.disabled=true;
   try{await manDb.doc('manuals/'+b.dataset.del).delete();if(b.dataset.asset)await manAssets.delete(b.dataset.asset)}catch(err){b.textContent='Failed: '+(err&&err.code||'error');b.disabled=false}
 });
-// (looks) a decoded model's key figures, the numbers a job is sized by, set big with their unit and label small; the rest stays in the list
+// (v167) a decoded model's key figures, the numbers a job is sized by, set big with their unit and label small (the dark look; css
+// shows them there and keeps them in the list in the light one, .kfig)
 const EQ_FIG=['Capacity','Input','Cooling airflow'];
-const eqLook=()=>/^[abc]$/.test(document.documentElement.dataset.look||'');
-const eqFig=x=>eqLook()&&EQ_FIG.includes(x[0])&&/^[\d½¼¾]/.test(String(x[1]));
+const eqFig=x=>EQ_FIG.includes(x[0])&&/^[\d½¼¾]/.test(String(x[1]));
 function eqFigs(dec){const f=dec.filter(eqFig);return f.length?'<div class="figs">'+f.map(x=>{const m=String(x[1]).match(/^([\d.,½¼¾]+)\s*(.*)$/)||['',x[1],''];if(/^["'%°]$/.test(m[2])){m[1]+=m[2];m[2]=''}return `<div class="fig"><b>${m[1]}<small>${m[2]}</small></b><span>${x[0]}</span></div>`}).join('')+'</div>':''}
 function renderEquip(){
   document.querySelector('.chips[data-key="brand"]').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===eqBrand)));
@@ -1513,7 +1518,7 @@ function renderEquip(){
   const dec=lennox||other;
   const send=dec?decodeToState(dec):null;
   const lib=manLibFor(q);
-  $('hits').innerHTML=(dec?`<div class="hit"><h3><code>${$('q').value.toUpperCase()}</code> decoded</h3>${eqFigs(dec)}<div class="kv">${dec.filter(x=>!eqFig(x)).map(x=>`<b>${x[0]}</b><span>${x[1]}</span>`).join('')}</div>${send&&send.label.length?`<button class="cta" id="sendDiag" style="margin:10px 0 0">Use on Diagnose: ${send.label.join(' · ')}</button>`:''}</div>`:'')+
+  $('hits').innerHTML=(dec?`<div class="hit"><h3><code>${$('q').value.toUpperCase()}</code> decoded</h3>${eqFigs(dec)}<div class="kv">${dec.map(x=>{const k=eqFig(x)?' class="kfig"':'';return `<b${k}>${x[0]}</b><span${k}>${x[1]}</span>`}).join('')}</div>${send&&send.label.length?`<button class="cta" id="sendDiag" style="margin:10px 0 0">Use on Diagnose: ${send.label.join(' · ')}</button>`:''}</div>`:'')+
     (hits.length?hits.map(h=>{const ms=manualsFor(h.m);return `<div class="hit"><h3><code>${h.m}</code> · ${h.f.c}</h3><p>${{goodman:'Goodman / Amana',carrier:'Carrier / Bryant',trane:'Trane / American Standard',lennox:'Lennox'}[h.f.b]} · <strong>${h.f.t}</strong>${h.f.v?' · verify':''}</p><p>${h.f.n}</p><p style="color:var(--muted)">${h.f.m}</p>${ms.length?'<p style="margin-top:6px">'+ms.map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p>':''}</div>`}).join(''):(q.length>=2?(manualsFor(q).length?'<div class="hit"><h3>Manuals</h3><p>'+manualsFor(q).map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p></div>':(lib.length?'':'<p class="note">No family matches that prefix yet. Send the installer manual and it gets added.</p>')):''))+manLibHTML(lib);
   // codes
   if($('codes').dataset.key!==eqCodeFam){$('codes').dataset.key=eqCodeFam;
@@ -9923,10 +9928,6 @@ let recentTimer=null;
 $('q').addEventListener('input',()=>{renderEquip();clearTimeout(recentTimer);recentTimer=setTimeout(()=>{const v=$('q').value.trim().toUpperCase();if(v.length>=4){RECENT=[v,...RECENT.filter(x=>x!==v&&!v.startsWith(x))].slice(0,5);try{localStorage.setItem('runout-recent',JSON.stringify(RECENT))}catch(e){}renderRecent()}},1200)});
 $('recentQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){$('q').value=b.dataset.q;renderEquip()}});
 renderRecent();
-// (looks preview branch) ?q= fills the lookup, ?at= brings a section to the top
-{const u=new URLSearchParams(location.search),q0=u.get('q'),at=u.get('at');if(q0){$('q').value=q0;renderEquip()}
- if(u.has('shot')){document.querySelectorAll('.howto').forEach(d=>d.open=false);const st=document.createElement('style');st.textContent='*{scrollbar-width:none!important;animation:none!important;transition:none!important}*::-webkit-scrollbar{display:none!important}.rail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--panel)!important}';document.head.appendChild(st)}
- if(at)setTimeout(()=>{const h=[...document.querySelectorAll('#scrEquip h2')].find(h=>h.textContent.trim().toLowerCase().startsWith(at.toLowerCase()));if(h)scrollTo(0,h.closest('section').getBoundingClientRect().top+scrollY-80)},400)}
 document.querySelector('.chips[data-key="brand"]').addEventListener('click',e=>{const b=e.target.closest('button');if(b){eqBrand=b.dataset.v;renderEquip()}});
 $('codeFams').addEventListener('click',e=>{const b=e.target.closest('button');if(b){eqCodeFam=b.dataset.v;renderEquip()}});
 /* ==================== FORMULAS: the engine's math, frozen ====================
@@ -10550,5 +10551,27 @@ $('copyDiag').addEventListener('click',()=>{const est=satT(S.psuc,'dew'),cst=sat
 function selectSummary(){const el=$('summary');el.hidden=false;try{const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();if(sel){sel.removeAllRanges();sel.addRange(r)}}catch(e){}}
 $('dia').addEventListener('change',()=>{S.dia=Number($('dia').value);render()});
 $('tdia').addEventListener('change',()=>{S.tdia=Number($('tdia').value);render()});
+/* ==================== Feel (v167) ====================
+   Appearance and feel only: nothing here changes a value, a screen or a step. */
+// a press shows the moment a finger lands: Safari applies :active on a touch screen only where a touch is listened for
+document.addEventListener('touchstart',()=>{},{passive:true});
+// a section opens and closes in place: its height eases from where it is to where it will be, instead of snapping. The page's own
+// handlers run first (a ? inside a heading still stops the toggle); a second tap mid-way turns it around from where it stands
+document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('summary'),d=s&&s.parentElement;
+  if(!d||d.tagName!=='DETAILS'||d.querySelector(':scope>summary')!==s||e.defaultPrevented||!d.animate||(_mqStill&&_mqStill.matches))return;
+  e.preventDefault();const h0=d.getBoundingClientRect().height,want=!(d._sd?d._want:d.open);
+  if(d._sd){const o=d._sd;d._sd=null;o.cancel()}
+  d.open=want;const h1=d.getBoundingClientRect().height;d.open=true;d.style.overflow='hidden';
+  const a=d.animate({height:[h0+'px',h1+'px']},{duration:want?300:220,easing:'cubic-bezier(.22,1,.36,1)'});d._sd=a;d._want=want;
+  a.onfinish=()=>{if(d._sd!==a)return;d._sd=null;d.style.overflow='';if(!want)d.open=false}});
+// what's picked flows on: a value carried to another screen (Use on Diagnose, the static sent on to Runout, a run's Check) or filled in
+// from text is ringed in yellow where it lands
+const FLOW_GO='#sendDiag,#toRunout,#bToRunout,[data-check],#parseSys,#parseDiag';
+const flowVal=el=>el.tagName==='BUTTON'?el.getAttribute('aria-pressed'):el.value;
+document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest(FLOW_GO)))return;const before=new Map();
+  document.querySelectorAll('.screen input:not([type=hidden]):not([type=range]),.screen select,.screen .chips button[aria-pressed]').forEach(el=>before.set(el,flowVal(el)));
+  setTimeout(()=>requestAnimationFrame(()=>{const scr=document.querySelector('.screen:not([hidden])');if(!scr)return;
+    before.forEach((v,el)=>{if(!el.isConnected||!scr.contains(el)||!el.getClientRects().length)return;const now=flowVal(el);if(now===v||(el.tagName==='BUTTON'&&now!=='true'))return;
+      el.classList.remove('landed');void el.offsetWidth;el.classList.add('landed');el.addEventListener('animationend',()=>el.classList.remove('landed'),{once:true})})}),0)},true);
 route();
 })();
