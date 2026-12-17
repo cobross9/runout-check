@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v167 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v168 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -537,6 +537,11 @@
      picked one raised and lit yellow, warnings as lamps, 20 / 14 / 12px corners, yellow only for what's picked and the main action;
      css Gauge cluster). The light look is unchanged. Both get the feel: presses that answer at once,
      sections that ease open and shut in place, and values carried to another screen ringed where they land (Feel, at the end).
+     v168: from the user, manuals kept on the iPad and searchable offline (Manuals on this iPad, near the end). A PDF added from Files is
+     saved in the browser's own storage (never the public repo) and read for search at once: each page's text, and a scanned page's
+     words read on the iPad by Tesseract. The open manual gets a search box (this manual, or all of them) listing each match with its
+     page and a snippet; a tap goes to the page with the word marked, and ‹ › step through. Related terms count as one word (the
+     user's: airflow / CFM / blower speed, static / static pressure), plus groups the user adds. pdf.js and Tesseract ship in vendor/.
    INVARIANTS (each has a test in the suite): the engine's output is identical to v105 · Tech ⇄ Client and Your System ⇄ Our Design leave
    the state, the history, every duct's length and airflow, the drawing's geometry and what's stored byte for byte unchanged · an idle app
    runs no loop task; a gesture sets one transform a frame and never rewrites the SVG; under a finger nothing is written, solved or
@@ -1349,7 +1354,7 @@ const MAN_LIB=[["Lennox","Gas furnace 80%","SL280UHV","Installation, 508245-01",
 ["Goodman / Amana","Service manual","GM9S92 / GM9S96 / AM9S96","Service manual, RS6612022R3","~4:RS6612022R3.pdf",""],
 ["Goodman / Amana","Service manual","GR9S92 / GR9S96 / AR9S96","Service manual, RS6612301R2","~4:RS6612301R2.pdf",""],
 ["Goodman / Amana","Service manual","GMVM97 / AMVM97 (BA revision and later)","Service manual, RS6612015R9","~4:RS6612015R9.pdf",""]];
-let MANUALS=[],manDb=null,manAssets=null;
+let MANUALS=[],manDb=null,manAssets=null,LMAN=[];// LMAN (v168): the manuals kept on this iPad, shaped like MANUALS
 // (v166) the free manuals for what was typed: a family the model number starts with (GSXN403610 → GSXN4), a family it shares its first seven
 //      characters with (SL280UH090V36B → SL280UHV, the capacity sits in the middle of a Lennox number), a family that starts with what was
 //      typed, or the brand or family text holding it. Best first
@@ -1358,14 +1363,22 @@ function manLibFor(q){const v=(q||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(
     tk.forEach(t=>{if(t.length>=4&&v.startsWith(t))s=Math.max(s,100+t.length);else if(cp(t,v)>=7)s=Math.max(s,50+cp(t,v));else if(t.startsWith(v))s=Math.max(s,30)});
     if(!s&&key.includes(v))s=10;if(s)out.push({s,i,b:m[0],t:m[1],f:m[2],d:m[3],u:m[4].replace(/^~(\d+):/,(x,n)=>MAN_LIB_P[+n]||''),n:m[5]})});
   return out.sort((a,b)=>b.s-a.s||a.i-b.i)}
-function manLibHTML(lib){if(!lib.length)return '';const N=8,sh=lib.slice(0,N);
-  return `<div class="hit"><h3>Free installer manuals</h3><p class="note" style="margin:0 0 4px">They open from the maker's or a distributor's site, so they need the internet. Files run 1 to 60 MB.</p>`
-    +sh.map(m=>`<div class="mlib"><span><b>${esc(m.f)}</b><br><span class="mlib-d">${esc(m.b)} · ${esc(m.t)} · ${esc(m.d)}${m.n?' · '+esc(m.n):''}</span></span><a href="${esc(m.u)}" target="_blank" rel="noopener">Open</a></div>`).join('')
+// (v168) the free manuals whose site lets the app fetch the PDF itself, checked one by one on 2026-12-17 (87 of the 299: every Lennox one,
+//      and the Trane, American Standard and Ruud ones on trane.com's own library and on Gemaire). Those can be kept on the iPad in one tap,
+//      read for search like one added from Files. The other sites refuse a page fetching their files, so theirs open on the site only
+const manLibCanSave=u=>/^https:\/\/(s7d9\.scene7\.com|resource\.gemaire\.com|www\.budgetheating\.com|resource\.bakerdist\.com)\//.test(u)||u.startsWith('https://www.trane.com/content/dam/');
+function lmBySrc(u){try{return LM.list.find(m=>m.src===u)||null}catch(e){return null}}// (LM is set up further down)
+function manLibHTML(lib){if(!lib.length)return '';const N=8,sh=lib.slice(0,N),any=sh.some(m=>manLibCanSave(m.u));
+  return `<div class="hit"><h3>Free installer manuals</h3><p class="note" style="margin:0 0 4px">They open from the maker's or a distributor's site, so they need the internet. Files run 1 to 60 MB.${any?' Save to this iPad keeps one here, searchable and offline.':''}</p>`
+    +sh.map(m=>{const have=manLibCanSave(m.u)?lmBySrc(m.u):null;
+      const keep=have?`<button class="mlsave on" data-open="L:${esc(have.id)}">On this iPad</button>`:manLibCanSave(m.u)?`<button class="mlsave" data-mlsave="${m.i}">Save to this iPad</button>`:'';
+      return `<div class="mlib"><span><b>${esc(m.f)}</b><br><span class="mlib-d">${esc(m.b)} · ${esc(m.t)} · ${esc(m.d)}${m.n?' · '+esc(m.n):''}</span></span>${keep}<a href="${esc(m.u)}" target="_blank" rel="noopener">Open</a></div>`}).join('')
     +(lib.length>N?`<p class="note" style="margin:6px 0 0">${lib.length-N} more. Type more of the model number to narrow it down.</p>`:'')+'</div>'}
-function manualsFor(prefix){const q=(prefix||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return MANUALS.filter(m=>(m.fams||[]).some(f=>{const ff=f.toUpperCase().replace(/[^A-Z0-9]/g,'');return ff&&(q.startsWith(ff)||ff.startsWith(q))}))}
+function manualsFor(prefix){const q=(prefix||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return [...MANUALS,...LMAN].filter(m=>(m.fams||[]).some(f=>{const ff=f.toUpperCase().replace(/[^A-Z0-9]/g,'');return ff&&(q.startsWith(ff)||ff.startsWith(q))}))}
 function renderManuals(){
   const el=$('manList');
-  if(!MANUALS.length){el.innerHTML='<p class="note">'+(manDb?'No manuals yet.':'Sign in as the page owner to see and add manuals.')+'</p>'}
+  // (v168) on the live site there is no page storage: the manuals there are the ones kept on this iPad, listed below
+  if(!MANUALS.length){el.innerHTML=typeof claude==='undefined'?'':'<p class="note">'+(manDb?'No manuals yet.':'Sign in as the page owner to see and add manuals.')+'</p>'}
   else el.innerHTML=MANUALS.filter(isObj).map(m=>{const url=/^https?:\/\//i.test(String(m.url||''))?String(m.url):'',title=esc(m.title||'Manual'),fams=esc(Array.isArray(m.fams)?m.fams.join(' · '):''),mb=fin(m.size)?(m.size/1048576).toFixed(1)+' MB':'';
     return `<div class="fix" data-id="${esc(m.docId)}"><span>${m.id?`<button data-open="${esc(m.docId)}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">${title}</button>`:url?`<a href="${esc(url)}" rel="noopener" style="color:var(--accent);font-weight:700">${title}</a>`:title}<br><span style="font-size:12px;color:var(--muted)"><code>${fams}</code> · ${url?'manufacturer link':mb}${m.note?' · '+esc(String(m.note).slice(0,160)):''}</span></span><span style="display:flex;flex-direction:column;gap:6px">${m.id?`<button data-open="${esc(m.docId)}" style="font:inherit;font-size:13px;font-weight:700;padding:7px 10px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer">Open</button>`:''}${url||m.id?`<button data-copy="${esc(url||('/_blob/'+m.id))}" style="font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer">Copy link</button>`:''}${manAssets?`<button class="chips-del" data-del="${esc(m.docId)}" data-asset="${esc(m.id||'')}" aria-label="remove" style="font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer">Remove</button>`:''}</span></div>`}).join('');
   $('manAdd').hidden=!(manDb&&manAssets);
@@ -1379,6 +1392,7 @@ function renderManuals(){
     }
     manAssets=await claude.use('assets');
   }catch(e){}
+  if(typeof claude==='undefined')$('manNote').textContent='Manuals you add stay on this iPad: they open and search offline and are never uploaded. Give one the model prefixes it covers and it shows up in lookups.';
   renderManuals();
 })();
 $('manUpload').addEventListener('click',async()=>{
@@ -1431,24 +1445,31 @@ function loadScript(src){return new Promise((res,rej)=>{const sc=document.create
 function pdfLib(){
   if(PDF.lib)return Promise.resolve(PDF.lib);
   if(!PDF.libP)PDF.libP=(async()=>{
-    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');
+    // (v168) the app's own copy first, its worker in a thread of its own so reading a manual for search never stalls the screen;
+    // where that copy isn't served (the page's Claude copy), cdnjs with the worker on the main thread as before
+    try{await loadScript('vendor/pdfjs/pdf.min.js');if(window.pdfjsLib)window.pdfjsLib.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.js',location.href).href}catch(e){}
+    if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')}
     for(let i=0;i<100&&!window.pdfjsLib;i++)await new Promise(r=>setTimeout(r,100));
     if(!window.pdfjsLib)throw new Error('pdf.js did not load');
     return PDF.lib=window.pdfjsLib})().catch(e=>{PDF.libP=null;throw e});
   return PDF.libP;
 }
-async function openManual(docId){
-  const m=MANUALS.find(x=>x.docId===docId);if(!m||!m.id)return;
-  const v=$('pdfView');v.hidden=false;$('pdfTitle').textContent=String(m.title||'Manual');$('pdfStatus').textContent='Loading'+(fin(m.size)?' '+(m.size/1048576).toFixed(1)+' MB':'')+'…';
+// opt (v168): keep — a search match is being followed (the search stays as it is); page — the page to show
+async function openManual(docId,opt){opt=opt||{};
+  const m=[...LMAN,...MANUALS].find(x=>x.docId===docId);if(!m||!m.id)return;
+  const v=$('pdfView');v.hidden=false;$('pdfTitle').textContent=String(m.title||'Manual');$('pdfSave').hidden=!!m.local;msViewer(m,opt.keep);
+  if(PDF.manual!==docId)$('pdfStatus').textContent='Loading'+(fin(m.size)?' '+(m.size/1048576).toFixed(1)+' MB':'')+'…';
   $('pdfJumps').innerHTML=Object.entries(isObj(m.pages)?m.pages:{}).filter(([k,pg])=>fin(Number(pg))).map(([k,pg])=>`<button data-pg="${Number(pg)}">${esc(k)} · p.${Number(pg)}</button>`).join('');
-  v.scrollIntoView({behavior:'smooth',block:'start'});
+  if(!opt.keep)v.scrollIntoView({behavior:'smooth',block:'start'});
   const my=++PDF.req;// the newest request wins: an older one still loading is let go when it lands
   try{
     const lib=await pdfLib();if(my!==PDF.req)return;
-    if(PDF.manual!==docId){const r=await fetch('/_blob/'+m.id);if(!r.ok)throw new Error('fetch '+r.status);const bytes=await r.arrayBuffer();if(my!==PDF.req)return;
-      const doc=await lib.getDocument({data:bytes.slice(0)}).promise;if(my!==PDF.req){try{doc.destroy()}catch(e){}return}
-      const old=PDF.doc;PDF.doc=doc;PDF.bytes=bytes;PDF.manual=docId;PDF.page=1;PDF.scale=0;PDF.pending=false;if(old&&old!==doc)try{old.destroy()}catch(e){}}
+    if(PDF.manual!==docId){let bytes;
+      if(m.local)bytes=await lmBytes(m.lid);else{const r=await fetch('/_blob/'+m.id);if(!r.ok)throw new Error('fetch '+r.status);bytes=await r.arrayBuffer()}if(my!==PDF.req)return;
+      const doc=await lib.getDocument({data:m.local?new Uint8Array(bytes):bytes.slice(0)}).promise;if(my!==PDF.req){try{doc.destroy()}catch(e){}return}
+      const old=PDF.doc;PDF.doc=doc;PDF.bytes=m.local?null:bytes;PDF.manual=docId;PDF.page=1;PDF.scale=0;PDF.pending=false;if(old&&old!==doc)try{old.destroy()}catch(e){}}
+    if(opt.page){PDF.page=Math.max(1,Math.min(PDF.doc.numPages,opt.page));$('pdfWrap').scrollTop=0}
     $('pdfStatus').textContent='';renderPdfPage();
   }catch(e){if(my!==PDF.req)return;$('pdfStatus').textContent='Could not open this PDF here ('+(e&&e.message||'error')+'). Use Copy link or Save to phone.'}
 }
@@ -1458,10 +1479,11 @@ async function renderPdfPage(){
     const page=await doc.getPage(PDF.page);if(doc!==PDF.doc)throw {stale:1};
     const wrapW=$('pdfWrap').clientWidth-2;const base=page.getViewport({scale:1});
     const scale=PDF.scale||(wrapW/base.width);const dpr=Math.min(window.devicePixelRatio||1,2);
-    const vp=page.getViewport({scale});const c=$('pdfCanvas');c.width=Math.floor(vp.width*dpr);c.height=Math.floor(vp.height*dpr);c.style.width=Math.floor(vp.width)+'px';c.style.height=Math.floor(vp.height)+'px';
+    const vp=page.getViewport({scale});const c=$('pdfCanvas');c.width=Math.floor(vp.width*dpr);c.height=Math.floor(vp.height*dpr);c.style.width=Math.floor(vp.width)+'px';c.style.height=Math.floor(vp.height)+'px';$('pdfMarks').innerHTML='';
     const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
     await page.render({canvasContext:ctx,viewport:vp}).promise;if(doc!==PDF.doc)throw {stale:1};
     $('pdfPageOut').textContent=PDF.page+' / '+doc.numPages;$('pdfZoomOut2').textContent=PDF.scale?Math.round(scale/(wrapW/base.width)*100)+'%':'fit';
+    try{await lmMarks(page,vp)}catch(e){}// (v168) the search's matches marked on the page
   }catch(e){if(!(e&&e.stale))$('pdfStatus').textContent='Render failed on page '+PDF.page}
   finally{PDF.rendering=false}
   if(PDF.pending){PDF.pending=false;renderPdfPage()}
@@ -10551,6 +10573,257 @@ $('copyDiag').addEventListener('click',()=>{const est=satT(S.psuc,'dew'),cst=sat
 function selectSummary(){const el=$('summary');el.hidden=false;try{const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();if(sel){sel.removeAllRanges();sel.addRange(r)}}catch(e){}}
 $('dia').addEventListener('change',()=>{S.dia=Number($('dia').value);render()});
 $('tdia').addEventListener('change',()=>{S.tdia=Number($('tdia').value);render()});
+/* ==================== Manuals on this iPad, and searching them (v168) ====================
+   From the user: manuals live on the iPad, never in the page's public repo. Each one is read for search the moment it's added, and
+   all of it works offline (pdf.js and the text reader ship with the app, vendor/). A scanned page (little text, a picture on it)
+   has its words read on the iPad by Tesseract (free, no service). The open manual gets a search box: every match with its page and
+   a snippet; a tap goes to the page with the word marked, and ‹ › step through them; this manual by default, or all of them.
+   Related HVAC terms count as the same word (LM_TERMS, the user's), and the user can add their own groups (localStorage).
+   Where they live: IndexedDB 'runout-manuals': meta (one per manual: title, prefixes, pages, how far the reading has got), files
+   (the PDF), pages (one per page: its text; for a scanned page each word's box, 0..1 of the page). A manual still being read when
+   the app closes picks up where it left off the next time it opens; a scanned page that couldn't be read is tried again then. */
+const LM={dbP:null,ok:false,list:[],queue:[],busy:false,cache:{},ocr:null,ocrP:null,del:null};
+const LM_TERMS=[['airflow','cfm','blower speed'],['static','static pressure']];
+function lmDb(){
+  if(!LM.dbP)LM.dbP=new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error('no storage'));return}
+    const r=indexedDB.open('runout-manuals',1);
+    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('files'))d.createObjectStore('files');if(!d.objectStoreNames.contains('pages'))d.createObjectStore('pages',{keyPath:['m','p']})};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('storage busy'))}).catch(e=>{LM.dbP=null;throw e});
+  return LM.dbP;
+}
+// one transaction: fn gets the stores by name; what it returns (a request's result, once the transaction is done) comes back
+async function lmTx(stores,mode,fn){const d=await lmDb();return new Promise((res,rej)=>{const t=d.transaction(stores,mode);let out;
+  try{out=fn(n=>t.objectStore(n))}catch(e){try{t.abort()}catch(x){}rej(e);return}
+  t.oncomplete=()=>res(out instanceof IDBRequest?out.result:out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('aborted'))})}
+const lmGet=id=>LM.list.find(m=>m.id===id);
+const lmPut=m=>lmTx(['meta'],'readwrite',s=>{s('meta').put(Object.assign({},m))});
+const lmRange=id=>IDBKeyRange.bound([id,0],[id,1e9]);
+async function lmBytes(id){const b=await lmTx(['files'],'readonly',s=>s('files').get(id));if(!b)throw new Error('file missing');return b.arrayBuffer()}
+// how a manual shows in lookups and opens in the viewer, beside the ones stored with the page
+const lmShape=m=>({docId:'L:'+m.id,id:'L:'+m.id,lid:m.id,title:String(m.title||'Manual').replace(/[<>"]/g,''),fams:(m.fams||[]).map(f=>String(f).replace(/[^A-Z0-9-]/gi,'')),size:m.size,local:true});
+function lmSync(){LM.list.sort((a,b)=>String(a.title).localeCompare(String(b.title)));LMAN=LM.list.map(lmShape);lmRender();try{renderEquip()}catch(e){}}
+
+/* ---- the list on the Equipment screen, and adding ---- */
+function lmMeta(m){const mb=fin(m.size)?(m.size/1048576).toFixed(1)+' MB':'',pg=m.pages?m.pages+' pages':'';let st;
+  if(m.status==='ready')st=m.ocrN?`searchable, ${m.ocrN} scanned page${m.ocrN===1?'':'s'} read`:'searchable';
+  else if(m.status==='failed')st='could not be read'+(m.err?' ('+m.err+')':'');
+  else if(m.phase==='ocr')st=`reading scanned pages: ${m.ocrDone||0} of ${(m.ocrTodo||[]).length}`+(m.ocrWait?' (tries again when the app next opens)':'');
+  else st=m.pages?`reading for search: page ${Math.max(0,(m.next||1)-1)} of ${m.pages}`:'reading for search';
+  return [mb,pg,st].filter(Boolean).join(' · ')}
+function lmPaint(m){const el=document.getElementById('lmS-'+m.id);if(el)el.textContent=lmMeta(m);if(PDF.manual==='L:'+m.id&&MS.q)msNotePaint()}
+function lmRender(){const el=$('lmList');if(!el)return;
+  if(!LM.ok){el.innerHTML='<p class="note">This browser can\'t keep manuals.</p>';$('lmAdd').hidden=true;return}
+  $('lmAdd').hidden=false;
+  el.innerHTML=LM.list.length?LM.list.map(m=>`<div class="fix lmrow"><span><button class="lmopen" data-open="L:${esc(m.id)}">${esc(m.title)}</button><small class="lmmeta" id="lmS-${esc(m.id)}">${esc(lmMeta(m))}</small>${m.fams&&m.fams.length?`<small class="lmfams">${esc(m.fams.join(' · '))}</small>`:''}</span><button class="lmdel" data-lmdel="${esc(m.id)}">${LM.del===m.id?'Tap again to remove':'Remove'}</button></div>`).join('')
+    :'<p class="note">No manuals on this iPad yet. Add one below, then tap its name to open it: the search box sits above its pages.</p>';
+  if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const t=LM.list.reduce((a,m)=>a+(m.size||0),0);$('lmUse').textContent=LM.list.length?`${LM.list.length} manual${LM.list.length===1?'':'s'}, ${(t/1048576).toFixed(0)} MB`+(e&&e.quota?` · ${(Math.max(0,e.quota-e.usage)/1073741824).toFixed(1)} GB free for the app`:''):''}).catch(()=>{});
+}
+$('lmFile').addEventListener('change',async()=>{const files=[...$('lmFile').files];$('lmFile').value='';if(!files.length)return;const st=$('lmStatus');
+  const fams=$('lmFams').value.split(',').map(x=>x.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'')).filter(Boolean).slice(0,40);
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+  let n=0;
+  for(const f of files){
+    if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){st.textContent=f.name+' is not a PDF.';continue}
+    st.textContent=`Saving ${f.name} (${(f.size/1048576).toFixed(1)} MB)…`;
+    const title=f.name.replace(/\.pdf$/i,'').replace(/_+/g,' ').replace(/\s+/g,' ').trim().slice(0,120)||'Manual';
+    try{await lmSave(new Blob([await f.arrayBuffer()],{type:'application/pdf'}),title,fams,'',f.name);n++}
+    catch(e){st.textContent=e&&e.name==='QuotaExceededError'?'Not enough room on this iPad for '+f.name+'.':'Could not save '+f.name+' ('+(e&&(e.name||e.message)||'error')+').';return}
+  }
+  if(n){st.textContent=n===1?'Added. It\'s being read for search now; you can open it meanwhile.':`Added ${n} manuals. They're being read for search now; you can open them meanwhile.`;$('lmFams').value=''}
+});
+// a manual kept on the iPad: the file, and its line in the list; it's read for search at once
+async function lmSave(blob,title,fams,src,name){
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const meta={id,title:String(title).slice(0,160),fams,size:blob.size,name:String(name||'').slice(0,200),src:src||'',addedAt:Date.now(),status:'new',next:1,pages:0,ocrTodo:[],ocrDone:0,ocrN:0};
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+  await lmTx(['meta','files'],'readwrite',s=>{s('files').put(blob,id);s('meta').put(meta)});
+  LM.list.push(meta);lmSync();lmQueue(id);return meta}
+// Save to this iPad on a free manual: fetched from its site with the progress on the button, checked to be a PDF, kept, read for search.
+// Its prefixes are the model families it's listed under, so it shows in lookups like one added by hand
+async function lmFromLib(b,i){const m=MAN_LIB[i];if(!m||b.disabled)return;const u=String(m[4]).replace(/^~(\d+):/,(x,n)=>MAN_LIB_P[+n]||'');
+  if(!manLibCanSave(u)||lmBySrc(u))return;const row=b.closest('.mlib'),old=row&&row.nextElementSibling;if(old&&old.classList.contains('mlerr'))old.remove();
+  if(!LM.ok){b.textContent='Not on this browser';return}
+  b.disabled=true;b.textContent='Saving…';
+  try{const r=await fetch(u,{mode:'cors',credentials:'omit'});if(!r.ok)throw new Error('the site answered '+r.status);
+    const total=Number(r.headers.get('content-length'))||0;let blob;
+    if(total&&r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let got=0;
+      for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;b.textContent=`Saving ${Math.min(99,Math.round(got/total*100))}%`}
+      blob=new Blob(parts,{type:'application/pdf'})}
+    else blob=new Blob([await r.arrayBuffer()],{type:'application/pdf'});
+    if(String.fromCharCode(...new Uint8Array(await blob.slice(0,5).arrayBuffer()))!=='%PDF-')throw new Error('the site sent something other than a PDF');
+    const fams=[...new Set(String(m[2]).match(/\b[A-Z0-9]{4,}\b/g)||[])].filter(t=>/\d/.test(t)&&/[A-Z]/.test(t)).slice(0,12);
+    await lmSave(blob,`${m[0]} ${m[2]} · ${m[1]} · ${m[3]}`,fams,u,u.split('/').pop());
+  }catch(err){b.disabled=false;b.textContent='Save to this iPad';
+    if(row){const p=document.createElement('p');p.className='note mlerr';
+      p.textContent=(err&&err.name==='QuotaExceededError'?'Not enough room on this iPad for it.':navigator.onLine===false?'Saving it needs the internet.':`Couldn't save it here (${err&&err.message||'error'}).`)+' You can open it and use Share, then Save to Files, then add it from Files.';
+      row.after(p)}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mlsave]');if(b)lmFromLib(b,Number(b.dataset.mlsave))});
+$('lmList').addEventListener('click',async e=>{const b=e.target.closest('[data-lmdel]');if(!b)return;const id=b.dataset.lmdel;
+  if(LM.del!==id){LM.del=id;lmRender();setTimeout(()=>{if(LM.del===id){LM.del=null;lmRender()}},4000);return}// a second tap within 4 s removes it
+  LM.del=null;b.disabled=true;
+  try{await lmTx(['meta','files','pages'],'readwrite',s=>{s('meta').delete(id);s('files').delete(id);s('pages').delete(lmRange(id))});
+    LM.list=LM.list.filter(m=>m.id!==id);delete LM.cache[id];LM.queue=LM.queue.filter(x=>x!==id);
+    if(PDF.manual==='L:'+id){$('pdfView').hidden=true;PDF.manual=null;if(PDF.doc){try{PDF.doc.destroy()}catch(x){}PDF.doc=null}}
+    lmSync();if(MS.q.length>=2)msRun();
+  }catch(err){b.disabled=false;b.textContent='Failed: '+(err&&err.name||'error')}
+});
+
+/* ---- reading a manual for search: the text of every page first, then the scanned pages' words ---- */
+function lmQueue(id){if(!LM.queue.includes(id))LM.queue.push(id);lmPump()}
+async function lmPump(){if(LM.busy)return;LM.busy=true;
+  try{while(LM.queue.length){const id=LM.queue[0];
+    try{await lmIndex(id)}catch(e){const m=lmGet(id);if(m){m.status='failed';m.err=String(e&&e.message||e).slice(0,60);await lmPut(m).catch(()=>{});lmPaint(m)}}
+    LM.queue.shift()}}
+  finally{LM.busy=false;lmOcrStop()}}
+// a page's text as one string, with where each piece came from (the same build at search time and when marking a match)
+function lmText(items){let s='',prev=null;const map=[];
+  items.forEach((it,i)=>{if(typeof it.str!=='string')return;const t=it.str.normalize?it.str.normalize('NFKC'):it.str;
+    if(t){if(prev&&s&&!/\s$/.test(s)&&!/^\s/.test(t)){const dy=Math.abs(it.transform[5]-prev.transform[5]),gap=it.transform[4]-(prev.transform[4]+prev.width);if(dy>1||gap>1)s+=' '}
+      map.push([s.length,s.length+t.length,i]);s+=t;prev=it}
+    if(it.hasEOL){if(s&&!/\s$/.test(s))s+='\n';prev=null}});
+  return {s,map}}
+const lmHasImage=(ops,O)=>ops.fnArray.some(f=>f===O.paintImageXObject||f===O.paintJpegXObject||f===O.paintInlineImageXObject||f===O.paintImageXObjectRepeat);
+async function lmIndex(id){let m=lmGet(id);if(!m||m.status==='ready'||m.status==='failed')return;
+  const lib=await pdfLib();const doc=await lib.getDocument({data:new Uint8Array(await lmBytes(id))}).promise;
+  try{
+    m.pages=doc.numPages;m.status='indexing';m.ocrTodo=m.ocrTodo||[];m.ocrWait=false;lmPaint(m);
+    let batch=[];
+    const flush=async()=>{const b=batch;batch=[];const mm=Object.assign({},m);await lmTx(['pages','meta'],'readwrite',s=>{b.forEach(r=>s('pages').put(r));s('meta').put(mm)});delete LM.cache[id]};
+    for(let p=m.next||1;p<=doc.numPages;p++){
+      if(!lmGet(id))return;// removed meanwhile
+      const page=await doc.getPage(p);const tc=await page.getTextContent();const {s}=lmText(tc.items);
+      if(s.replace(/\s+/g,'').length<25){try{const ops=await page.getOperatorList();if(lmHasImage(ops,lib.OPS)&&!m.ocrTodo.includes(p))m.ocrTodo.push(p)}catch(e){}}
+      page.cleanup();batch.push({m:id,p,s});m.next=p+1;
+      if(batch.length>=8||p===doc.numPages){await flush();lmPaint(m)}
+    }
+    if(m.ocrTodo.length>(m.ocrDone||0)){m.phase='ocr';lmPaint(m);
+      for(let i=m.ocrDone||0;i<m.ocrTodo.length;i++){if(!lmGet(id))return;const p=m.ocrTodo[i];let rec;
+        try{rec=await lmOcrPage(doc,p,id)}catch(e){m.ocrWait=true;await lmPut(m).catch(()=>{});lmPaint(m);return}// can't read scans right now: next time the app opens
+        const had=await lmTx(['pages'],'readonly',s=>s('pages').get([id,p])).catch(()=>null),len=t=>String(t||'').replace(/\s+/g,'').length,use=len(rec.s)>len(had&&had.s);
+        m.ocrDone=i+1;if(use)m.ocrN=(m.ocrN||0)+1;
+        const mm=Object.assign({},m);await lmTx(['pages','meta'],'readwrite',s=>{if(use)s('pages').put(rec);s('meta').put(mm)});delete LM.cache[id];lmPaint(m)}
+    }
+    m.status='ready';m.phase='';await lmPut(m);lmPaint(m);if(MS.q.length>=2&&(MS.scope==='all'||msOpenId()===id))msRun(true);
+  }finally{try{doc.destroy()}catch(e){}}
+}
+// the text reader, started when a scanned page needs it and stopped when the reading is done
+function lmOcr(){if(LM.ocr)return Promise.resolve(LM.ocr);
+  if(!LM.ocrP)LM.ocrP=(async()=>{if(!window.Tesseract)await loadScript('vendor/tesseract/tesseract.min.js');
+    const base=new URL('vendor/tesseract/',location.href).href;
+    let simd=false;try{simd=WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))}catch(e){}
+    const w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base+(simd?'tesseract-core-simd-lstm.js':'tesseract-core-lstm.js'),langPath:base.replace(/\/$/,''),workerBlobURL:false,gzip:true,cacheMethod:'none'});
+    return LM.ocr=w})().catch(e=>{LM.ocrP=null;throw e});
+  return LM.ocrP}
+function lmOcrStop(){const w=LM.ocr;LM.ocr=null;LM.ocrP=null;if(w)try{w.terminate()}catch(e){}}
+async function lmOcrPage(doc,p,id){const page=await doc.getPage(p);const v1=page.getViewport({scale:1});const vp=page.getViewport({scale:Math.min(3,Math.max(1.5,1800/v1.width))});
+  const c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  await page.render({canvasContext:ctx,viewport:vp}).promise;page.cleanup();
+  const w=await lmOcr();const r=await w.recognize(c,{},{text:false,blocks:true,hocr:false,tsv:false});
+  let s='';const words=[];
+  ((r&&r.data&&r.data.blocks)||[]).forEach(b=>(b.paragraphs||[]).forEach(pa=>(pa.lines||[]).forEach(l=>{
+    (l.words||[]).forEach(wd=>{const t=String(wd.text||'').normalize('NFKC');if(!t.trim())return;if(s&&!/\s$/.test(s))s+=' ';const st=s.length;s+=t;const bb=wd.bbox;
+      words.push([bb.x0/c.width,bb.y0/c.height,bb.x1/c.width,bb.y1/c.height,st,s.length])});
+    if(s&&!/\n$/.test(s))s+='\n'})));
+  c.width=c.height=0;return {m:id,p,s,ocr:1,words}}
+
+/* ---- search ---- */
+const MS={q:'',scope:'this',hits:[],cur:-1,terms:[],req:0,t:0,scrollTo:false,mark:0};
+const lmNorm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+const lmRx=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'[\\s\\-\u2010-\u2013]+');
+function lmTermsMine(){try{const a=JSON.parse(localStorage.getItem('runout-terms')||'[]');return Array.isArray(a)?a.map(g=>Array.isArray(g)?g.map(lmNorm).filter(Boolean):[]).filter(g=>g.length>1):[]}catch(e){return []}}
+function lmTerms(n){const out=new Set([n]);[...LM_TERMS,...lmTermsMine()].forEach(g=>{if(g.includes(n))g.forEach(t=>out.add(t))});return [...out].sort((a,b)=>b.length-a.length)}
+// every place one of the terms starts a word (a number may run straight into a letter: 400CFM); the longest term wins where two start
+// together. A term of three letters or fewer has to be the whole word (SH finds SH, not should); a longer one may start a longer word
+function lmFind(s,terms){const out=[];if(!terms.length)return out;const rx=new RegExp(terms.map(lmRx).join('|'),'gi');let m;
+  while((m=rx.exec(s))){const i=m.index,j=i+m[0].length,pc=s[i-1]||' ',c0=m[0][0];
+    const okS=/[a-z]/i.test(c0)?!/[a-z]/i.test(pc):!/[a-z0-9]/i.test(pc),okE=m[0].length>3||!/[a-z]/i.test(s[j]||' ');
+    if(okS&&okE)out.push([i,j]);else rx.lastIndex=i+1;
+    if(!m[0].length)rx.lastIndex++}
+  return out}
+async function lmPages(id){if(LM.cache[id])return LM.cache[id];
+  const rows=await lmTx(['pages'],'readonly',s=>s('pages').getAll(lmRange(id)));
+  return LM.cache[id]=(rows||[]).map(r=>({p:r.p,s:r.s||'',ocr:!!r.ocr,words:r.words||null}))}
+const lmTitle=id=>{const m=lmGet(id);return m?m.title:'Manual'};
+const msOpenId=()=>PDF.manual&&PDF.manual.startsWith('L:')?PDF.manual.slice(2):null;
+async function msRun(keep){const n=lmNorm($('msQ').value);MS.q=n;const my=++MS.req;const was=keep&&MS.hits[MS.cur];
+  if(n.length<2){MS.hits=[];MS.cur=-1;MS.terms=[];msPaint();msRemark();return}
+  const terms=lmTerms(n),cur=msOpenId();
+  const ids=MS.scope==='all'?[cur,...LM.list.map(m=>m.id).filter(x=>x!==cur)].filter(Boolean):(cur?[cur]:[]);
+  const hits=[];
+  for(const id of ids){const pages=await lmPages(id);if(my!==MS.req)return;pages.forEach(pg=>lmFind(pg.s,terms).forEach((r,k)=>hits.push({id,p:pg.p,k,a:r[0],b:r[1],pg})))}
+  if(my!==MS.req)return;MS.terms=terms;MS.hits=hits;MS.cur=was?hits.findIndex(h=>h.id===was.id&&h.p===was.p&&h.a===was.a):-1;msPaint(!!was);if(!was)msRemark()}
+function msSnip(x){const s=x.pg.s,a=Math.max(0,x.a-46),b=Math.min(s.length,x.b+64),cl=t=>esc(t.replace(/\s+/g,' ').replace(/(\s?[.·_-]){4,}\s?/g,' … '));// (a contents page's dot leaders shown short)
+  return (a>0?'…':'')+cl(s.slice(a,x.a))+'<mark>'+cl(s.slice(x.a,x.b))+'</mark>'+cl(s.slice(x.b,b))+(b<s.length?'…':'')}
+function msNotePaint(){const H=MS.hits,n=MS.q;if(n.length<2){$('msNote').textContent='';return}
+  const pages=new Set(H.map(h=>h.id+':'+h.p)).size,extra=MS.terms.filter(t=>t!==n);
+  const reading=(MS.scope==='all'?LM.list:LM.list.filter(m=>m.id===msOpenId())).filter(m=>m.status!=='ready'&&m.status!=='failed');
+  $('msNote').innerHTML=(H.length?`${H.length} match${H.length===1?'':'es'} on ${pages} page${pages===1?'':'s'}`:'No matches')
+    +(extra.length?` · also finds ${extra.map(t=>'<b>'+esc(t)+'</b>').join(', ')}`:'')
+    +(reading.length?` · still reading ${reading.length===1&&MS.scope!=='all'?'this manual':reading.length+' manual'+(reading.length===1?'':'s')}, so more may turn up`:'')}
+function msPaint(keep){const H=MS.hits;msNotePaint();
+  let h='',last=null;const cap=Math.min(H.length,300);
+  for(let i=0;i<cap;i++){const x=H[i];if(MS.scope==='all'&&x.id!==last){last=x.id;h+=`<h4 class="msman">${esc(lmTitle(x.id))}</h4>`}
+    h+=`<button class="mshit${i===MS.cur?' on':''}" data-mshit="${i}"><b>p.${x.p}</b><span>${msSnip(x)}</span></button>`}
+  if(H.length>cap)h+=`<p class="note">Showing the first ${cap}. Add a word to narrow it down.</p>`;
+  $('msHits').innerHTML=h;$('msHits').hidden=!h;if(!keep)$('msHits').scrollTop=0;/* a new search starts at its first result */$('msNav').hidden=!H.length;msNavPaint()}
+function msNavPaint(){const H=MS.hits,x=H[MS.cur];$('msPos').textContent=x?`${MS.cur+1} of ${H.length} · p.${x.p}`:`${H.length} match${H.length===1?'':'es'}`;
+  $('msWhere').textContent=x?lmTitle(x.id):''}// which manual the match is in, beside the count: the title is scrolled away by then
+async function msGo(i){const H=MS.hits;if(!H.length)return;i=(i%H.length+H.length)%H.length;MS.cur=i;const x=H[i];
+  document.querySelectorAll('.mshit.on').forEach(b=>b.classList.remove('on'));const b=document.querySelector(`[data-mshit="${i}"]`);if(b){b.classList.add('on');b.scrollIntoView({block:'nearest'})}
+  msNavPaint();MS.scrollTo=true;
+  const nav=$('msNav'),r=nav.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.45)nav.scrollIntoView({behavior:_mqStill&&_mqStill.matches?'auto':'smooth',block:'start'});
+  if(PDF.manual!=='L:'+x.id)await openManual('L:'+x.id,{keep:true,page:x.p});
+  else if(PDF.page===x.p&&!PDF.rendering&&$('pdfMarks').childElementCount)msLight();
+  else goPage(x.p)}
+function msLight(){const cur=MS.hits[MS.cur],box=$('pdfMarks');let first=null;
+  box.querySelectorAll('.msmark').forEach(d=>{const on=!!cur&&Number(d.dataset.k)===cur.k;d.classList.toggle('on',on);if(on&&!first)first=d});
+  if(first&&MS.scrollTo){MS.scrollTo=false;const wrap=$('pdfWrap'),t=first.offsetTop,l=first.offsetLeft;
+    if(t<wrap.scrollTop+20||t>wrap.scrollTop+wrap.clientHeight-40)wrap.scrollTop=Math.max(0,t-wrap.clientHeight/3);
+    if(l<wrap.scrollLeft||l>wrap.scrollLeft+wrap.clientWidth-40)wrap.scrollLeft=Math.max(0,l-wrap.clientWidth/4)}}
+// the matches on the page showing: a soft mark on each, the one you're on stronger and brought into view
+function msRemark(){if(PDF.doc&&!PDF.rendering)renderPdfPage()}
+async function lmMarks(page,vp){const box=$('pdfMarks'),c=$('pdfCanvas'),my=++MS.mark;box.innerHTML='';box.style.width=c.style.width;box.style.height=c.style.height;
+  const id=msOpenId(),pn=page.pageNumber;if(!id||MS.q.length<2||!MS.terms.length)return;
+  const rects=[];const pg=(await lmPages(id)).find(x=>x.p===pn);if(my!==MS.mark)return;
+  if(pg&&pg.ocr&&pg.words){
+    lmFind(pg.s,MS.terms).forEach((r,k)=>pg.words.forEach(w=>{if(w[5]<=r[0]||w[4]>=r[1])return;const f0=(Math.max(r[0],w[4])-w[4])/(w[5]-w[4]),f1=(Math.min(r[1],w[5])-w[4])/(w[5]-w[4]);
+      const x0=w[0]*vp.width,x1=w[2]*vp.width;rects.push({k,x:x0+(x1-x0)*f0,y:w[1]*vp.height,w:(x1-x0)*(f1-f0),h:(w[3]-w[1])*vp.height})}));
+  }else{const tc=await page.getTextContent();if(my!==MS.mark)return;const {s,map}=lmText(tc.items),U=PDF.lib.Util;
+    lmFind(s,MS.terms).forEach((r,k)=>map.forEach(([st,en,i])=>{if(en<=r[0]||st>=r[1])return;const it=tc.items[i],tx=U.transform(vp.transform,it.transform),fh=Math.hypot(tx[2],tx[3]),w=it.width*vp.scale;
+      const f0=(Math.max(r[0],st)-st)/(en-st),f1=(Math.min(r[1],en)-st)/(en-st);rects.push({k,x:tx[4]+w*f0,y:tx[5]-fh*.88,w:w*(f1-f0),h:fh*1.12})}))}
+  // the words of one match on one line make one mark (a scanned page gives a box per word)
+  for(let i=rects.length-1;i>0;i--){const a=rects[i-1],b=rects[i];if(a.k===b.k&&Math.abs(a.y-b.y)<Math.max(a.h,b.h)*.5&&b.x-(a.x+a.w)<Math.max(a.h,b.h)*1.2&&b.x>=a.x){
+    const y=Math.min(a.y,b.y);a.h=Math.max(a.y+a.h,b.y+b.h)-y;a.y=y;a.w=b.x+b.w-a.x;rects.splice(i,1)}}
+  rects.forEach(r=>{const d=document.createElement('i');d.className='msmark';d.dataset.k=r.k;d.style.cssText=`left:${(r.x-1.5).toFixed(1)}px;top:${(r.y-1.5).toFixed(1)}px;width:${(r.w+3).toFixed(1)}px;height:${(r.h+3).toFixed(1)}px`;box.appendChild(d)});
+  const cur=MS.hits[MS.cur];if(cur&&cur.id===id&&cur.p===pn)msLight();else MS.scrollTo=false}
+// opening a manual: the search shows for the ones on this iPad, empty and on this manual unless a match is being followed
+function msViewer(m,keep){$('msBar').hidden=!m.local;if(keep)return;
+  $('msQ').value='';MS.q='';MS.hits=[];MS.cur=-1;MS.terms=[];MS.scope='this';msScopePaint();msPaint()}
+function msScopePaint(){$('msScope').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===MS.scope)));$('msQ').placeholder=MS.scope==='all'?'Search all manuals':'Search this manual'}
+$('msQ').addEventListener('input',()=>{clearTimeout(MS.t);MS.t=setTimeout(msRun,220)});
+$('msQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(MS.t);msRun().then(()=>{if(MS.hits.length){$('msQ').blur();msGo(0)}})}});
+$('msScope').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;MS.scope=b.dataset.v;msScopePaint();msRun()});
+$('msHits').addEventListener('click',e=>{const b=e.target.closest('[data-mshit]');if(b)msGo(Number(b.dataset.mshit))});
+$('msPrev').addEventListener('click',()=>msGo(MS.cur<0?MS.hits.length-1:MS.cur-1));
+$('msNext').addEventListener('click',()=>msGo(MS.cur+1));
+
+/* ---- related terms: the built-in groups and the user's own ---- */
+function msTermsPaint(){const mine=lmTermsMine();
+  $('msTermList').innerHTML=LM_TERMS.map(g=>`<div class="msterm"><span>${g.map(esc).join(' · ')}</span><small>built in</small></div>`).join('')
+    +mine.map((g,i)=>`<div class="msterm"><span>${g.map(esc).join(' · ')}</span><button data-termdel="${i}">Remove</button></div>`).join('')}
+$('msTermAdd').addEventListener('click',()=>{const g=[...new Set($('msTermIn').value.split(',').map(lmNorm).filter(Boolean))];
+  if(g.length<2){$('msTermNote').textContent='Put at least two words or phrases, with commas between them.';return}
+  const mine=lmTermsMine();mine.push(g.slice(0,12));try{localStorage.setItem('runout-terms',JSON.stringify(mine))}catch(e){}
+  $('msTermIn').value='';$('msTermNote').textContent='Added. A search for any of them now finds them all.';msTermsPaint();if(MS.q)msRun()});
+$('msTermList').addEventListener('click',e=>{const b=e.target.closest('[data-termdel]');if(!b)return;const mine=lmTermsMine();mine.splice(Number(b.dataset.termdel),1);
+  try{localStorage.setItem('runout-terms',JSON.stringify(mine))}catch(x){}msTermsPaint();if(MS.q)msRun()});
+msTermsPaint();
+
+// at start: the manuals already on this iPad, and any still being read pick up where they left off
+(async()=>{try{await lmDb();LM.ok=true;LM.list=(await lmTx(['meta'],'readonly',s=>s('meta').getAll()))||[];lmSync();
+  LM.list.filter(m=>m.status!=='ready'&&m.status!=='failed').forEach(m=>lmQueue(m.id))}catch(e){LM.ok=false;lmRender()}})();
+
 /* ==================== Feel (v167) ====================
    Appearance and feel only: nothing here changes a value, a screen or a step. */
 // a press shows the moment a finger lands: Safari applies :active on a touch screen only where a touch is listened for

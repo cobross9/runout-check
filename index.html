@@ -7,7 +7,7 @@
 <div class="space" aria-hidden="true"></div>
 <header class="hud" id="hud">
   <div class="hud-l">
-    <div class="brandchip"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--accent)"/><path d="M5.2 12h5.3c2.1 0 3-3.6 5.2-3.6h3.1M10.5 12c2.1 0 3 3.6 5.2 3.6h3.1" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg><h1>Runout<span>Check</span></h1><span class="ver">v167</span></div>
+    <div class="brandchip"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--accent)"/><path d="M5.2 12h5.3c2.1 0 3-3.6 5.2-3.6h3.1M10.5 12c2.1 0 3 3.6 5.2 3.6h3.1" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg><h1>Runout<span>Check</span></h1><span class="ver">v168</span></div>
     <button class="scnchip" id="scnChip" type="button" hidden title="Back to your system as found"><i class="sdot"></i><span>Our Design</span><small>recommended</small></button>
     <div class="bsub">
     <div class="ubar" data-ubar hidden></div>
@@ -281,7 +281,7 @@
 <!-- ======================= EQUIPMENT SCREEN ======================= -->
 <div class="screen" id="scrEquip" hidden>
   <details class="howto" id="howEq"><summary>How to use this screen</summary>
-    <ol><li>Type the first letters of the model number off the data plate. A full Lennox number gets decoded. Free installer manuals for Lennox, Carrier, Trane / American Standard, Goodman / Amana and Ruud show up under it: tap Open to read one on the maker's site (it needs the internet).</li><li>Pick the brand to see every tier with its air handlers, furnaces, condensers, heat pumps and coils.</li><li>Fault codes: pick the board family, count the flashes, read the checks.</li><li>Manuals: tap a stored manual to read it right here (jump buttons, zoom, Save to phone). Add your own PDFs with the prefixes they cover.</li></ol>
+    <ol><li>Type the first letters of the model number off the data plate. A full Lennox number gets decoded. Free installer manuals for Lennox, Carrier, Trane / American Standard, Goodman / Amana and Ruud show up under it: tap Open to read one on the maker's site (it needs the internet). Where it says Save to this iPad (Lennox, and some Trane, American Standard and Ruud), one tap keeps it here, searchable and offline.</li><li>Pick the brand to see every tier with its air handlers, furnaces, condensers, heat pumps and coils.</li><li>Fault codes: pick the board family, count the flashes, read the checks.</li><li>Manuals: tap Add a manual from Files to keep a PDF on this iPad, with the model prefixes it covers if you want it in lookups. Tap a manual to read it right here. The search box above the page finds a word in this manual or all of them, scanned ones too, and works offline.</li></ol>
   </details>
   <section>
     <h2>Look up a model</h2>
@@ -300,9 +300,30 @@
       <button class="cta" id="manUpload">Add manual</button>
       <p class="note" id="manStatus"></p>
     </div>
+    <div id="lmBox">
+      <div id="lmList"></div>
+      <div id="lmAdd" hidden>
+        <div class="field"><label for="lmFams">Model prefixes<span class="hint">Optional, for the next manual you add. Comma separated: AMST, AWST. Its title is the file's name.</span></label><input type="text" id="lmFams" class="lmin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AMST, AWST"></div>
+        <label class="cta" id="lmPick" for="lmFile">Add a manual from Files</label><input type="file" id="lmFile" class="vh" accept="application/pdf,.pdf" multiple>
+        <p class="note" id="lmUse"></p>
+        <p class="note" id="lmStatus" role="status"></p>
+      </div>
+    </div>
   </section>
   <section id="pdfView" hidden>
     <h2 id="pdfTitle">Manual</h2>
+    <div id="msBar" hidden>
+      <div class="msrow"><input type="search" id="msQ" class="search" placeholder="Search this manual" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-label="Search manuals">
+        <div class="chips" id="msScope"><button data-v="this" aria-pressed="true">This manual</button><button data-v="all" aria-pressed="false">All manuals</button></div></div>
+      <p class="note" id="msNote" aria-live="polite"></p>
+      <div id="msHits" hidden></div>
+      <details id="msTerms"><summary>Related terms</summary>
+        <p class="note">A search for one word in a group finds them all.</p>
+        <div id="msTermList"></div>
+        <div class="msrow"><input type="text" id="msTermIn" class="lmin" placeholder="Your own group, e.g. superheat, SH" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="New group of related terms"><button id="msTermAdd" class="msbtn">Add group</button></div>
+        <p class="note" id="msTermNote"></p>
+      </details>
+    </div>
     <div class="chips" id="pdfJumps" style="margin-bottom:8px"></div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
       <span class="stepper"><button id="pdfPrev" aria-label="previous page">‹</button><output id="pdfPageOut" style="width:auto;padding:0 8px;font-size:13px">–</output><button id="pdfNext" aria-label="next page">›</button></span>
@@ -311,8 +332,9 @@
       <button id="pdfSave" style="font:inherit;font-size:13px;font-weight:600;padding:8px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer">Save to phone</button>
       <button id="pdfClose" style="font:inherit;font-size:13px;font-weight:600;padding:8px 10px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer">Close</button>
     </div>
+    <div id="msNav" hidden><button id="msPrev" aria-label="previous match">‹</button><output id="msPos"></output><button id="msNext" aria-label="next match">›</button><span id="msWhere"></span></div>
     <p class="note" id="pdfStatus" style="margin:0 0 8px"></p>
-    <div id="pdfWrap" style="overflow:auto;max-height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch"><canvas id="pdfCanvas" style="display:block"></canvas></div>
+    <div id="pdfWrap" style="position:relative;overflow:auto;max-height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch"><canvas id="pdfCanvas" style="display:block"></canvas><div id="pdfMarks" aria-hidden="true"></div></div>
   </section>
   <section>
     <h2>Brand families</h2>
