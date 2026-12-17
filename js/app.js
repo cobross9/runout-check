@@ -1487,6 +1487,11 @@ $('manList').addEventListener('click',async e=>{
   pendingDel=null;b.disabled=true;
   try{await manDb.doc('manuals/'+b.dataset.del).delete();if(b.dataset.asset)await manAssets.delete(b.dataset.asset)}catch(err){b.textContent='Failed: '+(err&&err.code||'error');b.disabled=false}
 });
+// (looks) a decoded model's key figures, the numbers a job is sized by, set big with their unit and label small; the rest stays in the list
+const EQ_FIG=['Capacity','Input','Cooling airflow'];
+const eqLook=()=>/^[abc]$/.test(document.documentElement.dataset.look||'');
+const eqFig=x=>eqLook()&&EQ_FIG.includes(x[0])&&/^[\d½¼¾]/.test(String(x[1]));
+function eqFigs(dec){const f=dec.filter(eqFig);return f.length?'<div class="figs">'+f.map(x=>{const m=String(x[1]).match(/^([\d.,½¼¾]+)\s*(.*)$/)||['',x[1],''];if(/^["'%°]$/.test(m[2])){m[1]+=m[2];m[2]=''}return `<div class="fig"><b>${m[1]}<small>${m[2]}</small></b><span>${x[0]}</span></div>`}).join('')+'</div>':''}
 function renderEquip(){
   document.querySelector('.chips[data-key="brand"]').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===eqBrand)));
   $('brandNote').textContent=BRANDNOTE[eqBrand];
@@ -1508,7 +1513,7 @@ function renderEquip(){
   const dec=lennox||other;
   const send=dec?decodeToState(dec):null;
   const lib=manLibFor(q);
-  $('hits').innerHTML=(dec?`<div class="hit"><h3><code>${$('q').value.toUpperCase()}</code> decoded</h3><div class="kv">${dec.map(x=>`<b>${x[0]}</b><span>${x[1]}</span>`).join('')}</div>${send&&send.label.length?`<button class="cta" id="sendDiag" style="margin:10px 0 0">Use on Diagnose: ${send.label.join(' · ')}</button>`:''}</div>`:'')+
+  $('hits').innerHTML=(dec?`<div class="hit"><h3><code>${$('q').value.toUpperCase()}</code> decoded</h3>${eqFigs(dec)}<div class="kv">${dec.filter(x=>!eqFig(x)).map(x=>`<b>${x[0]}</b><span>${x[1]}</span>`).join('')}</div>${send&&send.label.length?`<button class="cta" id="sendDiag" style="margin:10px 0 0">Use on Diagnose: ${send.label.join(' · ')}</button>`:''}</div>`:'')+
     (hits.length?hits.map(h=>{const ms=manualsFor(h.m);return `<div class="hit"><h3><code>${h.m}</code> · ${h.f.c}</h3><p>${{goodman:'Goodman / Amana',carrier:'Carrier / Bryant',trane:'Trane / American Standard',lennox:'Lennox'}[h.f.b]} · <strong>${h.f.t}</strong>${h.f.v?' · verify':''}</p><p>${h.f.n}</p><p style="color:var(--muted)">${h.f.m}</p>${ms.length?'<p style="margin-top:6px">'+ms.map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p>':''}</div>`}).join(''):(q.length>=2?(manualsFor(q).length?'<div class="hit"><h3>Manuals</h3><p>'+manualsFor(q).map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p></div>':(lib.length?'':'<p class="note">No family matches that prefix yet. Send the installer manual and it gets added.</p>')):''))+manLibHTML(lib);
   // codes
   if($('codes').dataset.key!==eqCodeFam){$('codes').dataset.key=eqCodeFam;
@@ -9918,6 +9923,10 @@ let recentTimer=null;
 $('q').addEventListener('input',()=>{renderEquip();clearTimeout(recentTimer);recentTimer=setTimeout(()=>{const v=$('q').value.trim().toUpperCase();if(v.length>=4){RECENT=[v,...RECENT.filter(x=>x!==v&&!v.startsWith(x))].slice(0,5);try{localStorage.setItem('runout-recent',JSON.stringify(RECENT))}catch(e){}renderRecent()}},1200)});
 $('recentQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){$('q').value=b.dataset.q;renderEquip()}});
 renderRecent();
+// (looks preview branch) ?q= fills the lookup, ?at= brings a section to the top
+{const u=new URLSearchParams(location.search),q0=u.get('q'),at=u.get('at');if(q0){$('q').value=q0;renderEquip()}
+ if(u.has('shot')){document.querySelectorAll('.howto').forEach(d=>d.open=false);const st=document.createElement('style');st.textContent='*{scrollbar-width:none!important;animation:none!important;transition:none!important}*::-webkit-scrollbar{display:none!important}.rail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--panel)!important}';document.head.appendChild(st)}
+ if(at)setTimeout(()=>{const h=[...document.querySelectorAll('#scrEquip h2')].find(h=>h.textContent.trim().toLowerCase().startsWith(at.toLowerCase()));if(h)scrollTo(0,h.closest('section').getBoundingClientRect().top+scrollY-80)},400)}
 document.querySelector('.chips[data-key="brand"]').addEventListener('click',e=>{const b=e.target.closest('button');if(b){eqBrand=b.dataset.v;renderEquip()}});
 $('codeFams').addEventListener('click',e=>{const b=e.target.closest('button');if(b){eqCodeFam=b.dataset.v;renderEquip()}});
 /* ==================== FORMULAS: the engine's math, frozen ====================

@@ -3,6 +3,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/app.css">
+<script>/* (looks preview branch) ?look=a, b or c picks a direction; it is remembered */{const l=new URLSearchParams(location.search).get("look")||localStorage.getItem("rcLook");if(l){document.documentElement.dataset.look=l;localStorage.setItem("rcLook",l)}}</script>
+<link rel="stylesheet" href="css/looks-shared.css"><link rel="stylesheet" href="css/look-a.css"><link rel="stylesheet" href="css/look-b.css"><link rel="stylesheet" href="css/look-c.css">
 
 <div class="space" aria-hidden="true"></div>
 <header class="hud" id="hud">
