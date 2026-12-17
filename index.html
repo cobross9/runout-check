@@ -1,0 +1,428 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b8791a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Runout Check"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"></head><body>
+<title>Runout Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+
+<div class="space" aria-hidden="true"></div>
+<header class="hud" id="hud">
+  <div class="hud-l">
+    <div class="brandchip"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--accent)"/><path d="M5.2 12h5.3c2.1 0 3-3.6 5.2-3.6h3.1M10.5 12c2.1 0 3 3.6 5.2 3.6h3.1" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg><h1>Runout<span>Check</span></h1><span class="ver">v163</span></div>
+    <button class="scnchip" id="scnChip" type="button" hidden title="Back to your system as found"><i class="sdot"></i><span>Our Design</span><small>recommended</small></button>
+    <div class="bsub">
+    <div class="ubar" data-ubar hidden></div>
+    <button class="bcfg" id="bCfg" type="button" aria-haspopup="dialog" aria-expanded="false" title="The customer's system: tap to set it up"><b id="bCfgN">Horizontal gas</b><i aria-hidden="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.8 8 4.2 4.2L14.2 8"/></svg></i></button>
+  </div>
+  </div>
+  <div class="hud-c">
+    <div class="modesw" id="modeSw" role="group" aria-label="Who the screen is for"><button type="button" id="mTech" aria-pressed="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6.2h7.2M14.6 6.2h1.9M3.5 13.8h1.9M9.3 13.8h7.2"/><circle cx="12.6" cy="6.2" r="2"/><circle cx="7.4" cy="13.8" r="2"/></svg><svg class="ic cx" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="3.4" width="14.4" height="9.8" rx="1.8"/><path d="M10 13.2v3.4M6.8 16.8h6.4"/><path d="m8.1 6.4 3.8 3.8M11.9 6.4l-3.8 3.8"/></svg><svg class="cxr" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21"/></svg><i class="cxh" aria-hidden="true">Hold to end the presentation</i><span>Tech<span class="lg"> Mode</span></span></button><button type="button" id="bShow" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="3.4" width="14.4" height="9.8" rx="1.8"/><path d="M10 13.2v3.4M6.8 16.8h6.4"/><path d="m8.4 6.6 3.4 1.8-3.4 1.8Z" fill="currentColor" stroke="none"/></svg><span>Client<span class="lg"> Presentation View</span></span></button></div>
+  </div>
+  <div class="hud-r">
+    <button class="bcfg bopt" id="bOptB" type="button" aria-haspopup="dialog" aria-expanded="false" title="The option sheet: what you recommend, for the customer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h11M8 12h11M8 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><b>Options</b><span class="bopc" id="bOptC" hidden></span></button>
+    <div class="histbar" role="group" aria-label="History"><button type="button" id="hUndo" disabled aria-label="Undo" data-tip="Undo"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.6 5.4 4.2 8.8l3.4 3.4"/><path d="M4.6 8.8h6.9a4.4 4.4 0 0 1 0 8.8H9"/></svg></button><button type="button" id="hRedo" disabled aria-label="Redo" data-tip="Redo"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m12.4 5.4 3.4 3.4-3.4 3.4"/><path d="M15.4 8.8H8.5a4.4 4.4 0 0 0 0 8.8H11"/></svg></button></div>
+  </div>
+</header>
+<nav class="rail" id="rail" aria-label="Screens"><a href="#build" id="tabBuild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 19.4 7.7v8.6L12 20.4l-7.4-4.1V7.7Z"/><path d="m4.6 7.7 7.4 4.1 7.4-4.1M12 11.8v8.6"/></svg><span>Build</span></a><a href="#system" id="tabSystem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 16.2a7.4 7.4 0 1 1 14.8 0"/><path d="m12 16.2 3.6-4.6"/><circle cx="12" cy="16.2" r="1.3" fill="currentColor" stroke="none"/></svg><span>System</span></a><a href="#runout" id="tabRunout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 8.4h6.2a4 4 0 0 1 4 4 4 4 0 0 0 4 4h2.6"/><path d="m17.8 13.9 2.8 2.5-2.8 2.5"/><path d="M3.6 5.6v5.6"/></svg><span>Runout</span></a><a href="#equipment" id="tabEquip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="3.6" width="14.8" height="16.8" rx="2.6"/><path d="M8.4 8.2h7.2M8.4 12h7.2M8.4 15.8h4"/></svg><span>Equipment</span></a><a href="#diagnose" id="tabDiag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 12.4h3.8l2.4-5.8 4.2 11.4 2.4-5.6h4.4"/></svg><span>Diagnose</span></a></nav>
+<nav class="tabbar" aria-label="Screens"><a href="#build" data-tab="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 19.4 7.7v8.6L12 20.4l-7.4-4.1V7.7Z"/><path d="m4.6 7.7 7.4 4.1 7.4-4.1M12 11.8v8.6"/></svg>Build</a><a href="#system" data-tab="system"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 16.2a7.4 7.4 0 1 1 14.8 0"/><path d="m12 16.2 3.6-4.6"/><circle cx="12" cy="16.2" r="1.3" fill="currentColor" stroke="none"/></svg>System</a><a href="#runout" data-tab="runout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 8.4h6.2a4 4 0 0 1 4 4 4 4 0 0 0 4 4h2.6"/><path d="m17.8 13.9 2.8 2.5-2.8 2.5"/><path d="M3.6 5.6v5.6"/></svg>Runout</a><a href="#equipment" data-tab="equipment"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="3.6" width="14.8" height="16.8" rx="2.6"/><path d="M8.4 8.2h7.2M8.4 12h7.2M8.4 15.8h4"/></svg>Equipment</a><a href="#diagnose" data-tab="diagnose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 12.4h3.8l2.4-5.8 4.2 11.4 2.4-5.6h4.4"/></svg>Diagnose</a></nav>
+<div class="wrap">
+
+<!-- ======================= SYSTEM SCREEN ======================= -->
+<div class="screen" id="scrSystem" hidden>
+  <div class="ubar" data-ubar hidden></div>
+  <details class="howto" id="howSys"><summary>How to use this screen</summary>
+    <ol><li>Blower running on high cooling speed, filter in, doors on.</li><li>Probe the <b>supply plenum</b> after the coil and the <b>return</b> at the cabinet before the filter. Enter both as positive numbers.</li><li>Read the diagnosis. If the system is fine, tap the button to carry the plenum reading into the Runout screen.</li></ol>
+    <div class="diagram" id="probeDiagram"></div>
+  </details>
+  <div class="readout" aria-live="polite">
+    <div class="top">
+      <div class="big"><span id="sTesp">—</span><small>Total external static, IWC <button class="q" data-q="tesp" aria-expanded="false" aria-label="what is TESP">?</button></small></div>
+      <span class="pill good" id="sPill">—</span>
+    </div>
+    <div class="bar" id="sBar" aria-hidden="true"></div>
+    <div class="legend"><span><i style="background:var(--ink2)"></i>Return duct</span><span><i style="background:var(--line2)"></i>Filter</span><span><i style="background:var(--muted)"></i>Coil</span><span><i style="background:var(--accent)"></i>Supply plenum</span></div>
+  </div>
+  <section>
+    <h2>Pressure map, live</h2>
+    <div class="schem" id="pmap"></div>
+  </section>
+
+  <section>
+    <h2>Bring readings in</h2>
+    <textarea id="pasteSys" rows="2" placeholder="Paste or dictate: supply 0.22, return 0.31, filter 0.12, coil 0.2, rated 0.5, 3 ton" style="width:100%;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);color:var(--ink);padding:8px"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="cta" id="parseSys" style="margin:0">Fill from text</button></div>
+    <p class="note" id="pasteSysStatus">Tip: in Job Link, share the job as text and paste it here, or tap the mic on your keyboard and read the probes out.</p>
+  </section>
+  <section>
+    <h2>Static readings</h2>
+    <div class="field"><label for="sup">Supply plenum<button class="q" data-q="stat" aria-expanded="false" aria-label="what is static pressure">?</button><span class="hint">Probe after the coil, before the first takeoff. Positive.</span></label><input type="number" enterkeyhint="done" id="sup" inputmode="decimal" step="0.01" min="0" max="2" value="0.10"></div>
+    <input type="range" id="supR" min="0" max="0.8" step="0.01" value="0.10" aria-label="supply static slider">
+    <div class="field"><label for="ret">Return at the cabinet<span class="hint">Probe before the filter and blower. Enter the magnitude.</span></label><input type="number" enterkeyhint="done" id="ret" inputmode="decimal" step="0.01" min="0" max="2" value="0.25"></div>
+    <input type="range" id="retR" min="0" max="0.8" step="0.01" value="0.25" aria-label="return static slider">
+    <div class="field"><label for="fdrop">Filter pressure drop<span class="hint">Across the filter. Leave 0 if not measured.</span></label><input type="number" enterkeyhint="done" id="fdrop" inputmode="decimal" step="0.01" min="0" max="1" value="0"></div>
+    <div class="field"><label for="cdrop">Coil pressure drop<span class="hint">Across the evaporator, dry. Leave 0 if not measured.</span></label><input type="number" enterkeyhint="done" id="cdrop" inputmode="decimal" step="0.01" min="0" max="1" value="0"></div>
+    <div class="field"><label for="rated">Blower rated static<span class="hint">From the nameplate or blower table</span></label><input type="number" enterkeyhint="done" id="rated" inputmode="decimal" step="0.05" min="0.2" max="1.5" value="0.50"></div>
+    <div class="field"><label for="tons">System size, tons<span class="hint">For the airflow check</span></label><input type="number" enterkeyhint="done" id="tons" inputmode="decimal" step="0.5" min="1" max="10" value="3"></div>
+    <div class="group"><label>Design airflow per ton<span class="hint">350 humid (Houston) · 400 mixed · 450 dry</span></label>
+      <div class="chips" data-key="cfmTon"><button data-v="350">350</button><button data-v="400">400</button><button data-v="450">450</button></div></div>
+    <div class="field"><label for="bcfm">Blower CFM from table<span class="hint">Optional. Look up your TESP on the blower chart.</span></label><input type="number" enterkeyhint="done" id="bcfm" inputmode="numeric" step="10" min="0" max="4000" value="0"></div>
+  </section>
+
+  <section>
+    <h2>Where the pressure is going</h2>
+    <div class="split">
+      <div class="tile"><b id="tRet">—</b><small>Return side</small></div>
+      <div class="tile"><b id="tSup">—</b><small>Supply side</small></div>
+      <div class="tile"><b id="tPct">—</b><small>Of rated</small></div>
+    </div>
+    <p class="note" id="sFlow"></p><p class="note" style="margin-top:4px">Available static <button class="q" data-q="asp" aria-expanded="false" aria-label="what is available static">?</button></p>
+  </section>
+
+  <section>
+    <h2>Diagnosis</h2>
+    <div class="diag" id="sDiag"></div>
+    <button class="cta" id="toRunout">Check a runout at this plenum static →</button>
+  </section>
+
+  <section>
+    <h2>Zoning</h2>
+    <div class="group"><label>Zones on this system</label>
+      <div class="chips" data-key="zones"><button data-v="1">Not zoned</button><button data-v="2">2 zones</button><button data-v="3">3 zones</button><button data-v="4">4+</button></div></div>
+    <div id="gZone" class="dim">
+      <div class="group"><label>Bypass<button class="q" data-q="bypass" aria-expanded="false" aria-label="what is a bypass damper">?</button><span class="hint">Nearly every Houston zone system has a barometric bypass damper</span></label>
+        <div class="chips" data-key="bypass"><button data-v="baro">Bypass damper</button><button data-v="dump">Dump zone</button><button data-v="none">No bypass (ECM staging)</button></div></div>
+      <div class="group"><label>Readings above were taken with</label>
+        <div class="chips" data-key="zcall"><button data-v="all">All zones calling</button><button data-v="one">One zone calling</button></div></div>
+      <div class="field"><label for="bset">Bypass setpoint, IWC<span class="hint">Where the bypass starts to open; usually 0.3–0.5</span></label><input type="number" enterkeyhint="done" id="bset" inputmode="decimal" step="0.05" min="0.1" max="1" value="0.40"></div>
+      <div class="field"><label for="satemp">Supply air temp with one zone, °F<span class="hint">Optional. Below 50 means the coil is headed for ice.</span></label><input type="number" enterkeyhint="done" id="satemp" inputmode="numeric" step="1" min="30" max="80" value="0"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="cta" id="copySys" style="margin:0">Copy summary</button><button class="cta" id="resetSys" style="margin:0;background:var(--chip);color:var(--ink)">Reset readings</button></div>
+  </section>
+
+  <section>
+    <h2>Rules used</h2>
+    <p class="src">Healthy residential systems run 0.3–0.5 IWC TESP with roughly 0.15–0.30 in the supply plenum. A filter over 0.20 or a wet coil over 0.30 is restrictive. Over rated static the blower is off its table and airflow drops; ECM blowers hold CFM but draw more watts and run hot. Below 0.20 TESP, either the blower isn't moving air or the duct system is open. These are field thresholds used by NCI and ACCA Manual D Appendix 2; blower tables are the final word.</p>
+  </section>
+</div>
+
+<!-- ======================= RUNOUT SCREEN ======================= -->
+<div class="screen" id="scrBuild" hidden>
+  <div class="bstage" id="bStage">
+    <svg class="bgrid" id="bGrid" aria-hidden="true"><defs><pattern id="gMin" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="matrix(.866 .5 -.866 .5 0 0)"><path class="gmin" d="M0 6H12M6 0V12"/></pattern><pattern id="gMaj" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="matrix(.866 .5 -.866 .5 0 0)"><path class="gmaj" d="M0 30H60M30 0V60"/></pattern></defs><rect x="-60000" y="-60000" width="120000" height="120000" fill="url(#gMin)"/><rect x="-60000" y="-60000" width="120000" height="120000" fill="url(#gMaj)"/></svg>
+    <div class="bld" id="bDraw"></div><canvas class="bpic" id="bPic" aria-hidden="true" hidden></canvas><div class="bfade" id="bFade" aria-hidden="true" hidden></div><div class="batt" id="bAtt" hidden></div><div class="bout" id="bOut" hidden></div><canvas class="bsim" id="bSim" aria-hidden="true" hidden></canvas><div class="bpur" id="bPur" hidden></div><div class="pip" id="bPip" role="group" aria-label="Photo" hidden></div>
+    <div class="trail" id="bTools" role="group" aria-label="Drawing tools"><button class="bpoint" id="bPoint" type="button" aria-label="Point out a part" data-tip="Point out a part" aria-haspopup="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><circle cx="10" cy="10" r="2.3" fill="currentColor" stroke="none"/><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4"/></svg><b id="bIssN" hidden></b></button><button class="brun" id="bRun" type="button" aria-pressed="false" aria-label="Run the air" data-tip="Run the air"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path class="pl" d="M7.2 5.4v9.2l7.4-4.6z" fill="currentColor" stroke="none"/><g class="ps"><rect x="6" y="5.4" width="2.8" height="9.2" rx=".9" fill="currentColor" stroke="none"/><rect x="11.2" y="5.4" width="2.8" height="9.2" rx=".9" fill="currentColor" stroke="none"/></g></svg></button><label class="bcam" id="bCam" data-tip="Take a photo" aria-label="Take a photo" hidden><input type="file" accept="image/*" capture="environment" data-phadd="" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.6 6.6h2.5l1.4-2.1h5l1.4 2.1h2.5a1 1 0 0 1 1 1v7.6a1 1 0 0 1-1 1H3.6a1 1 0 0 1-1-1V7.6a1 1 0 0 1 1-1z"/><circle cx="10" cy="11.2" r="3.1"/></svg><span class="sr">Take a photo</span></label><i class="tsep" aria-hidden="true"></i><div class="chips mini bflow" data-key="bFlow" id="bFlowSeg" role="group" aria-label="Which way the air leaves"><button data-v="right" aria-label="Horizontal left" data-tip="Air leaves on the left"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.6 10H4.6M8.6 6l-4 4 4 4"/></svg></button><button data-v="left" aria-label="Horizontal right" data-tip="Air leaves on the right"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.4 10h11M11.4 6l4 4-4 4"/></svg></button></div><i class="tsep tsep2" aria-hidden="true"></i><button class="bhelpb" id="bHelp" type="button" aria-expanded="false" aria-controls="bHelpPop" data-tip="How this screen works · ?"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.3"/><path d="M7.8 7.8a2.3 2.3 0 1 1 3.3 2.1c-.7.3-1.1.9-1.1 1.6v.3"/><circle cx="10" cy="14.3" r=".95" fill="currentColor" stroke="none"/></svg><span class="sr">Help</span></button><button class="bzin" id="bZin" type="button" data-tip="Zoom in · +"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.4v11.2M4.4 10h11.2"/></svg><span class="sr">Zoom in</span></button><button class="bzout" id="bZout" type="button" data-tip="Zoom out · −"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.4 10h11.2"/></svg><span class="sr">Zoom out</span></button><button class="bfit" id="bFit" type="button" data-tip="Fit to screen"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.6 7.6v-4h4M16.4 7.6v-4h-4M3.6 12.4v4h4M16.4 12.4v4h-4"/></svg><span class="sr">Fit to screen</span></button></div>
+    <div class="bhud"><span class="blegend"><span><i style="background:var(--ret)"></i>Return</span><span><i style="background:var(--accent)"></i>Supply</span></span><button class="bavail" id="bReportBtn" type="button" aria-haspopup="dialog" aria-controls="bReport" aria-expanded="false"><b id="bAvail">—</b><span class="lg"> left for ducts</span><span class="sep"> · </span><span id="bPill" class="pill">—</span><svg class="ic chev" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5.8 4.2 4.2L8 14.2"/></svg></button></div>
+    <div class="bvrow" id="bVRow"><div class="bview" id="bView" role="group" aria-label="What the drawing shows"><button type="button" data-view="sys" aria-pressed="true">System</button><button type="button" data-view="attic" aria-pressed="false">Attic</button><button type="button" data-view="out" aria-pressed="false">Outdoor</button></div><button class="bfilt" id="bFilt" type="button" aria-haspopup="true" aria-expanded="false" title="Show or hide parts of the drawing"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 18 6.6 10 10.7 2 6.6Z" fill="currentColor" fill-opacity=".9"/><path d="M3.6 9.6 2 10.4l8 4.1 8-4.1-1.6-.8L10 12.9Z" fill="currentColor" fill-opacity=".6"/><path d="M3.6 13.4 2 14.2l8 4.1 8-4.1-1.6-.8L10 16.7Z" fill="currentColor" fill-opacity=".38"/></svg><span class="lg">Layers</span><b id="bFiltN" hidden></b></button><button class="bfilt block" id="bLock" type="button" aria-pressed="false" title="Lock the ducts so a drag can't move them"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2" fill="currentColor"/><path class="shk" d="M6.8 9V6.6a3.2 3.2 0 0 1 6.4 0V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lg" id="bLockT">Lock ducts</span></button></div><div class="blockhint" id="bLockHint" role="status" hidden>Ducts are locked. Tap the lock to move them.</div><div class="bfpop" id="bFiltPop" role="dialog" aria-label="Show or hide parts of the drawing" hidden></div><div class="bcpop" id="bCfgPop" role="dialog" aria-label="System setup" hidden><div id="bCfgBody"></div><div class="csamp"><span>Or start over from a sample (clears what you've marked):</span><div class="chips mini" data-presets-b><button data-b="attic">Houston attic</button><button data-b="closet">Closet upflow</button><button data-b="hp">Heat pump AH</button></div></div></div><div class="blay" id="bLay" role="group" aria-label="What the attic view shows" hidden><button type="button" data-lay="air" aria-pressed="true">Airflow</button><button type="button" data-lay="heat" aria-pressed="true">Heat</button><button type="button" data-lay="ducts" aria-pressed="true">Ducts</button></div>
+    <div class="scnsw" id="scnSw" role="group" aria-label="Your system or our design"><button type="button" data-scn="before" aria-pressed="true"><i class="sdot"></i><span class="st">Your System</span><span class="ss">as found</span></button><button type="button" data-scn="after" aria-pressed="false"><i class="sdot"></i><span class="st">Our Design</span><span class="ss">recommended</span></button><button type="button" class="scnre" id="scnReset" hidden aria-label="Start Our Design over from Your System" data-tip="Start Our Design over from Your System"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.7 10.6a5.4 5.4 0 1 0 1.7-4.5"/><path d="M4.6 3.6v3.2h3.2"/></svg></button></div><div class="ctoast" id="coreToast" role="status" aria-live="polite" hidden></div><button class="tbtn" id="bParts" type="button" aria-expanded="false" aria-controls="bTray"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.6"/><path d="M14 11.2v5.6M11.2 14h5.6"/></svg><span>Parts</span></button><aside class="btray" id="bTray" aria-label="Parts" hidden><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="tShade" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><linearGradient id="tBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g5)"/><stop offset="1" style="stop-color:var(--g2)"/></linearGradient></defs></svg>
+<div class="tth"><div><b>Parts</b><small>Drag one onto the drawing</small></div><button class="hx" type="button" data-tclose aria-label="Close parts"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.6 5.6 8.8 8.8M14.4 5.6l-8.8 8.8"/></svg></button></div>
+<div class="tlist">
+<div class="tcard" data-part="unit" data-var="gas" tabindex="0" role="button" aria-label="Air handler or furnace. Drag it onto the unit to change it, or onto open floor to add a system. Enter adds a system."><div class="twell"><svg class="tart" viewBox="0 0 120 84" aria-hidden="true"><ellipse class="sh" cx="54" cy="64" rx="48" ry="13"/><polygon class="c-top" points="36.6,5.5 85.1,33.5 62.6,46.5 14.1,18.5"/><polygon class="c-front" points="14.1,44.5 62.6,72.5 62.6,46.5 14.1,18.5"/><polygon class="c-side" points="85.1,59.5 62.6,72.5 62.6,46.5 85.1,33.5"/><polygon class="c-panel" points="19.3,42.5 50.5,60.5 50.5,44.5 19.3,26.5"/><path class="c-louv" d="M22.8 41.5 47 55.5M22.8 38.9 47 52.9M22.8 36.3 47 50.3M22.8 33.7 47 47.7M22.8 31.1 47 45.1"/><polygon class="c-plate" points="53.1,54 59.1,57.5 59.1,51.5 53.1,48"/><polygon class="k-top" points="83.4,36.5 93.8,42.5 74.7,53.5 64.3,47.5"/><polygon class="k-front" points="64.3,71.5 74.7,77.5 74.7,53.5 64.3,47.5"/><polygon class="k-side" points="93.8,66.5 74.7,77.5 74.7,53.5 93.8,42.5"/><g class="flue"><path class="fl-b" d="M61.7 34V11"/><ellipse class="fl-t" cx="61.7" cy="11" rx="3.4" ry="1.9"/></g><g class="hpfan"><circle class="hp-r" cx="34" cy="16" r="5.2"/><path class="hp-b" d="M34 11.8v8.4M29.8 16h8.4"/></g></svg></div>
+<div class="tmeta"><b>Air Handler / Furnace</b><small>Onto the unit, or open floor for a new system</small></div>
+<div class="tchips" role="group" aria-label="Which kind"><button type="button" data-v="gas" aria-pressed="true">Gas</button><button type="button" data-v="ah" aria-pressed="false">Electric</button><button type="button" data-v="ahhp" aria-pressed="false">Heat pump</button></div></div>
+<div class="tcard" data-part="trunk" tabindex="0" role="button" aria-label="Supply trunk and wye. Drag it onto a duct to split it to two rooms, or onto an open collar. Enter splits the selected duct, or adds a new trunk."><div class="twell"><svg class="tart" viewBox="0 0 120 84" aria-hidden="true"><ellipse class="sh" cx="62" cy="66" rx="52" ry="10"/><path class="fx-o s" d="M66 41C80 37 86 23 100 21"/><path class="fx-b s" d="M66 41C80 37 86 23 100 21"/><path class="fx-r s" d="M66 41C80 37 86 23 100 21"/><path class="fx-h s" d="M66 38.4C80 34.4 86 20.4 100 18.4"/><path class="fx-o s" d="M66 52C80 56 88 66 104 64"/><path class="fx-b s" d="M66 52C80 56 88 66 104 64"/><path class="fx-r s" d="M66 52C80 56 88 66 104 64"/><path class="fx-h s" d="M66 49.4C80 53.4 88 63.4 104 61.4"/><path class="fx-o l" d="M10 46H56"/><path class="fx-b l" d="M10 46H56"/><path class="fx-r l" d="M10 46H56"/><path class="fx-h l" d="M10 41H56"/><path class="wy" d="M54 37.5h6.5l9 3.6v4.3l-5 1.6 5 1.6v4.3l-9 3.6H54z"/><path class="wy-s" d="M57 37.5v17"/><g transform="translate(101 21)"><polygon class="bx-t" points="0,-6 9,-1.5 0,3 -9,-1.5"/><polygon class="bx-f" points="-9,-1.5 0,3 0,8 -9,3.5"/><polygon class="bx-s" points="0,3 9,-1.5 9,3.5 0,8"/></g><g transform="translate(105 64)"><polygon class="bx-t" points="0,-6 9,-1.5 0,3 -9,-1.5"/><polygon class="bx-f" points="-9,-1.5 0,3 0,8 -9,3.5"/><polygon class="bx-s" points="0,3 9,-1.5 9,3.5 0,8"/></g></svg></div>
+<div class="tmeta"><b>Supply Trunk</b><small>Onto a duct to split it, or a collar</small></div></div>
+<div class="tcard" data-part="flex" data-size="6" tabindex="0" role="button" aria-label="Flex runout. Drag it onto an open plenum collar, or to where the room's vent is. Enter adds one."><div class="twell"><svg class="tart" viewBox="0 0 120 84" aria-hidden="true"><ellipse class="sh" cx="66" cy="68" rx="48" ry="9"/><path class="cl-o" d="M6 28H19"/><path class="cl-b" d="M6 28H19"/><path class="fx-o" d="M17 28C45 26 49 58 77 56C91 55 97 58 100 63"/><path class="fx-b" d="M17 28C45 26 49 58 77 56C91 55 97 58 100 63"/><path class="fx-r" d="M17 28C45 26 49 58 77 56C91 55 97 58 100 63"/><path class="fx-h" d="M17 25.4C45 23.4 49 55.4 77 53.4C91 52.4 97 55.4 100 60.4"/><g transform="translate(101 66)"><polygon class="bx-t" points="0,-8 12,-2 0,4 -12,-2"/><polygon class="bx-f" points="-12,-2 0,4 0,10 -12,4"/><polygon class="bx-s" points="0,4 12,-2 12,4 0,10"/><polygon class="bx-p" points="0,-5 6.5,-1.8 0,1.4 -6.5,-1.8"/></g></svg></div>
+<div class="tmeta"><b>Flex Runout</b><small>Onto a collar, or where the vent is</small></div>
+<div class="tchips" role="group" aria-label="Size"><button type="button" data-v="5" aria-pressed="false">5"</button><button type="button" data-v="6" aria-pressed="true">6"</button><button type="button" data-v="7" aria-pressed="false">7"</button><button type="button" data-v="8" aria-pressed="false">8"</button><button type="button" data-v="10" aria-pressed="false">10"</button></div></div>
+<div class="tcard" data-part="grille" tabindex="0" role="button" aria-label="Return grille. Drag it to where the grille is, or onto the return. Enter adds a return."><div class="twell"><svg class="tart" viewBox="0 0 120 84" aria-hidden="true"><ellipse class="sh" cx="60" cy="62" rx="46" ry="14"/><polygon class="gr-f" points="60,40 96,58 60,76 24,58"/><polygon class="gr-i" points="60,45 86,58 60,71 34,58"/><path class="gr-l" d="M39.2 55.4 65.2 68.4M43.1 53.5 69.1 66.5M47 51.5 73 64.5M50.9 49.6 76.9 62.6M54.8 47.6 80.8 60.6"/><path class="fx-o r" d="M60 54C60 32 46 22 28 15"/><path class="fx-b r" d="M60 54C60 32 46 22 28 15"/><path class="fx-r r" d="M60 54C60 32 46 22 28 15"/><path class="fx-h r" d="M56.6 52C56.6 31 43 21 26 13.6"/></svg></div>
+<div class="tmeta"><b>Return Grille</b><small>Where the grille is, or onto the return</small></div></div>
+</div>
+<p class="tfoot">Drops go into <b data-tscn>Your System</b> and each one is a step you can undo.</p></aside><div class="bsnap" id="bSnap" aria-hidden="true" hidden><i></i><span></span></div><div class="bghost" id="bGhost" aria-hidden="true" hidden></div><div class="simleg" id="simLeg" role="status" aria-live="polite" hidden></div><aside class="breport" id="bReport" role="dialog" aria-label="System report" hidden><div class="rh"><b>System report</b><button class="hx" type="button" data-rclose aria-label="Close the report"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.6 5.6 8.8 8.8M14.4 5.6l-8.8 8.8"/></svg></button></div><div class="rbody">
+  <details class="fold" id="foldBudget" open>
+    <summary><h2>Static budget<button class="q" data-q="bud" aria-expanded="false" aria-label="what the budget means">?</button></h2></summary>
+    <div class="budget" id="bBudget"></div>
+    <div class="legend" id="bLegend"></div>
+    <table id="bTable"></table>
+    <div id="bDiag" style="margin-top:10px"></div>
+    <button class="cta" id="bToRunout">Check a runout at this plenum static →</button>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="cta" id="bCopy" style="margin:0">Copy system sheet</button><button class="cta" id="bReset" style="margin:0;background:var(--chip);color:var(--ink)">Reset layout</button></div>
+    <p class="note" id="bCopyStatus"></p>
+  </details>
+  <details class="fold">
+    <summary><h2>Rules used</h2></summary>
+    <p class="src">Cabinet widths 14½, 17½, 21 and 24½" carry roughly up to 1,200 / 1,600 / 2,000 / 2,400 CFM; the supply plenum takes the cabinet width, 16–24" deep and 2–4 ft long; velocity limits used: supply plenum 900 fpm, return 700 fpm, 1" pleated filter 300 fpm, media 500 fpm. Typical clean pressure drops at design airflow: 1" pleated filter 0.12 (0.25+ loaded), 4" media 0.09, 5" media 0.07, wet A-coil 0.22, slab coil 0.18 (a furnace's coil is external to its rating; an air handler is rated with its coil in place), electric heat kit 0.03, transition 0.02, supply plenum and takeoffs 0.03, return grille 0.03, return duct 0.03–0.05 per typical flex return. A dirty filter is counted at double. Measured filter and coil drops from the System screen replace the typical numbers when entered. Manual D sizes supply ducts to what is left of the blower's rated external static after these losses (ASP, usually 0.15–0.35 iwc).</p>
+  </details>
+</div></aside><div class="bsheet" id="bSheet" hidden><button class="bclose" id="bClose" aria-label="Close">✕</button><div id="bPanel"></div></div><div class="bcap" id="bCap" hidden></div><div class="wk" id="bWk" role="region" aria-label="Your options" hidden></div><div class="wkcard" id="bWkCard" role="region" aria-label="Line item" hidden></div><div class="bpick" id="bPick" hidden></div><div class="bhelp" id="bHelpPop" role="dialog" aria-label="How the Build screen works" hidden><div class="hh"><span class="hhic"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.3"/><path d="M7.8 7.8a2.3 2.3 0 1 1 3.3 2.1c-.7.3-1.1.9-1.1 1.6v.3"/><circle cx="10" cy="14.3" r=".95" fill="currentColor" stroke="none"/></svg></span><b>How this screen works</b><button class="hx" type="button" data-hclose aria-label="Close help"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.6 5.6 8.8 8.8M14.4 5.6l-8.8 8.8"/></svg></button></div><div class="hbody"><details class="hsec" open><summary><span class="hic"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.6v14.8M2.6 10h14.8M10 2.6 7.8 4.8M10 2.6l2.2 2.2M10 17.4l-2.2-2.2M10 17.4l2.2-2.2M2.6 10l2.2-2.2M2.6 10l2.2 2.2M17.4 10l-2.2-2.2M17.4 10l-2.2 2.2"/></svg></span><span class="hst"><b>Move around the drawing</b><small>Pan, zoom and pick parts</small></span><i class="hch" aria-hidden="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.8 8 4.2 4.2L14.2 8"/></svg></i></summary><ul><li><b>Drag</b> empty space to move, <b>pinch</b> or <b>scroll</b> to zoom, and <kbd><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.6 7.6v-4h4M16.4 7.6v-4h-4M3.6 12.4v4h4M16.4 12.4v4h-4"/></svg></kbd> fits the whole system. Drawn to scale in inches.</li><li><b>Tap</b> any part to name it and change it; <b>double-tap</b> it to zoom in on it.</li><li>Tap a small part (the gas valve, the sediment trap, a safety switch) and its whole assembly pops up bigger, where you can mark a piece missing or needing attention.</li><li>Up close, the drains, safety switches, dampers and gas piping appear.</li></ul></details><details class="hsec"><summary><span class="hic"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.4" y="2.8" width="11.2" height="14.4" rx="2"/><path d="M4.4 10h11.2M8.4 6.4h3.2M8.4 13.6h3.2"/></svg></span><span class="hst"><b>Set up the system</b><small>Brand, label, color, how it sits</small></span><i class="hch" aria-hidden="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.8 8 4.2 4.2L14.2 8"/></svg></i></summary><ul><li>The button at the top (it names the system, like <b>Horizontal gas · right</b>) sets it up the way you found it, and the drawing follows every pick.</li><li>Pick the brand, then type the model, serial and year off each unit's label, or tap <b>Read the label</b> and take a photo of it (Claude reads the plate; check what it read).</li><li>The model fills in what it can: a gas furnace or an air handler, 80 % or 90 %+, the furnace's input, the tonnage, the cabinet width, an AC or a heat pump outside. The serial gives the year it was made and how old it is; type the year, or just the age, when the serial doesn't say.</li><li>Then what it is, its cabinet color the way it looks (the furnace or air handler and the coil take it; a media filter cabinet stays blue with its recessed pull near the top), how it sits (horizontal left, horizontal right, vertical in the attic, upflow in a closet) and its size.</li><li>Each brand starts out in its own color: Lennox dark beige, Goodman and Amana dark blue, Carrier taupe metallic, Trane sage two-tone. The button under the colors makes the one showing the color for its brand.</li><li>The return: flex from ceiling grilles, a platform or return box in a closet, or a built-in return chase coming up from the hall into a box on the attic floor, butted to the unit, ducted to it or with a ductboard extension (the chase's size and its box are on the return).</li><li><kbd>Horizontal left</kbd> <kbd>Horizontal right</kbd> flips which way the air leaves a horizontal unit, named for the side the air comes out.</li></ul></details><details class="hsec"><summary><span class="hic"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.6" y="5.2" width="5.6" height="9.6" rx="1.6"/><rect x="11.8" y="5.2" width="5.6" height="9.6" rx="1.6"/></svg></span><span class="hst"><b>Systems in the house</b><small>Upstairs, downstairs, garage</small></span><i class="hch" aria-hidden="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.8 8 4.2 4.2L14.2 8"/></svg></i></summary><ul><li>The row at the top lists every system in the house. <kbd>+</kbd> adds one with its sheet open (name it there: upstairs, downstairs, garage), and tapping a name switches to it.</li><li>Each keeps its own drawing, labels and readings, and the same row is at the top of the System and Diagnose screens.</li></ul></details><details class="hsec"><summary><span class="hic"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.6 6.4h5.2c2.4 0 3.4 7.2 6 7.2h3.6"/><path d="m15.2 11.2 2.4 2.4-2.4 2.4"/></svg></span><span class="hst"><b>Ducts</b><small>Add, size, move and step through runs</small></span><i class="hch" aria-hidden="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.8 8 4.2 4.2L14.2 8"/></svg></i></summary><ul><li>Ducts are never added for you: the Ducts steppers on the system's sheet add supply runs and returns one at a time, and the supply plenum sets its collars face by face.</li><li>Tap a supply duct or its tag to edit it: <kbd>‹</kbd> <kbd>›</kbd> (or the arrow keys) step from duct to duct and the drawing follows. To take one off, <b>Remove this duct</b> is at the bottom of its sheet, and each return has its own <b>Remove</b> on the return's sheet. Undo puts it back.</li><li>Each duct's tag shows the air it moves (a return shows what it brings back), worked out like the Runout screen from its size, its length (from the drawing, or set it in feet) and how it was found, against what its room wants.</li><li>Add a wye to split a run to two rooms, sized for you from the common wyes, then drag the wye and its boxes where they really are.</li><li>Drag a ceiling box or return grille to move that duct. Once the ducts are where they belong, tap <b>Lock ducts</b> so a stray drag moves the drawing instead (taps still pick parts).</li><li>The supply plenum sets every run at once and the return sets the return flex. On the return's sheet, pick where each return duct goes into the return plenum: the top, the back, the end or the front, and along the top by the unit, in the middle or by the end; Auto works it out from where the grille is.</li></ul></details><details class="hsec"><summary><span class="hic"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.2 14.6c1.6-4.4 4-6.6 6.8-6.6s5.2 2.2 6.8 6.6"/><path d="M6.6 12.2 5 10.6M13.4 12.2l1.6-1.6M10 9.8V7.6"/></svg></span><span class="hst"><b>How a duct was found</b><small>Straps, crimps, jackets, collars</small></span><i class="hch" aria-hidden="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.8 8 4.2 4.2L14.2 8"/></svg></i></summary><ul><li>Give a run its own size and record how you found it: hung with straps, sagging or lying on the attic floor; crimped or touching other ducts; round or smushed (your marks win over the attic's); jacket good, old, torn or falling apart; still on its box or pulled off.</li><li>At the plenum: the jacket pulled over the collar the way it should be, or a bare collar showing (it sweats).</li><li>Done right, no collar shows anywhere: each duct's insulation and jacket go over its collar down to the plenum, the return or the ceiling box, banded, and a damper's handle comes out through the jacket.</li></ul></details><details class="hsec"><summary><span class="hic"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.4 11 10 4.4l7.6 6.6"/><path d="M4.6 9.2v6.4h10.8V9.2"/><path d="M7.4 15.6v-3.4h5.2v3.4"/></svg></span><span class="hst"><b>The attic</b><small>Room, insulation, vents and heat</small></span><i class="hch" aria-hidden="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.8 8 4.2 4.2L14.2 8"/></svg></i></summary><ul><li>Tap the roof or the insulation to set up the attic: its architecture, the insulation and how deep it is (the joists show through when it's thin), the vents, a radiant barrier or spray foam.</li><li>Architecture runs very little room, tight, average, roomy or spacious. Only the first two crimp, smush and crowd the ducts on their own, sweating where they touch; from average up the ducts hang just the way you mark them.</li><li><kbd>System</kbd> <kbd>Attic</kbd> (bottom left) swaps the drawing for a big cutaway of the attic on its own: the ridge vent, the soffits, the radiant barrier, the insulation against its target, the air moving through it and the sun's heat. <b>Airflow</b>, <b>Heat</b> and <b>Ducts</b> turn those on and off, and tapping any part pulls it up.</li><li>Under it, a bar shows what the attic costs the system on a 95°F afternoon (the heat through the ceiling, the heat the ducts and plenum pick up, air lost to the attic) against what the system can remove, now and done right. Set the attic floor's area on the attic sheet for your house.</li><li><kbd>Outdoor</kbd> (beside them) shows each system's outdoor unit beside the house, in its brand's color (the same as its furnaces), on its pad with its disconnect, whip, service outlet and line set. Tap any part to close in on it and mark it: Good, Missing, or a tap on what's wrong (a dirty coil, plain caps, a whip pulled out of its fitting), each with the code it answers to. The surge protector can be marked as one you recommend. Another system's unit opens that system, and <b>to the coil</b> goes back to the system drawing.</li></ul></details><details class="hsec"><summary><span class="hic"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.6"/><path d="M14 11.2v5.6M11.2 14h5.6"/></svg></span><span class="hst"><b>Parts and the airflow run</b><small>Drag parts in, then watch the air</small></span><i class="hch" aria-hidden="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.8 8 4.2 4.2L14.2 8"/></svg></i></summary><ul><li><b>Parts</b> (top left) slides the tray out where the screen buttons were. Lift a card and carry it over the drawing: it snaps, with a little spring, onto the first place it fits, and a red ring says why when it can’t go there.</li><li><b>Flex Runout</b>: onto an open collar on the supply plenum, or onto the attic floor where the room’s vent is (the box lands on a 6" grid and the run comes off the nearest side of the plenum with room). Pick its size on the card first.</li><li><b>Supply Trunk</b>: onto a duct to split it to two rooms with a wye sized for you, or onto a collar or the floor for a new trunk and wye.</li><li><b>Return Grille</b>: where the grille is, or onto the return. <b>Air Handler / Furnace</b>: onto the unit to change what it is, or onto open floor to add a system.</li><li>Each drop is one step you can undo, in whichever of Your System and Our Design is on screen, and the airflow on every tag updates when it lands. Move a box, a wye or a grille afterwards and its duct follows it.</li><li><b>Run</b> (<kbd><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.2 5.4v9.2l7.4-4.6z" fill="currentColor" stroke="none"/></svg></kbd> on the right) sets the air moving through every duct, worked out from each duct’s airflow: a room getting what it needs flows thick, fast and bright green; one falling short thins out and slows through amber; a starved or choked duct is a thin, sluggish trickle of faint red. The same test as each duct’s tag.</li></ul></details><details class="hsec"><summary><span class="hic"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.6 10s2.8-5 7.4-5 7.4 5 7.4 5-2.8 5-7.4 5-7.4-5-7.4-5Z"/><circle cx="10" cy="10" r="2.3"/></svg></span><span class="hst"><b>Walk the customer through it</b><small>Client view, Your System / Our Design, Tap to explain</small></span><i class="hch" aria-hidden="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.8 8 4.2 4.2L14.2 8"/></svg></i></summary><ul><li><b>Point out</b> (<kbd><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><circle cx="10" cy="10" r="2.3" fill="currentColor" stroke="none"/><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4"/></svg></kbd> on the right) lists everything you can point out, issues first.</li><li><b>Client Presentation View</b> (the switch at the top) puts every tech panel, reading and number away, lets the drawing fill the screen and sets the air running. The tags speak plain words (strong, weak, starved; a return good, working hard or choked), and tapping any part lights it with a soft glow in its health color while the drawer at the bottom says, in a line, what it does and how it's doing. Stepping through the issues goes to whichever view shows each one; on Our Design the same arrows step through what the recommendation fixes.</li><li><b>Your System</b> and <b>Our Design</b> (top middle) flip between the house as you found it and the recommended system: everything put right, and every duct and return sized by the airflow math so each room gets what it needs (within 10 %). The air springs into its new shape as it flips. Our Design follows Your System, rebuilt each time you switch, until you change something in it yourself; from then on it's yours, and the house as found stays the way you recorded it (<kbd>↺</kbd> starts Our Design over).</li><li><b>Undo</b> and <b>redo</b> (top right) step back through every change in either one, and say what they'll undo first.</li><li><b>Layers</b> hides whole groups to declutter while you present: the supply or return ducts, the drain and pan, the gas line, the flue, the line set, the electrical, the attic, the labels. <b>Only</b> keeps just one group with the equipment and zooms to it, and anything you pick from Point out comes back on its own.</li></ul></details><p class="hkeys"><span><kbd>?</kbd> help</span><span><kbd>Esc</kbd> close</span><span><kbd>←</kbd> <kbd>→</kbd> step ducts</span><span><kbd>⌘</kbd> <kbd>Z</kbd> undo</span><span><kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>Z</kbd> redo</span></p></div></div>
+  </div>
+</div>
+<div class="screen" id="scrRunout" hidden>
+  <details class="howto" id="howRun"><summary>How to use this screen</summary>
+    <ol><li>Enter the CFM this room should get, the duct type and size, and the straight span.</li><li>Tap the pictures that match the attic: how the flex lies, whether the run comes straight off the plenum, through wyes, or off a subplenum, the dampers, bends and boot.</li><li>The top band shows what the run delivers now versus installed right. "What would fix it" ranks the repairs by CFM gained.</li></ol>
+  </details>
+  <div class="readout" aria-live="polite">
+    <div class="top">
+      <div class="big"><span id="rDeliv">—</span><small>CFM delivered, as installed</small></div>
+      <span class="pill good" id="rPill">—</span>
+    </div>
+    <div class="meter"><span class="zone" id="rZone"></span><i id="rBar"></i><b id="rMark" style="left:0"></b></div>
+    <div class="sub"><span>Target<b id="rTarget">—</b></span><span>Installed right<b id="rClean">—</b></span><span>Plenum<b id="rAvail">—</b></span><span>Velocity<b id="rVel">—</b></span></div>
+  </div>
+
+  <section>
+    <h2>This run, live</h2>
+    <div class="schem" id="schem"></div>
+    <div class="budget" id="budget"></div>
+    <div class="legend2" id="budgetLegend"></div>
+  </section>
+
+  <section>
+    <h2>The run</h2>
+    <div class="group"><label>Start from a typical Houston run<span class="hint">One tap, then adjust</span></label>
+      <div class="chips" data-presets>
+        <button data-preset="bed">Bedroom · 6" flex · 25 ft · subplenum</button><button data-preset="living">Living · 8" flex · 30 ft · wye</button><button data-preset="far">Far room · 6" flex · 45 ft · 2 wyes</button><button data-preset="upstairs">Upstairs · 7" flex · 35 ft · zoned</button>
+      </div></div>
+    <div class="field"><label for="cfm">Target airflow<span class="hint">From Manual J, or the register's design CFM</span></label><input type="number" enterkeyhint="done" id="cfm" inputmode="numeric" min="10" max="2000" step="5" value="100"></div>
+    <input type="range" id="cfmR" min="25" max="600" step="5" value="100" aria-label="target airflow slider">
+    <div class="group"><label>Duct type</label>
+      <div class="chips pic" data-key="mat"><button data-v="flex" data-icon="flex">Flex</button><button data-v="metal" data-icon="metal">Metal round</button><button data-v="rect" data-icon="rect">Rectangular</button><button data-v="board" data-icon="board">Duct board</button></div>
+      <select id="mat" hidden><option value="flex">Flex</option><option value="metal">Metal round</option><option value="rect">Metal rectangular</option><option value="board">Duct board</option></select></div>
+    <div class="field" id="fDia"><label for="dia">Size<span class="hint">Nominal inside diameter</span></label>
+      <select id="dia"><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>12</option><option>14</option><option>16</option></select></div>
+    <div class="field dim" id="fRect"><label>Width × height, in</label><span><input type="number" enterkeyhint="done" id="rw" inputmode="numeric" value="8" min="4" max="40" style="min-width:68px;max-width:78px"> × <input type="number" enterkeyhint="done" id="rh" inputmode="numeric" value="8" min="4" max="40" style="min-width:68px;max-width:78px"></span></div>
+    <div class="field"><label for="len">Span length, ft<span class="hint">Straight line, collar to boot. Extra flex goes in cut length below.</span></label><input type="number" enterkeyhint="done" id="len" inputmode="decimal" min="1" max="300" step="1" value="25"></div>
+    <input type="range" id="lenR" min="1" max="100" step="1" value="25" aria-label="span length slider">
+  </section>
+
+  <section>
+    <h2>Installation condition</h2>
+    <div class="group" id="gFlex">
+      <label>Flex compression<button class="q" data-q="comp" aria-expanded="false" aria-label="what is flex compression">?</button><span class="hint">Extra flex squeezed into the span. Manual D Table A16-2.</span></label>
+      <div class="chips pic" data-key="stretch">
+        <button data-v="1" data-icon="c0">Pulled tight</button><button data-v="2" data-icon="c15">Loose · 15%</button><button data-v="3.4" data-icon="c30">Bunched · 30%</button><button data-v="5.2" data-icon="c45">Way too much · 45%</button>
+      </div>
+      <div class="field" style="margin-top:6px"><label for="cut">Or enter the cut length, ft<span class="hint">Stretched length of flex in this span. 0 = use the chip above.</span></label><input type="number" enterkeyhint="done" id="cut" inputmode="decimal" min="0" max="400" step="1" value="0"></div>
+      <input type="range" id="cutR" min="0" max="120" step="1" value="0" aria-label="cut length slider">
+      <p class="note" id="stretchNote"></p>
+    </div>
+    <div class="group" id="gHang">
+      <label>Sag between supports<button class="q" data-q="sag" aria-expanded="false" aria-label="what is sag">?</button><span class="hint">ADC allows ½" per foot. Manual D Table A16-1.</span></label>
+      <div class="chips pic" data-key="sag"><button data-v="0" data-icon="s0">Hung tight</button><button data-v="1" data-icon="s1">1" per ft</button><button data-v="2" data-icon="s2">2" per ft</button><button data-v="3" data-icon="s3">Drooping U's</button></div>
+    </div>
+    <div class="group rowline"><label style="margin:0" class="lbl"><i data-icon="kink"></i><span>Kinks or crushed spots</span></label><span class="stepper"><button data-step="kinks" data-d="-1" aria-label="fewer kinks">−</button><output id="kinks">0</output><button data-step="kinks" data-d="1" aria-label="more kinks">+</button></span></div>
+  </section>
+
+  <section>
+    <h2>Where the run comes from</h2>
+    <div class="group"><label>Path from the air handler<button class="q" data-q="el" aria-expanded="false" aria-label="what is equivalent length">?</button><span class="hint">What feeds this run. The trunk loss comes off the plenum static.</span></label>
+      <div class="chips pic" data-key="path">
+        <button data-v="plenum" data-icon="plenum">Straight off the plenum</button><button data-v="wye" data-icon="wye">Through wyes</button><button data-v="sub" data-icon="jbox">Off a subplenum</button><button data-v="trunk" data-icon="trunk">Off a metal trunk</button>
+      </div>
+    </div>
+    <div id="gTrunk" class="dim">
+      <div class="group rowline" id="gWyes"><label style="margin:0" class="lbl"><i data-icon="wye"></i><span>Wyes passed straight through<span class="hint">Before the one this run branches off</span></span></label><span class="stepper"><button data-step="wyes" data-d="-1" aria-label="fewer">−</button><output id="wyes">1</output><button data-step="wyes" data-d="1" aria-label="more">+</button></span></div>
+      <div class="group" id="gLast"><label>This run takes the</label><div class="chips" data-key="wyeLeg"><button data-v="branch">Branch leg · 25 ft</button><button data-v="main">Straight leg · 5 ft</button></div></div>
+      <div class="field"><label for="tdia">Trunk flex size, in<span class="hint">The duct from the plenum to the wye or subplenum</span></label>
+        <select id="tdia"><option>6</option><option>7</option><option>8</option><option>10</option><option selected>12</option><option>14</option><option>16</option><option>18</option><option>20</option></select></div>
+      <div class="field"><label for="tlen">Trunk length, ft<span class="hint">Plenum to this run's wye or subplenum</span></label><input type="number" enterkeyhint="done" id="tlen" inputmode="decimal" min="0" max="200" step="1" value="20"></div>
+      <div class="field"><label for="tcfm">CFM the trunk carries<span class="hint" id="tcfmHint">All the runs it feeds added up. 0 = 4× this run.</span></label><input type="number" enterkeyhint="done" id="tcfm" inputmode="numeric" min="0" max="3000" step="10" value="0"></div>
+      <div class="group"><label>Trunk condition</label>
+        <div class="chips pic" data-key="tcond"><button data-v="1" data-icon="c0">Tight, hung</button><button data-v="1.5" data-icon="s1">Some sag</button><button data-v="2.2" data-icon="c15">Loose</button><button data-v="3.7" data-icon="c30">Bunched</button></div></div>
+      <div class="group rowline dim" id="gDown"><label style="margin:0">Branches downstream on the metal trunk</label><span class="stepper"><button data-step="down" data-d="-1" aria-label="fewer">−</button><output id="down">2</output><button data-step="down" data-d="1" aria-label="more">+</button></span></div>
+    </div>
+    <div class="group"><label>Zone damper on this path<span class="hint">Motorized damper on the trunk feeding this run</span></label>
+      <div class="chips pic" data-key="zdamp"><button data-v="0" data-icon="d0">No zoning</button><button data-v="0.03" data-icon="d1">Zone open</button><button data-v="0.10" data-icon="d2">Minimum position</button><button data-v="0.5" data-icon="d3">Stuck closed</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Fittings on the run</h2>
+    <div class="group"><label>Manual damper at the collar</label>
+      <div class="chips pic" data-key="damper"><button data-v="0" data-icon="d0">Collar, no damper</button><button data-v="0.03" data-icon="d1">Damper open</button><button data-v="0.10" data-icon="d2">Half closed</button><button data-v="0.30" data-icon="d3">Mostly closed</button></div>
+    </div>
+    <div class="group"><label>Bends along the run</label>
+      <div style="display:grid;gap:8px">
+        <div class="rowline"><span class="lbl"><i data-icon="b1"></i><span id="lbBend1">Gentle 90° (R/D 2+)</span></span><span class="stepper"><button data-step="bend1" data-d="-1" aria-label="fewer">−</button><output id="bend1">0</output><button data-step="bend1" data-d="1" aria-label="more">+</button></span></div>
+        <div class="rowline"><span class="lbl"><i data-icon="b2"></i><span id="lbBend2">Tight 90° (R/D 1)</span></span><span class="stepper"><button data-step="bend2" data-d="-1" aria-label="fewer">−</button><output id="bend2">0</output><button data-step="bend2" data-d="1" aria-label="more">+</button></span></div>
+        <div class="rowline"><span class="lbl"><i data-icon="b45"></i><span>45° bends</span></span><span class="stepper"><button data-step="bend45" data-d="-1" aria-label="fewer">−</button><output id="bend45">0</output><button data-step="bend45" data-d="1" aria-label="more">+</button></span></div>
+      </div>
+    </div>
+    <div class="group"><label>End of run</label>
+      <div class="chips pic" data-key="boot">
+        <button data-v="ceil" data-icon="ceil">Ceiling box</button><button data-v="b90" data-icon="b90">90° boot</button><button data-v="str" data-icon="str">Straight boot</button><button data-v="end" data-icon="end">End boot</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What would fix it</h2>
+    <div id="fixes"></div>
+    <p id="summary" class="note" style="margin-top:10px;white-space:pre-line"></p>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="cta" id="copyRun" style="margin:0">Copy summary</button><button class="cta" id="resetRun" style="margin:0;background:var(--chip);color:var(--ink)">Reset</button></div>
+  </section>
+
+  <section>
+    <h2>Saved runs</h2>
+    <p class="note" style="margin:0 0 8px">Saves this run plus the System and Diagnose readings. Name runs "house · room" and the house rolls up below. Kept on this phone only.</p>
+    <div id="jobList"></div>
+    <div id="houses"></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><input type="text" id="jobName" class="search" style="text-transform:none;letter-spacing:0;flex:1;min-width:0" placeholder="Name: 123 Main · master bed"><button class="cta" id="jobSave" style="margin:0;width:auto;white-space:nowrap">Save run</button></div>
+    <button class="cta" id="callReport" style="margin-top:10px">Copy call report (all three screens)</button>
+    <p class="note" id="callStatus"></p>
+    <details style="margin-top:10px"><summary>Move runs to another phone</summary>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="cta" id="jobExport" style="margin:0;background:var(--chip);color:var(--ink)">Copy all runs</button><button class="cta" id="jobImport" style="margin:0;background:var(--chip);color:var(--ink)">Paste runs</button></div>
+      <textarea id="jobPaste" rows="3" placeholder="Paste the copied runs here, then tap Paste runs" style="width:100%;margin-top:8px;font:inherit;font-size:12px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);color:var(--ink);padding:8px"></textarea>
+      <p class="note" id="jobStatus"></p>
+    </details>
+  </section>
+
+  <section>
+    <h2>Numbers</h2>
+    <table id="nums"></table>
+    <details style="margin-top:12px"><summary>Advanced</summary>
+      <div class="field"><label for="fr">Design friction rate<button class="q" data-q="fr" aria-expanded="false" aria-label="what is friction rate">?</button><span class="hint">IWC per 100 ft. Manual D default 0.08</span></label><input type="number" enterkeyhint="done" id="fr" inputmode="decimal" step="0.01" min="0.02" max="0.3" value="0.08"></div>
+      <div class="field"><label for="avail">Supply plenum static, IWC<span class="hint">Shared with the System screen. 0.16 = design assumption (0.08 × 200 ft TEL).</span></label><input type="number" enterkeyhint="done" id="avail" inputmode="decimal" step="0.01" min="0.02" max="1" value="0.16"></div>
+      <div class="field"><label for="kink">Equivalent length per kink, ft<span class="hint">Estimate; not in Manual D. A crushed spot acts like a mitered elbow (Group 8A = 75 ft)</span></label><input type="number" enterkeyhint="done" id="kink" inputmode="numeric" step="5" min="0" max="200" value="40"></div>
+      <div class="field"><label for="boardf">Duct board friction vs metal<span class="hint">Multiplier; estimate</span></label><input type="number" enterkeyhint="done" id="boardf" inputmode="decimal" step="0.05" min="1" max="2" value="1.2"></div>
+      <div class="field"><label for="reg">Register loss, IWC<span class="hint">Manual D default 0.03 per grille or register</span></label><input type="number" enterkeyhint="done" id="reg" inputmode="decimal" step="0.01" min="0" max="0.2" value="0.03"></div>
+    </details>
+    <p class="src" style="margin-top:12px">Sources: duct sizing <code>D = (CFM ÷ (3.12·√FR))^0.38</code> and flex factor 1.76 from the ACCA Manual D 3rd ed. worksheet; fitting equivalent lengths from Manual D Appendix 3, Groups 1, 2, 4, 8, 11 and 13 (reference 900 fpm, 0.08 IWC/100 ft). Flex compression and sag multipliers from Manual D Appendix 16, Tables A16-1 and A16-2 (informative). Register and open-damper loss of 0.03 IWC is the Manual D default. Kinks and partially closed dampers are estimates. Everything is editable.</p>
+  </section>
+</div>
+
+<!-- ======================= EQUIPMENT SCREEN ======================= -->
+<div class="screen" id="scrEquip" hidden>
+  <details class="howto" id="howEq"><summary>How to use this screen</summary>
+    <ol><li>Type the first letters of the model number off the data plate. A full Lennox number gets decoded.</li><li>Pick the brand to see every tier with its air handlers, furnaces, condensers, heat pumps and coils.</li><li>Fault codes: pick the board family, count the flashes, read the checks.</li><li>Manuals: tap a stored manual to read it right here (jump buttons, zoom, Save to phone). Add your own PDFs with the prefixes they cover.</li></ol>
+  </details>
+  <section>
+    <h2>Look up a model</h2>
+    <input type="text" id="q" class="search" placeholder="Type a model prefix: AMST, 59SC2, 5TEM4, SL25KCV…" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="chips" id="recentQ" style="margin-top:8px"></div>
+    <div id="hits" style="margin-top:10px"></div>
+  </section>
+  <section>
+    <h2>Manuals</h2>
+    <p class="note" id="manNote" style="margin:0 0 8px">Installer manuals stored with this page. Tag each one with the model prefixes it covers and it shows up in lookups.</p>
+    <div id="manList"></div>
+    <div id="manAdd" hidden style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+      <div class="field"><label for="manTitle">Title<span class="hint">e.g. Goodman AMST install manual</span></label><input type="text" id="manTitle" class="search" style="text-transform:none;letter-spacing:0;max-width:200px;min-width:0"></div>
+      <div class="field"><label for="manFams">Model prefixes<span class="hint">Comma separated: AMST, AWST, ACST</span></label><input type="text" id="manFams" class="search" style="max-width:200px;min-width:0" autocapitalize="characters"></div>
+      <div class="field"><label for="manFile">PDF<span class="hint">Up to 20 MB</span></label><input type="file" id="manFile" accept="application/pdf,.pdf" style="max-width:200px"></div>
+      <button class="cta" id="manUpload">Add manual</button>
+      <p class="note" id="manStatus"></p>
+    </div>
+  </section>
+  <section id="pdfView" hidden>
+    <h2 id="pdfTitle">Manual</h2>
+    <div class="chips" id="pdfJumps" style="margin-bottom:8px"></div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+      <span class="stepper"><button id="pdfPrev" aria-label="previous page">‹</button><output id="pdfPageOut" style="width:auto;padding:0 8px;font-size:13px">–</output><button id="pdfNext" aria-label="next page">›</button></span>
+      <input type="number" id="pdfGoto" inputmode="numeric" placeholder="page" style="min-width:76px;max-width:90px;padding:7px 8px">
+      <span class="stepper"><button id="pdfZoomOut" aria-label="zoom out">−</button><output id="pdfZoomOut2" style="width:auto;padding:0 6px;font-size:12px">fit</output><button id="pdfZoomIn" aria-label="zoom in">+</button></span>
+      <button id="pdfSave" style="font:inherit;font-size:13px;font-weight:600;padding:8px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer">Save to phone</button>
+      <button id="pdfClose" style="font:inherit;font-size:13px;font-weight:600;padding:8px 10px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer">Close</button>
+    </div>
+    <p class="note" id="pdfStatus" style="margin:0 0 8px"></p>
+    <div id="pdfWrap" style="overflow:auto;max-height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch"><canvas id="pdfCanvas" style="display:block"></canvas></div>
+  </section>
+  <section>
+    <h2>Brand families</h2>
+    <div class="chips brandrow" data-key="brand">
+      <button data-v="goodman">Goodman · Amana · Daikin</button><button data-v="carrier">Carrier · Bryant · Payne</button><button data-v="trane">Trane · American Standard</button><button data-v="lennox">Lennox · Ducane · Allied</button>
+    </div>
+    <p class="note" id="brandNote"></p>
+    <div class="tiers" id="tiers"></div>
+  </section>
+  <section>
+    <h2>Fault codes</h2>
+    <div class="chips brandrow" data-key="codeFam" id="codeFams"></div>
+    <div id="codes"></div>
+  </section>
+  <section>
+    <h2>About this data</h2>
+    <p class="src">Tier and family tables are read from the manufacturers' 2025 R-454B / R-32 transition documents (Goodman line card 05.25, Carrier Enterprise transition guide 05.25, Trane desk reference 02.25, Lennox model ID 03.25). Rows marked <em>verify</em> are from general knowledge, not a document read for this page. Fault codes are the commonly published tables for each board family; the label on the furnace door is the final word and codes differ between board generations. Attach an installer manual and the family's table gets replaced with the printed one.</p>
+  </section>
+</div>
+
+<!-- ======================= DIAGNOSE SCREEN ======================= -->
+<div class="screen" id="scrDiag" hidden>
+  <div class="ubar" data-ubar hidden></div>
+  <details class="howto" id="howDiag"><summary>How to use this screen</summary>
+    <ol><li>System running at least 10 minutes, airflow already checked.</li><li>Enter gauge pressures, outdoor temp, line temps and compressor amps. Leave what you didn't measure at 0.</li><li>Read the pattern and the ranked causes; each one says what to measure next.</li></ol>
+  </details>
+  <div class="readout" aria-live="polite">
+    <div class="top"><div class="big" style="font-family:var(--display);font-size:30px;letter-spacing:.01em"><span id="dPattern">—</span><small>Pressure pattern</small></div><span class="pill good" id="dPill">—</span></div>
+    <div class="split" style="margin-top:10px"><div class="tile"><b id="dEst">—</b><small>Evap sat °F</small></div><div class="tile"><b id="dCst">—</b><small>Cond sat °F</small></div><div class="tile"><b id="dLift">—</b><small>Lift °F <button class="q" data-q="lift" aria-expanded="false" aria-label="what is lift">?</button></small></div></div>
+    <div class="gauges" id="gauges"></div>
+    <div id="shsc"></div>
+  </div>
+  <section>
+    <h2>Bring readings in</h2>
+    <textarea id="pasteDiag" rows="2" placeholder="Paste or dictate: suction 160, head 300, OD 95, return 78, SH 20, SC 6, amps 8, RLA 16" style="width:100%;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);color:var(--ink);padding:8px"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="cta" id="parseDiag" style="margin:0">Fill from text</button></div>
+    <p class="note" id="pasteDiagStatus">Tip: in Job Link, share the job as text and paste it here, or tap the mic on your keyboard and read the probes out.</p>
+  </section>
+  <section>
+    <h2>Readings</h2>
+    <div class="group"><label>Refrigerant</label><div class="chips refr" data-key="refr"><button data-v="410">R-410A<small>2010–2024</small></button><button data-v="454">R-454B<small>2025+ Carrier · Lennox · Trane</small></button><button data-v="32">R-32<small>2025+ Goodman · Daikin</small></button><button data-v="22">R-22<small>before 2010</small></button><button data-v="407">R-407C<small>R-22 retrofit</small></button></div><p class="note" id="refrNote" style="margin-top:6px"></p></div>
+    <div class="group"><label>System</label><div class="chips" data-key="sysType"><button data-v="ac">Straight AC</button><button data-v="hp">Heat pump</button></div></div>
+    <div class="group" id="modeGroup"><label>Running in</label><div class="chips" data-key="mode"><button data-v="cool">Cooling</button><button data-v="heat">Heating</button></div></div>
+    <div class="group"><label>Compressor</label><div class="chips" data-key="stages"><button data-v="1">Single-stage</button><button data-v="2">Two-stage</button><button data-v="v">Inverter</button><button data-v="u">Not sure</button></div></div>
+    <div class="group"><label>Metering device</label><div class="chips" data-key="meter"><button data-v="txv">TXV / EEV</button><button data-v="piston">Piston</button></div></div>
+    <div class="field"><label for="psuc">Suction pressure, psig</label><input type="number" enterkeyhint="done" id="psuc" inputmode="numeric" step="1" min="0" max="400" value="160"></div>
+    <div class="field"><label for="phead">Head pressure, psig</label><input type="number" enterkeyhint="done" id="phead" inputmode="numeric" step="1" min="0" max="700" value="300"></div>
+    <div class="field"><label for="odt">Outdoor air temp, °F</label><input type="number" enterkeyhint="done" id="odt" inputmode="numeric" step="1" min="20" max="130" value="95"></div>
+    <div class="field"><label for="rat">Return air temp, °F<span class="hint">Dry bulb at the return</span></label><input type="number" enterkeyhint="done" id="rat" inputmode="numeric" step="1" min="50" max="100" value="78"></div>
+    <div class="field"><label for="rwb">Return air wet bulb, °F<button class="q" data-q="wb" aria-expanded="false" aria-label="what is wet bulb">?</button><span class="hint">Sets the piston superheat target and the ΔT target. 0 = not measured</span></label><input type="number" enterkeyhint="done" id="rwb" inputmode="numeric" step="1" min="0" max="85" value="0"></div>
+    <div class="field"><label for="tsuc">Suction line temp, °F<button class="q" data-q="sh" aria-expanded="false" aria-label="what is superheat">?</button><span class="hint">At the condenser service valve. 0 = not measured</span></label><input type="number" enterkeyhint="done" id="tsuc" inputmode="numeric" step="1" min="0" max="120" value="0"></div>
+    <div class="field"><label for="tliq">Liquid line temp, °F<button class="q" data-q="sc" aria-expanded="false" aria-label="what is subcooling">?</button><span class="hint">0 = not measured</span></label><input type="number" enterkeyhint="done" id="tliq" inputmode="numeric" step="1" min="0" max="160" value="0"></div>
+    <div class="field"><label for="tdis">Discharge line temp, °F<span class="hint">6" from the compressor. 0 = not measured</span></label><input type="number" enterkeyhint="done" id="tdis" inputmode="numeric" step="1" min="0" max="300" value="0"></div>
+    <div class="field"><label for="camp">Compressor amps</label><input type="number" enterkeyhint="done" id="camp" inputmode="decimal" step="0.1" min="0" max="60" value="0"></div>
+    <div class="field"><label for="rla">Nameplate RLA</label><input type="number" enterkeyhint="done" id="rla" inputmode="decimal" step="0.1" min="0" max="60" value="0"></div>
+    <div class="field"><label for="lra">Nameplate LRA<span class="hint">Locked-rotor amps, beside RLA. 0 = not entered</span></label><input type="number" enterkeyhint="done" id="lra" inputmode="decimal" step="1" min="0" max="400" value="0"></div>
+    <div class="field"><label for="inrush">Starting amps (inrush)<span class="hint">The meter's inrush reading as it starts. 0 = not measured</span></label><input type="number" enterkeyhint="done" id="inrush" inputmode="decimal" step="0.1" min="0" max="400" value="0"></div>
+    <div class="field"><label for="dt">Supply/return ΔT, °F<span class="hint">0 = not measured</span></label><input type="number" enterkeyhint="done" id="dt" inputmode="numeric" step="1" min="0" max="40" value="0"></div>
+  </section>
+  <section>
+    <h2>Derived</h2>
+    <table id="dNums"></table>
+  </section>
+  <section>
+    <h2>Ranked causes</h2>
+    <div class="diag" id="dDiag"></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="cta" id="copyDiag" style="margin:0">Copy summary</button><button class="cta" id="resetDiag" style="margin:0;background:var(--chip);color:var(--ink)">Reset readings</button></div>
+  </section>
+  <details class="fold" id="foldCap">
+    <summary><h2>Capacitor under load<button class="q" data-q="cap" aria-expanded="false" aria-label="how the capacitor check works">?</button></h2></summary>
+    <p class="note" style="margin-top:0">Run capacitor with the unit running: clamp the start (HERM or FAN) wire and read volts across the two terminals. 0 = skip.</p>
+    <div class="field"><label for="cRated">Rated µF<span class="hint">Printed on the can</span></label><input type="number" enterkeyhint="done" id="cRated" inputmode="decimal" step="0.5" min="0" max="120" value="0"></div>
+    <div class="field"><label for="cAmps">Start-wire amps</label><input type="number" enterkeyhint="done" id="cAmps" inputmode="decimal" step="0.1" min="0" max="30" value="0"></div>
+    <div class="field"><label for="cVolts">Volts across the capacitor</label><input type="number" enterkeyhint="done" id="cVolts" inputmode="numeric" step="1" min="0" max="600" value="0"></div>
+    <div class="field"><label for="cMeas">Or: meter reading, µF<span class="hint">Power off, discharged</span></label><input type="number" enterkeyhint="done" id="cMeas" inputmode="decimal" step="0.5" min="0" max="120" value="0"></div>
+    <div id="capOut"></div>
+  </details>
+  <details class="fold" id="foldGas">
+    <summary><h2>Gas furnace check<button class="q" data-q="clock" aria-expanded="false" aria-label="how clocking the meter works">?</button></h2></summary>
+    <p class="note" style="margin-top:0">All other gas off. Time one turn of the meter test dial with the furnace on high fire. 0 = skip.</p>
+    <div class="field"><label for="gIn">Nameplate input, BTU/h</label><input type="number" enterkeyhint="next" id="gIn" inputmode="numeric" step="1000" min="0" max="200000" value="0"></div>
+    <div class="group"><label>Test dial</label><div class="chips" data-key="gDial"><button data-v="0.5">½ ft³</button><button data-v="1">1 ft³</button><button data-v="2">2 ft³</button></div></div>
+    <div class="field"><label for="gSec">Seconds per turn</label><input type="number" enterkeyhint="next" id="gSec" inputmode="decimal" step="0.1" min="0" max="600" value="0"></div>
+    <div class="field"><label for="gHv">Gas heating value, BTU/ft³<span class="hint">Houston utility gas is about 1,030</span></label><input type="number" enterkeyhint="next" id="gHv" inputmode="numeric" step="10" min="500" max="1200" value="1030"></div>
+    <div class="group"><label>Efficiency</label><div class="chips" data-key="gAfue"><button data-v="80">80 %</button><button data-v="90">90 %</button><button data-v="96">96 %</button></div></div>
+    <div class="field"><label for="gRise">Measured temp rise, °F<span class="hint">Supply minus return, out of line of sight of the heat exchanger</span></label><input type="number" enterkeyhint="next" id="gRise" inputmode="numeric" step="1" min="0" max="120" value="0"></div>
+    <div class="field"><label for="gRiseLo">Nameplate rise range, °F</label><div style="display:flex;gap:6px;align-items:center"><input type="number" enterkeyhint="next" id="gRiseLo" inputmode="numeric" step="5" min="0" max="100" value="35" style="min-width:70px;max-width:80px"><span>–</span><input type="number" enterkeyhint="done" id="gRiseHi" inputmode="numeric" step="5" min="0" max="120" value="65" style="min-width:70px;max-width:80px"></div></div>
+    <div id="gasOut"></div>
+  </details>
+  <details class="fold" id="foldPT">
+    <summary><h2>PT quick look</h2></summary>
+    <div class="rowline"><span>Pressure <b id="ptP" style="font-family:var(--mono)">118</b> psig</span><span>Saturation <b id="ptT" style="font-family:var(--mono)">—</b> °F</span></div>
+    <input type="range" id="ptR" min="20" max="600" step="1" value="118" aria-label="pressure">
+    <p class="note" id="ptNote" style="margin-top:4px"></p>
+  </details>
+  <section>
+    <h2>Communicating systems</h2>
+    <div class="chips brandrow" data-key="commBrand" id="commBrands"></div>
+    <div id="comm"></div>
+  </section>
+  <section>
+    <h2>About this screen</h2>
+    <p class="src">Saturation temperatures come from published PT charts for each refrigerant: Arkema Forane wall chart (R-22, R-410A, R-407C), Hudson Technologies (R-32) and Chemours Opteon XL41 properties (R-454B). Blends use dew point for superheat and bubble point for subcooling. Use the unit's own charging chart for the final charge. Thresholds are the common field rules: evaporator saturation 35–45 °F, condensing 15–30 °F over ambient, superheat 8–14 °F on a TXV, subcooling 8–14 °F, compressor amps 60–90% of RLA, discharge line 150–220 °F. The communicating-system notes are general brand practice; the installer manual and the thermostat's installer menu are the authority.</p>
+  </section>
+</div>
+</div>
+<div class="phv" id="phView" role="dialog" aria-modal="true" aria-label="Photo" hidden></div>
+<div class="phman" id="phMan" role="dialog" aria-modal="true" aria-label="Photos" hidden></div>
+<div class="amv" id="ampView" role="dialog" aria-modal="true" aria-label="Starting amps" hidden></div>
+
+<script src="js/app.js"></script>
+
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script></body></html>
