@@ -668,6 +668,9 @@ input[type=range]{width:100%;margin:4px 0 0;accent-color:var(--accent);height:28
 .hit{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-ctl);padding:10px 12px;background:var(--panel2);margin-bottom:8px}
 .hit h3{margin:0 0 2px;font-size:15px}
 .hit h3 code{font-family:var(--mono)}
+/* (v166) a free installer manual under a lookup: the family and its document, and the button that opens it */
+.mlib{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.mlib>span{flex:1;min-width:0;font-size:13.5px}.mlib-d{color:var(--muted);font-size:12.5px}
+.mlib a{flex:none;padding:8px 14px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:14px;text-decoration:none}
 .hit p{margin:0;font-size:13.5px;color:var(--ink2)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px;margin-top:8px}
 .kv b{font-family:var(--mono);font-weight:600}
