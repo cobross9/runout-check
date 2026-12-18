@@ -7,7 +7,7 @@
 <div class="space" aria-hidden="true"></div>
 <header class="hud" id="hud">
   <div class="hud-l">
-    <div class="brandchip"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--accent)"/><path d="M5.2 12h5.3c2.1 0 3-3.6 5.2-3.6h3.1M10.5 12c2.1 0 3 3.6 5.2 3.6h3.1" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg><h1>Runout<span>Check</span></h1><span class="ver">v169</span></div>
+    <div class="brandchip"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--accent)"/><path d="M5.2 12h5.3c2.1 0 3-3.6 5.2-3.6h3.1M10.5 12c2.1 0 3 3.6 5.2 3.6h3.1" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg><h1>Runout<span>Check</span></h1><span class="ver">v170</span></div>
     <button class="scnchip" id="scnChip" type="button" hidden title="Back to your system as found"><i class="sdot"></i><span>Our Design</span><small>recommended</small></button>
     <div class="bsub">
     <div class="ubar" data-ubar hidden></div>
@@ -281,13 +281,21 @@
 <!-- ======================= EQUIPMENT SCREEN ======================= -->
 <div class="screen" id="scrEquip" hidden>
   <details class="howto" id="howEq"><summary>How to use this screen</summary>
-    <ol><li>Type the first letters of the model number off the data plate. A full Lennox number gets decoded. Free installer manuals for Lennox, Carrier, Trane / American Standard, Goodman / Amana and Ruud show up under it: tap Open to read one on the maker's site (it needs the internet). Where it says Save to this iPad (Lennox, and some Trane, American Standard and Ruud), one tap keeps it here, searchable and offline.</li><li>Pick the brand to see every tier with its air handlers, furnaces, condensers, heat pumps and coils.</li><li>Fault codes: pick the board family, count the flashes, read the checks.</li><li>Manuals: tap Add a manual from Files to keep a PDF on this iPad, with the model prefixes it covers if you want it in lookups. Tap a manual to read it right here. The search box above the page finds a word in this manual or all of them, scanned ones too, and works offline.</li></ol>
+    <ol><li>Type the first letters of the model number off the data plate. A full Lennox number gets decoded. Free installer manuals for Lennox, Carrier, Trane / American Standard, Goodman / Amana and Ruud show up under it: tap Open to read one on the maker's site (it needs the internet). Where it says Save to this iPad (Lennox, and some Trane, American Standard and Ruud), one tap keeps it here, searchable and offline.</li><li>Under the unit, the tier ladder shows its tier and the higher ones, new refrigerant only. Add to option sheet puts that equipment on the option sheet for its tier; you type the price. Full family table shows every tier of a brand.</li><li>Fault codes: pick the board family, count the flashes, read the checks.</li><li>Manuals: tap Add a manual from Files to keep a PDF on this iPad, with the model prefixes it covers if you want it in lookups. Tap a manual to read it right here. The search box above the page finds a word in this manual or all of them, scanned ones too, and works offline.</li></ol>
   </details>
   <section>
     <h2>Look up a model</h2>
     <input type="text" id="q" class="search" placeholder="Type a model prefix: AMST, 59SC2, 5TEM4, SL25KCV…" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <div class="chips" id="recentQ" style="margin-top:8px"></div>
     <div id="hits" style="margin-top:10px"></div>
+    <details class="famtab" id="famTab"><summary>Full family table</summary>
+    <div class="chips brandrow" data-key="brand">
+      <button data-v="goodman">Goodman · Amana · Daikin</button><button data-v="carrier">Carrier · Bryant · Payne</button><button data-v="trane">Trane · American Standard</button><button data-v="lennox">Lennox · Ducane · Allied</button>
+    </div>
+    <p class="note" id="brandNote"></p>
+    <div class="tiers" id="tiers"></div>
+    </details>
+    <div class="eqmsg" id="eqMsg" role="status" aria-live="polite" hidden></div>
   </section>
   <section>
     <h2>Manuals</h2>
@@ -337,14 +345,6 @@
     <div id="pdfWrap" style="position:relative;overflow:auto;max-height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch"><canvas id="pdfCanvas" style="display:block"></canvas><div id="pdfMarks" aria-hidden="true"></div></div>
   </section>
   <section>
-    <h2>Brand families</h2>
-    <div class="chips brandrow" data-key="brand">
-      <button data-v="goodman">Goodman · Amana · Daikin</button><button data-v="carrier">Carrier · Bryant · Payne</button><button data-v="trane">Trane · American Standard</button><button data-v="lennox">Lennox · Ducane · Allied</button>
-    </div>
-    <p class="note" id="brandNote"></p>
-    <div class="tiers" id="tiers"></div>
-  </section>
-  <section>
     <h2>Fault codes</h2>
     <p class="fcfor" id="fcFor"></p>
     <div class="chips fcscope" id="fcScope" role="group" aria-label="Which manuals"><button type="button" data-v="job" aria-pressed="true">This job</button><button type="button" data-v="all" aria-pressed="false">All manuals</button></div>
@@ -356,7 +356,7 @@
   </section>
   <section>
     <h2>About this data</h2>
-    <p class="src">Tier and family tables are read from the manufacturers' 2025 R-454B / R-32 transition documents (Goodman line card 05.25, Carrier Enterprise transition guide 05.25, Trane desk reference 02.25, Lennox model ID 03.25). Rows marked <em>verify</em> are from general knowledge, not a document read for this page. Fault codes come only from the manuals: every code table in the free manuals was read two ways, from the PDF's text and from a picture of the page, and a code marked Verified reads the same both ways. The words show from your own copy of the manual on this iPad, with the row cut from its page; a manual you add here is read on the iPad, and its codes are marked Auto-found until you confirm them.</p>
+    <p class="src">Tier and family tables are read from the manufacturers' 2025 R-454B / R-32 transition documents (Goodman line card 05.25, Carrier Enterprise transition guide 05.25, Trane desk reference 02.25, Lennox model ID 03.25). Rows marked <em>verify</em> are from general knowledge, not a document read for this page, and stay off the option sheet; the Goodman R-410A coil row was checked against Goodman's coils and air handlers line card 05.25 on 2026-12-18. On the tier ladder only R-454B / R-32 models are offered; an R-410A prefix is there to identify what's installed. Fault codes come only from the manuals: every code table in the free manuals was read two ways, from the PDF's text and from a picture of the page, and a code marked Verified reads the same both ways. The words show from your own copy of the manual on this iPad, with the row cut from its page; a manual you add here is read on the iPad, and its codes are marked Auto-found until you confirm them.</p>
   </section>
 </div>
 
