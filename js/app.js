@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v168 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v169 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -542,6 +542,12 @@
      words read on the iPad by Tesseract. The open manual gets a search box (this manual, or all of them) listing each match with its
      page and a snippet; a tap goes to the page with the word marked, and ‹ › step through. Related terms count as one word (the
      user's: airflow / CFM / blower speed, static / static pressure), plus groups the user adds. pdf.js and Tesseract ship in vendor/.
+     v169: from the user, fault codes only from the manuals (Fault codes, at the end). Every code table in the free manuals was read two
+     ways, from the PDF's text and from a picture of the page by a separate helper; js/codes.js holds each code, its page, its row's box
+     and a hash of its words, never the words. The words and the row's picture come from the user's own copy on the iPad (matched by a
+     fingerprint of its first pages). Typed codes are the lookup (prefix, exactly as typed); flashes only where the manual uses them. A
+     manual added on the iPad is read for code tables there, its codes Auto-found until confirmed. Add to findings logs the code on the
+     indoor unit's line (furnace, air handler, thermostat) or the condenser's.
    INVARIANTS (each has a test in the suite): the engine's output is identical to v105 · Tech ⇄ Client and Your System ⇄ Our Design leave
    the state, the history, every duct's length and airflow, the drawing's geometry and what's stored byte for byte unchanged · an idle app
    runs no loop task; a gesture sets one transform a frame and never rewrites the SVG; under a finger nothing is written, solved or
@@ -555,7 +561,7 @@
 const $=id=>document.getElementById(id);
 const S={cfm:100,mat:'flex',dia:6,rw:8,rh:8,len:25,stretch:1,sag:0,cut:0,kinks:0,collar:'plenum',path:'plenum',wyes:1,wyeLeg:'branch',tdia:12,tlen:20,tcfm:0,tcond:1,zdamp:0,down:2,damper:0.03,bend1:0,bend2:0,bend45:0,boot:'ceil',fr:0.08,avail:0.16,kink:40,boardf:1.2,reg:0.03,cfmTon:350,
          sup:0.10,ret:0.25,fdrop:0,cdrop:0,rated:0.50,tons:3,bcfm:0,zones:1,bypass:'baro',zcall:'all',bset:0.40,satemp:0,
-         refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0,gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65,bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:0,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc',bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bPlenStock:'',bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bFiltD:5,bCabSize:'20x25',bPos:{},bSize:{},bRetD:0,bFlexR:'8',bEff:'80',bSec:'pan',bMeter:'txv',bDrainValve:0,bVent:'gap',bStand:9,bStat:{},bNote:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bPsSrc:'est',bAttic:{head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'},bLoc:'attic',bRetChase:0,bChaseHook:'butt',bChase:'10x24',bChaseMat:'metal',bRetAt:{},bLockDucts:0,uName:'',uBrand:'',uBrandX:'',uBrandO:'',uModelI:'',uSerialI:'',uYearI:0,uModelO:'',uSerialO:'',uYearO:0,uFinish:'',brandFin:{lennox:'lgray',goodman:'ggray',carrier:'cgray',trane:'tgray',amana:'agray',rheem:'charcoal',ruud:'rgray'},bOut:{fin:'',pad:'concrete',wall:12,gut:1,cov:'foam',run:'wall',disc:'pull',surge:'none',hs:'none',wind:0,tie:0,comp:'scroll',side:'louver',cH:'',cF:'',cTol:6,cV:440,rH:'',rF:'',cM:0,aH:'',vH:'',aF:'',vF:'',cAuto:'',q:{}},bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1},units:null,unitIx:0,bTopN:0,bTopS:6,bNearN:0,bNearS:7,bFarN:0,bFarS:7,bEndN:0,bEndS:8,bUid:'',hid:''};
+         refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0,gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65,bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:0,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc',bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bPlenStock:'',bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bFiltD:5,bCabSize:'20x25',bPos:{},bSize:{},bRetD:0,bFlexR:'8',bEff:'80',bSec:'pan',bMeter:'txv',bDrainValve:0,bVent:'gap',bStand:9,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bPsSrc:'est',bAttic:{head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'},bLoc:'attic',bRetChase:0,bChaseHook:'butt',bChase:'10x24',bChaseMat:'metal',bRetAt:{},bLockDucts:0,uName:'',uBrand:'',uBrandX:'',uBrandO:'',uModelI:'',uSerialI:'',uYearI:0,uModelO:'',uSerialO:'',uYearO:0,uFinish:'',brandFin:{lennox:'lgray',goodman:'ggray',carrier:'cgray',trane:'tgray',amana:'agray',rheem:'charcoal',ruud:'rgray'},bOut:{fin:'',pad:'concrete',wall:12,gut:1,cov:'foam',run:'wall',disc:'pull',surge:'none',hs:'none',wind:0,tie:0,comp:'scroll',side:'louver',cH:'',cF:'',cTol:6,cV:440,rH:'',rF:'',cM:0,aH:'',vH:'',aF:'',vF:'',cAuto:'',q:{}},bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1},units:null,unitIx:0,bTopN:0,bTopS:6,bNearN:0,bNearS:7,bFarN:0,bFarS:7,bEndN:0,bEndS:8,bUid:'',hid:''};
 /* what belongs to one system (its drawing, readings and labels), as opposed to the Runout screen's single duct */
 const S_INIT=JSON.parse(JSON.stringify(S));
 const UNITKEYS=['avail','sup','ret','fdrop','cdrop','rated','tons','bcfm','cfmTon','zones','bypass','zcall','bset','satemp','refr','sysType','stages','meter','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','mode','cRated','cMeas','cAmps','cVolts','gIn','gDial','gSec','gHv','gAfue','gRise','gRiseLo','gRiseHi'].concat(Object.keys(S_INIT).filter(k=>/^[bu][A-Z]/.test(k)&&k!=='bLockDucts'));
@@ -590,7 +596,7 @@ function outClean(b){const o={...OUT_DEF,...(isObj(b)?b:{})};for(const k in OUT_
 const fin=v=>typeof v==='number'&&Number.isFinite(v);
 /* the per-duct and per-part records: each entry has to be the shape the drawing expects, or it's dropped (a dropped entry is just that duct back at its default) */
 const MAPSHAPE={bPos:v=>Array.isArray(v)&&v.length===2&&fin(v[0])&&fin(v[1]),bSize:v=>fin(v)&&v>0,bLen:v=>fin(v)&&v>0,bCfm:v=>fin(v)&&v>=0,bWye:v=>isObj(v)&&fin(v.a)&&fin(v.b)&&v.a>0&&v.b>0,
-  bStat:v=>typeof v==='string',bNote:v=>typeof v==='string',bDuct:v=>isObj(v),bRetAt:v=>isObj(v),brandFin:v=>typeof v==='string'};
+  bStat:v=>typeof v==='string',bNote:v=>typeof v==='string',bCodes:v=>Array.isArray(v)&&v.length<=12&&v.every(x=>isObj(x)&&typeof x.c==='string'&&typeof x.w==='string'&&typeof x.m==='string'&&['i','o','t'].includes(x.d)&&fin(x.p)),bDuct:v=>isObj(v),bRetAt:v=>isObj(v),brandFin:v=>typeof v==='string'};
 /* the counts and sizes the drawing loops over or builds from: a saved number outside what the controls offer is pulled back inside, so a
    mangled value can't ask for a billion collars or a mile-long plenum and hang the page */
 const NUMR={bRet:[0,3,1],bTopN:[0,6,1],bNearN:[0,4,1],bFarN:[0,4,1],bEndN:[0,2,1],bTopS:[4,14],bNearS:[4,14],bFarS:[4,14],bEndS:[4,16],bCabW:[0,30],bPlenL:[12,60],bPlenH:[10,36],
@@ -983,73 +989,7 @@ const BRANDNOTE={goodman:'One platform. Amana prefixes: A for furnaces (AR9S, AM
 const TIERORDER=['Builder','Base','Choice','Merit','Comfort','Mid','Priority','Elite','Performance','Upper-mid','Premier','Premium','Signature','Infinity','Multifamily','Coils','Legacy'];
 const CATORDER=['Air handler','Furnace','AC','Heat pump','Coil'];
 
-/* Fault codes. Each family: list of [code, meaning, checks]. "v" = published/common table, verify against door label. */
-const CODES={
- 'Goodman / Amana single-stage furnace (GR9S, GMSS, GMES, AR9S) — red LED':{v:1,src:'Common Goodman single-stage board table; service manual RS6612301 confirms 6 flashes = rollout / fuse.',rows:[
-  ['Off','No power to board, or board failed','120 V at L1, door switch, 3 A fuse, 24 V from transformer'],
-  ['On steady','Normal operation, no call','—'],
-  ['1 flash','Ignition failure lockout (3 tries)','Gas supply and valve, igniter, flame sensor, polarity; resets after 1 hr or power cycle'],
-  ['2 flashes','Pressure switch closed with inducer off','Stuck switch, shorted wiring, water in hose'],
-  ['3 flashes','Pressure switch open with inducer on','Blocked flue or intake, condensate trap/drain, inducer wheel, hose, switch itself'],
-  ['4 flashes','Open high limit','Airflow: filter, blower speed, coil, closed registers; limit itself'],
-  ['5 flashes','Flame sensed with gas valve off','Leaking gas valve, flame sensor shorted, board'],
-  ['6 flashes','Rollout switch open or board fuse open','Reset rollout only after finding the cause: blocked exchanger or flue, cracked exchanger, dirty burners'],
-  ['7 flashes','Low flame signal','Clean flame sensor, burner ground, flame carryover'],
-  ['8 flashes','Igniter relay problem / igniter circuit','Igniter resistance, relay on board'],
-  ['9 flashes','Reversed polarity or poor ground','Swap L1/N at the furnace, check ground'],
-  ['Continuous','Internal board fault or misc.','Cycle power; replace board if it stays'],
- ]},
- 'Carrier / Bryant furnace (59SC2, 59TP6, 915S, 926T) — amber/red LED, 2-digit':{v:1,src:'Common Carrier residential furnace code table (status code = tens flashes then ones flashes). Verify against the door label.',rows:[
-  ['Rapid amber','Normal, no call','—'],
-  ['Slow amber','Normal, call for heat','—'],
-  ['11','No previous code / normal','—'],
-  ['12','Blower on after power-up','Normal for 90 s'],
-  ['13','Limit circuit lockout','Limit opened 3× in one call: airflow, filter, blower speed'],
-  ['14','Ignition lockout','Failed 4 tries: gas, igniter, flame sensor, valve'],
-  ['21','Gas heating lockout','Gas valve energized when it shouldn\'t be; board'],
-  ['22','Abnormal flame-proving','Flame sensed when no call: leaking valve, sensor'],
-  ['23','Pressure switch did not open','Stuck switch, shorted wires'],
-  ['24','Secondary voltage fuse open','Short in 24 V wiring, thermostat wire, humidifier'],
-  ['31','Pressure switch did not close or reopened','Blocked flue/intake, inducer, condensate drain, hose, switch'],
-  ['32','Low-pressure switch / inducer speed (two-stage)','Inducer, vent length, switch'],
-  ['33','Limit or flame rollout open','Airflow, filter; rollout = find the cause first'],
-  ['34','Ignition proving failure','Flame sensor, igniter, gas pressure, polarity'],
-  ['41','Blower motor fault','ECM motor or wiring'],
-  ['42','Inducer motor fault','Inducer, wiring'],
-  ['43','Pressure switch calibration','Switch, hose'],
-  ['44','Blower calibration / motor communication','ECM blower'],
-  ['45','Control circuitry lockout','Board; power cycle'],
- ]},
- 'Trane / American Standard furnace (S9X1, S9V2, XC95m, S8X1) — IFC red LED':{v:1,src:'Common Trane integrated furnace control table. Verify against the door label.',rows:[
-  ['Off','No power','120 V, door switch, fuse'],
-  ['Slow flash','Normal, no call','—'],
-  ['Fast flash','Normal, call for heat','—'],
-  ['Continuous on','Board failure or replace board','Power cycle, then replace'],
-  ['2 flashes','System lockout, retries or recycles exceeded','Gas, igniter, flame sensor, pressure switch cycling'],
-  ['3 flashes','Pressure switch error (open with inducer on, or closed with it off)','Flue, intake, condensate, inducer, hose, switch'],
-  ['4 flashes','Open temperature limit','Airflow, filter, blower speed, coil'],
-  ['5 flashes','Flame sensed when it should not be','Leaking gas valve, sensor'],
-  ['6 flashes','115 V polarity reversed or poor ground','Swap L1/N, ground'],
-  ['7 flashes','Gas valve circuit error','Valve wiring, board'],
-  ['8 flashes','Low flame signal','Clean sensor, ground, burner carryover'],
-  ['9 flashes','Igniter circuit / check igniter','Igniter open, wiring'],
- ]},
- 'Lennox furnace (ML, EL, SL — SureLight board)':{v:1,src:'Lennox SureLight boards use a 2-digit display (E-codes) on current models and two LEDs on older ones; the table differs by board. Attach the installer manual for the printed table.',rows:[
-  ['E200','Hard lockout, rollout switch open','Find the cause before resetting'],
-  ['E201','Blower motor communication error','ECM harness, motor'],
-  ['E204 / E205','Gas valve relay fault','Board'],
-  ['E223 / E224','Low pressure switch open / closed when it should be the other','Flue, intake, trap, inducer, hose'],
-  ['E227 / E228','High pressure switch open / closed (two-stage)','Same checks, second-stage inducer speed'],
-  ['E229','Primary limit open','Airflow, filter, blower speed'],
-  ['E240','Low flame signal','Clean sensor, ground'],
-  ['E241','Flame sensed out of sequence','Leaking valve, sensor'],
-  ['E250','Limit open 5 times in one call, lockout','Airflow'],
-  ['E270 / E271','Soft / hard lockout, ignition failure','Gas, igniter, sensor'],
-  ['E292','Blower motor fault','ECM'],
- ]},
-};
-
-let eqBrand='goodman',eqCodeFam=Object.keys(CODES)[0];
+let eqBrand='goodman';
 /* ---------------- Manuals library (assets + db) ---------------- */
 /* (v166) free installer manuals: the makers' own and the big distributors' PDFs, each link opened and checked to be a PDF with no login on
    2026-12-17 (299 of them). [brand, type, model family, document, link (~n: = MAN_LIB_P[n] + the rest), note]. Lennox, Carrier, Trane /
@@ -1353,7 +1293,24 @@ const MAN_LIB=[["Lennox","Gas furnace 80%","SL280UHV","Installation, 508245-01",
 ["Goodman / Amana","Service manual","GM9C80 / AM9C80","Service manual, RS6621007R3","~4:RS6621007R3.pdf",""],
 ["Goodman / Amana","Service manual","GM9S92 / GM9S96 / AM9S96","Service manual, RS6612022R3","~4:RS6612022R3.pdf",""],
 ["Goodman / Amana","Service manual","GR9S92 / GR9S96 / AR9S96","Service manual, RS6612301R2","~4:RS6612301R2.pdf",""],
-["Goodman / Amana","Service manual","GMVM97 / AMVM97 (BA revision and later)","Service manual, RS6612015R9","~4:RS6612015R9.pdf",""]];
+["Goodman / Amana","Service manual","GMVM97 / AMVM97 (BA revision and later)","Service manual, RS6612015R9","~4:RS6612015R9.pdf",""],
+// (v169) the communicating thermostats' manuals that list the codes the thermostat shows, found and opened one by one on 2026-12-17: Carrier
+// Infinity and Bryant Evolution wall controls (the newer Infinity / Evolution Connex controls' manuals have no code list), Trane's variable
+// speed units on Trane Link / ComfortLink II (their codes are in the unit's Service Facts, not the thermostat's guide), and Lennox's
+// communicating thermostats and alert code guide. None of their sites lets the app fetch the PDF, so they open on the site.
+["Carrier","Thermostat (Infinity)","SYSTXCCUID01-B","Installation, UID01-5SI","https://www.shareddocs.com/hvac/docs/1009/Public/08/UID01-5SI.pdf","Infinity Control (wall control): system malfunction codes by device"],
+["Carrier","Thermostat (Infinity)","SYSTXCCUID01-V","Installation, UID01-06SI","https://www.shareddocs.com/hvac/docs/1009/Public/0C/UID01-06SI.pdf","Infinity Control (wall control): system malfunction codes by device"],
+["Carrier","Thermostat (Infinity)","SYSTXCCUIZ01-V","Installation, UIZ01-07SI","https://www.shareddocs.com/hvac/docs/1009/Public/07/UIZ01-07SI.pdf","Infinity Zone Control: system malfunction codes by device"],
+["Bryant","Thermostat (Evolution)","SYSTXBBUID01-D","Installation, IIUID01-08","https://www.shareddocs.com/hvac/docs/1009/Public/06/IIUID01-08.pdf","Evolution Control (wall control): system malfunction codes by device"],
+["Bryant","Thermostat (Evolution)","SYSTXBBUIZ01-D","Installation, IIUIZ01-08","https://www.shareddocs.com/hvac/docs/1009/Public/04/IIUIZ01-08.pdf","Evolution Zone Control: system malfunction codes by device"],
+["Trane","Heat pump / AC (Trane Link)","5TWV8 5TTV8","Service Facts, ODR-SVF004B","https://www.trane.com/WEBCACHE/ODR-SVF004B-EN_08232025.PDF","Variable speed units on Trane Link (UX360): the codes shown on the thermostat"],
+["Trane","Heat pump / AC (ComfortLink II)","4TWV8 4TTV8","Service Facts, 4T-V8X-SF-1C","https://www.trane.com/WEBCACHE/4T-V8X-SF-1C-EN_08092022.PDF","Variable speed units on Trane Link or ComfortLink II: the codes shown on the thermostat"],
+["Lennox","Thermostat (communicating)","S30 S40","Alert Code Guide, 100017C","https://www.lennox.com/dA/d89d9db1dd/100017c.pdf","Alert codes for communicating systems (S30, S40)"],
+["Lennox","Thermostat (iComfort S30)","S30","Installation and setup, 507738-01","https://www.lennox.com/dA/362e5e320f/507738-01.pdf","S30 smart thermostat: service and alert codes"],
+["Lennox","Thermostat (S40)","S40","Installation and setup, 508222-03E","https://www.lennox.com/dA/f346190ece/508222-03e.pdf","S40 smart thermostat: service and alert codes"],
+["Lennox","Thermostat (iComfort E30)","E30","Installation and setup, 507686-06C","https://www.lennox.com/dA/932561fae6/507686-06c.pdf","E30 smart thermostat: service notification codes"],
+["Lennox","Thermostat (iComfort M30)","M30","Installation and setup, 507739-02D","https://www.lennox.com/dA/ead0eeac58/507739-02d.pdf","M30 smart thermostat: alert codes"],
+["Lennox","Thermostat (iComfort Wi-Fi)","ICOMFORT WI-FI","Installer's system setup guide","https://www.lennox.com/dA/c25982c30e/iComfort-WiFi-Installation-Manual.pdf","iComfort Wi-Fi: alert codes and troubleshooting"]];
 let MANUALS=[],manDb=null,manAssets=null,LMAN=[];// LMAN (v168): the manuals kept on this iPad, shaped like MANUALS
 // (v166) the free manuals for what was typed: a family the model number starts with (GSXN403610 → GSXN4), a family it shares its first seven
 //      characters with (SL280UH090V36B → SL280UHV, the capacity sits in the middle of a Lennox number), a family that starts with what was
@@ -1484,6 +1441,7 @@ async function renderPdfPage(){
     await page.render({canvasContext:ctx,viewport:vp}).promise;if(doc!==PDF.doc)throw {stale:1};
     $('pdfPageOut').textContent=PDF.page+' / '+doc.numPages;$('pdfZoomOut2').textContent=PDF.scale?Math.round(scale/(wrapW/base.width)*100)+'%':'fit';
     try{await lmMarks(page,vp)}catch(e){}// (v168) the search's matches marked on the page
+    try{fcMarks(vp)}catch(e){}// (v169) the code's row, opened from Fault codes
   }catch(e){if(!(e&&e.stale))$('pdfStatus').textContent='Render failed on page '+PDF.page}
   finally{PDF.rendering=false}
   if(PDF.pending){PDF.pending=false;renderPdfPage()}
@@ -1542,11 +1500,8 @@ function renderEquip(){
   const lib=manLibFor(q);
   $('hits').innerHTML=(dec?`<div class="hit"><h3><code>${$('q').value.toUpperCase()}</code> decoded</h3>${eqFigs(dec)}<div class="kv">${dec.map(x=>{const k=eqFig(x)?' class="kfig"':'';return `<b${k}>${x[0]}</b><span${k}>${x[1]}</span>`}).join('')}</div>${send&&send.label.length?`<button class="cta" id="sendDiag" style="margin:10px 0 0">Use on Diagnose: ${send.label.join(' · ')}</button>`:''}</div>`:'')+
     (hits.length?hits.map(h=>{const ms=manualsFor(h.m);return `<div class="hit"><h3><code>${h.m}</code> · ${h.f.c}</h3><p>${{goodman:'Goodman / Amana',carrier:'Carrier / Bryant',trane:'Trane / American Standard',lennox:'Lennox'}[h.f.b]} · <strong>${h.f.t}</strong>${h.f.v?' · verify':''}</p><p>${h.f.n}</p><p style="color:var(--muted)">${h.f.m}</p>${ms.length?'<p style="margin-top:6px">'+ms.map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p>':''}</div>`}).join(''):(q.length>=2?(manualsFor(q).length?'<div class="hit"><h3>Manuals</h3><p>'+manualsFor(q).map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p></div>':(lib.length?'':'<p class="note">No family matches that prefix yet. Send the installer manual and it gets added.</p>')):''))+manLibHTML(lib);
-  // codes
-  if($('codes').dataset.key!==eqCodeFam){$('codes').dataset.key=eqCodeFam;
-  $('codeFams').innerHTML=Object.keys(CODES).map(k=>`<button data-v="${k}" aria-pressed="${k===eqCodeFam}">${k.split(' (')[0].split(' — ')[0]}</button>`).join('');
-  const c=CODES[eqCodeFam];
-  $('codes').innerHTML=`<p class="note" style="margin:0 0 8px">${eqCodeFam}${c.v?' · <strong>verify against the door label</strong>':''}<br>${c.src}</p><table>${c.rows.map(r=>`<tr><td style="white-space:nowrap;font-family:var(--mono);font-weight:600;color:var(--ink)">${r[0]}</td><td style="text-align:left;font-family:var(--body);font-weight:400;white-space:normal;color:var(--ink)">${r[1]}<br><span style="color:var(--muted);font-size:12.5px">${r[2]}</span></td></tr>`).join('')}</table>`;}
+  // (v169) fault codes: the codes printed in the manuals for this job's units (drawn only when what they depend on changed)
+  try{fcRenderIf()}catch(e){}
 }
 function decodeToState(dec){
   const txt=dec.map(x=>x[0]+': '+x[1]).join(' | ');const o={},label=[];
@@ -3617,8 +3572,8 @@ function issues(){const out=[];
   partList().forEach(p=>{const s=pstat(p);if(s!=='ok')out.push({sel:p,sub:'',kind:s})});
   ductPieces().forEach(t=>{if(runStat(t.id)==='attn')out.push({sel:'run:'+t.id,sub:'',kind:'attn'})});
   return out.concat(atticIssues(),outIssues())}
-function findingsText(){const f=issues();if(!f.length)return '';return '\nFindings: '+f.map(x=>{if(x.sel==='out'){const nt=[...oqTxt(x.sub),noteOf(x.sub)].filter(Boolean);return (x.sub==='ounit'?'Outdoor unit':'Outdoor unit: '+selName(x.sel,x.sub).toLowerCase())+(x.rec?' recommended':x.kind==='missing'?' missing':' needs attention')+(nt.length?' ('+nt.join(', ')+')':'')}if(x.sel==='attic'){const c=atticCap(x.sub),nt=x.sub?'':noteOf('attic');return selName(x.sel,x.sub)+' needs attention ('+(x.sub?c.found:nt||'see the attic')+')'}
-    const id=x.sub||(x.sel.startsWith('run:')?x.sel.slice(4):x.sel),nt=noteOf(id),bits=[...(isDuctSel(x.sel)&&ductBad(id)?(id==='ret'?ductFound(id,0,1).map(t=>'return duct '+t):ductFound(id,0,1)):[]),...(x.sel==='plenum'?plenBits():[]),...(nt?[nt]:[])];return selName(x.sel,x.sub)+' '+(x.kind==='missing'?'missing':'needs attention')+(bits.length?' ('+bits.join(', ')+')':'')}).join('; ')}
+function findingsText(){const f=issues();if(!f.length)return '';return '\nFindings: '+f.map(x=>{if(x.sel==='out'){const nt=[...oqTxt(x.sub),...(x.sub==='ounit'?fcFindTxt('ounit'):[]),noteOf(x.sub)].filter(Boolean);return (x.sub==='ounit'?'Outdoor unit':'Outdoor unit: '+selName(x.sel,x.sub).toLowerCase())+(x.rec?' recommended':x.kind==='missing'?' missing':' needs attention')+(nt.length?' ('+nt.join(', ')+')':'')}if(x.sel==='attic'){const c=atticCap(x.sub),nt=x.sub?'':noteOf('attic');return selName(x.sel,x.sub)+' needs attention ('+(x.sub?c.found:nt||'see the attic')+')'}
+    const id=x.sub||(x.sel.startsWith('run:')?x.sel.slice(4):x.sel),nt=noteOf(id),bits=[...(isDuctSel(x.sel)&&ductBad(id)?(id==='ret'?ductFound(id,0,1).map(t=>'return duct '+t):ductFound(id,0,1)):[]),...(x.sel==='plenum'?plenBits():[]),...(id==='unit'?fcFindTxt('unit'):[]),...(nt?[nt]:[])];return selName(x.sel,x.sub)+' '+(x.kind==='missing'?'missing':'needs attention')+(bits.length?' ('+bits.join(', ')+')':'')}).join('; ')}
 /* ---- on the drawing: a missing piece is drawn faint where it belongs inside a red dashed outline; one that needs attention gets an amber one ---- */
 function flagRect(bb,kind){const p=1.1,x0=bb[0]-p,y0=bb[1]-p,x1=bb[2]+p,y1=bb[3]+p,r=Math.max(0.1,Math.min(1.6,(x1-x0)/4,(y1-y0)/4)),f=v=>v.toFixed(1);
   return `<path class="flag ${kind}" d="M${f(x0+r)} ${f(y0)}H${f(x1-r)}Q${f(x1)} ${f(y0)} ${f(x1)} ${f(y0+r)}V${f(y1-r)}Q${f(x1)} ${f(y1)} ${f(x1-r)} ${f(y1)}H${f(x0+r)}Q${f(x0)} ${f(y1)} ${f(x0)} ${f(y1-r)}V${f(y0+r)}Q${f(x0)} ${f(y0)} ${f(x0+r)} ${f(y0)}Z"/>`}
@@ -7890,7 +7845,7 @@ function oblock(c,o={}){const st=cstat(c),cm=canMiss(c)&&!o.noMiss,q=String(outR
   const opts=[['ok',says[0]],['attn',says[1]]].concat(cm?[['missing',says[2]||'Missing']]:[]);
   return `<div class="statrow orow" data-row="${c}">${o.label?`<span class="olab">${o.label}</span>`:''}<div class="chips oseg n${opts.length}" data-stat="${c}" role="group" aria-label="${esc(o.aria||ORW_NAME[c]||COMP[c].n)}">${opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${st===v}">${oSvg(ORW_GLYPH[v])}<span>${t}</span></button>`).join('')}</div>`
     +(Q.length&&st!=='missing'?`<span class="olab">What's wrong <i>· tap any that apply</i></span><div class="chips mini2 oq" data-oq="${c}">${Q.map(([k,t])=>`<button type="button" data-v="${k}" aria-pressed="${st==='attn'&&q.includes(k)}">${esc(t)}</button>`).join('')}</div>`:'')
-    +(st!=='ok'?`<input type="text" class="note-in" data-note="${c}" maxlength="80" placeholder="Anything else? The customer sees this." value="${esc(noteOf(c))}">`:'')+`</div>`}
+    +(st!=='ok'?`<input type="text" class="note-in" data-note="${c}" maxlength="80" placeholder="Anything else? The customer sees this." value="${esc(noteOf(c))}">`:'')+(c==='ounit'?fcLogHTML('ounit'):'')+`</div>`}
 // a choice of one (data-out), laid out as even buttons
 const oopt=(k,label,opts,cur,cols)=>`<span class="olab">${label}</span><div class="chips oopt" data-out="${k}" style="--n:${cols||opts.length}">${opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${t}</button>`).join('')}</div>`;
 // "More about it": the full story and the code, folded away
@@ -8011,7 +7966,8 @@ $('bOut').addEventListener('gestureend',e=>{e.preventDefault();if(OG){OG=null;oz
 // marking an outdoor part Good or Missing drops its quick picks (this runs before the marks' own handler)
 $('bPanel').addEventListener('click',e=>{const sb=e.target.closest('.chips[data-stat] button');if(!sb)return;const id=sb.closest('.chips').dataset.stat;
   if(COMP[id]&&COMP[id].a==='out'&&sb.dataset.v!=='attn'){const o=outRec();if(o.q[id]){const q={...o.q};delete q[id];S.bOut={...o,q}}}
-  if(id==='plenum'&&sb.dataset.v!=='attn'&&S.bPlenC&&(S.bPlenC.q||S.bPlenC.at||S.bPlenC.amt))S.bPlenC={q:'',at:'',amt:''}});// (v155) the plenum marked Good: what was wrong with it goes too
+  if(id==='plenum'&&sb.dataset.v!=='attn'&&S.bPlenC&&(S.bPlenC.q||S.bPlenC.at||S.bPlenC.amt))S.bPlenC={q:'',at:'',amt:''};
+  if((id==='unit'||id==='ounit')&&sb.dataset.v==='ok'&&S.bCodes&&S.bCodes[id]){const L={...S.bCodes};delete L[id];S.bCodes=L}});// (v155) the plenum marked Good: what was wrong with it goes too
 // (v155) the plenum's condition: what's wrong, where the growth is, how much (one step to undo each); looking inside it
 $('bPanel').addEventListener('click',e=>{const b=e.target.closest('.chips[data-pq] button');if(!b)return;const f=b.closest('.chips').dataset.pq,v=b.dataset.v,c=plenClean(S.bPlenC),was=pstat('plenum')==='attn';
   if(f==='amt'){if(c.amt===v)return;c.amt=v}
@@ -9110,9 +9066,13 @@ function pcutView(pc,aw,ah,k){const B=pc.bb,W0=pc.wbb||B,Wb=(pc.fpts||[]).reduce
   const s=Math.max(0.5,Math.min(ah*0.88/(h*k),(aw*0.94-tp)/(w*k),60));return {s,cx:(xa+x1)/2-tp/(2*k*s),cy:(Wb[1]+Wb[3])/2}}
 function plookFrame(){const pc=bDrawSVG.pcut;if(!plookOn()||!pc||!pc.win)return;const r=drawBox(),si=safeIn();if(r.width<10)return;
   const v=pcutView(pc,Math.max(60,r.width-si.l-si.r),Math.max(60,r.height-si.t-si.b),1);viewTo({scale:v.s,cx:v.cx-(si.l-si.r)/2/v.s,cy:v.cy-(si.t-si.b)/2/v.s},380)}
+// (v169) the codes logged on a part from the Fault codes section: on its line in the checklist, each with its meaning and where it's printed
+function fcLogHTML(part){const L=(S.bCodes&&Array.isArray(S.bCodes[part]))?S.bCodes[part]:[];if(!L.length)return '';const D={i:'Indoor unit',o:'Outdoor unit',t:'Thermostat'};
+  return `<div class="fclog"><span class="olab">Codes from the manual</span>${L.map((x,i)=>`<div class="fclogi"><b>${esc(x.c)}</b><span>${esc(x.d==='t'&&(x.f==='i'||x.f==='o')?'Thermostat, for the '+D[x.f].toLowerCase():D[x.d]||'')}${x.w?`<em class="fclogw">${esc(x.w)}</em>`:''}<i>${esc(x.m)}, page ${x.p|0}</i></span><button type="button" class="dreset" data-fcdel="${part}:${i}">Remove</button></div>`).join('')}</div>`}
+function fcFindTxt(part){const L=(S.bCodes&&Array.isArray(S.bCodes[part]))?S.bCodes[part]:[],D={i:'indoor unit',o:'outdoor unit',t:'thermostat'};return L.map(x=>`code ${x.c} on the ${D[x.d]||'unit'}${x.d==='t'&&(x.f==='i'||x.f==='o')?' (for the '+D[x.f]+')':''}${x.w?': '+String(x.w).replace(/\s*\n+\s*/g,'; '):''}`)}
 function condRow(id,label='Condition'){const st=(S.bStat||{})[id]==='attn'?'attn':'ok',n=noteOf(id),k='cond:'+id,open=_xOpen[xKind()]===k;
   return zrow({name:label,sum:st==='attn'?(n||'Needs attention'):'Good',st,open,tog:`data-xtog="${k}"`,tile:oSvg(ORW_GLYPH[st]),cls:'xcond',
-    body:`<div class="statrow orow" data-row="${id}">${zseg(id,[['ok','Good'],['attn','Needs attention']],st,label)}${st==='attn'||ductBad(id)?znote(id):''}</div>`+(open?phBox(buildSel,''):'')})}
+    body:`<div class="statrow orow" data-row="${id}">${zseg(id,[['ok','Good'],['attn','Needs attention']],st,label)}${st==='attn'||ductBad(id)?znote(id):''}${id==='unit'?fcLogHTML('unit'):''}</div>`+(open?phBox(buildSel,''):'')})}
 // ---- the rest, laid out after they're built: each group with a name becomes a row
 const xTxt=b=>[...b.childNodes].filter(n=>n.nodeType===3||!/^(SMALL|I|SVG|svg)$/.test(n.nodeName)).map(n=>n.textContent).join('').replace(/\s+/g,' ').trim();
 const xOn=c=>[...c.querySelectorAll('button[aria-pressed="true"]')].map(xTxt).filter(Boolean).join(' · ');
@@ -9468,10 +9428,10 @@ document.addEventListener('keydown',e=>{const k=e.key;if((k!=='+'&&k!=='='&&k!==
   if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(VIEW!=='out'&&VIEW!=='sys')return;e.preventDefault();zoomBy(k==='+'||k==='='?1.6:1/1.6)});// a glide still running (a fling) stops, so the fit stays put
 $('bPanel').addEventListener('click',e=>{const ps=e.target.closest('.chips[data-plenstock] button');if(ps){const v=ps.dataset.v;tick();S.bPlenStock=v==='auto'?'':v;render();return}const ra=e.target.closest('.chips[data-retat] button');if(ra){const c=ra.closest('.chips'),g=c.dataset.retat,o={...(S.bRetAt||{})};o[g]={...(o[g]||{}),[c.dataset.fld]:ra.dataset.v};if(o[g].f==='auto'&&c.dataset.fld==='f')delete o[g].p;S.bRetAt=o;tick();render();return}const cf=e.target.closest('[data-cfg] button');if(cf){setCfg(cf.closest('[data-cfg]').dataset.cfg,cf.dataset.v);return}const b=e.target.closest('.chips[data-key] button');if(!b)return;const k=b.closest('.chips').dataset.key;if(!(k in S))return;if(k==='bFlow'){flipFlow(b.dataset.v);return}if(COLF.includes(k)){tick();setCollars({[k]:Number(b.dataset.v)});render();return}tick();S[k]=isNaN(b.dataset.v)?b.dataset.v:Number(b.dataset.v);if(k==='bPlenH')S.bPlenStock='custom';if(k==='bCoil'&&S.bCoil==='slab'&&S.bHeat==='gas')S.bTrans=1;if(k==='bMeter')S.meter=S.bMeter==='piston'?'piston':'txv';if(['bOrient','bFlow','bHeat'].includes(k))bZ.scale=0;render()});
 $('bFlowSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)flipFlow(b.dataset.v)});
-function applyPreset(k,keep){Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),bPos:{},bSize:{},bRetD:0,bStat:{},bNote:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bRetAt:{},bOut:JSON.parse(JSON.stringify(S_INIT.bOut)),bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1}});DUCTOK=false;if(!keep)buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;if(keep)_sysRefit=true;tick();render()}
+function applyPreset(k,keep){Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),bPos:{},bSize:{},bRetD:0,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bRetAt:{},bOut:JSON.parse(JSON.stringify(S_INIT.bOut)),bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1}});DUCTOK=false;if(!keep)buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;if(keep)_sysRefit=true;tick();render()}
 document.querySelector('[data-presets-b]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;applyPreset(b.dataset.b)});
 $('bToRunout').addEventListener('click',()=>{const b=buildBudget();S.avail=Math.round(Math.max(0.05,b.avail)*100)/100;activeScreen='runout';location.hash='#runout';render();window.scrollTo({top:0,behavior:'smooth'})});
-$('bReset').addEventListener('click',()=>{Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()});
+$('bReset').addEventListener('click',()=>{Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()});
 if(window.__rc){window.__rc.S=S;window.__rc.sheet=buildSheet;window.__rc.fx=()=>(bDrawSVG.fx||null)&&bDrawSVG.fx.map(f=>({key:f.key,k:f.k,say:f.say,n:(f.bbs||f.segs||[]).length,at:f.at,bb:f.bb||null}));window.__rc.fxAir=()=>SIM.fxAir||'';window.__rc.fxFrames=()=>fxPaint.n||0;window.__rc.fxSay=fxSayFor;window.__rc.outAlert=outAlert;window.__rc.ouCase=ouCase;window.__rc.ouWhole=()=>octlOn()&&OCTL.whole&&CDEMO?ouWhole():null;window.__rc.ouGauge=ouGauge;window.__rc.ouWatch=ouWatch;window.__rc.cdemoAt=s=>{if(CDEMO){CDEMO.t0=performance.now()-s*1000;renderOut()}};window.__rc.wkFind=wkFind;window.__rc.select=id=>{buildSel=id;renderBuild()};window.__rc.bZ=bZ;window.__rc.applyView=applyView;window.__rc.box=drawBox;window.__rc.pic=PIC;window.__rc.picNow=picBuild;window.__rc.picValid=picValid;window.__rc.draw=bDrawSVG;window.__rc.pick=(id,sub)=>selectTarget(id,sub);window.__rc.show=v=>setShow(v);window.__rc.issues=issues;window.__rc.spot=()=>_spot;window.__rc.duct={rec:ductRec,bad:ductBad,set:(ids,f,v)=>setDuct(ids,f,v),ok:v=>setDuctOK(v),isOk:()=>!!AppCore&&AppCore.scenario==='after'};window.__rc.flows=ductFlows;window.__rc.flowAt=flowAt;window.__rc.pieces=ductPieces;window.__rc.budget=buildBudget;window.__rc.comp={asmComps,cstat,canMiss,partList,order:ASM_ORDER,sel:()=>[buildSel,buildSub],sheet:buildSheet};window.__rc.attic={load:atticLoad,temp:atticTemp,view:()=>VIEW};window.__rc.out={view:()=>VIEW,set:setView,stat:ostat,issues:outIssues,rec:outRec,fin:outFin,dims:outDims,comps:outComps,svg:(w,h,o)=>outBigSVG(w,h,o||{})};window.__rc.units={add:addUnit,use:useUnit,del:delUnit,fresh:newHouse,info:modelInfo,serial:serialDate,label:applyLabel,apply:applyInfo,collars:setCollars,step:ductStep,how:setHow,list:()=>S.units,ix:()=>S.unitIx,uph:()=>UPH,img:()=>UIMG}}
 if(window.__rc&&window.__rc.out)window.__rc.out.zoom=()=>({k:OZ.k,px:OZ.px,py:OZ.py,ms:outTagsPlace.ms||0});
 if(window.__rc)window.__rc.tags={scale:()=>_tgS,F:labF,size:()=>_tgF,fit:()=>_fitS,occ:()=>({ms:OCC.ms,ok:!!OCC.m,key:OCC.key,now:occKey()}),mask:()=>OCC.m,frac:occFrac,raster:occRaster,idle:()=>!_vAnim&&!OCC.t&&!OCC.job&&!!bZ.scale&&Math.abs(_tgS-bZ.scale)<1e-9,build:()=>occBuildSys($('bDraw').querySelector('svg')),solve:()=>tagsSolve($('bDraw').querySelector('svg'))};
@@ -9951,7 +9911,7 @@ $('q').addEventListener('input',()=>{renderEquip();clearTimeout(recentTimer);rec
 $('recentQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){$('q').value=b.dataset.q;renderEquip()}});
 renderRecent();
 document.querySelector('.chips[data-key="brand"]').addEventListener('click',e=>{const b=e.target.closest('button');if(b){eqBrand=b.dataset.v;renderEquip()}});
-$('codeFams').addEventListener('click',e=>{const b=e.target.closest('button');if(b){eqCodeFam=b.dataset.v;renderEquip()}});
+
 /* ==================== FORMULAS: the engine's math, frozen ====================
    The duct calculations exactly as the engine runs them, gathered in one immutable record. Each entry holds the engine's own function (not a
    copy, so the record and the engine can't drift apart), the equation it implements in plain terms, and the tables it reads, which are frozen
@@ -10586,9 +10546,10 @@ const LM={dbP:null,ok:false,list:[],queue:[],busy:false,cache:{},ocr:null,ocrP:n
 const LM_TERMS=[['airflow','cfm','blower speed'],['static','static pressure']];
 function lmDb(){
   if(!LM.dbP)LM.dbP=new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error('no storage'));return}
-    const r=indexedDB.open('runout-manuals',1);
+    const r=indexedDB.open('runout-manuals',2);// (v169) 2: the codes store
     r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'id'});
-      if(!d.objectStoreNames.contains('files'))d.createObjectStore('files');if(!d.objectStoreNames.contains('pages'))d.createObjectStore('pages',{keyPath:['m','p']})};
+      if(!d.objectStoreNames.contains('files'))d.createObjectStore('files');if(!d.objectStoreNames.contains('pages'))d.createObjectStore('pages',{keyPath:['m','p']});
+      if(!d.objectStoreNames.contains('codes'))d.createObjectStore('codes',{keyPath:['m','p','i']})};
     r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('storage busy'))}).catch(e=>{LM.dbP=null;throw e});
   return LM.dbP;
 }
@@ -10662,7 +10623,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-mlsave]');
 $('lmList').addEventListener('click',async e=>{const b=e.target.closest('[data-lmdel]');if(!b)return;const id=b.dataset.lmdel;
   if(LM.del!==id){LM.del=id;lmRender();setTimeout(()=>{if(LM.del===id){LM.del=null;lmRender()}},4000);return}// a second tap within 4 s removes it
   LM.del=null;b.disabled=true;
-  try{await lmTx(['meta','files','pages'],'readwrite',s=>{s('meta').delete(id);s('files').delete(id);s('pages').delete(lmRange(id))});
+  try{await lmTx(['meta','files','pages','codes'],'readwrite',s=>{s('meta').delete(id);s('files').delete(id);s('pages').delete(lmRange(id));s('codes').delete(lmRange(id))});try{fcForget(id)}catch(e){}
     LM.list=LM.list.filter(m=>m.id!==id);delete LM.cache[id];LM.queue=LM.queue.filter(x=>x!==id);
     if(PDF.manual==='L:'+id){$('pdfView').hidden=true;PDF.manual=null;if(PDF.doc){try{PDF.doc.destroy()}catch(x){}PDF.doc=null}}
     lmSync();if(MS.q.length>=2)msRun();
@@ -10704,7 +10665,7 @@ async function lmIndex(id){let m=lmGet(id);if(!m||m.status==='ready'||m.status==
         m.ocrDone=i+1;if(use)m.ocrN=(m.ocrN||0)+1;
         const mm=Object.assign({},m);await lmTx(['pages','meta'],'readwrite',s=>{if(use)s('pages').put(rec);s('meta').put(mm)});delete LM.cache[id];lmPaint(m)}
     }
-    m.status='ready';m.phase='';await lmPut(m);lmPaint(m);if(MS.q.length>=2&&(MS.scope==='all'||msOpenId()===id))msRun(true);
+    m.status='ready';m.phase='';await lmPut(m);lmPaint(m);try{fcQueue(id)}catch(e){}if(MS.q.length>=2&&(MS.scope==='all'||msOpenId()===id))msRun(true);
   }finally{try{doc.destroy()}catch(e){}}
 }
 // the text reader, started when a scanned page needs it and stopped when the reading is done
@@ -10846,5 +10807,306 @@ document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest(FL
   setTimeout(()=>requestAnimationFrame(()=>{const scr=document.querySelector('.screen:not([hidden])');if(!scr)return;
     before.forEach((v,el)=>{if(!el.isConnected||!scr.contains(el)||!el.getClientRects().length)return;const now=flowVal(el);if(now===v||(el.tagName==='BUTTON'&&now!=='true'))return;
       el.classList.remove('landed');void el.offsetWidth;el.classList.add('landed');el.addEventListener('animationend',()=>el.classList.remove('landed'),{once:true})})}),0)},true);
+/* ==================== Fault codes from the manuals (v169) ====================
+   The Fault codes section shows the codes printed in the manuals for this job's units: the indoor and outdoor model numbers on the job and
+   the model typed in Look up a model, and the thermostat's for a communicating system. A code is typed as the display shows it (it narrows
+   as you type: letters, digits and leading zeros as typed, either name when a manual uses two, like EE0 / E0), or picked by its flashes on
+   equipment whose manual uses flash codes. A code opens to the manual's own words for it, taken from the copy on this iPad by where the row
+   sits on the page, the row itself cut from the page, a button that opens the page with the row marked, and Add to findings.
+   RC_CODES (js/codes.js): the code tables read two ways, from each PDF's text and from a picture of each page by a separate helper, then
+   checked (each code on the page it cites, the row count, one meaning per code and device). It holds only codes, pages, where each row and
+   cell sits, and a hash of the row's words (to tell an edition apart), never the manuals' words: those come from the copy here.
+   Manuals added here that aren't in it are read on the iPad (auto-found) and stay labelled so until confirmed. */
+const FC={q:'',flash:'',open:'',scope:'job',docs:{},items:{},words:{},scan:[],scanning:false,mark:null,auto:[]};
+const FC_DEV={i:'Indoor unit',o:'Outdoor unit',t:'Thermostat',u:'Device not given'};
+// where the code shows: a thermostat's manual lists the codes the thermostat shows, each about a unit
+const fcDevName=e=>e.man&&e.man.ts&&e.dev!=='t'&&e.dev!=='u'?'Thermostat, for the '+FC_DEV[e.dev].toLowerCase():FC_DEV[e.dev];
+const FC_ROLE={meaning:'Meaning',cause:'Cause',action:'What to do',symptom:'Symptom',severity:'Severity',device:'Device',other:''};
+const FC_WHY={words:'the PDF\'s text and the page picture read some words differently',rows:'the two readings counted a different number of rows in this table',
+  dev:'the two readings named a different device',kind:'the two readings disagree on display or flash code',flash:'the two readings counted different flashes',
+  nopic:'the page picture reading didn\'t find this row',code:'the code\'s letters on the page didn\'t match',box:'the row\'s area on the page also takes in other words',
+  col:'a column couldn\'t be matched between the two readings',other:'a check failed'};
+const fcLib=()=>(window.RC_CODES&&Array.isArray(window.RC_CODES.man))?window.RC_CODES.man:[];
+const fcKey=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const fcBox=b=>Array.isArray(b)&&b.length===4?b.map(v=>v/10000):null;
+// symbol-font letters (U+F0xx) are the ASCII letter they stand for: some manuals print their display's characters in one
+const fcNorm=s=>String(s||'').normalize('NFKC').replace(/[-]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xF000));
+function fcFnv(s){let h=0x811c9dc5;for(const ch of new TextEncoder().encode(s)){h^=ch;h=Math.imul(h,0x01000193)>>>0}return ('0000000'+h.toString(16)).slice(-8)}
+// a row's words, as a check value: its letters and digits word by word, sorted (so line order and spacing can't change it), hashed
+const fcHash=t=>fcFnv(fcNorm(t).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort().join(' '));
+// a manual's fingerprint: its page count and its first two pages' letters and digits, hashed (a scanned one, its size too)
+async function fcFingerprint(doc,size){let s='';for(let p=1;p<=Math.min(2,doc.numPages);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
+  s+=tc.items.map(it=>typeof it.str==='string'?fcNorm(it.str):'').join('');pg.cleanup()}
+  s=s.replace(/[^A-Za-z0-9]/g,'');return doc.numPages+':'+fcFnv(s)+(s.length<50?':'+size:'')}
+// the lines of a cell as one paragraph: a word broken over two lines joined back ("continu -" / "ous"), a hyphen kept where it is one ("R-" / "32")
+// a cell's lines as the manual prints them: a line that starts a new item (a capital after a line that ends one, a bullet, a number)
+// keeps its own line; a sentence carried onto the next line is joined back up, and a word broken with a hyphen too
+const FC_JOINW=/(?:^|\s)(?:and|or|the|of|to|a|an|with|for|in|on|at|by|is|are|if|from|than|that|not|no)$/i;
+const fcFlow=t=>String(t||'').split('\n').reduce((a,l)=>{l=l.trim();if(!l)return a;if(!a)return l;
+  if(/\w\s-$/.test(a)&&/^[a-z]/.test(l))return a.replace(/\s-$/,'')+l;if(/\w-$/.test(a))return a+l;
+  const item=/^[\u2022\u25cf\u25aa\u25e6\u2013\u2014*\-]\s?/.test(l)||/^\d{1,2}[.)]\s/.test(l)||(/^[A-Z]/.test(l)&&!/[,;:(\/&]$/.test(a)&&!FC_JOINW.test(a));
+  return a+(item?'\n':' ')+l},'');
+const fcLine=t=>fcFlow(t).replace(/\n/g,' ');
+
+/* ---- which manuals are for this job ---- */
+function fcModels(){const out=[],add=(v,w)=>{const k=fcKey(v);if(k.length>=3&&!out.some(x=>x.k===k))out.push({k,v:String(v).trim().toUpperCase(),w})};
+  add(S.uModelI,'indoor');add(S.uModelO,'outdoor');const q=$('q');if(q&&q.value.trim())add(q.value,'look');return out}
+// a model number is covered by a family the way Look up a model matches one: the model starts with it, or shares its first 7, or is it;
+// a model being typed (4 or more), by the family starting with it
+const fcCp=(x,y)=>{let i=0;while(i<x.length&&i<y.length&&x[i]===y[i])i++;return i};
+const fcCovers=(fams,k,typed)=>(fams||[]).some(f=>{const t=fcKey(f);if(t.length<3)return false;return t===k||(t.length>=4&&k.startsWith(t))||fcCp(t,k)>=7||(typed&&k.length>=4&&t.startsWith(k))});
+// the copy of a checked manual on this iPad: the same file (its fingerprint), whether it came from the button or from Files
+function fcLocalFor(man){return LM.list.find(m=>m.status==='ready'&&m.fpr&&m.fpr===man.fpr)||null}
+const fcSrcOf=i=>String(MAN_LIB[i][4]).replace(/^~(\d+):/,(x,n)=>MAN_LIB_P[+n]||'');
+function fcLibIndex(man){if(!man||!man.src)return -1;return MAN_LIB.findIndex((m,i)=>fcSrcOf(i)===man.src)}
+// the manuals in play: the checked ones covering the job's models, and the ones added here, by their own prefixes
+function fcManuals(){const ms=fcModels(),all=FC.scope==='all'||!ms.length,out=[];
+  fcLib().forEach(man=>{const hit=all?null:ms.find(x=>fcCovers(man.fam,x.k,x.w==='look'));if(all||hit)out.push({man,lm:fcLocalFor(man),why:hit})});
+  LM.list.forEach(m=>{if(m.status!=='ready'||out.some(o=>o.lm===m))return;if(m.fpr&&fcLib().some(man=>man.fpr===m.fpr))return;
+    const hit=all?null:ms.find(x=>fcCovers(m.fams,x.k,x.w==='look'));if((all||hit)&&FC.auto.some(a=>a.m===m.id))out.push({man:null,lm:m,why:hit})});
+  return out}
+// every code of those manuals: a code a manual prints in two tables for the same device (a long troubleshooting table and the short list
+// on the wiring diagram, say) is one line, the fuller table first
+function fcEntries(){const raw=[];
+  fcManuals().forEach(o=>{if(o.man){(o.man.tabs||[]).forEach(t=>(t.rows||[]).forEach(r=>raw.push({key:o.man.k+'|'+t.p+'|'+r.c+'|'+r.h,man:o.man,lm:o.lm,t,r,
+      code:String(r.c),al:(r.a||[]).map(String),p:t.p,ap:r.ap||0,dev:t.dev||'u',kind:t.kind||'d',pur:t.pur||'fault',fl:r.f||0,st:r.s==='v'?'verified':'check',y:r.y||[]})))}
+    else FC.auto.filter(a=>a.m===o.lm.id).forEach(a=>raw.push({key:'L:'+a.m+'|'+a.p+'|'+a.i,man:null,lm:o.lm,a,code:String(a.c),al:[],p:a.p,dev:a.dev||'u',kind:a.kind||'d',pur:'fault',fl:a.fl||0,st:a.st==='ok'?'confirmed':'auto',y:a.why||[]}))});
+  const ok=fcOk();raw.forEach(e=>{if(e.dev==='u'&&ok['d:'+e.key])e.dev=ok['d:'+e.key]});
+  const by=new Map(),out=[];
+  raw.forEach(e=>{const g=(e.man?e.man.k:'L:'+e.lm.id)+'|'+e.dev+'|'+fcKey(e.code);if(e.dev==='u'||!by.has(g)){const x={...e,others:[]};by.set(e.dev==='u'?g+'|'+e.key:g,x);out.push(x)}else by.get(g).others.push(e)});
+  out.forEach(e=>{if(!e.others.length||!e.t)return;const all=[{...e,others:[]},...e.others].sort((a,b)=>(b.t?b.t.cols.length:0)-(a.t?a.t.cols.length:0)||a.p-b.p);
+    Object.assign(e,all[0],{others:all.slice(1)})});
+  // the same code with the same words (the same hash) for the same device in several manuals: one line, the copy on this iPad (or the
+  // verified one) first, the other manuals named in it
+  const sameW=new Map(),fin=[];
+  out.forEach(e=>{e.also=[];if(!e.man||!e.r){fin.push(e);return}const g=e.dev+'|'+fcKey(e.code)+'|'+[e,...e.others].map(x=>x.r?x.r.h:'').join(',');
+    if(e.dev!=='u'&&sameW.has(g))sameW.get(g).also.push(e);else{sameW.set(g,e);fin.push(e)}});
+  fin.sort((a,b)=>(a.pur==='status')-(b.pur==='status'));
+  return fin.map(e=>{if(!e.also.length)return e;const all=[e,...e.also],pick=all.find(x=>x.lm&&x.st==='verified')||all.find(x=>x.lm)||all.find(x=>x.st==='verified')||e;
+    return {...pick,also:all.filter(x=>x!==pick).map(x=>({...x,also:[]}))}})}
+const fcOk=()=>{try{return JSON.parse(localStorage.getItem('runout-fc-ok')||'{}')||{}}catch(e){return {}}};
+function fcStatus(e){if(e.st==='check'&&fcOk()[e.key])return 'confirmed';return e.st}
+// typed: the code (or its other name) starts with what's typed, as typed but for case and spaces
+function fcMatch(e){const q=fcKey(FC.q);if(FC.flash){if(String(e.fl||'')!==FC.flash)return false}
+  if(!q)return true;return [e.code,...e.al].some(c=>fcKey(c).startsWith(q))}
+
+/* ---- the words of a row, from the copy on this iPad ---- */
+async function fcDoc(id){if(FC.docs[id])return FC.docs[id];const ks=Object.keys(FC.docs);if(ks.length>=2){const k=ks[0];FC.docs[k].then(d=>{try{d.destroy()}catch(e){}}).catch(()=>{});delete FC.docs[k]}
+  FC.docs[id]=(async()=>{const lib=await pdfLib();return lib.getDocument({data:new Uint8Array(await lmBytes(id))}).promise})();FC.docs[id].catch(()=>{delete FC.docs[id]});return FC.docs[id]}
+// a page's pieces as [text, x0, y0, x1, y1] (fractions of the page): the PDF's own text, or the words read off a scanned page here
+async function fcPieces(id,p){const k=id+':'+p;if(FC.items[k])return FC.items[k];
+  const pg=(await lmPages(id)).find(x=>x.p===p);let out;
+  if(pg&&pg.ocr&&Array.isArray(pg.words))out=pg.words.map(w=>[fcNorm(pg.s.slice(w[4],w[5])),w[0],w[1],w[2],w[3]]);
+  else{const lib=await pdfLib(),doc=await fcDoc(id),page=await doc.getPage(p),vp=page.getViewport({scale:1}),tc=await page.getTextContent(),U=lib.Util;
+    // each piece's box from the way its text runs (the same rule the tables were checked with): along the baseline for its width, from .24
+    // of its size below the baseline to .88 above; d is its direction (0 left to right, 1 up the page, 2 down it, 3 upside down)
+    out=tc.items.filter(it=>typeof it.str==='string').map(it=>{const tx=U.transform(vp.transform,it.transform),fh=Math.hypot(tx[2],tx[3]),w=it.width;
+      const bs=Math.hypot(tx[0],tx[1])||1,dx=tx[0]/bs,dy=tx[1]/bs,ux=fh?tx[2]/fh:0,uy=fh?tx[3]/fh:-1,d=Math.abs(dx)>=Math.abs(dy)?(dx>=0?0:3):(dy<0?1:2);
+      if(d===0)return [fcNorm(it.str),tx[4]/vp.width,(tx[5]-fh*.88)/vp.height,(tx[4]+w)/vp.width,(tx[5]+fh*.24)/vp.height,0];
+      const cs=[[0,-.24],[0,.88],[w,-.24],[w,.88]].map(([s,u])=>[tx[4]+dx*s+ux*u*fh,tx[5]+dy*s+uy*u*fh]),xs=cs.map(c=>c[0]),ys=cs.map(c=>c[1]);
+      return [fcNorm(it.str),Math.min(...xs)/vp.width,Math.min(...ys)/vp.height,Math.max(...xs)/vp.width,Math.max(...ys)/vp.height,d]});page.cleanup()}
+  const ks=Object.keys(FC.items);if(ks.length>40)delete FC.items[ks[0]];FC.items[k]=out;return out}
+// the pieces whose middle is inside a box, in reading order: lines top to bottom, left to right on a line (the line breaks kept)
+// (text printed sideways is read the way it runs: its lines turned to run left to right first)
+const fcDir=sel=>{const n=[0,0,0,0];sel.forEach(a=>n[a[5]|0]+=String(a[0]).length);return n.indexOf(Math.max(...n))};
+const fcTurn=(a,d)=>d===1?[a[0],-a[4],a[1],-a[2],a[3]]:d===2?[a[0],a[2],-a[3],a[4],-a[1]]:d===3?[a[0],-a[3],-a[4],-a[1],-a[2]]:a;
+function fcText(ps,b,pad=.0015){if(!b)return '';const [x0,y0,x1,y1]=[b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad];
+  let sel=ps.filter(a=>String(a[0]).trim()&&(a[1]+a[3])/2>=x0&&(a[1]+a[3])/2<=x1&&(a[2]+a[4])/2>=y0&&(a[2]+a[4])/2<=y1);const dd=fcDir(sel);
+  sel=sel.map(a=>fcTurn(a,dd)).sort((a,b2)=>((a[2]+a[4])/2-(b2[2]+b2[4])/2)||a[1]-b2[1]);
+  const lines=[];sel.forEach(a=>{const mid=(a[2]+a[4])/2,h=Math.max(a[4]-a[2],.004),L=lines[lines.length-1];if(L&&Math.abs(L.mid-mid)<h*.5)L.it.push(a);else lines.push({mid,it:[a]})});
+  return lines.map(L=>L.it.sort((a,b2)=>a[1]-b2[1]).map(a=>String(a[0]).trim()).join(' ')).join('\n')}
+// a row's words from the copy here: each column's header and cell, and whether they are the words that were checked
+async function fcWords(e){if(FC.words[e.key])return FC.words[e.key];if(!e.lm)return null;
+  let res;
+  if(e.a)res={cells:(e.a.cells||[]).map(c=>({h:c.h||'',r:c.r||'',t:c.t||''})),same:true};
+  else{const ps=await fcPieces(e.lm.id,e.p),hps=e.t.hp?await fcPieces(e.lm.id,e.t.hp):ps,roles=(e.t.cols||[]).map(c=>c.r);
+    const cells=(e.r.cells||[]).map((b,ci)=>({h:fcText(hps,fcBox((e.t.cols[ci]||{}).h)),r:roles[ci]||'',t:fcText(ps,fcBox(b))}));
+    const codeCol=roles.indexOf('code'),all=cells.map(c=>c.t);if(codeCol<0)all.unshift(e.code);
+    res={cells:cells.filter((c,ci)=>ci!==codeCol),same:fcHash(all.join(' '))===e.r.h,scan:!!e.t.o}}
+  FC.words[e.key]=res;return res}
+// the one-line preview: the first words after the code (a cell that starts with its own code, "Code 41 - Blower Motor Fault", shows from
+// "Blower"); the full words underneath stay as printed
+function fcNoCode(s,e){const t=String(s||'');let x=t;
+  if(e){const ks=[e.code,...(e.al||[])].filter(Boolean).map(k=>String(k).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length);
+    if(ks.length)x=x.replace(new RegExp('^\\s*(?:(?:code|alert|error|fault)\\s*)?(?:'+ks.join('|')+')(?![A-Za-z0-9])','i'),'')}
+  return x.replace(/^[\s\-\u2013\u2014:\u00b7\u2022=]+/,'')||t}
+const fcFirst=(w,e)=>{const c=w&&w.cells.find(c=>c.t&&c.r!=='severity'&&c.r!=='code');return c?fcNoCode(fcLine(c.t),e):''};
+const fcSev=w=>{const c=w&&w.cells.find(c=>c.r==='severity'&&c.t);return c?fcLine(c.t):''};
+
+/* ---- the section ---- */
+function fcRender(){const el=$('fcList');if(!el)return;FC.sig=JSON.stringify([fcModels().map(x=>x.k),FC.scope,FC.q,FC.flash,LM.list.map(m=>m.id+m.status+(m.fpr||'')),FC.auto.length]);
+  const ms=fcModels(),mans=fcManuals(),E=fcEntries(),show=E.filter(fcMatch);
+  $('fcScope').hidden=!ms.length;$('fcScope').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===FC.scope)));
+  $('fcFor').innerHTML=!ms.length?'No model on this job yet, so every manual is searched. Add the units on the Build screen, or type a model in Look up a model.'
+    :FC.scope==='all'?'Every manual':'For '+ms.map(x=>`<b>${esc(x.v)}</b> <span>${x.w==='indoor'?'indoor':x.w==='outdoor'?'outdoor':'looked up'}</span>`).join(' · ');
+  // the flash picker: only when a manual in play uses flash codes
+  // (a count the manual prints as a number; a steady or rapid light is found by typing its words)
+  const fl=[];E.forEach(e=>{if(!(e.fl>0))return;const v=String(e.fl);if(!fl.some(x=>x.v===v))fl.push({v,n:e.fl,t:v})});
+  fl.sort((a,b)=>a.n-b.n);if(FC.flash&&!fl.some(x=>x.v===FC.flash))FC.flash='';
+  $('fcFlash').hidden=!fl.length;$('fcFlashChips').innerHTML=fl.map(x=>`<button type="button" data-v="${esc(x.v)}" aria-pressed="${FC.flash===x.v}">${esc(x.t)}</button>`).join('');
+  // the manuals in play, with what's needed to see their words
+  // while a code is typed or a flash count picked, the matches sit right under the box (the manuals list is back when it is cleared)
+  $('fcMans').hidden=!!(String(FC.q||'').trim()||FC.flash);
+  $('fcMans').innerHTML=(FC.scope==='all'||!ms.length)?'':mans.map(o=>{const mine=E.flatMap(e=>[e,...(e.also||[])]).filter(e=>(o.man?e.man===o.man:e.lm===o.lm)),n=mine.length,t=o.man?o.man.t:o.lm.title;
+    const devs=o.man&&o.man.ts?'Thermostat':[...new Set(mine.map(e=>FC_DEV[e.dev]))].join(', ');let act='';
+    if(o.lm)act=`<span class="fcon">On this iPad</span>`;else{const i=fcLibIndex(o.man);
+      act=(i>=0&&manLibCanSave(fcSrcOf(i))?`<button type="button" class="mlsave" data-mlsave="${i}">Save to this iPad</button>`:'')+(o.man.src?`<a class="fcopen" href="${esc(o.man.src)}" target="_blank" rel="noopener">Open on the site</a>`:'')}
+    return `<div class="fcman"><span class="fcmt"><b>${esc(t)}</b><span class="fcmeta">${esc(devs)} · ${n} code${n===1?'':'s'}${o.man?'':' · auto-found'}${o.lm?'':' · add it to this iPad to see its words'}</span>${o.man&&o.man.via&&o.why&&!fcCovers((o.man.fam||[]).slice(0,o.man.fo||0),o.why.k,o.why.w==='look')?`<span class="fcmeta">For ${esc(o.why.v)}: ${esc(o.man.via)}</span>`:''}</span>${act}</div>`}).join('');
+  const q=FC.q.trim();
+  $('fcNote').textContent=!E.length?(ms.length&&FC.scope!=='all'?'No code tables in the manuals for these models. Try All manuals, or add the unit\'s manual from Files.':'No code tables yet.')
+    :q||FC.flash?`${show.length} of ${E.length} code${E.length===1?'':'s'}`:`${E.length} code${E.length===1?'':'s'}. Type the code on the display to narrow them.`;
+  const exact=e=>[e.code,...e.al].some(c=>fcKey(c)===fcKey(q));
+  const list=q?show.slice().sort((a,b)=>exact(b)-exact(a)):show;
+  if(FC.open&&!list.some(e=>e.key===FC.open))FC.open='';
+  el.innerHTML=list.slice(0,200).map(e=>{const st=fcStatus(e),on=FC.open===e.key,w=FC.words[e.key],first=fcFirst(w,e),sev=fcSev(w);
+    return `<div class="fcrow${on?' on':''}" data-k="${esc(e.key)}"><button type="button" class="fchead" aria-expanded="${on}"><span class="fccode">${esc(e.code)}</span>`
+      +`<span class="fcmid"><span class="fcwhat">${first?esc(first):`<span class="fcdim">${esc(e.lm?'Reading…':(e.man?e.man.t:'')+' · page '+e.p)}</span>`}</span>`
+      +`<span class="fcsub">${e.al.length?`<span>also ${e.al.map(esc).join(', ')}</span>`:''}<span>${fcDevName(e)}</span>${e.pur==='status'?'<span>Status</span>':''}${sev?`<span class="fcsev">${esc(sev)}</span>`:''}</span></span>`
+      +`<span class="fcst ${st}">${{verified:'Verified',check:'Check',auto:'Auto-found',confirmed:'Confirmed'}[st]}</span></button>`
+      +(on?`<div class="fcbody" id="fcBody"></div>`:'')+`</div>`}).join('')+(list.length>200?`<p class="note">Showing the first 200. Type more of the code.</p>`:'');
+  const open=FC.open&&list.find(e=>e.key===FC.open);if(open)fcBody(open);
+  fcFill(list.slice(0,40))}
+// the first line of each code in view, from the copies here (a page is read once)
+let _fcFill=0;async function fcFill(list){const my=++_fcFill;for(const e of list){if(my!==_fcFill)return;if(!e.lm||FC.words[e.key])continue;
+  try{await fcWords(e)}catch(x){FC.words[e.key]={cells:[],same:false,err:1}}
+  const row=document.querySelector(`.fcrow[data-k="${CSS.escape(e.key)}"]`);if(!row)continue;const w=FC.words[e.key],f=fcFirst(w,e),s=fcSev(w);
+  row.querySelector('.fcwhat').textContent=f||'Open it to see the row';if(s&&!row.querySelector('.fcsev')){const x=document.createElement('span');x.className='fcsev';x.textContent=s;row.querySelector('.fcsub').appendChild(x)}}}
+// an open code: the manual's words, the row cut from the page, and what to do with it
+async function fcBody(e){const el=$('fcBody');if(!el)return;const title=e.man?e.man.t:e.lm.title;
+  if(!e.lm){const i=fcLibIndex(e.man),can=i>=0&&manLibCanSave(fcSrcOf(i));
+    el.innerHTML=`<p class="fcsrc">${esc(title)} · page ${e.p}${e.ap?` · its flowchart on page ${e.ap}`:''}</p><p class="note">That manual isn't on this iPad, so its words for ${esc(e.code)} can't show here. ${can?'Save it to this iPad, or open it on the site and go to page '+e.p+'.':'Open it on the site and go to page '+e.p+', or download it and add it from Files to see the words here.'}</p>`
+      +`<div class="fcbtns">${can?`<button type="button" class="mlsave" data-mlsave="${i}">Save to this iPad</button>`:''}${e.man&&e.man.src?`<a class="fcopen msbtn" href="${esc(e.man.src)}" target="_blank" rel="noopener">Open on the site</a>`:''}</div>`;return}
+  const blocks=[e,...(e.others||[])],alsoT=[...new Set((e.also||[]).map(x=>x.man?x.man.t:''))].filter(Boolean);
+  el.innerHTML=(alsoT.length?`<p class="fcsrc">The same words for ${esc(e.code)} are in ${alsoT.map(esc).join('; ')}</p>`:'')+blocks.map((b,j)=>`<div class="fcblk" data-j="${j}"><p class="fcsrc">${j?'Also on page '+b.p:esc(title)+' · page '+b.p}${b.ap?` · its flowchart on page ${b.ap}`:''}</p><div class="fccells"><p class="note">Reading the manual…</p></div>`
+    +`<div class="fcimgw"><canvas class="fcimg" aria-label="The row for ${esc(e.code)} on page ${b.p} of the manual"></canvas></div><p class="note fcstate"></p></div>`).join('')+`<div class="fcbtns"></div>`;
+  for(let j=0;j<blocks.length;j++){const b=blocks[j],blk=el.querySelector(`.fcblk[data-j="${j}"]`);let w=null;try{w=await fcWords(b)}catch(x){}
+    if($('fcBody')!==el||FC.open!==e.key)return;
+    const cells=w?w.cells.filter(c=>c.t):[];
+    blk.querySelector('.fccells').innerHTML=cells.length?cells.map(c=>{const h=fcFlow(c.h)||FC_ROLE[c.r]||'';return `<div class="fccell">${h?`<span class="fch">${esc(h)}</span>`:''}<p>${esc(fcFlow(c.t))}</p></div>`}).join('')
+      :'<p class="note">No words could be read from this copy. The row below is the manual itself.</p>';
+    const st=fcStatus(b),two=(b.y||[]).filter(x=>/^two:/.test(x)).map(x=>x.slice(4)),why=(b.y||[]).filter(x=>!/^two:/.test(x)).map(x=>FC_WHY[x]||FC_WHY.other);
+    if(two.length)why.push('the manual gives this code another meaning on page '+two.join(', '));
+    const say=b.a?(st==='confirmed'?'Confirmed by you against the row picture.':'Auto-found on this iPad'+(why.length?' ('+why.join('; ')+')':'')+'. Compare it with the row picture, then confirm it.')
+      :w&&!w.same&&!w.scan?'This copy reads differently from the one that was checked (another edition?), so go by the row picture.'
+      :st==='verified'?'Verified: the PDF\'s text and a picture of the page, read separately, agree word for word.'+(w&&w.scan?' The page is a scan, so its words here were read by the iPad: go by the row picture.':'')
+      :st==='confirmed'?'Confirmed by you against the row picture.':'Not verified: '+(why.join('; ')||'the two readings differ')+'. Compare with the row picture.';
+    blk.querySelector('.fcstate').textContent=say;
+    if(j===0){const dev=e.dev;el.querySelector('.fcbtns').innerHTML=`<button type="button" class="msbtn" data-fcopen>Open page ${e.p}</button>`
+      +(dev!=='u'?`<button type="button" class="cta fcadd" data-fcadd="${dev}">Add to findings</button>`:`<span class="fcpick"><span>Shown on</span>${['i','o','t'].map(d=>`<button type="button" class="msbtn" data-fcdev="${d}">${FC_DEV[d]}</button>`).join('')}</span>`)
+      +(st==='auto'||st==='check'?`<button type="button" class="msbtn" data-fcok>Confirm</button>`:'')}
+    try{await fcCrop(b,blk.querySelector('.fcimg'))}catch(x){blk.querySelector('.fcimgw').innerHTML='<p class="note">The row picture could not be drawn.</p>'}}}
+async function fcCrop(e,cv){const b=e.a?e.a.b:fcBox(e.r.b);if(!b||!cv)return;const doc=await fcDoc(e.lm.id),page=await doc.getPage(e.p),v1=page.getViewport({scale:1});
+  // which way the row's words run: a row printed sideways is turned so they read left to right
+  let dd=0;try{if(!(e.lm&&(await lmPages(e.lm.id)).find(x=>x.p===e.p&&x.ocr))){const ps=await fcPieces(e.lm.id,e.p);
+    dd=fcDir(ps.filter(a=>String(a[0]).trim()&&(a[1]+a[3])/2>=b[0]&&(a[1]+a[3])/2<=b[2]&&(a[2]+a[4])/2>=b[1]&&(a[2]+a[4])/2<=b[3]))}}catch(x){}
+  const sw=dd===1||dd===2;
+  // a little room around the row, never so much that a thin row (a status list's) takes in the rows beside it
+  const pad=.006,px=sw?Math.min(pad,Math.max(.0004,(b[2]-b[0])*.08)):pad,py=sw?pad:Math.min(pad,Math.max(.0004,(b[3]-b[1])*.08));
+  const x0=Math.max(0,b[0]-px),y0=Math.max(0,b[1]-py),x1=Math.min(1,b[2]+px),y1=Math.min(1,b[3]+py),along=sw?(y1-y0)*v1.height:(x1-x0)*v1.width;
+  const cw=(cv.parentElement&&cv.parentElement.clientWidth)||600,dpr=Math.min(2,window.devicePixelRatio||1),sc=Math.min(5,Math.max(1,cw*dpr/along)),vp=page.getViewport({scale:sc});
+  const W=Math.max(1,Math.round((x1-x0)*vp.width)),H=Math.max(1,Math.round((y1-y0)*vp.height)),W2=sw?H:W,H2=sw?W:H;
+  const t=document.createElement('canvas');t.width=W;t.height=H;const g=t.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  await page.render({canvasContext:g,viewport:vp,transform:[1,0,0,1,-x0*vp.width,-y0*vp.height]}).promise;page.cleanup();
+  cv.width=W2;cv.height=H2;cv.style.width=Math.min(cw,W2/dpr)+'px';const g2=cv.getContext('2d');
+  if(!dd)g2.drawImage(t,0,0);else{g2.translate(W2/2,H2/2);g2.rotate(dd===1?Math.PI/2:dd===2?-Math.PI/2:Math.PI);g2.drawImage(t,-W/2,-H/2)}}
+
+/* ---- Add to findings: the code on the unit's line in the Build checklist (the indoor unit's for a thermostat's) ---- */
+function fcAdd(e,dev){const w=FC.words[e.key],part=dev==='o'?'ounit':'unit',title=e.man?e.man.t:e.lm.title;
+  // what the code means, in the manual's words: its meaning column, or the symptom, or the first column after the code; never cut short
+  const mc=w&&(['meaning','symptom','cause'].map(r=>w.cells.find(c=>c.r===r&&c.t)).find(Boolean)),words=mc?fcNoCode(fcFlow(mc.t),e):fcFirst(w,e);// (one line per item, as the manual prints them)
+  const L={...(S.bCodes||{})},arr=(Array.isArray(L[part])?L[part]:[]).filter(x=>!(x.c===e.code&&x.p===e.p&&x.m===title));
+  // a code a thermostat shows about a unit: logged as the thermostat's, on the line of the unit it is about
+  const ts=!!(e.man&&e.man.ts&&(dev==='i'||dev==='o'));
+  arr.push({c:e.code,d:ts?'t':dev,...(ts?{f:dev}:{}),w:words.length>400?'':words,m:title.slice(0,160),p:e.p});L[part]=arr.slice(-12);
+  snapshotForUndo();S.bCodes=L;const st={...(S.bStat||{})};if(st[part]!=='attn'&&st[part]!=='missing')st[part]='attn';S.bStat=st;save();tick();try{render()}catch(x){}return part}
+
+/* ---- the codes in a manual added here: found on the iPad (auto-found), kept in the codes store ---- */
+const FC_HEAD=/(fault|error|alarm|alert|diagnostic|status|trouble\s*shooting|led|display|flash|blink|service)\s*(code|codes)\b|\bcode\s*(description|meaning|definition)|\b(flash|blink)\s*(code|codes|rate|sequence|pattern)\b|\bled\s+(status|flash|indicat|code)|\b(7|seven)[- ]segment/i;
+const FC_TOK=/(?<![\w-])(E\s?\d{1,3}|[A-Z]{1,2}\d{1,3}[A-Za-z]?|\d+\s+(?:flash|flashes|blink|blinks))(?![\w-])/g;
+const FC_FL=/\b\d{1,2}\s*(flash|flashes|blink|blinks)\b|\b(rapid|slow|fast)\s+(flash|blink)|\bsteady\s+(on|off)\b|\bflashing\b/gi;
+// (a column's heading word, or a word of a sentence, is not a code)
+const FC_NOTCODE=/^(codes?|fault|error|alarm|alert|status|led|display|flash(es)?|meaning|description|action|cause|notes?|item|type|step|table|page|yes|no|see|and|or|the|for|to|of|if|is|in|on\s+the)$/i;
+const FC_CODE=/^(?:[A-Z]{1,3}\s?\d{1,4}[A-Za-z]?|\d{1,4}|[A-Z]{1,3}[a-z]?[A-Z]?|\d+\s*(?:flash(?:es)?|blinks?)|(?:rapid|slow|fast)\s+(?:flash|blink)(?:ing)?|steady\s+(?:on|off)|led\s+(?:on|off)|on|off)$/i;
+function fcParse(ps){const words=ps.filter(a=>String(a[0]).trim());if(words.length<6)return [];
+  const lh=words.map(a=>a[4]-a[2]).sort((a,b)=>a-b)[Math.floor(words.length/2)]||.012;
+  // the code column: code-like pieces, each first on its line, lined up on the left
+  const firstOnLine=words.filter(a=>!words.some(b=>b!==a&&Math.abs((b[2]+b[4])/2-(a[2]+a[4])/2)<lh*.5&&b[3]<=a[1]+.001&&a[1]-b[3]<.25));
+  const cands=firstOnLine.filter(a=>{const s=String(a[0]).trim();return FC_CODE.test(s)&&!FC_NOTCODE.test(s)});if(cands.length<3)return [];
+  const groups=[];cands.forEach(a=>{const g=groups.find(g=>Math.abs(g.x-a[1])<.012);if(g)g.it.push(a);else groups.push({x:a[1],it:[a]})});
+  const col=groups.sort((a,b)=>b.it.length-a.it.length)[0];if(!col||col.it.length<3)return [];
+  const codes=col.it.sort((a,b)=>a[2]-b[2]);
+  // the header: the line just above the first code, split into columns where the gaps are
+  // the heading line: the nearest line above the first code with a heading word in it (Code, Description, Action…), else the line just above
+  const top=codes[0][2],above=words.filter(a=>a[4]<=top+.001&&top-a[4]<lh*12).sort((a,b)=>b[2]-a[2]);
+  const hw=above.find(a=>/\b(codes?|description|meaning|action|status|fault|cause|remedy|condition|indication)\b/i.test(String(a[0])));
+  const near=above.filter(a=>top-a[4]<lh*4),hy=hw?hw[2]:near.length?near[0][2]:null,head=hy==null?[]:words.filter(a=>a[2]>hy-lh*1.5&&a[2]<hy+lh*.6&&a[4]<=top+.001).sort((a,b)=>a[1]-b[1]);
+  const colsX=[];head.forEach(a=>{const c=colsX[colsX.length-1];if(c&&a[1]-c.x1<.02){c.x1=Math.max(c.x1,a[3]);c.it.push(a)}else colsX.push({x0:a[1],x1:a[3],it:[a]})});
+  const bottomOf=i=>{if(i+1<codes.length)return codes[i+1][2]-lh*.2;const after=words.filter(a=>a[2]>codes[i][4]).sort((a,b)=>a[2]-b[2]);let y=codes[i][4];
+    for(const a of after){if(a[2]-y>lh*2.5)break;if(a[1]<col.x-.03)break;y=Math.max(y,a[4])}return y+.001};
+  const bb=it=>[Math.min(...it.map(a=>a[1])),Math.min(...it.map(a=>a[2])),Math.max(...it.map(a=>a[3])),Math.max(...it.map(a=>a[4]))];
+  const out=[];
+  codes.forEach((c,i)=>{const y0=c[2]-lh*.2,y1=bottomOf(i),band=words.filter(a=>a!==c&&(a[2]+a[4])/2>=y0&&(a[2]+a[4])/2<=y1&&a[1]>=c[1]-.005);
+    if(!band.length)return;const cells=[];
+    if(colsX.length>1){const bounds=colsX.map((k,j)=>[j?(colsX[j-1].x1+k.x0)/2:-1,j<colsX.length-1?(k.x1+colsX[j+1].x0)/2:2]);
+      bounds.forEach((bd,j)=>{const it=band.filter(a=>(a[1]+a[3])/2>=bd[0]&&(a[1]+a[3])/2<bd[1]);if(it.length){const bx=bb(it);
+        cells.push({h:colsX[j].it.map(a=>String(a[0]).trim()).join(' '),r:'',t:fcText(it,bx,.0001)})}})}
+    else cells.push({h:'',r:'',t:fcText(band,bb(band),.0001)});
+    out.push({c:String(c[0]).trim(),b:bb([c,...band]),cells,kind:/flash|blink|steady|^(led\s+)?on$|^(led\s+)?off$/i.test(String(c[0]))?'f':'d',fl:(String(c[0]).match(/^(\d+)\s*(flash|blink)/i)||[])[1]|0})});
+  return out}
+async function fcScanManual(m){if(!m||m.status!=='ready')return;
+  const doc=await fcDoc(m.id);if(!m.fpr){m.fpr=await fcFingerprint(doc,m.size);await lmPut(m).catch(()=>{})}
+  if(fcLib().some(man=>man.fpr===m.fpr)){// a checked manual: its codes come from RC_CODES (any found here before it was checked go)
+    if(FC.auto.some(a=>a.m===m.id)){await lmTx(['codes'],'readwrite',s=>{s('codes').delete(lmRange(m.id))}).catch(()=>{});FC.auto=FC.auto.filter(a=>a.m!==m.id)}
+    if(m.codesV!==1){m.codesV=1;await lmPut(m).catch(()=>{})}return}
+  if(m.codesV===1)return;
+  const pages=(await lmPages(m.id)).filter(pg=>{const s=pg.s||'';return (FC_HEAD.test(s)&&((s.match(FC_TOK)||[]).length>=3||(s.match(FC_FL)||[]).length>=2))||(s.match(FC_FL)||[]).length>=4});
+  const recs=[];
+  for(const pg of pages){let ps;try{ps=await fcPieces(m.id,pg.p)}catch(e){continue}const rows=fcParse(ps),seen={};
+    rows.forEach((r,i)=>{const why=[],t=r.cells.map(c=>c.t).join(' '),k=r.c.replace(/\s+/g,'');// (h and H are two codes on a display)
+      if(!fcNorm(pg.s||'').replace(/\s+/g,'').includes(r.c.replace(/\s+/g,'')))why.push('code');// every code must be on the page it cites
+      if(seen[k]!=null&&seen[k]!==t)why.push('two:'+pg.p);seen[k]=t;// one meaning per code on a page
+      recs.push({m:m.id,p:pg.p,i,c:r.c,b:r.b,cells:r.cells,kind:r.kind,fl:r.fl,dev:'u',st:'auto',why})})}
+  await lmTx(['codes'],'readwrite',s=>{s('codes').delete(lmRange(m.id));recs.forEach(r=>s('codes').put(r))});
+  m.codesV=1;await lmPut(m).catch(()=>{});FC.auto=FC.auto.filter(a=>a.m!==m.id).concat(recs)}
+async function fcLoadAuto(){try{FC.auto=await lmTx(['codes'],'readonly',s=>s('codes').getAll())||[]}catch(e){FC.auto=[]}}
+// after a manual is read: its fingerprint, then its codes (one manual at a time, in the background)
+function fcQueue(id){if(!FC.scan.includes(id))FC.scan.push(id);fcPump()}
+async function fcPump(){if(FC.scanning)return;FC.scanning=true;
+  try{while(FC.scan.length){const id=FC.scan.shift(),m=lmGet(id);if(!m)continue;try{await fcScanManual(m)}catch(e){}}}finally{FC.scanning=false}
+  try{fcRender()}catch(e){}}
+function fcForget(id){FC.auto=FC.auto.filter(a=>a.m!==id);Object.keys(FC.words).forEach(k=>{if(k.startsWith('L:'+id+'|'))delete FC.words[k]});
+  if(FC.docs[id]){FC.docs[id].then(d=>{try{d.destroy()}catch(e){}}).catch(()=>{});delete FC.docs[id]}Object.keys(FC.items).forEach(k=>{if(k.startsWith(id+':'))delete FC.items[k]})}
+
+/* ---- opening the page with the row marked ---- */
+function fcMarks(vp){const box=$('pdfMarks'),k=FC.mark;if(!k||!box||!k.b||PDF.manual!=='L:'+k.id||PDF.page!==k.p)return;
+  const d=document.createElement('i');d.className='msmark on fcmark';const [x0,y0,x1,y1]=k.b;
+  d.style.cssText=`left:${(x0*vp.width-3).toFixed(1)}px;top:${(y0*vp.height-3).toFixed(1)}px;width:${((x1-x0)*vp.width+6).toFixed(1)}px;height:${((y1-y0)*vp.height+6).toFixed(1)}px`;box.appendChild(d);
+  if(k.scroll){k.scroll=false;requestAnimationFrame(()=>{try{d.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}})}}
+
+/* ---- wiring ---- */
+$('fcQ').addEventListener('input',()=>{FC.q=$('fcQ').value;FC.open='';fcRender()});
+$('fcQ').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const r=document.querySelector('#fcList .fcrow');if(r){FC.open=r.dataset.k;fcRender();$('fcQ').blur()}}});
+$('fcScope').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;FC.scope=b.dataset.v;FC.open='';fcRender()});
+$('fcFlashChips').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;FC.flash=FC.flash===b.dataset.v?'':b.dataset.v;FC.open='';fcRender()});
+$('fcMans').addEventListener('click',ev=>{const b=ev.target.closest('[data-mlsave]');if(b)lmFromLib(b,+b.dataset.mlsave)});
+$('fcList').addEventListener('click',ev=>{const sv=ev.target.closest('[data-mlsave]');if(sv){lmFromLib(sv,+sv.dataset.mlsave);return}
+  const row=ev.target.closest('.fcrow');if(!row)return;const key=row.dataset.k;
+  if(ev.target.closest('.fchead')){FC.open=FC.open===key?'':key;fcRender();if(FC.open)requestAnimationFrame(()=>{const r=document.querySelector('.fcrow.on');if(r){const bb=r.getBoundingClientRect();if(bb.top<70||bb.top>innerHeight*.6)r.scrollIntoView({block:'start',behavior:'smooth'})}});return}
+  const e=fcEntries().find(x=>x.key===key);if(!e)return;
+  if(ev.target.closest('[data-fcopen]')){FC.mark={id:e.lm.id,p:e.p,b:e.a?e.a.b:fcBox(e.r.b),scroll:true};openManual('L:'+e.lm.id,{page:e.p});return}
+  const add=ev.target.closest('[data-fcadd]');if(add){const part=fcAdd(e,add.dataset.fcadd);add.textContent=part==='ounit'?'Added to the outdoor unit':'Added to the '+unitWord().toLowerCase();add.disabled=true;return}
+  const dv=ev.target.closest('[data-fcdev]');if(dv){const o=fcOk();o['d:'+key]=dv.dataset.fcdev;try{localStorage.setItem('runout-fc-ok',JSON.stringify(o))}catch(x){}
+    if(e.a){e.a.dev=dv.dataset.fcdev;lmTx(['codes'],'readwrite',s=>{s('codes').put(e.a)}).catch(()=>{})}fcRender();return}// (the code stays open, for Confirm and Add to findings)
+  if(ev.target.closest('[data-fcok]')){if(e.a){e.a.st='ok';lmTx(['codes'],'readwrite',s=>{s('codes').put(e.a)}).catch(()=>{})}else{const o=fcOk();o[key]=1;try{localStorage.setItem('runout-fc-ok',JSON.stringify(o))}catch(x){}}fcRender()}});
+// a code logged on a part: taken off with its button on the part's line
+$('bPanel').addEventListener('click',ev=>{const b=ev.target.closest('[data-fcdel]');if(!b)return;const [part,ix]=b.dataset.fcdel.split(':'),L={...(S.bCodes||{})},arr=(L[part]||[]).slice();
+  snapshotForUndo();arr.splice(+ix,1);if(arr.length)L[part]=arr;else delete L[part];S.bCodes=L;save();tick();render()});
+// start: the auto-found codes, and any manual here not yet looked at for codes (from an older version, or interrupted)
+(async()=>{try{await lmDb()}catch(e){return}await fcLoadAuto();await new Promise(r=>setTimeout(r,1500));
+  // (and a manual whose codes were found here but that an update has since checked)
+  LM.list.filter(m=>m.status==='ready'&&(m.codesV!==1||!m.fpr||(FC.auto.some(a=>a.m===m.id)&&fcLib().some(man=>man.fpr===m.fpr)))).forEach(m=>fcQueue(m.id));try{fcRender()}catch(e){}})();
+function fcRenderIf(){const s=JSON.stringify([fcModels().map(x=>x.k),FC.scope,FC.q,FC.flash,LM.list.map(m=>m.id+m.status+(m.fpr||'')),FC.auto.length]);if(s!==FC.sig)fcRender()}
+try{fcRender()}catch(e){}
+
 route();
 })();
