@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v171 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v172 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -1093,6 +1093,7 @@ function eqMsg(){const b=$('eqMsg'),L=EQ_UI.last;if(!b)return;const off=()=>{EQ_
 function eqTake(){const L=EQ_UI.last,D=optData(),o=L&&D.o.find(q=>q.id===L.o);if(!o)return null;const it=o.it.find(q=>q.id===L.it);if(!it)return null;return {o,it}}
 document.addEventListener('click',e=>{const t=e.target;let b;
   if((b=t.closest('[data-eqadd]'))){eqAdd(+b.dataset.eqadd);return}
+  if((b=t.closest('[data-spq]'))){$('q').value=b.dataset.spq;renderEquip();return}// (v172) a model picked in Component specs
   if(!t.closest('#eqMsg'))return;eqYours();const L=EQ_UI.last,x=eqTake(),D=optData();if(!L||!x){EQ_UI.last=null;eqMsg();return}
   const drop=()=>{x.o.it=x.o.it.filter(q=>q!==x.it);if(L.made&&!x.o.it.length)D.o=D.o.filter(q=>q!==x.o)};
   if(t.closest('[data-equndo]')){optDo('Remove a line item',drop);EQ_UI.last=null;tick();try{optChip()}catch(e){}eqMsg();return}
@@ -1590,6 +1591,54 @@ $('manList').addEventListener('click',async e=>{
 const EQ_FIG=['Capacity','Input','Cooling airflow'];
 const eqFig=x=>EQ_FIG.includes(x[0])&&/^[\d½¼¾]/.test(String(x[1]));
 function eqFigs(dec){const f=dec.filter(eqFig);return f.length?'<div class="figs">'+f.map(x=>{const m=String(x[1]).match(/^([\d.,½¼¾]+)\s*(.*)$/)||['',x[1],''];if(/^["'%°]$/.test(m[2])){m[1]+=m[2];m[2]=''}return `<div class="fig"><b>${m[1]}<small>${m[2]}</small></b><span>${x[0]}</span></div>`}).join('')+'</div>':''}
+/* (v172) component specs for the model looked up, as the makers print them (js/specs.js, RC_SPECS): the capacitor, hard start,
+   compressor, outdoor fan motor and blower motor of a Goodman / Amana model from its repair parts list (RP-...), for the exact model and
+   revision the list names, and the compressor and motor ratings from Goodman's spec sheets (SS-...). Nothing is worked out and nothing
+   is carried from one model to another: a revision with no list of its own says so and names the ones that are loaded, and a half-typed
+   model lists the models it could be. Every line names the document it is from; where two documents differ, both show */
+const SPX=()=>{const S=window.RC_SPECS;return S&&Array.isArray(S.P)&&Array.isArray(S.T)?S:null};
+const SP_KIND=['Capacitor','Hard start','Compressor','Outdoor fan motor','Blower motor'],SP_ROW={c:2,f:3,b:4};
+const SP_LIT='https://mobile.goodmanmfg.com/mobileapp/stellent/pdf/infoPdf/Lit/';
+const spNz=s=>String(s).toUpperCase().replace(/[^A-Z0-9*]/g,''),spStem=m=>spNz(m).replace(/\*+$/,'');
+// a spec sheet's model against what's typed: a * at its end stands for the letters it leaves off, one inside it for any one letter.
+// 'x' the typed text names it (and may run on past it), 'p' the typed text is the start of it
+function spFits(pat,q){const s=spStem(pat),n=Math.min(s.length,q.length);for(let i=0;i<n;i++)if(s[i]!=='*'&&s[i]!==q[i])return '';return q.length>=s.length?'x':'p'}
+function spFind(q){const S=SPX(),R={parts:[],tabs:[],cand:[],near:[]};if(!S||q.length<5)return R;
+  S.P.forEach((d,di)=>d[3].forEach((m,i)=>{const M=spNz(m);if(M===q)R.parts.push([di,i]);else if(M.startsWith(q))R.cand.push(m)}));
+  const more=[];
+  S.T.forEach((d,di)=>d[3].forEach((m,i)=>{const h=spFits(m,q);if(h==='x')R.tabs.push([di,i]);else if(h==='p')more.push(m)}));
+  // more than one spec sheet model fits: the one that names the most of it (GR9S800403AU* over GR9S800403A*)
+  if(R.tabs.length>1){const L=x=>spStem(S.T[x[0]][3][x[1]]).length,mx=Math.max(...R.tabs.map(L));R.tabs=R.tabs.filter(x=>L(x)===mx)}
+  // a spec sheet model joins the models to pick from only where no parts list model already stands for it
+  more.forEach(m=>{if(!R.cand.includes(m)&&!R.cand.some(c=>spFits(m,spNz(c))==='x'))R.cand.push(m)});
+  R.cand.sort();
+  // a whole model with no parts list of its own: the loaded ones that differ from it only in their last two characters
+  if(!R.parts.length&&!R.cand.some(c=>!c.includes('*'))&&q.length>=10){const st=q.slice(0,-2);S.P.forEach(d=>d[3].forEach(m=>{const M=spNz(m);if(M.length===q.length&&M.startsWith(st))R.near.push(m)}));R.near.sort()}
+  return R}
+function spHTML(q){const S=SPX();if(!S)return '';const R=spFind(q),has=R.parts.length||R.tabs.length;
+  if(!has&&!R.cand.length&&!R.near.length)return '';
+  const chip=m=>`<button type="button" data-spq="${esc(spStem(m))}">${esc(m)}</button>`,pl=(n,a,b)=>n===1?a:b;
+  let body='',head=`<code>${esc(q)}</code>`;
+  if(has){const K=SP_KIND.map(()=>[]),src=[],want=new Set(),lists=[],seen={};
+    R.parts.forEach(([di,i])=>{const d=S.P[di];head=`<code>${esc(d[3][i])}</code>`;lists.push(d[0]);
+      // a part two lists give the same way shows once, with both lists named
+      d[4].forEach(r=>{if(r[3]!==0&&!r[3].includes(i))return;const key=r.slice(0,3).join('|');if(seen[key])seen[key].docs.push(d[0]);else K[r[0]].push(seen[key]={r,docs:[d[0]]})});
+      (d[5]==='o'?[2,3]:[4]).forEach(k=>want.add(k));
+      src.push(`repair parts list <a href="${SP_LIT+encodeURIComponent(d[0])}.pdf" target="_blank" rel="noopener">${esc(d[0])}</a> (${esc(d[1])}${d[2]?', '+esc(d[2]):''}), for <code>${esc(d[3][i])}</code>`)});
+    R.tabs.forEach(([di,i])=>{const d=S.T[di],by={};d[4].forEach(r=>{const k=SP_ROW[r[0][0]];(by[k]=by[k]||[]).push(esc(r[1])+': '+esc(r[2][i]))});
+      Object.keys(by).forEach(k=>K[k].push(`<span class="spe">${by[k].join(' · ')}<small>${esc(d[0])}</small></span>`));
+      src.push(`spec sheet <a href="${esc(d[2])}" target="_blank" rel="noopener">${esc(d[0])}</a>${d[1]?' ('+esc(d[1])+')':''}, for <code>${esc(d[3][i])}</code>`)});
+    want.forEach(k=>{if(!K[k].length)K[k].push(`<span class="spe spnone">Not loaded for this model. Open ${esc(lists.join(' or '))} to read it.</span>`)});
+    const ent=x=>typeof x==='string'?x:`<span class="spe">${esc(x.r[2])}<small><code>${esc(x.r[1])}</code> · ${esc(x.docs.join(' · '))}</small></span>`;
+    body=`<div class="spk">${K.map((a,k)=>a.length?`<div class="spr"><b>${SP_KIND[k]}</b>${a.map(ent).join('')}</div>`:'').join('')}</div><p class="spsrc">As printed in ${src.join('; ')}.</p>`;
+    const full=R.cand.filter(c=>!c.includes('*'));
+    if(!R.parts.length&&full.length)body+=`<p class="spask">${pl(full.length,'A repair parts list is loaded for this model','Repair parts lists are loaded for these models')}. Tap ${pl(full.length,'it','the one on the nameplate')} for its parts:</p><div class="spch">${full.slice(0,24).map(chip).join('')}</div>`;
+    else if(!R.parts.length&&R.near.length)body+=`<p class="spask">No repair parts list is loaded for <code>${esc(q)}</code>. ${pl(R.near.length,'One is','They are')} loaded for ${pl(R.near.length,'this model, which differs','these models, which differ')} from it only in the last two characters. A list's parts are for the model and revision it names:</p><div class="spch">${R.near.map(chip).join('')}</div>`}
+  else if(R.cand.length){const N=24,n=R.cand.length;
+    body=n>N?`<p class="spask">${n} models that start with <code>${esc(q)}</code> have component specs loaded. Keep typing the model number off the nameplate.</p>`
+      :`<p class="spask">Component specs are loaded for ${pl(n,'this model','these models')}. Tap ${pl(n,'it','the one on the nameplate')}, or keep typing:</p><div class="spch">${R.cand.map(chip).join('')}</div>`;head=''}
+  else body=`<p class="spask">No component specs are loaded for <code>${esc(q)}</code>. ${pl(R.near.length,'A repair parts list is','Repair parts lists are')} loaded for ${pl(R.near.length,'this model, which differs','these models, which differ')} from it only in the last two characters. A list's parts are for the model and revision it names:</p><div class="spch">${R.near.map(chip).join('')}</div>`;
+  return `<div class="spec"><div class="ladh"><b>Component specs</b><span>${head}</span></div><div class="spb">${body}</div></div>`}
 function renderEquip(){
   document.querySelector('.chips[data-key="brand"]').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===eqBrand)));
   $('brandNote').textContent=BRANDNOTE[eqBrand];
@@ -1617,11 +1666,11 @@ function renderEquip(){
   hits=(sure?[sure,...hits.filter(h=>h!==sure&&!h.full)]:hits).slice(0,6);
   const dec=lennox||other;
   const send=dec?decodeToState(dec):null;
-  const lib=manLibFor(q);
-  $('hits').innerHTML=(dec?`<div class="hit"><h3><code>${$('q').value.toUpperCase()}</code> decoded</h3>${eqFigs(dec)}<div class="kv">${dec.map(x=>{const k=eqFig(x)?' class="kfig"':'';return `<b${k}>${x[0]}</b><span${k}>${x[1]}</span>`}).join('')}</div>${send&&send.label.length?`<button class="cta" id="sendDiag" style="margin:10px 0 0">Use on Diagnose: ${send.label.join(' · ')}</button>`:''}</div>`:'')+
+  const lib=manLibFor(q),spec=spHTML(q);// (v172) component specs: under the unit on this job, above the ladder; on top when no family is settled
+  $('hits').innerHTML=(dec?`<div class="hit"><h3><code>${$('q').value.toUpperCase()}</code> decoded</h3>${eqFigs(dec)}<div class="kv">${dec.map(x=>{const k=eqFig(x)?' class="kfig"':'';return `<b${k}>${x[0]}</b><span${k}>${x[1]}</span>`}).join('')}</div>${send&&send.label.length?`<button class="cta" id="sendDiag" style="margin:10px 0 0">Use on Diagnose: ${send.label.join(' · ')}</button>`:''}</div>`:'')+(sure?'':spec)+
     (hits.length?(sure?'':`<p class="note eqmore">${hits.length>1?'More than one family starts with that. Keep typing the model number to settle on one.':'That is the start of one family’s prefix. Keep typing the model number to confirm it.'}</p>`)+hits.map(h=>{const ms=manualsFor(h.m),f=h.f;const mans=ms.length?'<p style="margin-top:6px">'+ms.map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p>':'';
       if(h!==sure)return `<div class="hit hit2"><h3><code>${h.m}</code> · ${f.c} · ${EQ_BN[f.b]} ${f.t}${f.v?' <em class="vtag">verify</em>':''}</h3><p>${f.n}</p>${mans}</div>`;
-      return `<div class="hit eqid"><h3><code>${h.m}</code> · ${f.c}${f.v?' <em class="vtag">verify</em>':''}</h3><p class="eqbr">${EQ_BF[f.b]}</p><div class="kv">${eqFacts(f,h.m).map(x=>`<b>${x[0]}</b><span>${x[1]}</span>`).join('')}</div>${mans}</div>`+eqLadder(h)}).join(''):(q.length>=2?(manualsFor(q).length?'<div class="hit"><h3>Manuals</h3><p>'+manualsFor(q).map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p></div>':(lib.length?'':'<p class="note">No family matches that prefix yet. Send the installer manual and it gets added.</p>')):''))+manLibHTML(lib);
+      return `<div class="hit eqid"><h3><code>${h.m}</code> · ${f.c}${f.v?' <em class="vtag">verify</em>':''}</h3><p class="eqbr">${EQ_BF[f.b]}</p><div class="kv">${eqFacts(f,h.m).map(x=>`<b>${x[0]}</b><span>${x[1]}</span>`).join('')}</div>${mans}</div>`+spec+eqLadder(h)}).join(''):(q.length>=2?(manualsFor(q).length?'<div class="hit"><h3>Manuals</h3><p>'+manualsFor(q).map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p></div>':(lib.length||spec?'':'<p class="note">No family matches that prefix yet. Send the installer manual and it gets added.</p>')):''))+manLibHTML(lib);
   // (v169) fault codes: the codes printed in the manuals for this job's units (drawn only when what they depend on changed)
   try{fcRenderIf()}catch(e){}
   try{eqMsg()}catch(e){}// (v171) the Add to option sheet message: gone once its line is

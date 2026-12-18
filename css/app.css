@@ -692,6 +692,20 @@ input[type=range]{width:100%;margin:4px 0 0;accent-color:var(--accent);height:28
 .rbody{min-width:0}.rbody p{margin:0;font-size:13.5px;color:var(--ink2)}.rbody code{font-family:var(--mono);font-weight:600;color:var(--ink)}.rbody .rm{color:var(--muted);font-size:12.5px}.rbody .rjob{color:var(--ink)}
 .ract:not(:empty){margin-top:8px}.radd{font:inherit;font-size:14px;font-weight:700;width:100%;min-height:44px;padding:0 14px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer}
 .rnote{display:block;font-size:12.5px;color:var(--muted)}
+/* (v172) component specs under the unit looked up: one line per part, each entry with its part number and the document it is from */
+.spec{border:1px solid var(--line);border-radius:var(--r-ctl);overflow:hidden;margin:0 0 10px}
+.spec .ladh code{font-family:var(--mono);font-weight:600;font-size:13.5px;color:var(--ink)}
+.spb{padding:12px}
+.spr+.spr{margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+.spr>b{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.spe{display:block;font-size:14.5px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}.spe+.spe{margin-top:8px}
+.spe small{display:block;font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:1px}.spe code,.spsrc code,.spask code{font-family:var(--mono)}
+.spe.spnone{font-size:13.5px;color:var(--muted)}
+.spsrc{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--muted)}.spsrc a{color:var(--accent);font-weight:600}
+.spask{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink2)}.spsrc+.spask{margin-top:12px}
+.spch{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.spch button{font:600 13.5px/1 var(--mono);letter-spacing:.02em;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
+.spch button:active{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .famtab{margin-top:6px}.famtab>summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:14px;padding:8px 0;list-style:none}.famtab>summary::-webkit-details-marker{display:none}
 .famtab>summary::after{content:' ›'}.famtab[open]>summary::after{content:' ⌄'}
 .eqmsg{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px - env(safe-area-inset-bottom,0px));overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--sh-float);padding:12px 14px}
