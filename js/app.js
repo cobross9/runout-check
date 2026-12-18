@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v170 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v171 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -936,7 +936,7 @@ const EQ=[
  {b:'goodman',t:'Premium',c:'Heat pump',p:['GZV6S','GZV7S'],n:'Side-discharge inverter up to 19 SEER2 / 8.8 HSPF2',m:'Variable-speed swing, SmartShift defrost, ComfortNet only'},
  {b:'goodman',t:'Coils',c:'Coil',p:['CAPTA','CAUTA','CHPTA','CSCT'],n:'R-32 TXV coils: CAPTA cased A · CAUTA uncased A · CHPTA horizontal A · CSCT horizontal slab',m:'TXV; pair with GLXS/GLZS/GLXT/GLZT'},
  {b:'goodman',t:'Coils',c:'Coil',p:['CAPEA','CHPEA'],n:'R-32 EEV coils: CAPEA cased A · CHPEA horizontal',m:'EEV; required for GXV/GZV inverters'},
- {b:'goodman',t:'Coils',c:'Coil',p:['CAPFA','CAUFA','CSCF','CHPF','CAPE','CAPT','CHPT'],n:'R-410A coils (F = piston, non-A suffix = R-410A TXV/EEV)',m:'Piston or TXV; not R-32',x:'Confirmed on the Goodman coils and air handlers line card 05.25: all seven are listed as R-410A (CAPF, CSCF, CAPFA, CAUF, CAUFA also R-22). The R-32 versions end *3: CAPFA*3, CAPTA*3, CAPEA*3, CHPTA*3, CHPEA*3.'},
+ {b:'goodman',t:'Coils',c:'Coil',p:['CAPFA','CAUFA','CSCF','CHPF','CAPE','CAPT','CHPT'],n:'R-410A coils (F = piston, non-A suffix = R-410A TXV/EEV)',m:'Piston, TXV or EEV; R-410A, except CAPFA*3, the R-32 piston coil',x:'Checked on the Goodman line card 05.25: CAPFA / CAPF, CAUFA / CAUF and CSCF are R-410A and R-22 piston coils, CHPF an R-410A piston coil, CAPT and CHPT R-410A TXV coils, CAPE an R-410A EEV coil. One correction from it: CAPFA is also made for R-32, as CAPFA*3.'},
  // Carrier / Bryant / Payne
  {b:'carrier',t:'Builder',c:'Air handler',p:['FG5','FG4'],n:'Builder fan coil (FG5 = R-454B)',m:'Variable-speed constant-airflow (VCA), TXV'},
  {b:'carrier',t:'Comfort',c:'Air handler',p:['FJ5','FJ4D','45MUAAQ','40MUAAQ'],n:'Comfort fan coil; 45MUAAQ for the MURA inverter',m:'FJ5: multi-tap constant-torque ECM (FCT-5), TXV · 45MUAAQ: ECM, EEV'},
@@ -991,85 +991,116 @@ const CATORDER=['Air handler','Furnace','AC','Heat pump','Coil'];
 /* (v170) from the user: Brand families is the data behind Look up a model. A prefix off the nameplate shows its family, tier, staging,
    blower and refrigerant; under it a tier ladder: the unit on this job lit, the same family's higher tiers above it, each offering only
    new-refrigerant (R-454B / R-32) models; R-410A prefixes are for identifying what's installed. Each rung's "Add to option sheet" puts
-   that equipment on the option sheet, its price left for the tech. The tiers map to the sheet's as he set them (2026-12-18): */
+   that equipment on the option sheet, its price left for the tech. The tiers map to the sheet's as he set them (2026-12-18).
+   (v171) a second pass over it: a unit is "on this job" only once what's typed settles on one family (a half-typed prefix lists the
+   families it could be); a furnace's staging is the part of its row that names it; a Goodman indoor model is offered as its R-32 model,
+   the way the line card prints it (AMST*13); a warning shows only for the models offered; and adding from Our Design goes back to Your
+   System first, where the option sheet lives */
 const EQ_TMAP={goodman:{Base:'eco',Mid:'mid','Upper-mid':'mid',Premium:'prem'},carrier:{Builder:'eco',Comfort:'mid',Performance:'mid',Infinity:'prem'},
   trane:{Choice:'eco',Priority:'mid',Premier:'prem'},lennox:{Merit:'eco',Elite:'mid',Signature:'prem'}};
 const EQ_BN={goodman:'Goodman',carrier:'Carrier',trane:'Trane',lennox:'Lennox'},EQ_BF={goodman:'Goodman / Amana',carrier:'Carrier / Bryant',trane:'Trane / American Standard',lennox:'Lennox'};
+const eqNz=p=>p.replace(/[^A-Z0-9]/g,'');
 /* a prefix's refrigerant, only where the data or a document says so: 'new' R-454B / R-32, 'old' R-410A, 'na' a furnace, '' not known.
-   Goodman: the 05.25 line card (outdoor units R-32; air handlers and coils R-410A unless the model ends *13 / *03 / *3, EQ_RSUF; the
-   Legacy rows and the R-410A coil row old). Carrier: 26 / 27 and fan coils with a 5 (FG5 · FJ5 · FT5 · FE5) R-454B, 24 / 25 and the 4s
-   R-410A, the coil rows as named; Payne GA / GH, the MU inverters and their fan coils not stated, so ''. Trane: 5 = R-454B, 4 and the
-   XR / XL / XV names R-410A. Lennox: K = R-454B, X = R-410A; CBK new, CBA old; CK coils new, CX / CH old. */
-function eqRef(f,p){const P=p.replace(/[^A-Z0-9]/g,'');if(f.c==='Furnace')return 'na';
+   Goodman: the 05.25 line card (every outdoor unit R-32; air handlers and coils both ways, EQ_GREF; the Legacy rows and the R-410A coil
+   row old). Carrier: 26 / 27 and the fan coils with a 5 R-454B (FG5 by its row, FJ5 and FE5B by their manuals, FT5 by Carrier's product
+   data), 24 / 25 and the 4s R-410A, the coil rows as named; Payne GA / GH, the MU inverters and their fan coils not stated, so ''.
+   Trane: 5 = R-454B, 4 and the XR / XL / XV names R-410A. Lennox: K = R-454B, X = R-410A; CBK new, CBA old; CK coils new, CX / CH old. */
+function eqRef(f,p){const P=eqNz(p);if(f.c==='Furnace')return 'na';
   if(f.b==='goodman'){if(f.t==='Legacy'||(f.c==='Coil'&&f.p.includes('CAPFA')))return 'old';return 'new'}
   if(f.b==='carrier'){if(/^(26|27)/.test(P)||/^F[GJTE]5/.test(P))return 'new';if(/^(24|25)/.test(P)||/^F[GJTE]4/.test(P))return 'old';
     if(f.c==='Coil')return /^45/.test(P)?'':f.p.includes('CAAVU')?'new':'old';return ''}
   if(f.b==='trane'){if(/^5/.test(P))return 'new';if(/^4|^X[RLV]/.test(P))return 'old';return ''}
   if(f.b==='lennox'){if(/^CBK|^CK/.test(P))return 'new';if(/^CBA|^CX|^CH/.test(P))return 'old';const m=P.match(/^(ML|EL|SL)\d\d([KX])/);return m?(m[2]==='K'?'new':'old'):''}
   return ''}
-// Goodman indoor models sold both ways: the R-32 one is the model ending this (line card 05.25)
-const EQ_RSUF={AMST:'*13',AWST:'*13',ACST:'*13',AMVT:'*13',AHVE:'*13 (230 V) or *03 (115 V)',CAPTA:'*3',CAUTA:'',CHPTA:'*3',CSCT:'',CAPEA:'*3',CHPEA:'*3'};
-const eqRefTxt=(f,p)=>{const r=eqRef(f,p),s=f.b==='goodman'?EQ_RSUF[p]:'';return r==='na'?'— (gas furnace)':r==='new'?(f.b==='goodman'?'R-32':'R-454B')+(s?', model ending '+s+' (without it, R-410A)':''):r==='old'?'R-410A: identify only':'Not stated in this data'};
-/* the table's notes as warnings, shown when that equipment is picked (from its own row or the coil rows that name it) */
+/* Goodman indoor models sold both ways, written as the 05.25 line card writes them ("AMST/AMST*13 · R-410A / R-32 (AMST*13 IS R-32)",
+   "CAPTA/CAPT / CAPTA*3"). EQ_GNEW: the R-32 model a rung offers; EQ_GREF: what the lookup says of the prefix */
+const EQ_GNEW={AMST:['AMST*13'],AWST:['AWST*13'],ACST:['ACST*13'],AMVT:['AMVT*13'],AHVE:['AHVE*13','AHVE*03']};
+const EQ_GREF={AMST:'R-32 as AMST*13; other AMST models are R-410A',AWST:'R-32 as AWST*13; other AWST models are R-410A',ACST:'R-32, listed as ACST*13 (the R-410A ceiling model is ACSF)',
+  AMVT:'R-32 as AMVT*13; other AMVT models are R-410A',AHVE:'R-32 as AHVE*13 (230 V) or AHVE*03 (115 V); other AHVE models are R-410A',
+  CAPTA:'R-32 as CAPTA*3; other CAPTA models are R-410A',CHPTA:'R-32 as CHPTA*3; other CHPTA models are R-410A',CAPEA:'R-32 as CAPEA*3; other CAPEA models are R-410A',
+  CHPEA:'R-32, listed as CHPEA*3 (the R-410A model is CHPE)',CAPFA:'R-410A or R-22; R-32 as CAPFA*3',CAUFA:'R-410A or R-22: identify only',CSCF:'R-410A or R-22: identify only'};
+const eqRefTxt=(f,p)=>{const r=eqRef(f,p);if(r==='na')return '— (gas furnace)';if(f.b==='goodman'&&EQ_GREF[p])return EQ_GREF[p];
+  return r==='new'?(f.b==='goodman'?'R-32':'R-454B'):r==='old'?'R-410A: identify only':'Not stated in this data'};
+/* the table's notes as warnings, shown when that equipment is picked (from its own row or the coil rows that name it): the words, and
+   the prefixes they are about (every model of the row, when left out); a warning shows only when one of its prefixes is offered */
+const EQ_W={gtxv:['Pair with an R-32 TXV coil: CAPTA*3, CAUTA, CHPTA*3 or CSCT.'],lcoil:['Pair with an R-454B coil: CK, where rev 71 = R-454B TXV. CX / CH coils are R-410A.'],
+  tac:['Coil: 5MXC is fixed orifice, single-stage only. 5TXC (TXV) is listed for all compressors.'],thp:['Coil: 5TXC (TXV) is listed for all compressors and as heat-pump capable. 5MXC is fixed orifice, single-stage only.']};
 const EQ_WARN={
- 'goodman|Base|Air handler':['Airflow derates 0.98 horizontal-left, 0.96 horizontal-right or downflow (AMST table).','Only the models ending *13 are R-32.'],
- 'goodman|Premium|Air handler':['AHVE is ComfortNet communicating only.','Only AMVT*13, AHVE*13 (230 V) and AHVE*03 (115 V) are R-32.'],
- 'goodman|Base|AC':['Pair with an R-32 TXV coil: CAPTA*3, CAUTA, CHPTA*3 or CSCT.'],'goodman|Mid|AC':['Pair with an R-32 TXV coil: CAPTA*3, CAUTA, CHPTA*3 or CSCT.'],'goodman|Upper-mid|AC':['Pair with an R-32 TXV coil: CAPTA*3, CAUTA, CHPTA*3 or CSCT.'],
- 'goodman|Base|Heat pump':['Pair with an R-32 TXV coil: CAPTA*3, CAUTA, CHPTA*3 or CSCT.'],'goodman|Mid|Heat pump':['Pair with an R-32 TXV coil: CAPTA*3, CAUTA, CHPTA*3 or CSCT.'],'goodman|Upper-mid|Heat pump':['Pair with an R-32 TXV coil: CAPTA*3, CAUTA, CHPTA*3 or CSCT.'],
- 'goodman|Premium|AC':['GXV inverters need an EEV coil: CAPEA*3 or CHPEA*3, not a TXV coil.','ComfortNet communicating only.'],
- 'goodman|Premium|Heat pump':['GZV inverters need an EEV coil: CAPEA*3 or CHPEA*3, not a TXV coil.','ComfortNet communicating only.'],
- 'carrier|Comfort|Air handler':['45MUAAQ is the fan coil for the MURA inverter.'],
- 'carrier|Comfort|Heat pump':['37MURAQ inverter: its fan coil is the 45MUAAQ; its coil is the 45MULAQ (EEV), made for MURA / MUHA only.'],
- 'carrier|Performance|Heat pump':['37MUHAQ inverter: its coil is the 45MULAQ (EEV), made for MURA / MUHA only.'],
- 'carrier|Coils|Coil':['45MULAQ is for MURA / MUHA only.'],'carrier|Coils|Coil|old':['The CNPVP N-coil has no R-454B version.'],
- 'trane|Priority|AC':['Coil: 5MXC (fixed orifice) is single-stage only; 5TXC (TXV) goes with every compressor.'],'trane|Priority|Heat pump':['Coil: 5TXC (TXV) is the heat-pump-capable one; 5MXC is fixed orifice, single-stage only.'],
- 'trane|Premier|AC':['Coil: 5MXC (fixed orifice) is single-stage only; use 5TXC (TXV).'],'trane|Premier|Heat pump':['Coil: 5TXC (TXV) is the heat-pump-capable one; 5MXC is fixed orifice, single-stage only.'],
- 'trane|Choice|Heat pump':['Coil: 5TXC (TXV) is the heat-pump-capable one.'],
- 'lennox|Merit|AC':['Coil must be R-454B: a CK coil, rev 71 TXV (CX / CH are R-410A).'],'lennox|Elite|AC':['Coil must be R-454B: a CK coil, rev 71 TXV (CX / CH are R-410A).'],'lennox|Signature|AC':['Coil must be R-454B: a CK coil, rev 71 TXV (CX / CH are R-410A).'],
- 'lennox|Merit|Heat pump':['Coil must be R-454B: a CK coil, rev 71 TXV (CX / CH are R-410A).'],'lennox|Elite|Heat pump':['Coil must be R-454B: a CK coil, rev 71 TXV (CX / CH are R-410A).'],'lennox|Signature|Heat pump':['Coil must be R-454B: a CK coil, rev 71 TXV (CX / CH are R-410A).']};
-const eqWarn=(f,old)=>(EQ_WARN[f.b+'|'+f.t+'|'+f.c]||[]).concat(old&&EQ_WARN[f.b+'|'+f.t+'|'+f.c+'|old']||[]);
-const eqNew=f=>f.p.filter(p=>eqRef(f,p)==='new'||eqRef(f,p)==='na');
+ 'goodman|Base|Air handler':[['Airflow derates 0.98 horizontal-left, 0.96 horizontal-right or downflow (AMST table).',/^AMST/],['R-32 only as AMST*13, AWST*13 and ACST*13. Other AMST and AWST models are R-410A.']],
+ 'goodman|Premium|Air handler':[['AHVE is ComfortNet communicating only.',/^AHVE/],['R-32 only as AMVT*13, AHVE*13 (230 V) and AHVE*03 (115 V). Other AMVT and AHVE models are R-410A.']],
+ 'goodman|Base|AC':[EQ_W.gtxv],'goodman|Mid|AC':[EQ_W.gtxv],'goodman|Upper-mid|AC':[EQ_W.gtxv],'goodman|Base|Heat pump':[EQ_W.gtxv],'goodman|Mid|Heat pump':[EQ_W.gtxv],'goodman|Upper-mid|Heat pump':[EQ_W.gtxv],
+ 'goodman|Premium|AC':[['GXV inverters need an EEV coil: CAPEA*3 or CHPEA*3, not a TXV coil.'],['ComfortNet communicating only.']],
+ 'goodman|Premium|Heat pump':[['GZV inverters need an EEV coil: CAPEA*3 or CHPEA*3, not a TXV coil.'],['ComfortNet communicating only.']],
+ 'carrier|Comfort|Air handler':[['45MUAAQ is the fan coil for the MURA inverter.',/^45MUAAQ/]],
+ 'carrier|Comfort|Heat pump':[['37MURAQ inverter: fan coil 45MUAAQ; coil 45MULAQ (EEV), which is for MURA / MUHA only.',/^3[78]MURA/]],
+ 'carrier|Performance|Heat pump':[['37MUHAQ inverter: coil 45MULAQ (EEV), which is for MURA / MUHA only.',/^37MUHA/]],
+ 'trane|Priority|AC':[EQ_W.tac],'trane|Premier|AC':[EQ_W.tac],'trane|Choice|Heat pump':[EQ_W.thp],'trane|Priority|Heat pump':[EQ_W.thp],'trane|Premier|Heat pump':[EQ_W.thp],
+ 'lennox|Merit|AC':[EQ_W.lcoil],'lennox|Elite|AC':[EQ_W.lcoil],'lennox|Signature|AC':[EQ_W.lcoil],'lennox|Merit|Heat pump':[EQ_W.lcoil],'lennox|Elite|Heat pump':[EQ_W.lcoil],'lennox|Signature|Heat pump':[EQ_W.lcoil]};
+const eqWarn=(f,offered)=>(EQ_WARN[f.b+'|'+f.t+'|'+f.c]||[]).filter(w=>!w[1]||offered.some(p=>w[1].test(p))).map(w=>w[0]);
+// the new-refrigerant prefixes of a row (a furnace has no refrigerant: all of them), and the models a rung offers for them
+const eqNew=f=>f.p.filter((p,i,a)=>{const r=eqRef(f,p);return (r==='new'||r==='na')&&a.findIndex(x=>eqNz(x)===eqNz(p))===i});
+const eqNewNames=f=>eqNew(f).flatMap(p=>f.b==='goodman'&&EQ_GNEW[p]||[p]);
 const EQ_OUT=c=>c==='AC'||c==='Heat pump';
 const EQ_CN={AC:'air conditioner','Heat pump':'heat pump','Air handler':'air handler',Furnace:'furnace',Coil:'coil'};
+/* a furnace's heat staging, in its row's own words: the part of the name that names this prefix ("was S9X1", "GMSS/GMES = single-stage"),
+   else all the row says (a row can hold more than one staging); a Lennox furnace by the number its row spells out (ML / EL / SL, the
+   stages 1 / 2 / P, the AFUE) */
+function eqStage(f,p){const P=eqNz(p),stg=s=>/stage|modulat/i.test(s);
+  if(f.b==='lennox'){const m=P.match(/^(?:ML|EL|SL)([12P])(\d\d)?/);if(m)return {1:'Single-stage',2:'Two-stage',P:'Precise Comfort modulating'}[m[1]]+(m[2]?', '+m[2]+'% AFUE':'')}
+  const bare=s=>s.replace(/\s*\([^)]*\)/g,'').trim(),segs=f.n.split(' · ');
+  const own=segs.find(s=>{const w=s.match(/\(was ([^)]+)\)/i);return !!w&&P.startsWith(eqNz(w[1].toUpperCase()))});if(own)return bare(own);
+  const eq=f.n.match(/\(([^)]*=[^)]*)\)/);
+  if(eq){const hit=eq[1].split(',').map(x=>x.split('=').map(y=>y.trim())).find(x=>x[1]&&x[0].split('/').some(n=>P.startsWith(eqNz(n.toUpperCase()))));
+    if(hit&&stg(hit[1]))return hit[1][0].toUpperCase()+hit[1].slice(1)}
+  const t=segs.map(bare).join(' · ');return stg(t)?t:'Not stated in this data'}
 /* what a family says about itself, for the lookup: staging (outdoor: its compressor; furnace: its heat), blower (indoor) */
 function eqFacts(f,m){const out=EQ_OUT(f.c),T=EQ_TMAP[f.b][f.t];
   return [['Family',f.n],['Tier',f.t+(T?' · '+OPT_TN[T]+' on the option sheet':f.t==='Legacy'?' · older line, identify only':f.t==='Coils'?'':' · not mapped to the option sheet')],
-    ['Staging',out?f.m:f.c==='Furnace'?(f.n.match(/[^·(]*(single|two|modulating|stage|VS)[^·(]*/i)||[f.n])[0].trim():'—'],['Blower',out||f.c==='Coil'?'— ('+(out?'outdoor unit':'coil')+')':f.m],
+    ['Staging',out?f.m:f.c==='Furnace'?eqStage(f,m):'—'],['Blower',out||f.c==='Coil'?'— ('+(out?'outdoor unit':'coil')+')':f.m],
     ...(f.c==='Coil'?[['Metering',f.m]]:[]),['Refrigerant',eqRefTxt(f,m)]]}
 /* the ladder: this family's tiers that go on the option sheet, from the one on the job up (all of them when the unit is older or unmapped) */
 function eqLadder(h){const f=h.f;if(f.c==='Coil')return '';const M=EQ_TMAP[f.b],ti=TIERORDER.indexOf(f.t);
   const rungs=EQ.filter(r=>r.b===f.b&&r.c===f.c&&M[r.t]).sort((a,b)=>TIERORDER.indexOf(b.t)-TIERORDER.indexOf(a.t));
   const here=M[f.t]?rungs.filter(r=>TIERORDER.indexOf(r.t)>=ti):rungs;if(!here.length)return '';
   const old=eqRef(f,h.m)==='old';
-  return `<div class="ladder"><div class="ladh"><b>Tier ladder</b><span>${EQ_BN[f.b]} ${EQ_CN[f.c]}s · new refrigerant only</span></div>`+here.map(r=>{const on=r===f,nw=eqNew(r),k=EQ.indexOf(r);
+  return `<div class="ladder"><div class="ladh"><b>Tier ladder</b><span>${EQ_BN[f.b]} ${EQ_CN[f.c]}s${f.c==='Furnace'?'':' · new refrigerant only'}</span></div>`+here.map(r=>{const on=r===f,nw=eqNewNames(r),k=EQ.indexOf(r);
     const btn=r.v?`<span class="rnote">Verify: kept off the option sheet until it's checked</span>`:!nw.length?`<span class="rnote">No R-454B / R-32 model stated for it in this data</span>`:`<button type="button" class="radd" data-eqadd="${k}">Add to option sheet</button>`;
-    return `<div class="rung${on?' on':''}"><div class="rtier"><b>${r.t}</b><span class="rt-${EQ_TMAP[r.b][r.t]}">${OPT_TN[EQ_TMAP[r.b][r.t]]}</span>${on?'<em>On this job</em>':''}</div>`+
-      `<div class="rbody">${on&&old?`<p class="rjob"><code>${h.m}</code> is R-410A. Same tier, new refrigerant:</p>`:''}<p><code>${(nw.length?nw:r.p).join(' · ')}</code>${r.v?' <em class="vtag">verify</em>':''}</p><p>${r.n}</p><p class="rm">${r.m}</p></div><div class="ract">${btn}</div></div>`}).join('')+
+    return `<div class="rung${on?' on':''}"><div class="rtier"><b>${r.t}</b><span>${OPT_TN[EQ_TMAP[r.b][r.t]]}</span>${on?'<em>On this job</em>':''}</div>`+
+      `<div class="rbody">${on&&old&&nw.length?`<p class="rjob"><code>${h.m}</code> is R-410A. Same tier, new refrigerant:</p>`:''}<p><code>${(nw.length?nw:r.p).join(' · ')}</code>${r.v?' <em class="vtag">verify</em>':''}</p><p>${r.n}</p><p class="rm">${r.m}</p></div><div class="ract">${btn}</div></div>`}).join('')+
     (!M[f.t]?`<div class="rung on"><div class="rtier"><b>${f.t}</b><em>On this job</em></div><div class="rbody"><p><code>${h.m}</code>${f.v?' <em class="vtag">verify</em>':''}</p><p>${f.n}</p></div><div class="ract"></div></div>`:'')+'</div>'}
-/* onto the option sheet: the open option of its tier, else a new one; then a message saying where, with Undo and Change */
-const EQ_UI={last:null,chg:false,t:0};
-function eqAdd(k){const f=EQ[k];if(!f||f.v)return;const T=EQ_TMAP[f.b][f.t];if(!T)return;const nw=eqNew(f);if(!nw.length)return;const D=optData();
-  const it={id:optId(),k:'e:'+f.b+':'+f.t+':'+f.c,n:(EQ_BN[f.b]+' '+f.t+' '+EQ_CN[f.c]+' ('+nw.join(' / ')+')').slice(0,80),p:0,sel:'',sub:'',kind:'add',w:'',t1:f.n,t2:'',t3:''};
+// a line's name holds 80 characters: the equipment, and as many of its models as fit whole
+function eqLineName(f,nw){const base=EQ_BN[f.b]+' '+f.t+' '+EQ_CN[f.c];for(let k=nw.length;k>0;k--){const s=base+' ('+nw.slice(0,k).join(' / ')+(k<nw.length?' / …':'')+')';if(s.length<=80)return s}return base}
+/* onto the option sheet: the open option of its tier, else a new one; then a message saying where, with Undo and Change. The sheet is
+   Your System's (v145): from Our Design, back to it first, as the Options button does (eqYours; the message says so) */
+const EQ_UI={last:null,chg:false};
+function eqYours(){if(AppCore&&AppCore.scenario==='after'&&AppCore.setScenario('before')){AppCore.quiet(render);syncCore();return true}return false}
+function eqAdd(k){const f=EQ[k];if(!f||f.v)return;const T=EQ_TMAP[f.b][f.t];if(!T)return;const nw=eqNewNames(f);if(!nw.length)return;const back=eqYours(),D=optData();
+  // what the customer reads about it (where it goes, what it does, how it helps) is left for the tech, like the price: the table's
+  // family descriptions are his shorthand (v170 put one under "What it does")
+  const it={id:optId(),k:'e:'+f.b+':'+f.t+':'+f.c,n:eqLineName(f,nw),p:0,sel:'',sub:'',kind:'add',w:'',t1:'',t2:'',t3:''};
   let o=D.o.find(q=>q.id===OPT_UI.open&&q.t===T)||D.o.find(q=>q.t===T);const made=!o;
   optDo('Add a line item',()=>{if(!o){o={id:optId(),t:T,n:'',it:[]};D.o.push(o)}o.it.push(it)});OPT_UI.tier=T;OPT_UI.open=o.id;
-  EQ_UI.last={it:it.id,o:o.id,made,warn:eqWarn(f)};EQ_UI.chg=false;tick();try{optChip()}catch(e){}eqMsg()}
-function eqMsg(){const b=$('eqMsg'),L=EQ_UI.last;if(!b)return;if(!L){b.hidden=true;b.innerHTML='';return}const D=optData(),o=D.o.find(q=>q.id===L.o);
-  if(!o||!o.it.some(q=>q.id===L.it)){EQ_UI.last=null;b.hidden=true;return}
-  b.innerHTML=`<p class="emw">${L.moved?'Moved to':'Added to'} <b>${esc(optName(o))}</b> (${OPT_TN[o.t]}). Price left for you.</p>`+(L.warn.length?`<ul class="ewarn">${L.warn.map(w=>`<li>${w}</li>`).join('')}</ul>`:'')+
+  EQ_UI.last={it:it.id,o:o.id,made,back,warn:eqWarn(f,eqNew(f))};EQ_UI.chg=false;tick();try{optChip()}catch(e){}eqMsg()}
+// the message, drawn from where the line is now; gone once its line is (undone from the top bar, another system opened) or Our Design is up
+function eqMsg(){const b=$('eqMsg'),L=EQ_UI.last;if(!b)return;const off=()=>{EQ_UI.last=null;if(!b.hidden){b.hidden=true;b.innerHTML=''}};
+  if(!L||AppCore&&AppCore.scenario==='after'){off();return}const D=optData(),o=D.o.find(q=>q.id===L.o);if(!o||!o.it.some(q=>q.id===L.it)){off();return}
+  const multi=(S.units||[]).length>1;
+  b.innerHTML=`<p class="emw">${L.moved?'Moved to':'Added to'} <b>${esc(optName(o))}</b> (${OPT_TN[o.t]})${multi?' for '+esc(unitName(S.unitIx)):''}. Price left for you.</p>`+
+    (L.back?`<p class="emn">Back on Your System: the option sheet is built there.</p>`:'')+(L.warn.length?`<ul class="ewarn">${L.warn.map(w=>`<li>${w}</li>`).join('')}</ul>`:'')+
     `<div class="eact"><button type="button" data-equndo>Undo</button><button type="button" data-eqchg aria-expanded="${EQ_UI.chg}">Change</button><button type="button" data-eqok>Done</button></div>`+
     (EQ_UI.chg?`<div class="echg">${D.o.filter(q=>q.id!==o.id).map(q=>`<button type="button" data-eqto="${q.id}">${esc(optName(q))}<small>${OPT_TN[q.t]}</small></button>`).join('')}${OPT_T.map(([t,n])=>`<button type="button" data-eqnew="${t}">New ${n.toLowerCase()} option</button>`).join('')}</div>`:'');
   b.hidden=false}
 function eqTake(){const L=EQ_UI.last,D=optData(),o=L&&D.o.find(q=>q.id===L.o);if(!o)return null;const it=o.it.find(q=>q.id===L.it);if(!it)return null;return {o,it}}
 document.addEventListener('click',e=>{const t=e.target;let b;
   if((b=t.closest('[data-eqadd]'))){eqAdd(+b.dataset.eqadd);return}
-  if(!t.closest('#eqMsg'))return;const L=EQ_UI.last,x=eqTake(),D=optData();if(!x){EQ_UI.last=null;eqMsg();return}
+  if(!t.closest('#eqMsg'))return;eqYours();const L=EQ_UI.last,x=eqTake(),D=optData();if(!L||!x){EQ_UI.last=null;eqMsg();return}
   const drop=()=>{x.o.it=x.o.it.filter(q=>q!==x.it);if(L.made&&!x.o.it.length)D.o=D.o.filter(q=>q!==x.o)};
   if(t.closest('[data-equndo]')){optDo('Remove a line item',drop);EQ_UI.last=null;tick();try{optChip()}catch(e){}eqMsg();return}
   if(t.closest('[data-eqok]')){EQ_UI.last=null;eqMsg();return}
   if(t.closest('[data-eqchg]')){EQ_UI.chg=!EQ_UI.chg;eqMsg();return}
-  if((b=t.closest('[data-eqto],[data-eqnew]'))){let to=b.dataset.eqto?D.o.find(q=>q.id===b.dataset.eqto):null;const nt=b.dataset.eqnew;
+  if((b=t.closest('[data-eqto],[data-eqnew]'))){let to=b.dataset.eqto?D.o.find(q=>q.id===b.dataset.eqto):null;const nt=b.dataset.eqnew;if(!to&&!OPT_TN[nt])return;
     optDo('Move a line item',()=>{drop();if(!to){to={id:optId(),t:nt,n:'',it:[]};D.o.push(to)}to.it.push(x.it)});
-    L.o=to.id;L.made=!!nt;L.moved=1;OPT_UI.tier=to.t;OPT_UI.open=to.id;EQ_UI.chg=false;tick();try{optChip()}catch(e){}eqMsg()}});
+    L.o=to.id;L.made=!b.dataset.eqto;L.moved=1;OPT_UI.tier=to.t;OPT_UI.open=to.id;EQ_UI.chg=false;tick();try{optChip()}catch(e){}eqMsg()}});
 
 let eqBrand='goodman';
 /* ---------------- Manuals library (assets + db) ---------------- */
@@ -1572,20 +1603,28 @@ function renderEquip(){
   const q=($('q').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   let hits=[];
   if(q.length>=2){
-    hits=EQ.map(f=>{const m=f.p.find(p=>{const pp=p.replace(/[^A-Z0-9]/g,'');return q.startsWith(pp)||pp.startsWith(q)});return m?{f,m,score:m.length}:null}).filter(Boolean).sort((a,b)=>b.score-a.score).slice(0,6);
+    // (v171) per family: the longest of its prefixes the typed text holds (full), else one the text is still on its way to (not full)
+    hits=EQ.map(f=>{let full='',part='';for(const p of f.p){const pp=eqNz(p);if(q.startsWith(pp)){if(pp.length>eqNz(full).length)full=p}else if(!part&&pp.startsWith(q))part=p}
+      const m=full||part;return m?{f,m,full:!!full,exact:!!full&&eqNz(full)===q,score:eqNz(m).length}:null}).filter(Boolean).sort((a,b)=>b.full-a.full||b.score-a.score);
   }
   const lennox=q.length>=6&&/^(ML|EL|SL)\d\d[KX][CPL]/.test(q)?decodeLennox(q):null;
   const other=!lennox?decodeOther(q):null;
   if(lennox)hits=hits.filter(h=>h.f.c!=='Furnace'&&h.f.c!=='Air handler');
+  /* (v171) the unit on this job: the family typed exactly as one of its prefixes (four characters or more: the three-letter ones, ML1,
+     are the start of other families' too), or the one left when no longer prefix can still come of what's typed. A shorter prefix that
+     also fits is the less exact reading and goes; until it settles, the families it could be are listed, with no ladder */
+  const sure=q.length>=4&&hits.find(h=>h.exact)||(hits.length&&hits.every(h=>h.full)?hits[0]:null);
+  hits=(sure?[sure,...hits.filter(h=>h!==sure&&!h.full)]:hits).slice(0,6);
   const dec=lennox||other;
   const send=dec?decodeToState(dec):null;
   const lib=manLibFor(q);
   $('hits').innerHTML=(dec?`<div class="hit"><h3><code>${$('q').value.toUpperCase()}</code> decoded</h3>${eqFigs(dec)}<div class="kv">${dec.map(x=>{const k=eqFig(x)?' class="kfig"':'';return `<b${k}>${x[0]}</b><span${k}>${x[1]}</span>`}).join('')}</div>${send&&send.label.length?`<button class="cta" id="sendDiag" style="margin:10px 0 0">Use on Diagnose: ${send.label.join(' · ')}</button>`:''}</div>`:'')+
-    (hits.length?hits.map((h,ix)=>{const ms=manualsFor(h.m),f=h.f,old=eqRef(f,h.m)==='old',wn=eqWarn(f,old);const mans=ms.length?'<p style="margin-top:6px">'+ms.map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p>':'';
-      if(ix)return `<div class="hit hit2"><h3><code>${h.m}</code> · ${f.c} · ${EQ_BN[f.b]} ${f.t}${f.v?' <em class="vtag">verify</em>':''}</h3><p>${f.n}</p>${mans}</div>`;
-      return `<div class="hit eqid"><h3><code>${h.m}</code> · ${f.c}${f.v?' <em class="vtag">verify</em>':''}</h3><p class="eqbr">${EQ_BF[f.b]}</p><div class="kv">${eqFacts(f,h.m).map(x=>`<b>${x[0]}</b><span>${x[1]}</span>`).join('')}</div>${old&&wn.length?`<ul class="ewarn">${wn.map(w=>`<li>${w}</li>`).join('')}</ul>`:''}${mans}</div>`+eqLadder(h)}).join(''):(q.length>=2?(manualsFor(q).length?'<div class="hit"><h3>Manuals</h3><p>'+manualsFor(q).map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p></div>':(lib.length?'':'<p class="note">No family matches that prefix yet. Send the installer manual and it gets added.</p>')):''))+manLibHTML(lib);
+    (hits.length?(sure?'':`<p class="note eqmore">${hits.length>1?'More than one family starts with that. Keep typing the model number to settle on one.':'That is the start of one family’s prefix. Keep typing the model number to confirm it.'}</p>`)+hits.map(h=>{const ms=manualsFor(h.m),f=h.f;const mans=ms.length?'<p style="margin-top:6px">'+ms.map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p>':'';
+      if(h!==sure)return `<div class="hit hit2"><h3><code>${h.m}</code> · ${f.c} · ${EQ_BN[f.b]} ${f.t}${f.v?' <em class="vtag">verify</em>':''}</h3><p>${f.n}</p>${mans}</div>`;
+      return `<div class="hit eqid"><h3><code>${h.m}</code> · ${f.c}${f.v?' <em class="vtag">verify</em>':''}</h3><p class="eqbr">${EQ_BF[f.b]}</p><div class="kv">${eqFacts(f,h.m).map(x=>`<b>${x[0]}</b><span>${x[1]}</span>`).join('')}</div>${mans}</div>`+eqLadder(h)}).join(''):(q.length>=2?(manualsFor(q).length?'<div class="hit"><h3>Manuals</h3><p>'+manualsFor(q).map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p></div>':(lib.length?'':'<p class="note">No family matches that prefix yet. Send the installer manual and it gets added.</p>')):''))+manLibHTML(lib);
   // (v169) fault codes: the codes printed in the manuals for this job's units (drawn only when what they depend on changed)
   try{fcRenderIf()}catch(e){}
+  try{eqMsg()}catch(e){}// (v171) the Add to option sheet message: gone once its line is
 }
 function decodeToState(dec){
   const txt=dec.map(x=>x[0]+': '+x[1]).join(' | ');const o={},label=[];
@@ -9882,7 +9921,7 @@ function route(){
   if(!h){try{h=localStorage.getItem('runout-tab')}catch(e){}}
   if(!['system','build','runout','equipment','diagnose'].includes(h))h='build';
   if(h!=='build'&&SHOW){SHOW=false;wkDisarm();$('bPick').hidden=true;presentOn(false)}// presenting happens on the drawing
-  activeScreen=h;
+  activeScreen=h;if(h!=='equipment'&&EQ_UI.last){EQ_UI.last=null;eqMsg()}// (v171) the Add to option sheet message stays on its screen
   try{localStorage.setItem('runout-tab',h)}catch(e){}
   $('scrSystem').hidden=h!=='system';$('scrBuild').hidden=h!=='build';$('tabBuild').setAttribute('aria-current',h==='build'?'page':'false');$('scrRunout').hidden=h!=='runout';$('scrEquip').hidden=h!=='equipment';$('scrDiag').hidden=h!=='diagnose';$('tabDiag').setAttribute('aria-current',h==='diagnose'?'page':'false');
   document.querySelectorAll('.tabbar a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===h?'page':'false'));
