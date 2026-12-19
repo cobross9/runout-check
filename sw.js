@@ -1,6 +1,6 @@
 /* Runout Check offline cache.
    Bump VERSION whenever any app file changes so installed copies update. */
-const VERSION = 'v178';
+const VERSION = 'v179';
 const CACHE = 'runout-' + VERSION;
 const APP = [
   './',
@@ -8,7 +8,7 @@ const APP = [
   'css/app.css',
   'js/app.js',
   'js/codes.js',
-  'js/specs.js','js/label.js',
+  'js/specs.js','js/label.js','js/nomen.js',
   'manifest.webmanifest',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',

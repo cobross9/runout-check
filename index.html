@@ -7,7 +7,7 @@
 <div class="space" aria-hidden="true"></div>
 <header class="hud" id="hud">
   <div class="hud-l">
-    <div class="brandchip"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--accent)"/><path d="M5.2 12h5.3c2.1 0 3-3.6 5.2-3.6h3.1M10.5 12c2.1 0 3 3.6 5.2 3.6h3.1" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg><h1>Runout<span>Check</span></h1><span class="ver">v178</span></div>
+    <div class="brandchip"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--accent)"/><path d="M5.2 12h5.3c2.1 0 3-3.6 5.2-3.6h3.1M10.5 12c2.1 0 3 3.6 5.2 3.6h3.1" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg><h1>Runout<span>Check</span></h1><span class="ver">v179</span></div>
     <button class="scnchip" id="scnChip" type="button" hidden title="Back to your system as found"><i class="sdot"></i><span>Our Design</span><small>recommended</small></button>
     <div class="bsub">
     <div class="ubar" data-ubar hidden></div>
@@ -298,6 +298,11 @@
     <div class="eqmsg" id="eqMsg" role="status" aria-live="polite" hidden></div>
   </section>
   <section>
+    <h2>Models you’ve scanned</h2>
+    <p class="note" style="margin:0 0 8px">Each family scanned on this device, with how much of its model breakdown is checked against a maker’s chart. Kept on this device only.</p>
+    <div id="nomSeen"></div>
+  </section>
+  <section>
     <h2>Manuals</h2>
     <p class="note" id="manNote" style="margin:0 0 8px">Installer manuals stored with this page. Tag each one with the model prefixes it covers and it shows up in lookups.</p>
     <div id="manList"></div>
@@ -453,6 +458,7 @@
 <script src="js/codes.js"></script>
 <script src="js/specs.js"></script>
 <script src="js/label.js"></script>
+<script src="js/nomen.js"></script>
 <script src="js/app.js"></script>
 
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script></body></html>

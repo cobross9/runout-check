@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v178 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v179 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9819,6 +9819,38 @@ window.addEventListener('blur',()=>{if(AppCore)AppCore.isDragging=false});docume
 function pdragLive(){return typeof pdrag!=='undefined'&&!!pdrag.card}
 function later(fn){const t0=performance.now(),go=()=>{if(_ptr&&performance.now()-t0<1500){setTimeout(go,50);return}fn()};setTimeout(go,0)}
 /* the line under each label's fields: the year and age, and what the model says */
+/* (v179) the model broken into its parts, from js/nomen.js. A part matched to a maker's chart is checked: plain, with a tick. One that only
+   the draft covers is marked unverified and stays underlined, like any part nothing checked; a code a charted position doesn't list is
+   flagged as a possible misread. Each chart the breakdown used opens at its page: in the app when the manual is kept on this iPad,
+   else on the maker's or distributor's site. Nothing here changes what Use fills in */
+const NOMLV={ok:'checked against the maker’s chart',dr:'unverified: from the draft, not a maker’s chart',nr:'between the standard sizes: the nearest one',bad:'possible misread',un:'not checked'};
+function nomOf(md){try{return typeof NOM==='object'&&md?NOM.decode(md):null}catch(e){return null}}
+function nomLibRow(id){const s=NOM.SRC[id];if(!s)return null;const i=MAN_LIB.findIndex(m=>m[0]===s[0]&&m[2]===s[1]&&m[3]===s[2]);if(i<0)return null;
+  return {i,u:String(MAN_LIB[i][4]).replace(/^~(\d+):/,(x,n)=>MAN_LIB_P[+n]||''),p:s[3],d:s[0]+' '+s[1]+' '+s[2].replace(/^Service manual, /,'service manual ').replace(/^Installation, /,'installation ')}}
+function nomHTML(d,o){o=o||{};if(!d)return '';const un=d.parts.filter(r=>r.lv!=='ok').length+(d.tail?1:0);
+  const li=d.parts.map(r=>`<li class="nm-${r.lv}"><code${r.lv==='ok'?'':' class="lbvun"'}>${esc(r.s)}</code><span><b>${esc(r.n)}</b>${r.m?': '+esc(r.m):''}${r.lv==='ok'?'':` <em>${r.lv==='dr'?'unverified':r.lv==='bad'?'possible misread':r.lv==='nr'?'nearest size':'not checked'}</em>`}</span></li>`).join('')
+    +(d.tail?`<li class="nm-un"><code class="lbvun">${esc(d.tail)}</code><span><b>The rest</b> <em>not covered</em></span></li>`:'');
+  const src=d.src.map(x=>{const r=nomLibRow(x.id);return r?`<button type="button" class="nmsrc" data-nomsrc="${esc(x.id)}">${esc(r.d)} · p. ${r.p}</button>`:''}).join('');
+  return `<div class="nom"><p class="nmh"><b>${esc(d.t)}</b> · ${d.lvl==='confirmed'?'every part checked against the maker’s chart':d.lvl==='partly'?'part of it checked against the maker’s chart':'no part checked against a maker’s chart'}</p><ol class="nmp">${li}</ol>`
+    +(src?`<p class="nmsrcs">From ${src}</p>`:'')+(o.short?'':'')+`</div>`}
+async function nomSrcOpen(id){const r=nomLibRow(id);if(!r)return;let have=null;try{have=lmBySrc(r.u)}catch(e){}
+  if(have&&have.id){if(LB.mode)lblClose();location.hash='#equipment';setTimeout(()=>openManual('L:'+have.id,{page:r.p}),60);return}
+  window.open(r.u+'#page='+r.p,'_blank','noopener')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nomsrc]');if(b){e.preventDefault();nomSrcOpen(b.dataset.nomsrc)}});
+/* (v179) the families scanned on this device, with how much of each is checked: later sessions confirm the ones used most first.
+   localStorage runout-nomseen: {family: {b brand, l level, n times, t last day, m last model}} */
+const NOMSEEN='runout-nomseen';
+function nomSeen(){try{const o=JSON.parse(localStorage.getItem(NOMSEEN)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}}
+function nomRecord(md){const q=String(md||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(q.length<5)return;const d=nomOf(q),kn=(()=>{try{return RCLabel.know(q)}catch(e){return null}})();
+  const fam=d?d.fam:q.slice(0,Math.min(q.length,Math.max(5,modelSpan(q)||0,6))),o=nomSeen(),k=(d?d.b:(kn&&kn.brand)||'')+'|'+fam,r=o[k]||{n:0};
+  o[k]={b:d?d.b:(kn&&kn.brand)||'',f:fam,l:d?d.lvl:'undecoded',n:(r.n||0)+1,t:new Date().toISOString().slice(0,10),m:q};
+  const ks=Object.keys(o);if(ks.length>300)ks.sort((a,b)=>(o[a].t<o[b].t?-1:1)).slice(0,ks.length-300).forEach(x=>delete o[x]);
+  try{localStorage.setItem(NOMSEEN,JSON.stringify(o))}catch(e){}nomSeenPaint()}
+function nomSeenPaint(){const el=$('nomSeen');if(!el)return;const o=nomSeen(),L=Object.values(o).sort((a,b)=>b.n-a.n||(a.t<b.t?1:-1));
+  const LV={confirmed:'Confirmed',partly:'Partly confirmed',unverified:'Unverified',undecoded:'Not decoded'};
+  el.innerHTML=L.length?`<table class="nmseen"><thead><tr><th>Family</th><th>Brand</th><th>Level</th><th>Scans</th><th>Last</th></tr></thead><tbody>${L.map(r=>`<tr><td><code>${esc(r.f)}</code></td><td>${esc(r.b?brandName(r.b):'')}</td><td class="nmseen-${esc(r.l)}">${LV[r.l]||esc(r.l)}</td><td>${r.n}</td><td>${esc(r.t)}</td></tr>`).join('')}</tbody></table>`
+    :'<p class="note">No labels scanned on this device yet. Each model you scan is listed here by family, with how much of its breakdown is checked against a maker’s chart.</p>'}
+nomSeenPaint();
 function uinfoTxt(w){const md=S['uModel'+w]||'',sr=S['uSerial'+w]||'',y=S['uYear'+w]||0,o=md?modelInfo(md,w):null,sd=sr?serialDate(brandFor(w),sr):null,p=[];
   if(y)p.push(`<b>Made ${y}</b> · ${ageTxt(y)}${sd&&sd.y===y?' (from the serial)':''}${w==='O'&&y<2010?' · built before 2010: check for R-22':''}`);
   else if(sr&&!sd)p.push(brandFor(w)?(famOf(brandFor(w))&&!['york','icp'].includes(famOf(brandFor(w)))?'Couldn\'t read a year from that serial: type the year, or the age.':'The serial doesn\'t give the year for this brand: type the year, or the age.'):'Pick the brand and the serial gives the year.');
@@ -9832,7 +9864,7 @@ function ucard(w,op={}){const I=w==='I',k=s=>'u'+s+w,ph=UPH[w];
   if(!I&&!PH.on){const L=lpFor();if(L.length){const r=L[L.length-1];h+=`<div class="ulp"><button type="button" class="ulpb" data-lpopen="${r.id}" aria-label="Open the label’s photo"><img src="${lpSrc(r,false)}" alt="" decoding="async"></button><span>The label’s photo is kept on this device${L.length>1?' ('+L.length+' photos)':''}. Tap it to open it${SHOW?'':' or delete it'}.</span></div>`}}
   if(!I)h+=`<div class="urow"><span>Brand</span><select class="usel" data-ufld="uBrandO" aria-label="Outside unit's brand"><option value="">Same as inside${S.uBrand?' ('+esc(brandName(S.uBrand))+')':''}</option>${brandsShown().map(([v,t])=>`<option value="${v}"${S.uBrandO===v?' selected':''}>${t}</option>`).join('')}</select></div>`;
   h+=`<div class="ugrid"><label>Model<input class="note-in uin ucode" data-ufld="${k('Model')}" value="${esc(S[k('Model')]||'')}" placeholder="${I?(S.bHeat==='gas'?'ML180UH070P36B':'CBX27UH-036'):'ML14XC1-036'}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="32"></label><label>Serial<input class="note-in uin ucode" data-ufld="${k('Serial')}" value="${esc(S[k('Serial')]||'')}" placeholder="off the label" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24"></label><label class="uyr">Year<input class="note-in uin" data-ufld="${k('Year')}" value="${S[k('Year')]||''}" placeholder="or age" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>`;
-  return h+`<p class="note uinfo" data-uinfo="${w}">${uinfoTxt(w)}</p></div>`}
+  return h+`<p class="note uinfo" data-uinfo="${w}">${uinfoTxt(w)}</p><div class="unom" data-unom="${w}">${nomHTML(nomOf(S[k('Model')]))}</div></div>`}
 const ustep=(kind,label,n,mn,mx)=>`<div class="ustep"><span>${label}</span><button type="button" data-dstep="${kind}" data-d="-1" aria-label="One fewer"${n<=mn?' disabled':''}>−</button><b>${n}</b><button type="button" data-dstep="${kind}" data-d="1" aria-label="One more"${n>=mx?' disabled':''}>+</button></div>`;
 /* the brand and the cabinet color: on the system's sheet and on the furnace's (air handler's) own */
 function brandGroupHTML(){return `<div class="group"><label>Brand</label><div class="chips mini2" data-ukey="brand">${brandsShown().map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${S.uBrand===v}">${t}</button>`).join('')}</div>${S.uBrand==='other'?`<input class="note-in uin" data-ufld="uBrandX" maxlength="24" placeholder="Brand name" value="${esc(S.uBrandX||'')}" autocomplete="off">`:''}</div>`}
@@ -9948,7 +9980,7 @@ function lblBox(){const b=LB.box,el=$('lblView').querySelector('[data-lbbox]');i
 /* what Use would hand to applyLabel, from what is on the screen now. What the unit is comes from the model when the app knows it; a
    model it doesn't know stays on the card that was tapped (the outside card's own kind, so its amps are kept). The brand: the model's,
    else the word read on the plate */
-function lblR(){const v=LB.v,rep=LB.rep,md=lblTxt(v.model),kn=md?RCLabel.know(md):null,kind=kn&&LBU[kn.kind]?kn.kind:'',unit=kind?LBU[kind]:LB.w==='O'?(outHP(S)?'heat pump':'condenser'):'',out=/condenser|heat pump/.test(unit);
+function lblR(){const v=LB.v,rep=LB.rep,md=lblTxt(v.model),kn=md?RCLabel.know(md):null,nm=md?nomOf(md):null,kind=kn&&LBU[kn.kind]?kn.kind:nm&&nm.kindOk&&LBU[nm.kind]?nm.kind:'',unit=kind?LBU[kind]:LB.w==='O'?(outHP(S)?'heat pump':'condenser'):'',out=/condenser|heat pump/.test(unit);
   const bk=kn&&kn.brand?kn.brand:'',bn=v.nobrand?'':bk?brandName(bk):(rep&&rep.brand)||'';
   return {r:{unit,brand:bn,model:md,serial:lblTxt(v.serial).replace(/\s/g,'').slice(0,24),mfgDate:'',tons:null,btuIn:null,afue:null,refrigerant:out?v.refr:'',rla:out?v.rla:null,lra:out?v.lra:null,note:''},kn,kind,out,coil:unit==='coil',w:out?'O':/furnace|air handler/.test(unit)?'I':LB.w,from:bk?'model':'plate'}}
 /* applyLabel run and taken straight back: exactly what Use would fill in, with nothing filled in. What changed is named, so the
@@ -9982,7 +10014,12 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
       :kn.how==='exact'?`The whole model matches one in the app’s component specs${tx?': '+tx:''}.${fx} The system’s sheet follows it, as when you type it.`
       :kn.how==='prefix'?`Only ${hd} was checked: it matches a Brand families prefix${tx?' ('+tx+')':''}.${fx} The rest, ${tl}, wasn’t checked: compare it with the plate.`
       :ct[1]?`${hd} matches the app’s pattern. It decodes to: ${tx}.${fx} The ending ${tl} wasn’t checked: compare it with the plate. The system’s sheet follows the checked part, as when you type it.`
-      :`The app’s pattern covers the whole model. It decodes to: ${tx}.${fx} The system’s sheet follows it, as when you type it.`}
+      :`The app’s pattern covers the whole model. It decodes to: ${tx}.${fx} The system’s sheet follows it, as when you type it.`;
+    /* (v179) the breakdown: what each part means, and which parts a maker's chart checked. The value above is underlined where none did */
+    const nm=nomOf(md);if(nm){N.nom=nomHTML(nm);N.mark=nomMark(md,nm);
+      if(!kn||kn.how!=='exact')N.model=(tx&&kn?`The app’s pattern reads it as: ${tx}.`:kn?'':'The app’s patterns don’t know it.')+fx+(nm.lvl==='confirmed'?' Every part is checked against the maker’s chart, below.':' What each part means is below. The underlined parts weren’t checked against a maker’s chart: compare them with the plate.')+(kn?' The system’s sheet follows the app’s pattern, as when you type it.':'');
+      N.nomline=nm.lvl==='unverified'?'Unverified breakdown: none of it comes from a maker’s chart.':nm.parts.some(r=>r.lv==='dr')?'Parts marked unverified don’t come from a maker’s chart.':'';
+      if(nm.bad)N.nomline=(N.nomline?N.nomline+' ':'')+(nm.bad===1?'One part':nm.bad+' parts')+' holds a code the maker’s chart doesn’t list: check it on the plate.'}}
   /* (v174) the serial: a date code is a brand's, so the note names the brand, and says so when that brand is only the one on the job's
      card and nothing on this plate bears it out. The reader says whose date code it used (rep.serial.by, .from); the year is the app's
      own, by the brand the card will have after Use */
@@ -10001,17 +10038,23 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
     if(rep.refr)N.refr=!String(v.refr||'').trim()||refrKey(v.refr)?'':'Not a refrigerant the app knows: it won’t be filled in.'}
   N.will=N.ask&&!P.w?'Pick <b>Inside unit</b> or <b>Outside unit</b> above to turn Use on.':!N.use?'':D.will.length?'<b>Use fills in:</b> '+esc(D.will.join(', '))+'.'+(D.year&&!r.serial?` The year (${D.year}) comes from the serial already on the card.`:''):'All of this is already on the card.';
   return N}
+const lblNomHTML=N=>N.nom?(N.nomline?`<p class="nmline">${esc(N.nomline)}</p>`:'')+N.nom:'';
+/* (v179) the model as shown, underlined where no maker's chart checked it (by the breakdown, which counts only letters and digits) */
+function nomMark(val,d){const ok=new Array(d.q.length).fill(false);d.parts.forEach(r=>{if(r.lv==='ok')for(let i=r.i0;i<r.i1;i++)ok[i]=true});
+  let j=0,out='',run='',ru=null;const flush=()=>{if(run)out+=ru?`<u class="lbvun">${esc(run)}</u>`:esc(run);run=''};
+  for(const ch of String(val)){let u;if(/[A-Za-z0-9]/.test(ch)){u=!ok[j];j++}else u=ru===null?false:ru;if(u!==ru){flush();ru=u}run+=ch}flush();return out}
 function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,none=!rep.model&&!rep.serial&&!fix;
+  if(LB.nomRec!==rep){LB.nomRec=rep;if(rep.model&&rep.model.v)nomRecord(rep.model.v)}// (v179) the family goes on this device's list
   const row=(k,lab,ph,sm,num)=>{const val=v[k]||'',st=rep[k]&&rep[k].strip?`<div class="lbvstrip" data-lbstrip="${k}"></div>`:'',
       box=fix?`<input class="lbvin" data-lbin="${k}" value="${esc(val)}" placeholder="${ph}" aria-label="${lab}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="${num?6:k==='serial'?24:32}"${num?' inputmode="decimal"':''}>`
-        :val?(k==='model'&&N.cut[1]&&N.cut[0]+N.cut[1]===val?`<b class="lbvv">${esc(N.cut[0])}${N.cut[1]?`<u class="lbvun">${esc(N.cut[1])}</u>`:''}</b>`:`<b class="lbvv">${esc(val)}</b>`):'';// (v174) the part of the model nothing checked is underlined; (v175) all of a model the app doesn't know
+        :val?(k==='model'&&N.mark?`<b class="lbvv">${N.mark}</b>`:k==='model'&&N.cut[1]&&N.cut[0]+N.cut[1]===val?`<b class="lbvv">${esc(N.cut[0])}${N.cut[1]?`<u class="lbvun">${esc(N.cut[1])}</u>`:''}</b>`:`<b class="lbvv">${esc(val)}</b>`):'';// (v174) the part of the model nothing checked is underlined; (v175) all of a model the app doesn't know
     return `<div class="lbvrow${sm?' sm':''}${val||fix?'':' none'}"><span class="lbvk">${lab}</span><div class="lbvc">${sm?`<div class="lbvpair">${st}${box}</div>`:st+box}<p class="lbvwhy" data-lbwhy="${k}">${N[k]||''}</p></div></div>`};
   let h=`<div class="lbvtop"><span class="lbvt"><b>${none?'No model or serial found':'Check what it read'}</b><span>${none?'Nothing was filled in.':'Nothing is filled in until you tap Use.'}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`
     +`<div class="lbvres"><figure class="lbvpic"><div data-lbpic></div><figcaption>The label as it was read: cut to your box, straightened, contrast raised${rep.turn?', turned upright':''}.</figcaption></figure><div class="lbvpan">`;
   if(none)h+=`<p class="lbvnone">Couldn’t find a model or a serial in this photo. Try a new box closer around the label, or another photo: in focus, straight on, without glare. Or type them on the card.</p>`;
   else{h+=`<p class="lbvdest" data-lbdest>${N.dest}</p>`
       +(LB.ask?`<div class="lbvwb" data-lbwb role="group" aria-label="Which unit this label is on"${N.ask?'':' hidden'}><button type="button" data-lbv="wI" aria-pressed="${LB.w==='I'}">Inside unit</button><button type="button" data-lbv="wO" aria-pressed="${LB.w==='O'}">Outside unit</button></div>`:'')// (v176)
-      +row('model','Model','as printed on the plate')+row('serial','Serial','as printed on the plate')
+      +row('model','Model','as printed on the plate')+`<div class="lbvnom" data-lbnom>${lblNomHTML(N)}</div>`+row('serial','Serial','as printed on the plate')
       +(P.out&&rep.rla?row('rla','RLA','amps',1,1):'')+(P.out&&rep.lra?row('lra','LRA','amps',1,1):'')+(P.out&&rep.refr?row('refr','Refrigerant','R-410A',1):'')
       +`<div class="lbvrow lbvbr" data-lbbr${N.brand||N.brandOff?'':' hidden'}><span class="lbvk">Brand</span><div class="lbvc"><p class="lbvwhy" data-lbwhy="brand">${N.brand}</p>${fix?`<label class="lbvchk"><input type="checkbox" data-lbbrand${N.brandOff?'':' checked'}> Set the brand</label>`:''}</div></div>`
       +(fix?`<p class="lbvhint">${rep.model||rep.serial?'Change what’s wrong, then tap Use.':'Type them as printed on the plate, then tap Use.'} A box left empty isn’t filled in.</p>`:'')}
@@ -10019,7 +10062,7 @@ function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,
     :`<button type="button" class="go" data-lbv="use"${N.use?'':' disabled'}>Use</button>${fix?'':'<button type="button" data-lbv="fix">Fix</button>'}<button type="button" data-lbv="rebox">New box</button>`)+`</div></div></div></div>`;
   return h}
 /* a value changed under Fix: the words beside it follow, and the boxes keep the finger's place */
-function lblLive(){const v=$('lblView'),N=lblNotes();v.querySelectorAll('[data-lbwhy]').forEach(el=>{el.innerHTML=N[el.dataset.lbwhy]||''});const d=v.querySelector('[data-lbdest]');if(d)d.innerHTML=N.dest;
+function lblLive(){const v=$('lblView'),N=lblNotes();{const nb=v.querySelector('[data-lbnom]');if(nb)nb.innerHTML=lblNomHTML(N)}v.querySelectorAll('[data-lbwhy]').forEach(el=>{el.innerHTML=N[el.dataset.lbwhy]||''});const d=v.querySelector('[data-lbdest]');if(d)d.innerHTML=N.dest;
   const br=v.querySelector('[data-lbbr]');if(br)br.hidden=!(N.brand||N.brandOff);const u=v.querySelector('[data-lbv="use"]');if(u)u.disabled=!N.use;
   const wb=v.querySelector('[data-lbwb]');if(wb)wb.hidden=!N.ask}// (v176) a model typed under Fix that says which unit it is: the two buttons step aside
 function lblPaint(){const v=$('lblView'),m=LB.mode;if(!m){v.hidden=true;LB.pk='';return}
@@ -10279,7 +10322,7 @@ function ufldInput(el){const k=el.dataset.ufld,v=el.value;
   if(k==='uName'||k==='uBrandX')S[k]=v.replace(/[<>]/g,'').slice(0,24);
   else if(/^u(Model|Serial)[IO]$/.test(k))S[k]=v.toUpperCase().replace(/[^A-Z0-9\-\/ ]/g,'').trim().slice(0,32);
   else if(/^uYear[IO]$/.test(k))S[k]=parseYear(v);
-  if(/^u(Model|Serial|Year)[IO]$/.test(k)){const inf=$('bPanel').querySelector(`[data-uinfo="${k.slice(-1)}"]`);if(inf)inf.innerHTML=uinfoTxt(k.slice(-1))}
+  if(/^u(Model|Serial|Year)[IO]$/.test(k)){const inf=$('bPanel').querySelector(`[data-uinfo="${k.slice(-1)}"]`);if(inf)inf.innerHTML=uinfoTxt(k.slice(-1));const un=$('bPanel').querySelector(`[data-unom="${k.slice(-1)}"]`);if(un&&/Model/.test(k))un.innerHTML=nomHTML(nomOf(S[k]))}
   setChip();save()}
 function ufldChange(el){const k=el.dataset.ufld;
   if(k==='uBrandO'){S.uBrandO=el.value===S.uBrand?'':el.value;fillYears()}

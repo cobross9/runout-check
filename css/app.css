@@ -2587,3 +2587,21 @@ summary:active{opacity:.6;transition-duration:var(--t1)}
   :root:not([data-theme="light"]) .fcimgw{box-shadow:none}}
 :root[data-theme="dark"] .fcst.verified{background:color-mix(in srgb,var(--good) 16%,transparent)}
 :root[data-theme="dark"] .fcst.check{background:color-mix(in srgb,var(--warn) 18%,transparent)}
+/* (v179) a model broken into its parts: checked parts plain with a tick; unverified, unchecked and nearest-size parts underlined; a
+   possible misread in the warning color. On the scan result, on the unit card, and the list of families scanned on the Equipment screen */
+.nom{margin:8px 0 0;font-size:12.5px;line-height:1.4;color:var(--ink2)}
+.nom .nmh{margin:0 0 4px;color:var(--ink2)}.nom .nmh b{color:var(--ink)}
+.nom .nmp{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.nom .nmp li{display:grid;grid-template-columns:minmax(3.2em,auto) 1fr;gap:8px;align-items:baseline;padding:2px 0;border-top:1px solid var(--line)}
+.nom .nmp li:first-child{border-top:0}
+.nom .nmp code{font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);white-space:nowrap}
+.nom .nm-ok code::after{content:" ✓";font-family:-apple-system,sans-serif;font-weight:700;color:var(--good)}
+.nom .nmp em{font-style:normal;font-size:11.5px;font-weight:700;padding:0 5px;border-radius:5px;background:var(--chip);color:var(--ink2);white-space:nowrap}
+.nom .nm-bad em,.nom .nm-bad code{color:var(--bad)}.nom .nm-bad em{background:var(--bad-bg)}
+.nom .nmsrcs{margin:6px 0 0}
+.nom .nmsrc{font:inherit;font-size:12px;font-weight:700;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:2px}
+.nmline{margin:6px 0 0;font-size:12.5px;font-weight:700;color:var(--ink)}
+.lbvnom:empty{display:none}.lbvnom{margin:-4px 0 8px}
+.unom:empty{display:none}.unom{margin:4px 0 0}
+.nmseen{border-collapse:collapse;width:100%;font-size:13px}.nmseen th,.nmseen td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--line)}
+.nmseen th{font-size:11.5px;color:var(--muted);font-weight:700}.nmseen-confirmed{color:var(--good);font-weight:700}.nmseen-partly{font-weight:700}
