@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Label reader score</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;margin:20px}pre{white-space:pre-wrap}</style></head>
+<body>
+<h1>Label reader score</h1>
+<p>This page is opened by <code>tools/label-score.py</code>. It runs the app's own label reader on each photo in <code>label-tests/</code> and hands what it read back to the script, which prints the score.</p>
+<pre id="out"></pre>
+<script>
+(async()=>{
+  const q=new URLSearchParams(location.search),out=document.getElementById('out'),say=s=>{out.textContent+=s+'\n'};
+  const post=(path,obj)=>fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)}).catch(()=>{});
+  try{
+    const txt=async p=>{const r=await fetch(p,{cache:'no-store'});if(!r.ok)throw new Error('could not open '+p);return r.text()};
+    const rows=t=>t.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>l.split(',').map(s=>s.trim()));
+    let names=rows(await txt('../label-tests/answers.txt')).map(r=>r[0]);
+    const only=(q.get('only')||'').split(',').map(s=>s.trim()).filter(Boolean);if(only.length)names=names.filter(n=>only.some(o=>n===o||n.replace(/\.[^.]+$/,'')===o));
+    const bf=q.get('boxes')||'boxes.txt',boxes=new Map();if(bf!=='none')try{rows(await txt('../label-tests/'+bf)).forEach(r=>boxes.set(r[0],r.slice(1,5).map(Number)))}catch(e){say('No '+bf+': reading each whole photo.')}
+    /* the app itself, in a frame: the reader is the one the photo button uses, with the app's own model patterns and brand prefixes */
+    const fr=document.createElement('iframe');fr.style.cssText='width:1024px;height:768px;border:0;position:absolute;left:-3000px;top:0';fr.src='../index.html';document.body.appendChild(fr);
+    await new Promise((res,rej)=>{const t0=Date.now();(function w(){const W=fr.contentWindow;if(W&&W.RCLabel&&W.RCLabel.ready)return res();if(Date.now()-t0>40000)return rej(new Error('the app did not start'));setTimeout(w,100)})()});
+    const L=fr.contentWindow.RCLabel;
+    /* settings to try (for tuning only): ?set=psm:6,flat:0 */
+    (q.get('set')||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(kv=>{const i=kv.indexOf(':');if(i<1)return;const k=kv.slice(0,i),v=kv.slice(i+1);if(k in L.P)L.P[k]=typeof L.P[k]==='number'?Number(v):v});
+    /* finished readings kept by the script, so a second run with the same pictures is quick */
+    if(q.get('cache'))L.hook(async(cv,params,run)=>{const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height).data;let a=0x811c9dc5,b=0x9747b28c,c=7;
+      for(let i=0;i<d.length;i+=4){a=Math.imul(a^d[i],16777619);b=Math.imul(b+d[i]+(i&1023),2246822519)^(b>>>13)}for(let i=0;i<params.length;i++)c=Math.imul(c^params.charCodeAt(i),16777619);
+      const key=[cv.width,cv.height,(a>>>0).toString(16),(b>>>0).toString(16),(c>>>0).toString(16)].join('-');
+      try{const r=await fetch('/_cache/'+key,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}
+      const v=await run();try{await fetch('/_cache/'+key,{method:'PUT',body:JSON.stringify(v)})}catch(e){}return v});
+    await post('/_start',{names,settings:L.P});
+    for(const name of names){const t0=performance.now();let r=null,err='';
+      try{const blob=await (await fetch('../label-tests/'+name,{cache:'no-store'})).blob(),src=await L.load(blob);r=await L.read(src,boxes.get(name)||[0,0,1,1],{debug:!!q.get('debug')});src.width=src.height=0;
+        if(q.get('dump')){const put=(what,cv)=>cv&&cv.width?post('/_dump',{name,what,data:cv.toDataURL('image/jpeg',0.85)}):null;await put('view',r.view);await put('model',r.model&&r.model.strip);await put('serial',r.serial&&r.serial.strip)}}
+      catch(e){err=String(e&&(e.code||e.message)||e)}
+      const f=k=>r&&r[k]?r[k].v:'';
+      say(name+'  '+(err?'failed: '+err:'done'));
+      await post('/_row',{name,model:f('model'),serial:f('serial'),known:r&&r.model?r.model.known:'',fixedM:r&&r.model?r.model.fixed:0,fixedS:r&&r.serial?r.serial.fixed:0,rla:f('rla'),lra:f('lra'),refr:f('refr'),turn:r?r.turn:0,ms:Math.round(performance.now()-t0),err,log:r?r.log:[]})}
+    await post('/_done',{});say('Finished.');
+  }catch(e){say('Stopped: '+(e&&e.message||e));await post('/_done',{err:String(e&&e.message||e)})}
+})();
+</script>
+</body></html>

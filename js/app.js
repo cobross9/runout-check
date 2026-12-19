@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v172 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v173 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -565,7 +565,7 @@ const S={cfm:100,mat:'flex',dia:6,rw:8,rh:8,len:25,stretch:1,sag:0,cut:0,kinks:0
 /* what belongs to one system (its drawing, readings and labels), as opposed to the Runout screen's single duct */
 const S_INIT=JSON.parse(JSON.stringify(S));
 const UNITKEYS=['avail','sup','ret','fdrop','cdrop','rated','tons','bcfm','cfmTon','zones','bypass','zcall','bset','satemp','refr','sysType','stages','meter','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','mode','cRated','cMeas','cAmps','cVolts','gIn','gDial','gSec','gHv','gAfue','gRise','gRiseLo','gRiseHi'].concat(Object.keys(S_INIT).filter(k=>/^[bu][A-Z]/.test(k)&&k!=='bLockDucts'));
-let _sysRefit=false,USAMPLE=null,UIMG=false,UMEDIA=['image/jpeg','image/png','image/webp','image/gif'],UMAX=20e6,_uDel=0,_uNew=0,_uT=0;const UPH={};
+let _sysRefit=false,_uDel=0,_uNew=0,_uT=0;const UPH={},LB={mode:''},LP={db:null,L:[],url:{}};// (v173) LB: the label reader's screen; LP: the label photos kept on this device
 let saved={};try{saved=JSON.parse(localStorage.getItem('runout-check')||'{}')||{}}catch(e){saved={}}
 /* what comes out of storage is only trusted as far as it matches the defaults: a number where a number goes (a numeric string is read as one),
    a string where a string goes, a plain object where one goes, and the few prototype-shaped keys never copied. Anything else falls back to the
@@ -8693,10 +8693,13 @@ async function phQAll(){try{const d=await phIdb();return await new Promise((res,
 function phSrc(r,big){const k=r.id+(big?'a':'t');if(PH.url[k])return PH.url[k];const q=PH.q.get(r.id),b=q&&(big?q.full:q.thumb);
   if(b)try{return PH.url[k]=URL.createObjectURL(b)}catch(e){}const id=big?r.a:r.t;return id&&/^[A-Za-z0-9_-]{8,128}$/.test(id)?'/_blob/'+id:''}// (an opaque 32-character id today; anything path-safe is taken)
 // ---- shrunk on the iPad: one decode, two sizes, JPEG (what the store takes, and what every iPad saves); the canvases let go at once
-async function phShrink(f){const url=URL.createObjectURL(f),img=new Image();
+// (v173) `now`: the JPEG is made at once (the label's photo, kept on the device). toBlob leaves the work for a moment when the page has
+// nothing else to do, and in Chrome, with the app's drawing moving, that moment was measured not coming for about 4 s a picture
+const jpegNow=(c,q)=>{const u=c.toDataURL('image/jpeg',q),i=u.indexOf(','),j=u.indexOf(';');if(i<0||j<5||j>i)throw 0;const t=atob(u.slice(i+1)),a=new Uint8Array(t.length);for(let k=0;k<t.length;k++)a[k]=t.charCodeAt(k);return new Blob([a],{type:u.slice(5,j)})};
+async function phShrink(f,now){const url=URL.createObjectURL(f),img=new Image();
   try{img.src=url;await img.decode();const W=img.naturalWidth,H=img.naturalHeight;if(!W||!H)throw 0;
     const one=async(max,q)=>{const k=Math.min(1,max/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));
-      try{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);const b=await new Promise((res,rej)=>c.toBlob(v=>v?res(v):rej(0),'image/jpeg',q));
+      try{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);const b=now?jpegNow(c,q):await new Promise((res,rej)=>c.toBlob(v=>v?res(v):rej(0),'image/jpeg',q));
         if(!/^image\/(jpeg|png|webp)$/.test(b.type))throw 0;return {b,w:c.width,h:c.height}}finally{c.width=c.height=0}};
     const A=await one(PH_BIG,0.82),B=await one(PH_SM,0.72);return {full:A.b,thumb:B.b,w:A.w,h:A.h}}
   finally{URL.revokeObjectURL(url);img.removeAttribute('src')}}
@@ -8903,7 +8906,7 @@ function ampHTML(){const C=amCase(),A=C.A,ev=amEv(C),ymx=Math.max(A.lra*AMK.with
 // ① the nameplate and ② what the meter read: each photo (its newest; tapped, it opens), or without one a drawing of what it says
 function amEv(C){const A=C.A,ph=PH.on,tech=!SHOW,np=ph?phFor('out','oplate'):[],mp=ph?phFor('out','oinrush'):[],add=tech&&ph;
   let h=`<section class="amcd amnp" data-amnp><h3><span class="amn">1</span>Your unit’s nameplate</h3>`
-    +amPhoto('oplate',np,A.plate?amPlate(A):'',add,'Add the nameplate',A.plate?`LRA ${A.lra} A`:'','')
+    +(!ph&&lpFor().length?lpAm(lpFor(),A.plate?`LRA ${A.lra} A`:''):amPhoto('oplate',np,A.plate?amPlate(A):'',add,'Add the nameplate',A.plate?`LRA ${A.lra} A`:'',''))// (v173) the label's photo kept on this device stands in where the job's photos aren't there
     +`<dl class="amks"><div class="amk lra"><dt>LRA</dt><dd><b>${A.plate?'':'about '}${A.lra} A</b><span>Locked-rotor amps: what the compressor pulls the instant it’s switched on, before it’s turning${A.plate?'':'. Typical for its size; its nameplate has its own'}</span></dd></div>`
     +`<div class="amk"><dt>RLA</dt><dd><b>${A.plateR?'':'about '}${amN(A.rla)} A</b><span>Rated load amps: what it’s rated to pull running</span></dd></div></dl>`
     +(tech&&!A.plate?`<p class="amnote">Type the LRA off the nameplate in the hard start kit’s row (or read the label from the system’s sheet) and it’s used here.</p>`:'')+'</section>';
@@ -9604,7 +9607,7 @@ function applyPreset(k,keep){Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),b
 document.querySelector('[data-presets-b]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;applyPreset(b.dataset.b)});
 $('bToRunout').addEventListener('click',()=>{const b=buildBudget();S.avail=Math.round(Math.max(0.05,b.avail)*100)/100;activeScreen='runout';location.hash='#runout';render();window.scrollTo({top:0,behavior:'smooth'})});
 $('bReset').addEventListener('click',()=>{Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()});
-if(window.__rc){window.__rc.S=S;window.__rc.sheet=buildSheet;window.__rc.fx=()=>(bDrawSVG.fx||null)&&bDrawSVG.fx.map(f=>({key:f.key,k:f.k,say:f.say,n:(f.bbs||f.segs||[]).length,at:f.at,bb:f.bb||null}));window.__rc.fxAir=()=>SIM.fxAir||'';window.__rc.fxFrames=()=>fxPaint.n||0;window.__rc.fxSay=fxSayFor;window.__rc.outAlert=outAlert;window.__rc.ouCase=ouCase;window.__rc.ouWhole=()=>octlOn()&&OCTL.whole&&CDEMO?ouWhole():null;window.__rc.ouGauge=ouGauge;window.__rc.ouWatch=ouWatch;window.__rc.cdemoAt=s=>{if(CDEMO){CDEMO.t0=performance.now()-s*1000;renderOut()}};window.__rc.wkFind=wkFind;window.__rc.select=id=>{buildSel=id;renderBuild()};window.__rc.bZ=bZ;window.__rc.applyView=applyView;window.__rc.box=drawBox;window.__rc.pic=PIC;window.__rc.picNow=picBuild;window.__rc.picValid=picValid;window.__rc.draw=bDrawSVG;window.__rc.pick=(id,sub)=>selectTarget(id,sub);window.__rc.show=v=>setShow(v);window.__rc.issues=issues;window.__rc.spot=()=>_spot;window.__rc.duct={rec:ductRec,bad:ductBad,set:(ids,f,v)=>setDuct(ids,f,v),ok:v=>setDuctOK(v),isOk:()=>!!AppCore&&AppCore.scenario==='after'};window.__rc.flows=ductFlows;window.__rc.flowAt=flowAt;window.__rc.pieces=ductPieces;window.__rc.budget=buildBudget;window.__rc.comp={asmComps,cstat,canMiss,partList,order:ASM_ORDER,sel:()=>[buildSel,buildSub],sheet:buildSheet};window.__rc.attic={load:atticLoad,temp:atticTemp,view:()=>VIEW};window.__rc.out={view:()=>VIEW,set:setView,stat:ostat,issues:outIssues,rec:outRec,fin:outFin,dims:outDims,comps:outComps,svg:(w,h,o)=>outBigSVG(w,h,o||{})};window.__rc.units={add:addUnit,use:useUnit,del:delUnit,fresh:newHouse,info:modelInfo,serial:serialDate,label:applyLabel,apply:applyInfo,collars:setCollars,step:ductStep,how:setHow,list:()=>S.units,ix:()=>S.unitIx,uph:()=>UPH,img:()=>UIMG}}
+if(window.__rc){window.__rc.S=S;window.__rc.sheet=buildSheet;window.__rc.fx=()=>(bDrawSVG.fx||null)&&bDrawSVG.fx.map(f=>({key:f.key,k:f.k,say:f.say,n:(f.bbs||f.segs||[]).length,at:f.at,bb:f.bb||null}));window.__rc.fxAir=()=>SIM.fxAir||'';window.__rc.fxFrames=()=>fxPaint.n||0;window.__rc.fxSay=fxSayFor;window.__rc.outAlert=outAlert;window.__rc.ouCase=ouCase;window.__rc.ouWhole=()=>octlOn()&&OCTL.whole&&CDEMO?ouWhole():null;window.__rc.ouGauge=ouGauge;window.__rc.ouWatch=ouWatch;window.__rc.cdemoAt=s=>{if(CDEMO){CDEMO.t0=performance.now()-s*1000;renderOut()}};window.__rc.wkFind=wkFind;window.__rc.select=id=>{buildSel=id;renderBuild()};window.__rc.bZ=bZ;window.__rc.applyView=applyView;window.__rc.box=drawBox;window.__rc.pic=PIC;window.__rc.picNow=picBuild;window.__rc.picValid=picValid;window.__rc.draw=bDrawSVG;window.__rc.pick=(id,sub)=>selectTarget(id,sub);window.__rc.show=v=>setShow(v);window.__rc.issues=issues;window.__rc.spot=()=>_spot;window.__rc.duct={rec:ductRec,bad:ductBad,set:(ids,f,v)=>setDuct(ids,f,v),ok:v=>setDuctOK(v),isOk:()=>!!AppCore&&AppCore.scenario==='after'};window.__rc.flows=ductFlows;window.__rc.flowAt=flowAt;window.__rc.pieces=ductPieces;window.__rc.budget=buildBudget;window.__rc.comp={asmComps,cstat,canMiss,partList,order:ASM_ORDER,sel:()=>[buildSel,buildSub],sheet:buildSheet};window.__rc.attic={load:atticLoad,temp:atticTemp,view:()=>VIEW};window.__rc.out={view:()=>VIEW,set:setView,stat:ostat,issues:outIssues,rec:outRec,fin:outFin,dims:outDims,comps:outComps,svg:(w,h,o)=>outBigSVG(w,h,o||{})};window.__rc.units={add:addUnit,use:useUnit,del:delUnit,fresh:newHouse,info:modelInfo,serial:serialDate,label:applyLabel,apply:applyInfo,collars:setCollars,step:ductStep,how:setHow,list:()=>S.units,ix:()=>S.unitIx,uph:()=>UPH,img:()=>lblOn(),lb:()=>LB,lp:()=>LP}}
 if(window.__rc&&window.__rc.out)window.__rc.out.zoom=()=>({k:OZ.k,px:OZ.px,py:OZ.py,ms:outTagsPlace.ms||0});
 if(window.__rc)window.__rc.tags={scale:()=>_tgS,F:labF,size:()=>_tgF,fit:()=>_fitS,occ:()=>({ms:OCC.ms,ok:!!OCC.m,key:OCC.key,now:occKey()}),mask:()=>OCC.m,frac:occFrac,raster:occRaster,idle:()=>!_vAnim&&!OCC.t&&!OCC.job&&!!bZ.scale&&Math.abs(_tgS-bZ.scale)<1e-9,build:()=>occBuildSys($('bDraw').querySelector('svg')),solve:()=>tagsSolve($('bDraw').querySelector('svg'))};
 $('bCopy').addEventListener('click',async()=>{const t=buildSheet();try{await navigator.clipboard.writeText(t);$('bCopyStatus').textContent='Copied.'}catch(e){$('bCopyStatus').textContent=t}});
@@ -9738,7 +9741,7 @@ function unitName(i){const u=i===S.unitIx?S:(S.units||[])[i]||{};return String(u
 /* the setup button's label: the system's name leads it for screen readers, but sits out of sight, since the systems row beside it already shows which one is open */
 function setChip(){const el=$('bCfgN'),nm=S.units&&S.units.length>1?unitName(S.unitIx)+' · ':'',b=brandName(S.uBrand),k=nm+'|'+b+'|'+cfgName();if(el.dataset.k===k)return;el.dataset.k=k;
   el.innerHTML=(nm?`<span class="cfgu">${esc(nm)}</span>`:'')+esc((b?b+' · ':'')+cfgName())}
-function abortReads(){for(const w of ['I','O']){const p=UPH[w];if(p&&p.ctl)p.ctl.abort();delete UPH[w]}}
+function abortReads(){if(LB.mode)lblClose();for(const w of ['I','O'])delete UPH[w]}
 function unitSwitched(){DUCTOK=false;if(buildSel!=='sys')buildSel='';buildSub='';_spot.prev=_spot.back=null;_frame.key='';_frame.back=null;bZ.scale=0;_sysRefit=true;_uDel=_uNew=0;tick();render();$('bSheet').scrollTop=0}
 function useUnit(i){if(i===S.unitIx||!S.units[i])return;abortReads();S.units[S.unitIx]=unitSnap();S.unitIx=i;unitLoad(S.units[i]);unitSwitched()}
 function addUnit(){if(S.units.length>=6)return;abortReads();S.units[S.unitIx]=unitSnap();S.units.push(freshUnit(S.bAttic));S.unitIx=S.units.length-1;unitLoad(S.units[S.unitIx]);unitSwitched()}
@@ -9816,12 +9819,13 @@ function uinfoTxt(w){const md=S['uModel'+w]||'',sr=S['uSerial'+w]||'',y=S['uYear
   if(y)p.push(`<b>Made ${y}</b> · ${ageTxt(y)}${sd&&sd.y===y?' (from the serial)':''}${w==='O'&&y<2010?' · built before 2010: check for R-22':''}`);
   else if(sr&&!sd)p.push(brandFor(w)?(famOf(brandFor(w))&&!['york','icp'].includes(famOf(brandFor(w)))?'Couldn\'t read a year from that serial: type the year, or the age.':'The serial doesn\'t give the year for this brand: type the year, or the age.'):'Pick the brand and the serial gives the year.');
   if(o)p.push(esc(o.txt));else if(md)p.push('Model not recognized: set what it is and its size below.');
-  if(!p.length)p.push(UIMG?'Read the label with a photo, or type the model and serial.':'Type the model and serial off the label: the year comes from the serial.');
+  if(!p.length)p.push(lblOn()?'Read the label with a photo, or type the model and serial.':'Type the model and serial off the label: the year comes from the serial.');
   return p.join('<br>')}
 function ucard(w,op={}){const I=w==='I',k=s=>'u'+s+w,ph=UPH[w];
   const ttl=op.bare?'Nameplate':I?(S.bHeat==='gas'?'Furnace':'Air handler'):(S.sysType==='hp'||S.bHeat==='ahhp'?'Heat pump':'Condenser')+' <span class="uhint">· outside</span>';
-  let h=`<div class="ucard" data-ucard="${w}"><div class="uch"><b>${ttl}</b>${UIMG?`<label class="uphoto${ph&&ph.busy?' busy':''}"><input type="file" accept="${esc(UMEDIA.join(','))}" data-uphoto="${w}" hidden${ph&&ph.busy?' disabled':''}><span aria-hidden="true">📷</span> ${ph&&ph.busy?'Reading…':'Read the label'}</label>`:''}</div>`;
-  if(ph&&ph.msg)h+=`<p class="uph${ph.err?' bad':''}" role="status">${esc(ph.msg)}${ph.busy?` <button type="button" class="ustop" data-ustop="${w}">Stop</button>`:''}</p>`;
+  let h=`<div class="ucard" data-ucard="${w}"><div class="uch"><b>${ttl}</b>${lblOn()?`<label class="uphoto"><input type="file" accept="image/*" data-uphoto="${w}" hidden><span aria-hidden="true">📷</span> Read the label</label>`:''}</div>`;// (v173) no capture: the camera, or a photo already taken
+  if(ph&&ph.msg)h+=`<p class="uph${ph.err?' bad':''}" role="status">${esc(ph.msg)}</p>`;
+  if(!I&&!PH.on){const L=lpFor();if(L.length){const r=L[L.length-1];h+=`<div class="ulp"><button type="button" class="ulpb" data-lpopen="${r.id}" aria-label="Open the label’s photo"><img src="${lpSrc(r,false)}" alt="" decoding="async"></button><span>The label’s photo is kept on this device${L.length>1?' ('+L.length+' photos)':''}. Tap it to open it${SHOW?'':' or delete it'}.</span></div>`}}
   if(!I)h+=`<div class="urow"><span>Brand</span><select class="usel" data-ufld="uBrandO" aria-label="Outside unit's brand"><option value="">Same as inside${S.uBrand?' ('+esc(brandName(S.uBrand))+')':''}</option>${brandsShown().map(([v,t])=>`<option value="${v}"${S.uBrandO===v?' selected':''}>${t}</option>`).join('')}</select></div>`;
   h+=`<div class="ugrid"><label>Model<input class="note-in uin ucode" data-ufld="${k('Model')}" value="${esc(S[k('Model')]||'')}" placeholder="${I?(S.bHeat==='gas'?'ML180UH070P36B':'CBX27UH-036'):'ML14XC1-036'}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="32"></label><label>Serial<input class="note-in uin ucode" data-ufld="${k('Serial')}" value="${esc(S[k('Serial')]||'')}" placeholder="off the label" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24"></label><label class="uyr">Year<input class="note-in uin" data-ufld="${k('Year')}" value="${S[k('Year')]||''}" placeholder="or age" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>`;
   return h+`<p class="note uinfo" data-uinfo="${w}">${uinfoTxt(w)}</p></div>`}
@@ -9893,25 +9897,177 @@ function renderUbars(){const U=S.units||[],h=`<span class="ulab">${U.length>1?'S
 /* a system added from the Build screen opens its sheet, ready to set up */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ubar] [data-unit]');if(b){useUnit(Number(b.dataset.unit));return}
   if(e.target.closest('[data-ubar] [data-uadd]')){if(activeScreen==='build'&&!SHOW){if(VIEW!=='sys')VIEW='sys';buildSel='sys';buildSub=''}addUnit()}});
-/* ---- reading a label from a photo: Claude reads the plate, the fields fill in, the model is decoded and the drawing follows. The tech
-   checks it: what was read shows in the card ---- */
-const LABEL_PROMPT=`The image is a photo a technician just took of the rating plate (data label) on a home heating and cooling unit. Read only what is printed on it; never guess a value you cannot see.
-Reply with only this JSON object:
-{"unit":"","brand":"","model":"","serial":"","mfgDate":"","tons":null,"btuIn":null,"afue":null,"refrigerant":"","rla":null,"lra":null,"note":""}
-unit: one of "furnace", "air handler", "condenser", "heat pump", "coil", "other" (a gas furnace; an indoor air handler or fan coil; an outdoor air conditioner; an outdoor heat pump; an indoor evaporator coil).
-brand: the brand name on the label, e.g. "Lennox", "Carrier", "Goodman".
-model, serial: copied exactly as printed, letters and digits with any dashes; "" if you can't read them.
-mfgDate: the manufacture date only if the label prints one (e.g. "03/2014"); otherwise "".
-tons: the nominal cooling tons if printed, or from the model's size digits (018 = 1.5, 024 = 2, 030 = 2.5, 036 = 3, 042 = 3.5, 048 = 4, 060 = 5); otherwise null.
-btuIn: a gas furnace's input rating in BTU/h (e.g. 70000); otherwise null.
-afue: a furnace's AFUE percent if printed; otherwise null.
-refrigerant: e.g. "R-410A", "R-22", "R-454B", "R-32" if printed; otherwise "".
-rla: on an outdoor unit's plate, the compressor's RLA (rated load amps), e.g. 14.1; null if it isn't printed. Not the fan motor's FLA, the minimum circuit ampacity, or the maximum fuse or breaker size.
-lra: the compressor's LRA (locked rotor amps), printed beside its RLA, e.g. 82; null if it isn't printed.
-note: one short line if part of the label is unreadable or it isn't a rating plate; otherwise "".`;
-async function labelBlob(f){if(UMEDIA.includes(f.type)&&f.size<=UMAX)return f;
-  let bm=null,c=null;try{bm=await createImageBitmap(f);const k=Math.min(1,2000/Math.max(bm.width,bm.height));c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close();bm=null;
-    return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(0),'image/jpeg',0.9))}catch(e){throw {code:'photo'}}finally{if(bm)try{bm.close()}catch(e){}if(c){c.width=c.height=0}}}
+/* ---- (v173) reading a label from a photo, on the device. The tech takes or picks a photo and drags a box around the label; the reader
+   (js/label.js, with the Tesseract in vendor/) straightens the crop, raises its contrast and reads it right here: free, offline, nothing
+   sent anywhere. The read fills nothing in: what it found shows beside the cropped photo, and the tech taps Use, or Fix first. After
+   that applyLabel does what it always did: the right card, the decode, the year, the amps ---- */
+function lblOn(){return !!(window.RCLabel&&RCLabel.ready)}
+const lblTxt=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9\-\/ ]/g,'').trim().slice(0,32);
+const LBU={ac:'condenser',hp:'heat pump',furnace:'furnace',ah:'air handler',coil:'coil'},LBA={ac:'an air conditioner',hp:'a heat pump',furnace:'a furnace',ah:'an air handler',coil:'a coil'};
+/* ---- the outside unit's label photo, kept on this device. The job's photo store lives in Claude; where it isn't there, the photo a label
+   was read from stays in this browser's own storage: shrunk (which drops where it was taken), never sent anywhere, shown on the outside
+   unit's card and as the nameplate in Starting amps, deleted by the tech or on its own after the same 30 days ---- */
+function lpDb(){return LP.db||(LP.db=new Promise((res,rej)=>{let q;try{q=indexedDB.open('runout-label',1)}catch(e){rej(e);return}q.onupgradeneeded=()=>{q.result.createObjectStore('p',{keyPath:'id'})};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(0)}).catch(e=>{LP.db=null;throw e}))}
+async function lpTx(mode,fn){const db=await lpDb();return new Promise((res,rej)=>{let rq=null;const t=db.transaction('p',mode);t.oncomplete=()=>res(rq?rq.result:undefined);t.onerror=t.onabort=()=>rej(t.error);rq=fn(t.objectStore('p'))||null})}
+async function lpStart(){try{const all=(await lpTx('readonly',st=>st.getAll()))||[],cut=Date.now()-PH_DAYS*864e5,old=all.filter(r=>!(r.at>=cut));
+    LP.L=all.filter(r=>r.at>=cut&&r.full&&r.thumb).sort((a,b)=>a.at-b.at);if(old.length)lpTx('readwrite',st=>{old.forEach(r=>st.delete(r.id))}).catch(()=>{})}catch(e){LP.L=[]}
+  if(LP.L.length){render();if(AMV)ampPaint(true)}}
+function lpFor(){const h=S.hid||'',u=S.bUid||'';return LP.L.filter(r=>r.h===h&&r.u===u)}
+function lpSrc(r,big){const k=r.id+(big?'a':'t');if(LP.url[k])return LP.url[k];try{return LP.url[k]=URL.createObjectURL(big?r.full:r.thumb)}catch(e){return ''}}
+async function lpAdd(file){const h=S.hid||'',u=S.bUid||'';// whose label it is: the unit on screen when Use was tapped, not the one there once the photo is shrunk
+  try{const s=await phShrink(file,1),r={id:freshId('l'),h,u,at:Date.now(),full:s.full,thumb:s.thumb,w:s.w,ht:s.h};await lpTx('readwrite',st=>{st.put(r)});LP.L.push(r);return true}catch(e){return false}}
+async function lpDel(id){const i=LP.L.findIndex(r=>r.id===id);if(i<0)return;LP.L.splice(i,1);['a','t'].forEach(k=>{const u=LP.url[id+k];if(u){try{URL.revokeObjectURL(u)}catch(e){}delete LP.url[id+k]}});try{await lpTx('readwrite',st=>{st.delete(id)})}catch(e){}}
+function lpAm(L,chip){const r=L[L.length-1];return `<div class="amph"><button type="button" class="amphb" data-lpopen="${r.id}" aria-label="The nameplate, open the photo" style="background-image:url('${lpSrc(r,false)}')"><img src="${lpSrc(r,true)}" alt="" decoding="async"></button>`+(chip?`<span class="amchip">${esc(chip)}</span>`:'')+(L.length>1?`<span class="amphn">${L.length} photos</span>`:'')+'</div>'}
+/* ---- the screen: the photo with the box to drag; the reading, with Stop; what was read beside the cropped photo, with Use and Fix; and
+   the kept photo, opened from the card ---- */
+function lblFree(rep){const z=c=>{if(c&&c.getContext)c.width=c.height=0};if(rep){z(rep.view);['model','serial','rla','lra','refr'].forEach(k=>{if(rep[k])z(rep[k].strip)})}}
+function lblClose(){const c=LB.ctl;LB.ctl=null;if(c)c.abort();lblFree(LB.rep);if(LB.src)LB.src.width=LB.src.height=0;const v=$('lblView');v.hidden=true;v.innerHTML='';window.removeEventListener('resize',lblFit);document.documentElement.classList.remove('lbv-on');
+  const b=LB.back;Object.assign(LB,{mode:'',w:'',src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
+async function lblPick(file,w){if(!file||!lblOn()||LB.mode)return;Object.assign(LB,{mode:'load',w,file,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});delete UPH[w];lblPaint();
+  try{const c=await RCLabel.load(file);if(LB.mode!=='load'||LB.file!==file){c.width=c.height=0;return}LB.src=c;LB.mode='crop';lblPaint()}
+  catch(e){if(LB.file!==file)return;lblClose();UPH[w]={err:1,msg:'That photo type can\'t be opened here. Try a JPEG, or a screenshot of it.'};render()}}
+/* the photo fitted to the stage, and the box over it (kept as fractions of the photo, so a turned iPad keeps it) */
+function lblFit(){const v=$('lblView'),st=v.querySelector('[data-lbstage]'),ft=v.querySelector('[data-lbfit]');if(!st||!ft||!LB.src)return;
+  const k=Math.min(st.clientWidth/LB.src.width,st.clientHeight/LB.src.height),w=Math.max(40,Math.floor(LB.src.width*k)),h=Math.max(40,Math.floor(LB.src.height*k));ft.style.width=w+'px';ft.style.height=h+'px';
+  const c=ft.querySelector('canvas'),d=Math.min(window.devicePixelRatio||1,2),cw=Math.round(w*d),ch=Math.round(h*d);if(c&&(c.width!==cw||c.height!==ch)){c.width=cw;c.height=ch;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(LB.src,0,0,cw,ch)}lblBox()}
+function lblBox(){const b=LB.box,el=$('lblView').querySelector('[data-lbbox]');if(!el||!b)return;el.style.left=b[0]*100+'%';el.style.top=b[1]*100+'%';el.style.width=(b[2]-b[0])*100+'%';el.style.height=(b[3]-b[1])*100+'%'}
+/* what Use would hand to applyLabel, from what is on the screen now. What the unit is comes from the model when the app knows it; a
+   model it doesn't know stays on the card that was tapped (the outside card's own kind, so its amps are kept). The brand: the model's,
+   else the word read on the plate */
+function lblR(){const v=LB.v,rep=LB.rep,md=lblTxt(v.model),kn=md?RCLabel.know(md):null,kind=kn&&LBU[kn.kind]?kn.kind:'',unit=kind?LBU[kind]:LB.w==='O'?(outHP(S)?'heat pump':'condenser'):'',out=/condenser|heat pump/.test(unit);
+  const bk=kn&&kn.brand?kn.brand:'',bn=v.nobrand?'':bk?brandName(bk):(rep&&rep.brand)||'';
+  return {r:{unit,brand:bn,model:md,serial:lblTxt(v.serial).replace(/\s/g,'').slice(0,24),mfgDate:'',tons:null,btuIn:null,afue:null,refrigerant:out?v.refr:'',rla:out?v.rla:null,lra:out?v.lra:null,note:''},kn,kind,out,coil:unit==='coil',w:out?'O':/furnace|air handler/.test(unit)?'I':LB.w,from:bk?'model':'plate'}}
+/* applyLabel run and taken straight back: exactly what Use would fill in, with nothing filled in. What changed is named, so the
+   screen can say it before the tech taps Use */
+const LBK=[['the brand',['uBrand','uBrandX']],['the outside unit’s brand',['uBrandO']],['the model',['uModelI','uModelO']],['the serial',['uSerialI','uSerialO']],['the year',['uYearI','uYearO']],['the outside unit’s type',['sysType']],['the inside unit’s type',['bHeat']],['the size',['tons']],['the refrigerant',['refr']],['the compressor’s staging',['stages']],['the furnace’s efficiency',['bEff','gAfue']],['the furnace’s input',['gIn']],['the cabinet width',['bCabW']],['the blower type',['bBlower']],['the RLA',['rla']],['the LRA',['lra']]];
+function lblDry(r,w0,w){const snap={...S},o0=_lblOut;let D=null;
+  try{applyLabel(r,w0);const sd=r.serial?serialDate(brandFor(w),S['uSerial'+w]):null,ch=new Set(Object.keys(S).concat(Object.keys(snap)).filter(k=>S[k]!==snap[k])),will=LBK.filter(([n,ks])=>ks.some(k=>ch.delete(k))).map(x=>x[0]);if(ch.size)will.push('other settings the model sets');
+    D={will,sdy:sd?sd.y:0,year:S['uYear'+w]!==snap['uYear'+w]?S['uYear'+w]:0,tons:S.tons!==snap.tons?S.tons:0,bn:brandName(brandFor(w)),bch:S.uBrand!==snap.uBrand||S.uBrandO!==snap.uBrandO||(S.uBrandX||'')!==(snap.uBrandX||'')}}
+  catch(e){}finally{for(const k of Object.keys(S))if(!(k in snap))delete S[k];Object.assign(S,snap);_lblOut=o0}return D}
+/* the words beside each value: where it was read, what the app knows of it, what was changed, what Use will do with it */
+function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=lblDry(r,LB.w,P.w)||{will:[]},N={},card=w=>w==='O'?'the outside unit’s card':'the inside unit’s card',pl=n=>n===1?'1 look-alike character was':n+' look-alike characters were';
+  LB.plan=P;N.use=!P.coil&&!!(r.model||r.serial);
+  N.dest=P.coil?`The model says this is the coil’s label. There’s no card for the coil, so nothing will be filled in. Take the ${S.bHeat==='gas'?'furnace':'air handler'}’s label for this card.`
+    :P.kind?`The model says this is ${LBA[P.kind]}`+(P.w===LB.w?`. It goes on ${card(P.w)}.`:`, so it goes on <b>${card(P.w)}</b>, not the one you tapped.`)
+    :r.model||r.serial?`It goes on ${card(P.w)}, the one you tapped.`:'';
+  const same=k=>!!rep[k]&&v[k]===rep[k].v;
+  if(!r.model)N.model=fix?'Type it here, or leave it empty.':'<b>No model found in this photo.</b> Nothing is filled in for it: type it on the card.';
+  else N.model=(same('model')&&rep.model.fixed?`Read as <b>${esc(rep.model.read)}</b>: ${pl(rep.model.fixed)} changed to match a model the app knows. `:'')
+    +(kn?(kn.how==='prefix'?`Starts like a family the app knows${kn.txt?' ('+esc(kn.txt)+')':''}. The rest of it can’t be checked here.`:`A model the app knows${kn.txt?': '+esc(kn.txt):''}. The system’s sheet follows it, as when you type it.`)
+      :'Not a model the app knows, so no character was changed. Check each one against the plate.'+(D.tons?` Its size digits read as ${tonTxt(D.tons)} ton: the size is set to that.`:''));
+  if(!r.serial)N.serial=fix?'Type it here, or leave it empty.':'<b>No serial found in this photo.</b> Nothing is filled in for it: type it on the card.';
+  else N.serial=((same('serial')?(rep.serial.fixed?`Read as <b>${esc(rep.serial.read)}</b>: ${pl(rep.serial.fixed)} changed to fit the brand’s date code. `:'')+({label:'Read beside the SERIAL label.','date code':'No SERIAL label was read: this fits the brand’s date code.','under the model':'No SERIAL label was read: this is the line under the model.'}[rep.serial.how]||''):'')
+    +(D.sdy?` Made <b>${D.sdy}</b> by its date code.`:'')).trim();
+  N.brand=D.bch&&r.brand?`The brand is set to <b>${esc(D.bn||r.brand)}</b> (${P.from==='model'?'from the model number':'read on the plate'}).`:'';N.brandOff=!!v.nobrand;
+  if(P.out){const ra=numIn(v.rla,1,80),la=numIn(v.lra,5,400);
+    if(rep.rla)N.rla=!String(v.rla||'').trim()||ra?'':'Not an RLA between 1 and 80: it won’t be filled in.';
+    if(rep.lra)N.lra=!String(v.lra||'').trim()||(la&&la>(ra||S.rla))?'':'Not an LRA between 5 and 400 and above the RLA: it won’t be filled in.';
+    if(rep.refr)N.refr=!String(v.refr||'').trim()||refrKey(v.refr)?'':'Not a refrigerant the app knows: it won’t be filled in.'}
+  N.will=!N.use?'':D.will.length?'<b>Use fills in:</b> '+esc(D.will.join(', '))+'.'+(D.year&&!r.serial?` The year (${D.year}) comes from the serial already on the card.`:''):'All of this is already on the card.';
+  return N}
+function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,none=!rep.model&&!rep.serial&&!fix;
+  const row=(k,lab,ph,sm,num)=>{const val=v[k]||'',st=rep[k]&&rep[k].strip?`<div class="lbvstrip" data-lbstrip="${k}"></div>`:'',
+      box=fix?`<input class="lbvin" data-lbin="${k}" value="${esc(val)}" placeholder="${ph}" aria-label="${lab}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="${num?6:k==='serial'?24:32}"${num?' inputmode="decimal"':''}>`:val?`<b class="lbvv">${esc(val)}</b>`:'';
+    return `<div class="lbvrow${sm?' sm':''}${val||fix?'':' none'}"><span class="lbvk">${lab}</span><div class="lbvc">${sm?`<div class="lbvpair">${st}${box}</div>`:st+box}<p class="lbvwhy" data-lbwhy="${k}">${N[k]||''}</p></div></div>`};
+  let h=`<div class="lbvtop"><span class="lbvt"><b>${none?'No model or serial found':'Check what it read'}</b><span>${none?'Nothing was filled in.':'Nothing is filled in until you tap Use.'}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`
+    +`<div class="lbvres"><figure class="lbvpic"><div data-lbpic></div><figcaption>The label as it was read: cut to your box, straightened, contrast raised${rep.turn?', turned upright':''}.</figcaption></figure><div class="lbvpan">`;
+  if(none)h+=`<p class="lbvnone">Couldn’t find a model or a serial in this photo. Try a new box closer around the label, or another photo: in focus, straight on, without glare. Or type them on the card.</p>`;
+  else{h+=`<p class="lbvdest" data-lbdest>${N.dest}</p>`+row('model','Model','as printed on the plate')+row('serial','Serial','as printed on the plate')
+      +(P.out&&rep.rla?row('rla','RLA','amps',1,1):'')+(P.out&&rep.lra?row('lra','LRA','amps',1,1):'')+(P.out&&rep.refr?row('refr','Refrigerant','R-410A',1):'')
+      +`<div class="lbvrow lbvbr" data-lbbr${N.brand||N.brandOff?'':' hidden'}><span class="lbvk">Brand</span><div class="lbvc"><p class="lbvwhy" data-lbwhy="brand">${N.brand}</p>${fix?`<label class="lbvchk"><input type="checkbox" data-lbbrand${N.brandOff?'':' checked'}> Set the brand</label>`:''}</div></div>`
+      +(fix?`<p class="lbvhint">${rep.model||rep.serial?'Change what’s wrong, then tap Use.':'Type them as printed on the plate, then tap Use.'} A box left empty isn’t filled in.</p>`:'')}
+  h+=`<div class="lbvfoot">${none?'':`<p class="lbvwill" data-lbwhy="will">${N.will}</p>`}<div class="lbvacts">`+(none?`<button type="button" class="go" data-lbv="rebox">New box</button><button type="button" data-lbv="fix">Type them here</button><button type="button" data-lbv="x">Close</button>`
+    :`<button type="button" class="go" data-lbv="use"${N.use?'':' disabled'}>Use</button>${fix?'':'<button type="button" data-lbv="fix">Fix</button>'}<button type="button" data-lbv="rebox">New box</button>`)+`</div></div></div></div>`;
+  return h}
+/* a value changed under Fix: the words beside it follow, and the boxes keep the finger's place */
+function lblLive(){const v=$('lblView'),N=lblNotes();v.querySelectorAll('[data-lbwhy]').forEach(el=>{el.innerHTML=N[el.dataset.lbwhy]||''});const d=v.querySelector('[data-lbdest]');if(d)d.innerHTML=N.dest;
+  const br=v.querySelector('[data-lbbr]');if(br)br.hidden=!(N.brand||N.brandOff);const u=v.querySelector('[data-lbv="use"]');if(u)u.disabled=!N.use}
+function lblPaint(){const v=$('lblView'),m=LB.mode;if(!m){v.hidden=true;LB.pk='';return}
+  {const k=m+(LB.fix?'|fix':'')+(LB.arm?'|arm':'');if(k!==LB.pk){LB.pk=k;LB.at=performance.now()}}
+  const top=(t,s)=>`<div class="lbvtop"><span class="lbvt"><b>${t}</b><span data-lbsub role="status">${s}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`;let h='';
+  if(m==='load')h=top('Opening the photo…','')+'<div class="lbvstage"></div><div class="lbvbar"></div>';
+  else if(m==='crop'||m==='busy')h=top(m==='busy'?'Reading the label…':'Drag a box around the label',m==='busy'?esc(LB.step):'Drag across the photo to draw the box, or pull a corner. Only what’s inside it is read.')
+    +`<div class="lbvstage" data-lbstage><div class="lbvfit" data-lbfit><canvas></canvas><div class="lbvbox" data-lbbox><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>`
+    +(LB.msg&&m==='crop'?`<p class="lbvmsg" role="status">${esc(LB.msg)}</p>`:'')
+    +(m==='busy'?`<div class="lbvprog" aria-hidden="true"><i data-lbbar style="width:${LB.pct||6}%"></i></div>`:'')
+    +`<div class="lbvbar">${m==='busy'?'<button type="button" data-lbv="stop">Stop</button>':'<button type="button" data-lbv="whole">Whole photo</button><button type="button" class="go" data-lbv="read">Read it</button>'}</div>`;
+  else if(m==='result')h=lblResHTML();
+  else if(m==='photo'){const L=lpFor();if(!L.length){lblClose();return}LB.ph.i=Math.max(0,Math.min(L.length-1,LB.ph.i));const r=L[LB.ph.i],n=L.length,d=new Date(r.at);
+    h=top('The label’s photo',esc('Kept on this device since '+d.toLocaleDateString([],{month:'short',day:'numeric'})+(n>1?` · ${LB.ph.i+1} of ${n}`:'')+` · deleted on its own after ${PH_DAYS} days`))
+      +`<div class="lbvstage"><img class="lbvph" src="${lpSrc(r,true)}" alt="The label’s photo">${n>1?`<button type="button" class="phvnav prev" data-lbv="prev" aria-label="Previous photo"${LB.ph.i?'':' disabled'}>‹</button><button type="button" class="phvnav next" data-lbv="next" aria-label="Next photo"${LB.ph.i<n-1?'':' disabled'}>›</button>`:''}</div>`
+      +`<div class="lbvbar">${SHOW?'':`<button type="button" class="del${LB.arm?' arm':''}" data-lbv="del">${LB.arm?'Tap again to delete it for good':'Delete'}</button>`}</div>`}
+  v.className='lbv '+m;v.innerHTML=h;v.hidden=false;
+  /* while a label is being read the app behind is not drawn: its moving drawing was measured taking the processor from the read
+     (about 10 s a label with it, about 2 s without, on the same PC) */
+  document.documentElement.classList.toggle('lbv-on',m!=='photo');
+  if(m==='crop'||m==='busy'){lblFit();window.removeEventListener('resize',lblFit);window.addEventListener('resize',lblFit)}
+  if(m==='result'){const rep=LB.rep,pic=v.querySelector('[data-lbpic]');if(pic&&rep.view)pic.appendChild(rep.view);v.querySelectorAll('[data-lbstrip]').forEach(el=>{const c=rep[el.dataset.lbstrip].strip;if(c)el.appendChild(c)})}
+  const f=v.querySelector('.go:not(:disabled)')||v.querySelector('[data-lbv="stop"]')||v.querySelector('.lbvx');if(f)try{f.focus({preventScroll:true})}catch(e){}}// never a text box: the keyboard would cover what was read
+async function lblRead(){if(LB.mode!=='crop'||!LB.src)return;const ctl=LB.ctl=new AbortController(),bs=[...new Set([brandFor(LB.w),brandFor(LB.w==='I'?'O':'I')].filter(Boolean))];LB.mode='busy';LB.step='Getting it ready…';LB.msg='';LB.t0=performance.now();lblPaint();
+  /* how far along it is: the step it is on, the bar a step further each time, the seconds once a second. No running animation: the
+     read needs the processor, and one was measured doubling the time it takes */
+  const tell=()=>{if(LB.ctl!==ctl)return;const v=$('lblView'),el=v.querySelector('[data-lbsub]'),br=v.querySelector('[data-lbbar]'),s=Math.round((performance.now()-LB.t0)/1000);if(el)el.textContent=LB.step+(s>=2?' · '+s+' s':'');if(br)br.style.width=LB.pct+'%'},tm=setInterval(tell,1000);LB.pct=6;
+  try{const rep=await RCLabel.read(LB.src,LB.box,{signal:ctl.signal,brands:bs,onStep:t=>{if(LB.ctl!==ctl)return;LB.step=t;LB.pct=/Straight/.test(t)?14:/once more/.test(t)?88:/Checking/.test(t)?70:34;tell()}});clearInterval(tm);
+    if(LB.ctl!==ctl){lblFree(rep);return}LB.ctl=null;LB.rep=rep;LB.fix=false;LB.v={model:rep.model?rep.model.v:'',serial:rep.serial?rep.serial.v:'',rla:rep.rla?String(rep.rla.v):'',lra:rep.lra?String(rep.lra.v):'',refr:rep.refr?rep.refr.v:'',nobrand:false};LB.mode='result';lblPaint()}
+  catch(e){clearInterval(tm);if(LB.ctl!==ctl)return;LB.ctl=null;LB.mode='crop';LB.msg=ctl.signal.aborted||(e&&e.code==='cancelled')?'Stopped. Nothing was filled in.':'The reader couldn’t start on this device. Nothing was filled in: type the model and serial on the card.';lblPaint()}}
+/* Use: the values on the screen go through applyLabel; an outside unit's photo is kept (with the job's photos where they exist, else on this device) */
+async function lblUse(){const P=LB.plan;if(LB.mode!=='result'||!P||P.coil||!(P.r.model||P.r.serial))return;const file=LB.file,w0=LB.w,ix=S.unitIx;let msg='';
+  try{msg=applyLabel(P.r,w0)}catch(e){msg='Couldn’t fill that in. Type the model and serial instead.'}const keep=_lblOut&&!phAft()&&!!file;lblClose();delete UPH.I;delete UPH.O;UPH[P.w]={msg};tick();render();
+  {const c=$('bPanel').querySelector('.xuc [data-ucard="'+P.w+'"]'),rw=c&&c.closest('.orw'),tg=rw&&rw.querySelector(':scope>.ortog');if(tg&&tg.getAttribute('aria-expanded')==='false')tg.click()}// the card it went on is the one left open
+  if(!keep)return;if(PH.on){phAdd([file],'out','oplate');return}
+  const ok=await lpAdd(file);if(!ok&&S.unitIx===ix&&UPH[P.w]&&UPH[P.w].msg===msg)UPH[P.w]={msg:msg+' The photo couldn’t be kept on this device.'};render();if(AMV)ampPaint(true)}
+/* A tap that lands within a third of a second of the buttons changing was aimed at what stood there before (a second tap on Read it
+   would land on Stop, one on Fix on New box, one on Delete on its own "tap again"): it is let go. Close is always Close */
+function lblAct(a){const v=$('lblView');
+  if(a==='x'){lblClose();return}
+  if(performance.now()-(LB.at||0)<350)return;
+  if(a==='whole'&&LB.mode==='crop'){LB.box=[0,0,1,1];lblBox();return}
+  if(a==='read'){lblRead();return}
+  if(a==='stop'){if(LB.ctl)LB.ctl.abort();return}
+  if(a==='use'){lblUse();return}
+  if(a==='fix'&&LB.mode==='result'){LB.fix=true;lblPaint();return}
+  if(a==='rebox'&&LB.mode==='result'){lblFree(LB.rep);LB.rep=null;LB.v=null;LB.plan=null;LB.fix=false;LB.msg='';LB.mode='crop';lblPaint();return}
+  if(LB.mode!=='photo')return;const L=lpFor(),r=L[LB.ph.i];
+  if(a==='prev'||a==='next'){LB.ph.i+=a==='next'?1:-1;LB.arm=false;lblPaint();return}
+  if(a==='del'&&r&&!SHOW){if(!LB.arm){LB.arm=true;lblPaint();clearTimeout(LB.armT);LB.armT=setTimeout(()=>{if(LB.mode==='photo'&&LB.arm){LB.arm=false;lblPaint()}},4000);return}
+    LB.arm=false;lpDel(r.id).then(()=>{if(LB.mode==='photo')lblPaint();render();if(AMV)ampPaint(true)})}}
+(()=>{const v=$('lblView');if(!v)return;
+  const at=e=>{const ft=v.querySelector('[data-lbfit]');if(!ft)return null;const R=ft.getBoundingClientRect();return R.width&&R.height?{R,x:(e.clientX-R.left)/R.width,y:(e.clientY-R.top)/R.height}:null};
+  /* a button. For a finger it is the lift that counts, not the click that follows it: a browser drops the click of a tap made right
+     after a fast drag (it takes the tap as stopping the flick), and the box here is drawn with a drag. The lift is marked as handled,
+     so that no click follows it. That matters: by the time a click came this screen could be gone, and the click would land on the app
+     under it (measured at phone size before this: the click of a tap on Use landed on the System tab). Should a browser send the click
+     anyway, it is swallowed wherever it lands. A mouse or a key still comes as a click */
+  let tb=null,ate=null;
+  v.addEventListener('touchstart',e=>{const t=e.changedTouches[0],b=t&&e.touches.length===1&&e.target.closest?e.target.closest('[data-lbv]'):null;tb=b&&!b.disabled?{a:b.dataset.lbv,x:t.clientX,y:t.clientY}:null},{passive:true});
+  v.addEventListener('touchcancel',()=>{tb=null},{passive:true});
+  v.addEventListener('touchend',e=>{const s=tb,t=e.changedTouches[0];tb=null;if(!s||!t||e.touches.length||!e.cancelable||LB.drag||Math.abs(t.clientX-s.x)>12||Math.abs(t.clientY-s.y)>12)return;
+    const el=document.elementFromPoint(t.clientX,t.clientY),b=el&&el.closest('[data-lbv]');if(!b||b.disabled||b.dataset.lbv!==s.a||!v.contains(b))return;
+    e.preventDefault();ate={x:t.clientX,y:t.clientY,t:performance.now()};lblAct(s.a)},{passive:false});
+  window.addEventListener('click',e=>{const a=ate;ate=null;if(a&&performance.now()-a.t<700&&Math.abs(e.clientX-a.x)<30&&Math.abs(e.clientY-a.y)<30){e.preventDefault();e.stopImmediatePropagation()}},true);
+  v.addEventListener('click',e=>{const b=e.target.closest('[data-lbv]');if(b&&!b.disabled)lblAct(b.dataset.lbv)});
+  v.addEventListener('input',e=>{const el=e.target;if(!el.matches||LB.mode!=='result'||!LB.v)return;if(el.matches('[data-lbin]')){LB.v[el.dataset.lbin]=el.value;lblLive()}else if(el.matches('[data-lbbrand]')){LB.v.nobrand=!el.checked;lblLive()}});
+  v.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-lbin]')){e.preventDefault();e.target.blur()}});
+  /* the box: a drag across the photo draws a new one, corner to corner; a drag that starts on a corner pulls that corner. But a new
+     box often starts on the old one's corner too (a second try at it; or the first try, when the label fills the photo): so a drag
+     from a corner that has gone most of the way across the box is taken as a new box from where the finger went down. Of the two,
+     it is the one that leaves the larger box, with some give so it doesn't flip back and forth at the middle */
+  v.addEventListener('pointerdown',e=>{if(LB.mode!=='crop'||LB.drag||!e.target.closest('[data-lbstage]')||(e.pointerType==='mouse'&&e.button!==0))return;const p=at(e);if(!p)return;e.preventDefault();
+    const b=LB.box,R=p.R,px=p.x*R.width,py=p.y*R.height;let k='';for(const [n,cx,cy] of [['nw',b[0],b[1]],['ne',b[2],b[1]],['sw',b[0],b[3]],['se',b[2],b[3]]])if(Math.abs(px-cx*R.width)<=30&&Math.abs(py-cy*R.height)<=30){k=n;break}
+    if(!k)k='new';LB.drag={k,id:e.pointerId,x:p.x,y:p.y,b:b.slice()};try{v.setPointerCapture(e.pointerId)}catch(err){}});
+  v.addEventListener('pointermove',e=>{const d=LB.drag;if(!d||e.pointerId!==d.id)return;const p=at(e);if(!p)return;e.preventDefault();const c=t=>Math.max(0,Math.min(1,t)),x=c(p.x),y=c(p.y),b0=d.b,mx=44/p.R.width,my=30/p.R.height;let b;
+    if(d.k==='new'){const ax=c(d.x),ay=c(d.y);if(Math.abs(x-ax)*p.R.width<8&&Math.abs(y-ay)*p.R.height<8)return;b=[Math.min(ax,x),Math.min(ay,y),Math.max(ax,x),Math.max(ay,y)]}
+    else{b=b0.slice();if(d.k[1]==='w')b[0]=Math.min(x,b0[2]-mx);else b[2]=Math.max(x,b0[0]+mx);if(d.k[0]==='n')b[1]=Math.min(y,b0[3]-my);else b[3]=Math.max(y,b0[1]+my);
+      const ax=c(d.x),ay=c(d.y),nb=[Math.min(ax,x),Math.min(ay,y),Math.max(ax,x),Math.max(ay,y)],pb=b0.slice(),ar=q=>Math.max(0,q[2]-q[0])*Math.max(0,q[3]-q[1]);
+      if(d.k[1]==='w')pb[0]=x;else pb[2]=x;if(d.k[0]==='n')pb[1]=y;else pb[3]=y;
+      d.nw=nb[2]-nb[0]>=mx&&nb[3]-nb[1]>=my&&ar(nb)>ar(pb)*(d.nw?0.8:1.25);if(d.nw)b=nb}
+    LB.box=b;lblBox()});
+  const end=e=>{const d=LB.drag;if(!d||e.pointerId!==d.id)return;LB.drag=null;try{v.releasePointerCapture(e.pointerId)}catch(err){}const p=at(e),b=LB.box;
+    if(p&&((b[2]-b[0])*p.R.width<44||(b[3]-b[1])*p.R.height<30)){LB.box=d.b;lblBox()}};// a tap, or a box too small to hold a line of print: the box stays as it was
+  v.addEventListener('pointerup',end);v.addEventListener('pointercancel',end);
+  document.addEventListener('keydown',e=>{if(v.hidden||e.key!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();if(LB.mode==='busy'){if(LB.ctl)LB.ctl.abort()}else lblClose()},true);
+  document.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest('[data-lpopen]');if(!o||LB.mode)return;const L=lpFor();if(!L.length)return;const i=L.findIndex(r=>r.id===o.dataset.lpopen);Object.assign(LB,{mode:'photo',back:document.activeElement,ph:{i:i<0?L.length-1:i},arm:false});lblPaint()});
+  lpStart()})();
 const numIn=(v,lo,hi)=>{const n=parseFloat(String(v==null?'':v).replace(/[^0-9.]/g,''));return Number.isFinite(n)&&n>=lo&&n<=hi?n:0};
 /* puts what was read onto the right card (by what the label is for), decodes it, and says what was read */
 let _lblOut=false;// (v161) the last label read was an outdoor unit's, read: its photo is kept as the nameplate's
@@ -9930,14 +10086,15 @@ function applyLabel(r,w0){_lblOut=false;if(!r||typeof r!=='object'||Array.isArra
   let amp='';if(out){const ra=numIn(r.rla,1,80),la=numIn(r.lra,5,400);if(ra)S.rla=Math.round(ra*10)/10;if(la&&la>S.rla)S.lra=Math.round(la*10)/10;amp=[ra?'RLA '+amN(S.rla):'',la&&la>S.rla?'LRA '+amN(S.lra):''].filter(Boolean).join(' · ')}_lblOut=out;// (v161)
   const bits=[brandName(w==='O'?brandFor('O'):S.uBrand),model].filter(Boolean).join(' ');
   return 'Read: '+(bits||'the label')+(serial?' · serial '+serial:'')+(y?' · made '+y:'')+(amp?' · '+amp:'')+'. Check it against the plate.'+(r.note?' '+String(r.note).slice(0,120):'')}
-async function readLabel(file,w){if(!file||!USAMPLE||(UPH[w]&&UPH[w].busy))return;const ctl=new AbortController(),ix=S.unitIx;UPH[w]={busy:true,msg:'Reading the label…',ctl};render();
-  try{const blob=await labelBlob(file);if(ctl.signal.aborted)throw {code:'cancelled'};const r=await USAMPLE.json(LABEL_PROMPT,{images:[blob],signal:ctl.signal});if(S.unitIx!==ix)throw {code:'cancelled'};UPH[w]={msg:applyLabel(r,w)};if(_lblOut&&PH.on&&!phAft())phAdd([file],'out','oplate')}
-  catch(e){const c=ctl.signal.aborted||S.unitIx!==ix?'cancelled':e&&e.code;if(c==='cancelled'){if(UPH[w]&&UPH[w].ctl===ctl)delete UPH[w]}// stopped, or the card it was for is gone: nothing to show
-    else if(['not_granted','sampling_disabled','images_unavailable','not_declared','capability_disabled','capability_removed'].includes(c)){UIMG=false;UPH[w]={err:1,msg:'Reading photos isn\'t available here. Type the model and serial instead.'}}
-    else UPH[w]={err:1,msg:{rate_limited:'Too many photos just now. Wait a minute, then try again.',image_rejected:'That photo couldn\'t be used. Try another, closer and in focus.',invalid_json:'Couldn\'t make out the label. Try again, or a closer, sharper photo.',refused:'That photo couldn\'t be read. Try another one of the label.',empty_completion:'Couldn\'t make out the label. Try a closer, sharper photo.',session_expired:'Sign in again to read photos.',photo:'That photo type can\'t be opened here. Try a JPEG, or a screenshot of it.'}[c]||'Couldn\'t read it just now. Try again.'}}
-  render()}
-(async()=>{try{const s=await claude.use('sample');if(s){USAMPLE=s;const lim=await s.limits().catch(()=>null);if(lim&&lim.images){UIMG=true;if(Array.isArray(lim.images.mediaTypes)&&lim.images.mediaTypes.length)UMEDIA=lim.images.mediaTypes;if(lim.images.maxInputBytes)UMAX=lim.images.maxInputBytes}}}catch(e){}
-  if(UIMG&&activeScreen==='build'&&buildSel==='sys'&&!SHOW)renderBuild()})();
+/* (v173) the label reader on the device (js/label.js): what the app knows about models and serials is handed to it once. The model
+   patterns (a model the patterns only guess a size from doesn't count as known), the Brand families prefixes, the exact models of the
+   component specs, the serial date rules */
+if(window.RCLabel)RCLabel.setup({vendor:'vendor/tesseract/',
+  modelInfo:q=>{const o=modelInfo(q,'I');return o&&!o.generic?o:null},
+  prefixes:EQ.flatMap(f=>f.p.map(p=>({p:eqNz(p),b:f.b,kind:{AC:'ac','Heat pump':'hp',Furnace:'furnace','Air handler':'ah',Coil:'coil'}[f.c]||'',n:f.n}))),
+  exact:(()=>{let set=null;return q=>{if(!set){set=new Set();try{const X=SPX();if(X)X.P.forEach(d=>d[3].forEach(m=>set.add(spNz(m))))}catch(e){}}return set.has(q)}})(),
+  serialYear:(b,s)=>serialDate(b,s),
+  brandKey:t=>{const m=matchBrand(t);return m&&m.k!=='other'?m.k:''}});
 /* the sheet's own controls (its [data-cfg] and [data-key] chips go through the handlers the other sheets use) */
 $('bPanel').addEventListener('click',e=>{if(e.target.closest('[data-opensys]')){selectTarget('sys');return}if(buildSel!=='sys'&&buildSel!=='unit')return;const t=e.target;
   const ut=t.closest('[data-unit]');if(ut){useUnit(Number(ut.dataset.unit));return}
@@ -9946,8 +10103,7 @@ $('bPanel').addEventListener('click',e=>{if(e.target.closest('[data-opensys]')){
   const ds=t.closest('[data-dstep]');if(ds){if(!ds.disabled)ductStep(ds.dataset.dstep,Number(ds.dataset.d));return}
   if(t.closest('[data-udel]')){armU('del');return}if(t.closest('[data-unew]')){armU('new');return}
   const sm=t.closest('[data-usample] button');if(sm){applyPreset(sm.dataset.b,true);return}
-  if(t.closest('[data-ubrandfin]')){const b=S.uBrand;if(!b||b==='other')return;const f=finNow(),o={...(S.brandFin||{})};if(f==='gray')delete o[b];else o[b]=f;S.brandFin=o;S.uFinish='';tick();render();return}
-  const st=t.closest('[data-ustop]');if(st){const p=UPH[st.dataset.ustop];if(p&&p.ctl)p.ctl.abort()}});
+  if(t.closest('[data-ubrandfin]')){const b=S.uBrand;if(!b||b==='other')return;const f=finNow(),o={...(S.brandFin||{})};if(f==='gray')delete o[b];else o[b]=f;S.brandFin=o;S.uFinish='';tick();render();return}});
 function ufldInput(el){const k=el.dataset.ufld,v=el.value;
   if(k==='uName'||k==='uBrandX')S[k]=v.replace(/[<>]/g,'').slice(0,24);
   else if(/^u(Model|Serial)[IO]$/.test(k))S[k]=v.toUpperCase().replace(/[^A-Z0-9\-\/ ]/g,'').trim().slice(0,32);
@@ -9961,7 +10117,7 @@ function ufldChange(el){const k=el.dataset.ufld;
     else if(/^uSerial[IO]$/.test(k)){const d=serialDate(brandFor(w),S[k]);if(d)S['uYear'+w]=d.y}}
   later(render)}
 $('bPanel').addEventListener('input',e=>{const el=e.target;if(el.matches&&el.matches('input[data-ufld]'))ufldInput(el)});
-$('bPanel').addEventListener('change',e=>{const el=e.target;if(!el.matches)return;if(el.matches('[data-uphoto]')){const f=el.files&&el.files[0];if(f)readLabel(f,el.dataset.uphoto);return}if(el.matches('[data-ufld]'))ufldChange(el)});
+$('bPanel').addEventListener('change',e=>{const el=e.target;if(!el.matches)return;if(el.matches('[data-uphoto]')){const f=el.files&&el.files[0],w=el.dataset.uphoto;el.value='';if(f)lblPick(f,w);return}if(el.matches('[data-ufld]'))ufldChange(el)});
 $('bPanel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('input[data-ufld]')){e.preventDefault();e.target.blur()}});
 
 /* ---------------- routing & events ---------------- */
