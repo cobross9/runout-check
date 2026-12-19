@@ -72,14 +72,17 @@ L.push({id:'lennox-ah',b:'lennox',t:'Lennox air handler',fam:5,kind:[0,{CB:'ah'}
     '048':['4 tons',LAH],'060':['5 tons',LAH]},{cap:1}),
   P('Voltage','(?:[0-9A-Z]{3}(?=(?:[0-9A-Z]{2})?$))?',{230:['208/230 V, 1 phase, 60 Hz',LAH]},{h:1}),
   P('Minor revision','(?:[0-9A-Z]{2})?',{},{any:[c=>/^\d\d$/.test(c)?'revision number':'',LAH],h:1})]});
-L.push({id:'lennox-coil',b:'lennox',t:'Lennox evaporator coil',fam:3,kind:[0,{C:'coil'}],parts:[
-  P('Coil','C',{C:['evaporator coil',D]},{k:1}),
-  P('Refrigerant','[XK]',{X:['R-410A',D],K:['R-454B',D]},{k:1}),
-  P('Series','\\d{2}',{35:['series 35',D],40:['series 40',D]}),
-  P('Configuration','[A-Z]',{U:['upflow',D],D:['downflow',D],H:['horizontal',D],C:['cased',D],T:['TXV factory-installed',D]}),
-  P('Configuration','[A-Z]',{U:['upflow',D],D:['downflow',D],H:['horizontal',D],C:['cased',D],T:['TXV factory-installed',D]}),
-  P('Capacity','\\d{2}',{},{any:[c=>+c>=18&&+c<=60?'about '+tn(near(+c)/12)+' tons':'',D]}),
-  P('Cabinet width','[A-D]',{A:['matches an A furnace cabinet',D],B:['matches a B furnace cabinet',D],C:['matches a C furnace cabinet',D],D:['matches a D furnace cabinet',D]})]});
+
+/* ---------------- Trane / American Standard: no chart in the manuals library, so every part is the draft's ---------------- */
+L.push({id:'trane-out',b:'trane',bp:[1,{A:'amstd'}],t:'Trane / American Standard outdoor unit',fam:5,kind:[2,{T:'ac',W:'hp'}],parts:[
+  P('Refrigerant','[45]',{4:['R-410A',D],5:['R-454B',D]},{k:1}),
+  P('Brand','[TA]',{T:['Trane',D],A:['American Standard',D]},{k:1}),
+  P('Unit type','[TW]',{T:['cooling only (air conditioner)',D],W:['heat pump',D]},{k:1}),
+  P('Tier','[A-Z]',{Z:['leadership / variable',D],X:['premium',D],R:['mid tier',D],B:['basic',D]}),
+  P('SEER tier','\\d',{},{any:[()=>'SEER / SEER2 tier digit',D]}),
+  P('Cooling capacity','\\d{3}',{'018':['1.5 tons',D],'024':['2 tons',D],'030':['2.5 tons',D],'036':['3 tons',D],'042':['3.5 tons',D],'048':['4 tons',D],'060':['5 tons',D]},{cap:1}),
+  P('Major design','[A-Z]?',{},{any:[()=>'major design letter',D],h:1}),
+  P('Voltage','[0-9]?',{1:['208/230 V, 1 phase',D],3:['208/230 V, 3 phase',D],4:['460 V, 3 phase',D]},{h:1})]});
 
 /* ---------------- the decoder ---------------- */
 L.forEach(l=>{l.rx=new RegExp('^'+l.parts.map(p=>'('+p.re+')').join(''))});
@@ -96,7 +99,7 @@ function decode(raw){const q=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,
     const tail=q.slice(at),ks=l.kind,kp=parts.find(r=>r.pi===ks[0]),
       kind=kp&&ks[1][kp.s]?ks[1][kp.s]:'',sh=parts.filter(r=>r.s),ok=sh.filter(r=>r.lv==='ok').length;
     const used=[...new Set(sh.flatMap(r=>r.src))];
-    return {id:l.id,b:l.b,t:l.t,q,parts:sh,tail,fam:l.parts.slice(0,l.fam).map((p,i)=>m[i+1]).join(''),kind,kindOk:!!(kp&&kp.lv==='ok'&&kind),
+    const bp=l.bp&&m[l.bp[0]+1];return {id:l.id,b:bp&&l.bp[1][bp]||l.b,t:l.t,q,parts:sh,tail,fam:l.parts.slice(0,l.fam).map((p,i)=>m[i+1]).join(''),kind,kindOk:!!(kp&&kp.lv==='ok'&&kind),
       bad:sh.filter(r=>r.lv==='bad').length,lvl:ok===sh.length&&!tail?'confirmed':ok?'partly':'unverified',src:used.map(id=>({id,b:SRC[id][0],f:SRC[id][1],d:SRC[id][2],p:SRC[id][3]}))}}
   return null}
 return {decode,SRC,L}})();
