@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v174 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v175 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9960,11 +9960,11 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
   /* (v174) the model: what was really checked of it, said plainly. A model of the component specs is checked whole. A pattern starts
      at the front and never reads to the end: the characters it covered are shown with what they decode to, and the ending it never
      looked at is shown apart, underlined (as in the value above the note), to be compared with the plate. A Brand families prefix
-     checks nothing but itself. N.cut: a model the app knows, as shown, cut where the checking stopped (a model it doesn't know is
-     shown as it always was, with its own note: check each character) */
+     checks nothing but itself. N.cut: the model as shown, cut where the checking stopped. (v175) A model the app doesn't know is
+     cut before its first character: none of it was checked, so all of it is underlined. Underlined always means not checked */
   N.cut=['',''];
   if(!r.model)N.model=fix?'Type it here, or leave it empty.':'<b>No model found in this photo.</b> Nothing is filled in for it: type it on the card.';
-  else{const md=r.model,nq=md.replace(/[^A-Z0-9]/g,'').length,n=!kn?0:kn.how==='exact'?nq:kn.how==='prefix'?Math.min(nq,kn.plen||0):Math.min(nq,modelSpan(md)),ct=kn?lblCut(md,n):[md,''];if(kn)N.cut=ct;
+  else{const md=r.model,nq=md.replace(/[^A-Z0-9]/g,'').length,n=!kn?0:kn.how==='exact'?nq:kn.how==='prefix'?Math.min(nq,kn.plen||0):Math.min(nq,modelSpan(md)),ct=N.cut=lblCut(md,n);
     const hd=`<b>${esc(ct[0].replace(/[\s\-\/]+$/,''))}</b>`,tl=`<u class="lbvun">${esc(ct[1])}</u>`,tx=kn&&kn.txt?esc(kn.txt):'',
       fx=same('model')&&rep.model.fixed?` Read as <b>${esc(rep.model.read)}</b>: ${pl(rep.model.fixed)} changed to make that match.`:'';
     N.model=!kn?'Not a model the app knows, so no character was changed. Check each one against the plate.'+(D.tons?` Its size digits read as ${tonTxt(D.tons)} ton: the size is set to that.`:'')
@@ -9993,7 +9993,7 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
 function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,none=!rep.model&&!rep.serial&&!fix;
   const row=(k,lab,ph,sm,num)=>{const val=v[k]||'',st=rep[k]&&rep[k].strip?`<div class="lbvstrip" data-lbstrip="${k}"></div>`:'',
       box=fix?`<input class="lbvin" data-lbin="${k}" value="${esc(val)}" placeholder="${ph}" aria-label="${lab}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="${num?6:k==='serial'?24:32}"${num?' inputmode="decimal"':''}>`
-        :val?(k==='model'&&N.cut[1]&&N.cut[0]+N.cut[1]===val?`<b class="lbvv">${esc(N.cut[0])}${N.cut[1]?`<u class="lbvun">${esc(N.cut[1])}</u>`:''}</b>`:`<b class="lbvv">${esc(val)}</b>`):'';// (v174) the part of the model nothing checked is underlined
+        :val?(k==='model'&&N.cut[1]&&N.cut[0]+N.cut[1]===val?`<b class="lbvv">${esc(N.cut[0])}${N.cut[1]?`<u class="lbvun">${esc(N.cut[1])}</u>`:''}</b>`:`<b class="lbvv">${esc(val)}</b>`):'';// (v174) the part of the model nothing checked is underlined; (v175) all of a model the app doesn't know
     return `<div class="lbvrow${sm?' sm':''}${val||fix?'':' none'}"><span class="lbvk">${lab}</span><div class="lbvc">${sm?`<div class="lbvpair">${st}${box}</div>`:st+box}<p class="lbvwhy" data-lbwhy="${k}">${N[k]||''}</p></div></div>`};
   let h=`<div class="lbvtop"><span class="lbvt"><b>${none?'No model or serial found':'Check what it read'}</b><span>${none?'Nothing was filled in.':'Nothing is filled in until you tap Use.'}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`
     +`<div class="lbvres"><figure class="lbvpic"><div data-lbpic></div><figcaption>The label as it was read: cut to your box, straightened, contrast raised${rep.turn?', turned upright':''}.</figcaption></figure><div class="lbvpan">`;
