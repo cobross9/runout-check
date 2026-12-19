@@ -10085,7 +10085,7 @@ const LVK=['model','serial','rla','lra','refr'];
 function lvCan(){if(!window.isSecureContext)return 'https';if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return 'none';return LV.no||''}
 function lvOpen(w){if(!lblOn()||LB.mode||SHOW)return;
   Object.assign(LB,{mode:'live',w:w||'',ask:true,file:null,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:null,back:document.activeElement});if(w)delete UPH[w];scanSay();
-  Object.assign(LV,{cand:Object.fromEntries(LVK.concat('brand').map(k=>[k,new Map()])),found:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0});
+  Object.assign(LV,{cand:Object.fromEntries(LVK.concat('brand').map(k=>[k,new Map()])),found:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0,pk:[]});
   lblPaint();lvStart()}
 async function lvStart(){const g=++LV.gen;let s=null;lvUi();
   try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:2160}}})}
@@ -10123,7 +10123,11 @@ function lvLook(vd,g){const sw=Math.max(32,Math.round(Math.min(LVP.sampleW,g.w))
   return {range,sharp:p/range,motion}}
 function lvTick(){if(LB.mode!=='live'||document.hidden)return;const vd=$('lblView').querySelector('video');if(!vd||!vd.videoWidth)return;const g=lvRegion(vd);if(!g)return;
   let L=null;try{L=lvLook(vd,g)}catch(e){return}LV.look=L;LV.n=L.motion<LVP.motion?LV.n+1:0;
-  const ok=LV.n>=LVP.steadyN&&L.sharp>=LVP.sharp&&L.range>=LVP.range;
+  /* sharp: past the floor, and near the sharpest of the last two seconds (a camera still finding its focus waits for the peak). On
+     the test photos a real, steady camera picture measured 0.26 to 1.25, and the same pictures blurred by one pixel 0.18 to 0.5: no one
+     number tells them apart, so the floor stays low and the peak does the rest */
+  const now=performance.now();LV.pk=(LV.pk||[]).filter(q=>now-q[0]<2000);LV.pk.push([now,L.sharp]);L.ok=L.sharp>=Math.max(LVP.sharp,0.8*Math.max(...LV.pk.map(q=>q[1])));
+  const ok=LV.n>=LVP.steadyN&&L.ok&&L.range>=LVP.range;
   if(ok&&!LV.busy&&LV.fail<3)lvRead(vd,g);else lvUi()}
 const lvBrands=()=>[...new Set((LB.w?[brandFor(LB.w),brandFor(LB.w==='I'?'O':'I')]:[brandFor('I'),brandFor('O')]).filter(Boolean))];
 /* that frame, read: the whole frame is taken (it becomes the label's photo if this read is used), and only the box is read */
@@ -10131,7 +10135,7 @@ async function lvRead(vd,g){LV.busy=true;const gen=LV.gen,ctl=LV.ctl=new AbortCo
   const box=[g.x/g.vw,g.y/g.vh,(g.x+g.w)/g.vw,(g.y+g.h)/g.vh];let rep=null;
   try{F.getContext('2d').drawImage(vd,0,0,g.vw,g.vh);lvUi();rep=await RCLabel.read(F,box,{signal:ctl.signal,brands:lvBrands()})}catch(e){if(gen===LV.gen&&!(e&&e.code==='cancelled'))LV.fail++}
   if(LV.ctl===ctl)LV.ctl=null;if(gen!==LV.gen||LB.mode!=='live'){lblFree(rep);F.width=F.height=0;return}
-  LV.busy=false;LV.n=0;if(!rep){F.width=F.height=0;lvUi();return}LV.fail=0;LV.reads++;
+  LV.busy=false;if(!rep){F.width=F.height=0;lvUi();return}LV.fail=0;LV.reads++;
   /* a value is found when a second read agrees with an earlier one; this read is then the one it is shown from */
   const R={rep,F,box,use:0},key=v=>String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,'');
   for(const k of LVK){const f=rep[k],q=f?key(f.v):'';if(!q||LV.found[k])continue;const n=(LV.cand[k].get(q)||0)+1;LV.cand[k].set(q,n);if(n>=2){LV.found[k]={R,f};R.use++}}
@@ -10155,7 +10159,7 @@ async function lvLight(){const t=LV.track;if(!t||!LV.canTorch)return;const on=!L
 /* the line over the box, what is found, the light: written in place, never by painting the view again (that would drop the camera) */
 function lvUi(){if(LB.mode!=='live')return;const v=$('lblView'),h=v.querySelector('[data-lvhint]'),L=LV.look,fd=LV.found;if(!h)return;
   const t=!LV.stream?'Starting the camera…':LV.fail>=3?'The reader couldn’t start on this device. Close this and type the model and serial.':LV.busy?'Reading…':!L?'Fit the model and serial lines in the box.'
-    :L.motion>=LVP.motion||LV.n<LVP.steadyN?'Hold still.':L.range<LVP.range?'Fit the model and serial lines in the box.':L.sharp<LVP.sharp?'Not sharp yet: hold still, or move back a little.':'Reading…';
+    :L.motion>=LVP.motion||LV.n<LVP.steadyN?'Hold still.':L.range<LVP.range?'Fit the model and serial lines in the box.':!L.ok?'Not sharp yet: hold still, or move back a little.':'Reading…';
   if(h.textContent!==t)h.textContent=t;
   for(const k of ['model','serial']){const el=v.querySelector(`[data-lvk="${k}"]`);if(!el)continue;const f=fd[k],s=f?String(f.f.v):'looking…';el.classList.toggle('ok',!!f);const b=el.querySelector('b');if(b.textContent!==s)b.textContent=s;const i=el.querySelector('i');i.textContent=f?'✓':''}
   const lb=v.querySelector('[data-lbv="light"]');if(lb){lb.hidden=!LV.canTorch||!LV.stream;lb.setAttribute('aria-pressed',String(LV.torch));lb.textContent=LV.torch?'Light off':'Light'}}
