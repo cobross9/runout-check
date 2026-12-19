@@ -17,6 +17,8 @@ A read counts as right only when every letter and digit matches the answer. Dash
 Options:
   --only 03,07        just these photos
   --boxes FILE        another boxes file inside label-tests/ (or "none" to read each whole photo)
+  --brand KEY         run the way the app runs on a job whose card has this brand: it is handed to the reader as the job's
+                      brand. KEY is the app's own name for it: lennox, carrier, trane, goodman, rheem, ...
   --log               also print the reader's own notes for each photo
   --set psm:6,flat:0  reader settings to try (for tuning)
   --cache DIR         keep finished readings in DIR so the next run with the same pictures is quicker
@@ -24,7 +26,7 @@ Options:
   --debug             with --log: every row of text the reader saw
   --dump DIR          save the cleaned crop and the close-ups of each photo to DIR (they show the plates: keep DIR private)
 """
-import argparse, http.server, json, os, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.parse
+import argparse, http.server, json, os, re, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(ROOT, 'label-tests')
@@ -171,6 +173,7 @@ def main():
     ap = argparse.ArgumentParser(description='Score the label reader on the photos in label-tests/.')
     ap.add_argument('--only', default='')
     ap.add_argument('--boxes', default='boxes.txt')
+    ap.add_argument('--brand', default='')
     ap.add_argument('--log', action='store_true')
     ap.add_argument('--set', dest='settings', default='')
     ap.add_argument('--cache', default='')
@@ -201,6 +204,17 @@ def main():
     q = {'boxes': a.boxes}
     if a.only:
         q['only'] = a.only
+    if a.brand:
+        # a name the app doesn't have would run exactly like no brand at all, and look like a clean result: stop instead
+        a.brand = a.brand.strip().lower()
+        try:
+            src = open(os.path.join(ROOT, 'js', 'app.js'), encoding='utf-8').read()
+            keys = [k for k in re.findall(r"\['([a-z]+)','", re.search(r'const BRANDS=\[(.*?)\];', src).group(1)) if k != 'other']
+        except Exception:
+            keys = []
+        if keys and a.brand not in keys:
+            sys.exit("--brand %s is not a brand the app has. Its names for them: %s" % (a.brand, ', '.join(keys)))
+        q['brand'] = a.brand
     if a.settings:
         q['set'] = a.settings
     if a.cache:
@@ -244,7 +258,7 @@ def main():
         return 'WRONG   read %s   (plate: %s)' % (read, want)
 
     names = STATE['names'] or list(answers)
-    print('\nLABEL READER SCORE    boxes: %s%s' % (a.boxes, ('    settings tried: ' + a.settings) if a.settings else ''))
+    print('\nLABEL READER SCORE    boxes: %s%s%s' % (a.boxes, ("    brand on the job's card: " + a.brand.strip().lower()) if a.brand else '', ('    settings tried: ' + a.settings) if a.settings else ''))
     print('-' * 100)
     secs = []
     for name in names:
@@ -265,6 +279,8 @@ def main():
             note.append('turned %s°' % r['turn'])
         if fixes:
             note.append('%d look-alike character%s swapped' % (fixes, '' if fixes == 1 else 's'))
+        if r.get('by') and r.get('serial'):
+            note.append("serial's date code: %s's (a brand from %s)" % (r['by'], {'plate': "the plate's brand word", 'model': 'the model', 'job': "the job's card"}.get(r.get('from'), '?')))
         if extra:
             note.append('also read: ' + ', '.join(extra))
         note.append('%.0f s' % ((r.get('ms') or 0) / 1000.0))
@@ -279,6 +295,9 @@ def main():
         print('%s  %d of %d right     %d wrong, %d nothing found' % (label, t[0], n, t[1], t[2]))
     if skipped:
         print('Not scored (marked ? in answers.txt): ' + ', '.join(skipped))
+    if a.brand:
+        used = [os.path.splitext(r.get('name') or '')[0] for r in STATE['rows'] if r.get('from') == 'job' and r.get('serial')]
+        print("Serials dated by the job's card brand (%s): %s" % (a.brand.strip().lower(), ', '.join(used) if used else 'none'))
     if secs:
         print('Time on this PC: about %.0f s a photo (%.0f s in all). An iPad or a phone will be slower.' % (sum(secs) / len(secs), time.time() - t0))
     if STATE['err']:

@@ -27,14 +27,17 @@
       const key=[cv.width,cv.height,(a>>>0).toString(16),(b>>>0).toString(16),(c>>>0).toString(16)].join('-');
       try{const r=await fetch('/_cache/'+key,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}
       const v=await run();try{await fetch('/_cache/'+key,{method:'PUT',body:JSON.stringify(v)})}catch(e){}return v});
+    /* the brand on the job's card, handed to the reader the way the app hands it (?brand=lennox). None: a job with no brand set.
+       (The script has already checked that it is one of the app's own names for a brand) */
+    const brand=(q.get('brand')||'').trim().toLowerCase();
     await post('/_start',{names,settings:L.P});
     for(const name of names){const t0=performance.now();let r=null,err='';
-      try{const blob=await (await fetch('../label-tests/'+name,{cache:'no-store'})).blob(),src=await L.load(blob);r=await L.read(src,boxes.get(name)||[0,0,1,1],{debug:!!q.get('debug')});src.width=src.height=0;
+      try{const blob=await (await fetch('../label-tests/'+name,{cache:'no-store'})).blob(),src=await L.load(blob);r=await L.read(src,boxes.get(name)||[0,0,1,1],{debug:!!q.get('debug'),brands:brand?[brand]:[]});src.width=src.height=0;
         if(q.get('dump')){const put=(what,cv)=>cv&&cv.width?post('/_dump',{name,what,data:cv.toDataURL('image/jpeg',0.85)}):null;await put('view',r.view);await put('model',r.model&&r.model.strip);await put('serial',r.serial&&r.serial.strip)}}
       catch(e){err=String(e&&(e.code||e.message)||e)}
       const f=k=>r&&r[k]?r[k].v:'';
       say(name+'  '+(err?'failed: '+err:'done'));
-      await post('/_row',{name,model:f('model'),serial:f('serial'),known:r&&r.model?r.model.known:'',fixedM:r&&r.model?r.model.fixed:0,fixedS:r&&r.serial?r.serial.fixed:0,rla:f('rla'),lra:f('lra'),refr:f('refr'),turn:r?r.turn:0,ms:Math.round(performance.now()-t0),err,log:r?r.log:[]})}
+      await post('/_row',{name,model:f('model'),serial:f('serial'),known:r&&r.model?r.model.known:'',fixedM:r&&r.model?r.model.fixed:0,fixedS:r&&r.serial?r.serial.fixed:0,by:r&&r.serial?r.serial.by||'':'',from:r&&r.serial?r.serial.from||'':'',rla:f('rla'),lra:f('lra'),refr:f('refr'),turn:r?r.turn:0,ms:Math.round(performance.now()-t0),err,log:r?r.log:[]})}
     await post('/_done',{});say('Finished.');
   }catch(e){say('Stopped: '+(e&&e.message||e));await post('/_done',{err:String(e&&e.message||e)})}
 })();

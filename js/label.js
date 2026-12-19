@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK · the label reader (v173)
+   RUNOUT CHECK · the label reader (v174)
 
    Reads a unit's nameplate from a photo, on the device itself. The reading is done by the Tesseract kept in vendor/ (the same one
    that reads scanned manuals), so it is free, it works with no signal, and the photo never leaves the iPad or the phone.
@@ -19,7 +19,9 @@
               7. the likeliest spots are read again, closer: one line each, at two sizes. The readings of a spot are then settled:
                  the one the app knows first, then the one most readings agree on
               8. look-alike characters (0/O, 1/I, 5/S, 8/B) are swapped only when the swapped version is a model the app knows (or a
-                 serial that fits its brand's date code) and the text as read is not
+                 serial that fits its brand's date code) and the text as read is not. In a serial, only for a brand the plate itself
+                 proves (its brand word, or a model the app knows as read): never for the brand on the job's card. The report says
+                 whose date code was used and where that brand came from (serial.by, serial.from: plate, model or job)
               9. a weak result (no known model, or no serial) gets one more full reading with the strokes thickened
              10. RLA, LRA and the refrigerant are kept only when a clean value sits beside its own label
    Nothing here touches the job: read() only reports. The app shows the report beside the cropped photo and the tech taps Use or Fix.
@@ -453,31 +455,43 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
           if(lone)extra++;else n++;await twice(c,again);if(c.g&&c.g.kn)known=true}
         for(const c of C){const v=sc(c,false);if(v>=0&&(!model||v>model.sc))model={sc:v,c,g:c.g}}
         if(o.debug)C.slice(0,4).forEach(c=>log.push('  M spot readings: '+c.rd.map(r=>r.src+':'+r.q).join(' ')))}
-      /* the serial: its date code is the brand's, and the brand comes from the model, from the plate, or from the job */
-      let pb='';for(const r of RD)if(!pb)pb=plateBrand(r.tk);const brands=[];
-      if(model&&model.g.kn&&model.g.kn.brand)brands.push(model.g.kn.brand);if(pb&&K&&K.brandKey){const k=K.brandKey(pb);if(k&&!brands.includes(k))brands.push(k)}
-      (o.brands||[]).forEach(b=>{if(b&&!brands.includes(b))brands.push(b)});
-      const sfix=v=>brands.length?fixBy(v,x=>!!serialRule(x,brands)):null,mq=model?model.g.q:'';
+      /* the serial. A date code is a brand's, and two kinds of brand are in play (v174):
+           proved by the plate   the brand word read on it, or the brand of a model the app knows exactly as it was read, with no
+                                 character changed (by a Brand families prefix: one of four characters or more). Only a proved brand
+                                 may change a look-alike character in a serial.
+           a lead                the brands on the job's cards, and a model's brand that isn't proof. A lead never changes a
+                                 character: it only picks out, and dates, a serial that fits its date code exactly as it was read.
+                                 Nor does it choose between two readings of one spot: that would be deciding a character.
+         So a serial that was read right is never bent to fit the brand on the card the tech happened to tap */
+      let pb='';for(const r of RD)if(!pb)pb=plateBrand(r.tk);const BR=[];
+      const addB=(b,from,sure)=>{if(!b)return;const e=BR.find(v=>v.b===b);if(!e)BR.push({b,from,sure});else if(sure&&!e.sure){e.sure=true;e.from=from}};
+      if(pb&&K&&K.brandKey)addB(K.brandKey(pb),'plate',true);
+      if(model&&model.g.kn&&model.g.kn.brand){const kn=model.g.kn;addB(kn.brand,'model',!model.g.n&&(kn.how!=='prefix'||kn.plen>=4))}
+      (o.brands||[]).forEach(b=>addB(b,'job',false));
+      const sure=BR.filter(v=>v.sure).map(v=>v.b),lead=BR.filter(v=>!v.sure).map(v=>v.b);
+      const sfix=v=>(sure.length?fixBy(v,x=>!!serialRule(x,sure)):null)||(lead.length&&serialRule(v,lead)?{q:v,n:0,lead:1}:null),mq=model?model.g.q:'';
+      /* whose date code a serial fits as it stands, and where that brand came from: a proved brand before a lead */
+      const whose=q=>{for(const s of [true,false])for(const v of BR){if(v.sure!==s)continue;const y=serialRule(q,[v.b]);if(y)return {b:v.b,from:v.from,y}}return null};
       let serial=null;
       {const list=[].concat(...RD.map(r=>r.F.S));
         const one=(w,x)=>Object.assign({d:w.t.replace(/[^A-Z0-9\-\/]/g,'').replace(/^[\-\/]+|[\-\/]+$/g,''),q:w.a,conf:w.c,h:w.h,box:{x:w.x0,y:w.y0,w:w.x1-w.x0,h:w.y1-w.y0},anc:0,rel:'',ak:'',src:w.src},x||{});
         /* anywhere on the plate: one word of nine to twelve characters that fits the brand's date code */
-        if(brands.length)for(const w of all){if(w.an||w.a.length<9||w.a.length>12||!serialShape(w.a)||!sfix(w.a))continue;list.push(one(w))}
+        if(BR.length)for(const w of all){if(w.an||w.a.length<9||w.a.length>12||!serialShape(w.a)||!sfix(w.a))continue;list.push(one(w))}
         /* the same, among what was read at the spots tried for the model (on some plates the serial is what sits under a MODEL label) */
-        if(brands.length)for(const c of MS){if(model&&c===model.c)continue;for(const r of c.rd){if(r.q.length<9||r.q.length>12||!serialShape(r.q)||!sfix(r.q))continue;list.push({d:r.d,q:r.q,conf:r.conf,h:c.h,box:{x:c.box.x,y:c.box.y,w:c.box.w,h:c.box.h},anc:0,rel:'',ak:'',src:r.src})}}
+        if(BR.length)for(const c of MS){if(model&&c===model.c)continue;for(const r of c.rd){if(r.q.length<9||r.q.length>12||!serialShape(r.q)||!sfix(r.q))continue;list.push({d:r.d,q:r.q,conf:r.conf,h:c.h,box:{x:c.box.x,y:c.box.y,w:c.box.w,h:c.box.h},anc:0,rel:'',ak:'',src:r.src})}}
         /* and the line right under the model, starting where it starts, in the same print: where a plate with no SERIAL label keeps it */
         if(model){const m=model.c;for(const w of all){if(w.an||!serialShape(w.a)||/\//.test(w.t))continue;const dy=w.y0-(m.box.y+m.box.h);
             if(!(dy>-0.3*m.h&&dy<1.8*m.h&&Math.abs(w.x0-m.box.x)<2*m.h&&w.h>m.h*0.65&&w.h<m.h*1.5))continue;list.push(one(w,{under:true}));
             const nx=bandOf(w)(w,false,1)[0];
             if(nx&&!nx.an&&nx.x0-w.x1<Math.max(w.h,nx.h)*0.8&&/\d/.test(nx.a)){const c=one(w,{under:true});c.d+=nx.t.replace(/[^A-Z0-9\-\/]/g,'');c.q=an(c.d);c.conf=(w.c+nx.c)/2;c.box.w=nx.x1-w.x0;list.push(c)}}}
-        const keyS=q=>{if(!serialShape(q)||q===mq)return null;const f=sfix(q),v=f?f.q:q;return {q:v,f:!!f,n:f?f.n:0,kv:f?10-f.n:0,pf:v.length>=9&&v.length<=14?1:0}},again=c=>settle(c,keyS);
+        const keyS=q=>{if(!serialShape(q)||q===mq)return null;const f=sfix(q),v=f?f.q:q;return {q:v,f:!!f,n:f?f.n:0,kv:f&&!f.lead?10-f.n:0,pf:v.length>=9&&v.length<=14?1:0}},again=c=>settle(c,keyS);
         const sc=c=>{const g=c.g;if(!g)return -1;const v=serialScore(c.anc,c.rel,c.under,g.conf,g.f?g:null,g.q,RD[0].tk.filter(w=>w.a===g.q).length,mq);return v<0?-1:v+(g.src.size-1)*8};
         const SS=gather(list);SS.forEach(c=>{c.g=again(c);c.pre=sc(c);if(c.pre<0&&!c.g&&c.anc>=2&&c.rel==='right')c.pre=0.5});
         const C=SS.filter(c=>c.pre>=0).sort((a,b)=>b.pre-a.pre);log.push('serial candidates: '+tell(C,c=>c.g&&c.g.f?' fits':''));
         let n=0;for(const c of C){if(n>=P.strips)break;n++;await twice(c,again)}
         for(const c of C){const v=sc(c);if(v>=0&&(!serial||v>serial.sc))serial={sc:v,c,g:c.g}}
         if(o.debug)C.slice(0,4).forEach(c=>log.push('  S spot readings: '+c.rd.map(r=>r.src+':'+r.q).join(' ')))}
-      return {model,serial,pb,brands}};
+      return {model,serial,pb,whose}};
     const RD=[{src:'main',tk:TK,F}];if(TK2.length)RD.push({src:'half',tk:TK2,F:F2});
     let E=await evaluate(RD);
     /* a weak result (no model the app knows, or no serial at all): the print is read once more with every stroke thickened, which is
@@ -487,15 +501,15 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
       const sm=zBig?crop(cv,{x:0,y:0,w:cv.width,h:cv.height},zBig):null,bc=bolded(sm||cv),TK3=toks(await ocr(bc,P.psm,'',sig));chk();bc.width=bc.height=0;if(sm){sm.width=sm.height=0;TK3.forEach(w=>{w.x0/=zBig;w.y0/=zBig;w.x1/=zBig;w.y1/=zBig;w.h/=zBig;w.cx/=zBig;w.cy/=zBig})}
       const F3=fields(TK3);TK3.forEach(w=>{w.src='bold'});F3.M.concat(F3.S).forEach(c=>{c.src='bold'});
       rows(TK3,'thickened row');log.push('read again with the print thickened: words '+TK3.length);RD.push({src:'bold',tk:TK3,F:F3});E=await evaluate(RD)}
-    const model=E.model,serial=E.serial,pb=E.pb,brands=E.brands;
+    const model=E.model,serial=E.serial,pb=E.pb,wh=serial?E.whose(serial.g.q):null;
     /* the rest, and the report */
     const X=extras(TK,F.band),cut=(ws)=>{if(!ws||!ws.length)return null;const x0=Math.min(...ws.map(w=>w.x0)),y0=Math.min(...ws.map(w=>w.y0)),x1=Math.max(...ws.map(w=>w.x1)),y1=Math.max(...ws.map(w=>w.y1)),h=median(ws.map(w=>w.h)),r={x:Math.max(0,x0-h),y:Math.max(0,y0-h*0.5)};r.w=Math.min(T.ow,x1+h)-r.x;r.h=Math.min(T.oh,y1+h*0.5)-r.y;return crop(cv,r,Math.max(0.6,Math.min(3,P.stripH/Math.max(8,h))))};
     const stripOf=c=>c.cv||(c.cv=stripCv(c,P.stripH).sc),fixed=g=>{const a=an(g.d);let n=0;for(let i=0;i<a.length;i++)if(a[i]!==g.q[i])n++;return n};
     const out={ms:Math.round(performance.now()-t0),turn:L.q,slope:ang*180/Math.PI,view:cv,brand:pb,log,
       model:model?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),known:g.kn?g.kn.how:'',brand:g.kn?g.kn.brand:'',kind:g.kn?g.kn.kind:'',txt:g.kn?g.kn.txt:'',conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(model.c)}))(model.g):null,
-      serial:serial?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),year:serialRule(g.q,brands)||0,conf:Math.round(g.conf),seen:g.src.size,how:serial.c.anc?'label':g.f?'date code':'under the model',strip:stripOf(serial.c)}))(serial.g):null,
+      serial:serial?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),year:wh?wh.y:0,by:wh?wh.b:'',from:wh?wh.from:'',conf:Math.round(g.conf),seen:g.src.size,how:serial.c.anc?'label':g.f?'date code':'under the model',strip:stripOf(serial.c)}))(serial.g):null,
       rla:X.rla?{v:X.rla.v,strip:cut([X.rla.A,X.rla.w])}:null,lra:X.lra?{v:X.lra.v,strip:cut([X.lra.A,X.lra.w])}:null,refr:X.refr?{v:X.refr.v,strip:cut(X.refr.ws)}:null};
-    log.push('model: '+(out.model?out.model.v+(out.model.fixed?' (read as '+out.model.read+')':'')+' '+(out.model.known||'not known'):'none')+' · serial: '+(out.serial?out.serial.v+(out.serial.fixed?' (read as '+out.serial.read+')':'')+' by '+out.serial.how:'none')+' · '+out.ms+' ms');
+    log.push('model: '+(out.model?out.model.v+(out.model.fixed?' (read as '+out.model.read+')':'')+' '+(out.model.known||'not known'):'none')+' · serial: '+(out.serial?out.serial.v+(out.serial.fixed?' (read as '+out.serial.read+')':'')+' by '+out.serial.how+(out.serial.by?', date code of '+out.serial.by+' (a brand from the '+({plate:'plate’s brand word',model:'model',job:'job’s card'}[out.serial.from])+')':''):'none')+' · '+out.ms+' ms');
     return out}
   finally{rest()}}
 /* a model exactly as it stands (typed by the tech, say): what the app knows of it, with no look-alike swap */

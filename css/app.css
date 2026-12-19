@@ -1862,6 +1862,9 @@ html.lbv-on .space,html.lbv-on #hud,html.lbv-on #rail,html.lbv-on .tabbar,html.l
 .lbvstrip{height:38px;background:#fff;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
 .lbvstrip canvas{display:block;height:100%;width:100%;object-fit:contain;object-position:left center}
 .lbvv{font:700 18px/1.25 var(--mono);letter-spacing:.03em;overflow-wrap:anywhere}
+/* (v174) the part of a model that nothing checked: underlined, in the value and in the note under it. Underlined means compare it with the plate */
+.lbvun{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+.lbvwhy .lbvun{font-weight:700;color:var(--ink)}
 .lbvrow.none .lbvwhy{color:var(--ink)}
 .lbvwhy{font-size:12.5px;line-height:1.45;margin:0;color:var(--ink2)}
 .lbvwhy:empty{display:none}

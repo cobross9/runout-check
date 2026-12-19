@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v173 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v174 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9722,6 +9722,10 @@ function modelInfo(raw,w){const q=String(raw||'').toUpperCase().replace(/[^A-Z0-
   p.push(o.generic?'Size digits read as '+tonTxt(o.tons)+' ton (check it)':((bn?bn+' ':'')+(KINDN[o.kind]||'unit')).replace(/^./,c=>c.toUpperCase()));
   if(!o.generic){if(o.afue)p.push(o.afue+' %');else if(o.eff)p.push(o.eff==='80'?'80 %':'90 %+');if(o.kbtu)p.push(o.kbtu+',000 BTU');if(o.tons)p.push(tonTxt(o.tons)+(o.kind==='furnace'?'-ton blower':' ton'));if(o.width)p.push(widTxt(o.width)+' cabinet');if(o.refr)p.push(REFN[o.refr]);if(o.stages)p.push({1:'single-stage',2:'two-stage',v:'inverter'}[o.stages]);if(o.blower)p.push({psc:'PSC blower',ecm:'constant-torque blower',vs:'variable-speed blower'}[o.blower])}
   o.txt=p.join(' · ');return o}
+/* (v174) how much of a model the patterns above really check: how many of its leading letters and digits the pattern that knows it
+   covers. Every pattern starts at the front of the model and none reads to its end, so the ending of a model a pattern "knows" was
+   never looked at. 0: no pattern knows it. (The same walk through MP as modelInfo, which is left as it was) */
+function modelSpan(raw){const q=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(q.length<5)return 0;for(const [re,f] of MP){const m=q.match(re);if(m&&f(m))return m[0].length}return 0}
 /* what the model says goes onto the system: the drawing and the other screens follow. A furnace's or air handler's blower size only sets the
    tonnage when the outdoor unit hasn't */
 function applyInfo(o,w){if(!o)return;const out=w==='O',oT=(modelInfo(S.uModelO,'O')||{}).tons;
@@ -9903,6 +9907,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ubar] [dat
    that applyLabel does what it always did: the right card, the decode, the year, the amps ---- */
 function lblOn(){return !!(window.RCLabel&&RCLabel.ready)}
 const lblTxt=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9\-\/ ]/g,'').trim().slice(0,32);
+/* (v174) a model as shown, cut after its first n letters and digits: what was checked, and the rest (a dash between the two stays with the first) */
+const lblCut=(t,n)=>{t=String(t||'');let i=0,c=0;for(;i<t.length&&c<n;i++)if(/[A-Z0-9]/.test(t[i]))c++;while(i<t.length&&!/[A-Z0-9]/.test(t[i]))i++;return [t.slice(0,i),t.slice(i)]};
 const LBU={ac:'condenser',hp:'heat pump',furnace:'furnace',ah:'air handler',coil:'coil'},LBA={ac:'an air conditioner',hp:'a heat pump',furnace:'a furnace',ah:'an air handler',coil:'a coil'};
 /* ---- the outside unit's label photo, kept on this device. The job's photo store lives in Claude; where it isn't there, the photo a label
    was read from stays in this browser's own storage: shrunk (which drops where it was taken), never sent anywhere, shown on the outside
@@ -9938,11 +9944,11 @@ function lblR(){const v=LB.v,rep=LB.rep,md=lblTxt(v.model),kn=md?RCLabel.know(md
   const bk=kn&&kn.brand?kn.brand:'',bn=v.nobrand?'':bk?brandName(bk):(rep&&rep.brand)||'';
   return {r:{unit,brand:bn,model:md,serial:lblTxt(v.serial).replace(/\s/g,'').slice(0,24),mfgDate:'',tons:null,btuIn:null,afue:null,refrigerant:out?v.refr:'',rla:out?v.rla:null,lra:out?v.lra:null,note:''},kn,kind,out,coil:unit==='coil',w:out?'O':/furnace|air handler/.test(unit)?'I':LB.w,from:bk?'model':'plate'}}
 /* applyLabel run and taken straight back: exactly what Use would fill in, with nothing filled in. What changed is named, so the
-   screen can say it before the tech taps Use */
+   screen can say it before the tech taps Use. bk, bn: the brand the card will then have (its date code is what dates the serial) */
 const LBK=[['the brand',['uBrand','uBrandX']],['the outside unit’s brand',['uBrandO']],['the model',['uModelI','uModelO']],['the serial',['uSerialI','uSerialO']],['the year',['uYearI','uYearO']],['the outside unit’s type',['sysType']],['the inside unit’s type',['bHeat']],['the size',['tons']],['the refrigerant',['refr']],['the compressor’s staging',['stages']],['the furnace’s efficiency',['bEff','gAfue']],['the furnace’s input',['gIn']],['the cabinet width',['bCabW']],['the blower type',['bBlower']],['the RLA',['rla']],['the LRA',['lra']]];
 function lblDry(r,w0,w){const snap={...S},o0=_lblOut;let D=null;
   try{applyLabel(r,w0);const sd=r.serial?serialDate(brandFor(w),S['uSerial'+w]):null,ch=new Set(Object.keys(S).concat(Object.keys(snap)).filter(k=>S[k]!==snap[k])),will=LBK.filter(([n,ks])=>ks.some(k=>ch.delete(k))).map(x=>x[0]);if(ch.size)will.push('other settings the model sets');
-    D={will,sdy:sd?sd.y:0,year:S['uYear'+w]!==snap['uYear'+w]?S['uYear'+w]:0,tons:S.tons!==snap.tons?S.tons:0,bn:brandName(brandFor(w)),bch:S.uBrand!==snap.uBrand||S.uBrandO!==snap.uBrandO||(S.uBrandX||'')!==(snap.uBrandX||'')}}
+    D={will,sdy:sd?sd.y:0,year:S['uYear'+w]!==snap['uYear'+w]?S['uYear'+w]:0,tons:S.tons!==snap.tons?S.tons:0,bn:brandName(brandFor(w)),bk:brandFor(w)||'',bch:S.uBrand!==snap.uBrand||S.uBrandO!==snap.uBrandO||(S.uBrandX||'')!==(snap.uBrandX||'')}}
   catch(e){}finally{for(const k of Object.keys(S))if(!(k in snap))delete S[k];Object.assign(S,snap);_lblOut=o0}return D}
 /* the words beside each value: where it was read, what the app knows of it, what was changed, what Use will do with it */
 function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=lblDry(r,LB.w,P.w)||{will:[]},N={},card=w=>w==='O'?'the outside unit’s card':'the inside unit’s card',pl=n=>n===1?'1 look-alike character was':n+' look-alike characters were';
@@ -9951,13 +9957,32 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
     :P.kind?`The model says this is ${LBA[P.kind]}`+(P.w===LB.w?`. It goes on ${card(P.w)}.`:`, so it goes on <b>${card(P.w)}</b>, not the one you tapped.`)
     :r.model||r.serial?`It goes on ${card(P.w)}, the one you tapped.`:'';
   const same=k=>!!rep[k]&&v[k]===rep[k].v;
+  /* (v174) the model: what was really checked of it, said plainly. A model of the component specs is checked whole. A pattern starts
+     at the front and never reads to the end: the characters it covered are shown with what they decode to, and the ending it never
+     looked at is shown apart, underlined (as in the value above the note), to be compared with the plate. A Brand families prefix
+     checks nothing but itself. N.cut: a model the app knows, as shown, cut where the checking stopped (a model it doesn't know is
+     shown as it always was, with its own note: check each character) */
+  N.cut=['',''];
   if(!r.model)N.model=fix?'Type it here, or leave it empty.':'<b>No model found in this photo.</b> Nothing is filled in for it: type it on the card.';
-  else N.model=(same('model')&&rep.model.fixed?`Read as <b>${esc(rep.model.read)}</b>: ${pl(rep.model.fixed)} changed to match a model the app knows. `:'')
-    +(kn?(kn.how==='prefix'?`Starts like a family the app knows${kn.txt?' ('+esc(kn.txt)+')':''}. The rest of it can’t be checked here.`:`A model the app knows${kn.txt?': '+esc(kn.txt):''}. The system’s sheet follows it, as when you type it.`)
-      :'Not a model the app knows, so no character was changed. Check each one against the plate.'+(D.tons?` Its size digits read as ${tonTxt(D.tons)} ton: the size is set to that.`:''));
+  else{const md=r.model,nq=md.replace(/[^A-Z0-9]/g,'').length,n=!kn?0:kn.how==='exact'?nq:kn.how==='prefix'?Math.min(nq,kn.plen||0):Math.min(nq,modelSpan(md)),ct=kn?lblCut(md,n):[md,''];if(kn)N.cut=ct;
+    const hd=`<b>${esc(ct[0].replace(/[\s\-\/]+$/,''))}</b>`,tl=`<u class="lbvun">${esc(ct[1])}</u>`,tx=kn&&kn.txt?esc(kn.txt):'',
+      fx=same('model')&&rep.model.fixed?` Read as <b>${esc(rep.model.read)}</b>: ${pl(rep.model.fixed)} changed to make that match.`:'';
+    N.model=!kn?'Not a model the app knows, so no character was changed. Check each one against the plate.'+(D.tons?` Its size digits read as ${tonTxt(D.tons)} ton: the size is set to that.`:'')
+      :kn.how==='exact'?`The whole model matches one in the app’s component specs${tx?': '+tx:''}.${fx} The system’s sheet follows it, as when you type it.`
+      :kn.how==='prefix'?`Only ${hd} was checked: it matches a Brand families prefix${tx?' ('+tx+')':''}.${fx} The rest, ${tl}, wasn’t checked: compare it with the plate.`
+      :ct[1]?`${hd} matches the app’s pattern. It decodes to: ${tx}.${fx} The ending ${tl} wasn’t checked: compare it with the plate. The system’s sheet follows the checked part, as when you type it.`
+      :`The app’s pattern covers the whole model. It decodes to: ${tx}.${fx} The system’s sheet follows it, as when you type it.`}
+  /* (v174) the serial: a date code is a brand's, so the note names the brand, and says so when that brand is only the one on the job's
+     card and nothing on this plate bears it out. The reader says whose date code it used (rep.serial.by, .from); the year is the app's
+     own, by the brand the card will have after Use */
   if(!r.serial)N.serial=fix?'Type it here, or leave it empty.':'<b>No serial found in this photo.</b> Nothing is filled in for it: type it on the card.';
-  else N.serial=((same('serial')?(rep.serial.fixed?`Read as <b>${esc(rep.serial.read)}</b>: ${pl(rep.serial.fixed)} changed to fit the brand’s date code. `:'')+({label:'Read beside the SERIAL label.','date code':'No SERIAL label was read: this fits the brand’s date code.','under the model':'No SERIAL label was read: this is the line under the model.'}[rep.serial.how]||''):'')
-    +(D.sdy?` Made <b>${D.sdy}</b> by its date code.`:'')).trim();
+  else{const s=rep.serial,sm=same('serial'),sb=sm&&s.by?brandName(s.by):'';let said='';
+    /* own: the brand the card will have is this label's own (its model's, else its brand word), not merely what the job's card said */
+    const lbk=kn&&kn.brand?kn.brand:rep.brand?(matchBrand(rep.brand)||{}).k||'':'',own=!!lbk&&!!D.bk&&(lbk===D.bk||(!!famOf(lbk)&&famOf(lbk)===famOf(D.bk)));
+    const dc=(b,from)=>{if(!b)return 'the brand’s date code';if(said===b)return 'that date code';said=b;return `${esc(b)}’s date code`+(from==='job'?' (the brand on the job’s card, not read on this plate)':'')};
+    N.serial=((sm?(s.fixed?`Read as <b>${esc(s.read)}</b>: ${pl(s.fixed)} changed to fit ${dc(sb,s.from)}. `:'')
+        +(s.how==='label'?'Read beside the SERIAL label.':s.how==='date code'?`No SERIAL label was read: this fits ${dc(sb,s.from)}.`:s.how==='under the model'?'No SERIAL label was read: this is the line under the model.':''):'')
+      +(D.sdy?` Made <b>${D.sdy}</b> by ${dc(D.bn,own?'':'job')}.`:'')).trim()}
   N.brand=D.bch&&r.brand?`The brand is set to <b>${esc(D.bn||r.brand)}</b> (${P.from==='model'?'from the model number':'read on the plate'}).`:'';N.brandOff=!!v.nobrand;
   if(P.out){const ra=numIn(v.rla,1,80),la=numIn(v.lra,5,400);
     if(rep.rla)N.rla=!String(v.rla||'').trim()||ra?'':'Not an RLA between 1 and 80: it won’t be filled in.';
@@ -9967,7 +9992,8 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
   return N}
 function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,none=!rep.model&&!rep.serial&&!fix;
   const row=(k,lab,ph,sm,num)=>{const val=v[k]||'',st=rep[k]&&rep[k].strip?`<div class="lbvstrip" data-lbstrip="${k}"></div>`:'',
-      box=fix?`<input class="lbvin" data-lbin="${k}" value="${esc(val)}" placeholder="${ph}" aria-label="${lab}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="${num?6:k==='serial'?24:32}"${num?' inputmode="decimal"':''}>`:val?`<b class="lbvv">${esc(val)}</b>`:'';
+      box=fix?`<input class="lbvin" data-lbin="${k}" value="${esc(val)}" placeholder="${ph}" aria-label="${lab}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="${num?6:k==='serial'?24:32}"${num?' inputmode="decimal"':''}>`
+        :val?(k==='model'&&N.cut[1]&&N.cut[0]+N.cut[1]===val?`<b class="lbvv">${esc(N.cut[0])}${N.cut[1]?`<u class="lbvun">${esc(N.cut[1])}</u>`:''}</b>`:`<b class="lbvv">${esc(val)}</b>`):'';// (v174) the part of the model nothing checked is underlined
     return `<div class="lbvrow${sm?' sm':''}${val||fix?'':' none'}"><span class="lbvk">${lab}</span><div class="lbvc">${sm?`<div class="lbvpair">${st}${box}</div>`:st+box}<p class="lbvwhy" data-lbwhy="${k}">${N[k]||''}</p></div></div>`};
   let h=`<div class="lbvtop"><span class="lbvt"><b>${none?'No model or serial found':'Check what it read'}</b><span>${none?'Nothing was filled in.':'Nothing is filled in until you tap Use.'}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`
     +`<div class="lbvres"><figure class="lbvpic"><div data-lbpic></div><figcaption>The label as it was read: cut to your box, straightened, contrast raised${rep.turn?', turned upright':''}.</figcaption></figure><div class="lbvpan">`;

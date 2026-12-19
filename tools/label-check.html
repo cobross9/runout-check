@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Label reader check: made-up plates</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;margin:20px}pre{white-space:pre-wrap}canvas{display:block;max-width:640px;margin:6px 0 16px;border:1px solid #999}</style></head>
+<body>
+<h1>Label reader check: made-up plates</h1>
+<p>This page is opened by <code>tools/label-check.py</code>. It draws nameplates that don't exist (text on a canvas), reads each one with the app's own label reader, and hands what was read back to the script.</p>
+<pre id="out"></pre>
+<script>
+/* The plates. None is a real unit. model: what stands beside MODEL NO. · serial: beside SERIAL NO. · lone: a number with no label ·
+   word: a brand word printed on the plate · job: the brand on the job's cards, as the app hands it to the reader (a brand key) ·
+   want: the serial the reader should report ('' = none) · by / from: whose date code it should say it used, and where that brand
+   came from (plate: the brand word, model: the model number, job: the job's card) · need: what has to be true of the model for
+   the plate to test its rule (fix: the reader had to change a look-alike character to know it, as it is printed with one wrong on
+   purpose · short: the app knows it only by a Brand families prefix shorter than four characters). When it isn't, the script says
+   so and doesn't count the plate */
+const PLATES=[
+  {n:1,what:'no brand word on the plate; the job\'s card says Carrier',model:'HX4827KT',serial:'2105123456',job:'carrier',want:'2105123456'},
+  {n:2,what:'no brand word on the plate; the job\'s card says Goodman',model:'HX4827KT',serial:'1208B12345',job:'goodman',want:'1208B12345'},
+  {n:3,what:'the word LENNOX on the plate; no brand on the job',word:'LENNOX',model:'HX4827KT',serial:'S919C12345',job:'',want:'5919C12345',by:'lennox',from:'plate'},
+  {n:4,what:'a Lennox model the app knows, printed clean; no brand word, no brand on the job',model:'ML14XC1-036-230A02',serial:'S821C04512',job:'',want:'5821C04512',by:'lennox',from:'model'},
+  {n:5,what:'no brand word; the job\'s card says Lennox; the serial fits Lennox as printed',model:'HX4827KT',serial:'5919C12345',job:'lennox',want:'5919C12345',by:'lennox',from:'job'},
+  {n:6,what:'no SERIAL label; the job\'s card says Lennox; the number fits Lennox as printed',model:'HX4827KT',lone:'5919C12345',job:'lennox',want:'5919C12345',by:'lennox',from:'job'},
+  {n:7,what:'no SERIAL label; the job\'s card says Lennox; the number fits Lennox only if S is changed to 5',model:'HX4827KT',lone:'S919C12345',job:'lennox',want:''},
+  {n:8,what:'a Lennox model printed with a 5 for its first S, so the app knows it only after changing a character; no brand word, no brand on the job',model:'5L280UH070V36B',serial:'S821C04512',job:'',want:'S821C04512',need:'fix'},
+  {n:9,what:'a model the app knows only by a three-character Brand families prefix (CKC, a Lennox family); no brand word, no brand on the job',model:'CKC7742KTR',serial:'S919C12345',job:'',want:'S919C12345',need:'short'}
+];
+function plate(p){const W=1700,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#d8dadb';x.fillRect(0,0,W,H);x.strokeStyle='#222';x.lineWidth=5;x.strokeRect(50,50,W-100,H-100);x.fillStyle='#141414';x.textBaseline='alphabetic';
+  const t=(s,px,xx,yy,bold)=>{x.font=(bold?'700 ':'500 ')+px+'px Arial, Helvetica, sans-serif';x.fillText(s,xx,yy)};
+  if(p.word)t(p.word,92,110,190,1);
+  t('MODEL NO.',46,110,330,1);t(p.model,64,470,330,1);
+  if(p.serial){t('SERIAL NO.',46,110,440,1);t(p.serial,64,470,440,1)}
+  x.fillRect(110,490,W-220,4);
+  t('VOLTS  208/230',40,110,570,0);t('PHASE  1',40,640,570,0);t('HERTZ  60',40,1010,570,0);
+  t('MIN CIRCUIT AMPACITY  21.9',40,110,645,0);t('MAX FUSE  35',40,1010,645,0);
+  t('DESIGN PRESSURE  HIGH 446 PSIG   LOW 236 PSIG',40,110,720,0);
+  if(p.lone)t(p.lone,64,980,880,1);
+  t('SAMPLE PLATE MADE UP FOR TESTING',30,110,900,0);
+  return c}
+(async()=>{
+  const q=new URLSearchParams(location.search),out=document.getElementById('out'),say=s=>{out.textContent+=s+'\n'};
+  const post=(path,obj)=>fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)}).catch(()=>{});
+  try{
+    /* the app itself, in a frame: the reader is the one the photo button uses, with the app's own model patterns and serial date rules */
+    const fr=document.createElement('iframe');fr.style.cssText='width:1024px;height:768px;border:0;position:absolute;left:-3000px;top:0';fr.src='../index.html';document.body.appendChild(fr);
+    await new Promise((res,rej)=>{const t0=Date.now();(function w(){const W=fr.contentWindow;if(W&&W.RCLabel&&W.RCLabel.ready)return res();if(Date.now()-t0>40000)return rej(new Error('the app did not start'));setTimeout(w,100)})()});
+    const L=fr.contentWindow.RCLabel,only=(q.get('only')||'').split(',').map(s=>s.trim()).filter(Boolean);
+    for(const p of PLATES){if(only.length&&!only.includes(String(p.n)))continue;
+      const cv=plate(p);document.body.appendChild(cv);let r=null,err='';
+      try{r=await L.read(cv,[0,0,1,1],{brands:p.job?[p.job]:[],debug:!!q.get('debug')})}catch(e){err=String(e&&(e.code||e.message)||e)}
+      const s=r&&r.serial,m=r&&r.model,kn=L.know(p.model);
+      say('plate '+p.n+'  '+(err?'failed: '+err:'done'));
+      await post('/_row',{n:p.n,what:p.what,word:p.word||'',onModel:p.model,onSerial:p.serial||p.lone||'',label:!!p.serial,job:p.job,want:p.want,wantBy:p.by||'',wantFrom:p.from||'',appKnowsModel:kn?kn.how:'',
+        need:p.need||'',met:p.need==='fix'?!!(m&&m.known&&m.fixed):p.need==='short'?!!(m&&m.known==='prefix'&&!m.fixed&&(L.know(m.v)||{}).plen<4):true,
+        model:m?m.v:'',serial:s?s.v:'',read:s?s.read:'',fixed:s?s.fixed:0,how:s?s.how:'',year:s?s.year:0,by:s&&s.by?s.by:'',from:s&&s.from?s.from:'',brandWord:r?r.brand:'',err,log:r?r.log:[]})}
+    await post('/_done',{});say('Finished.');
+  }catch(e){say('Stopped: '+(e&&e.message||e));await post('/_done',{err:String(e&&e.message||e)})}
+})();
+</script>
+</body></html>

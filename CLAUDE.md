@@ -16,8 +16,10 @@ An HVAC field app used by one technician, on a tablet, during service calls.
 - `index.html`: page markup
 - `css/app.css`: styles
 - `js/app.js`: app logic
+- `js/label.js`: the label photo reader. It reads a nameplate photo on the device, with the Tesseract in `vendor/tesseract/`
 - `manifest.webmanifest`, `sw.js`, `icons/`: home-screen install and offline cache
 - `Runout Check.html` on the `main` branch: the original single-file app, kept unchanged
+- `tools/`: checks for the label reader, run on the PC with Python 3. They are not part of the app or its offline cache. `label-score.py` scores the reader on the private `label-tests/` photos, and `label-check.py` reads made-up plates
 
 When you change any app file, bump `VERSION` in `sw.js` so installed copies pick up the change.
 
@@ -25,4 +27,4 @@ When you change any app file, bump `VERSION` in `sw.js` so installed copies pick
 
 - Live at https://cobross9.github.io/runout-check/, served by GitHub Pages from the `pwa-split` branch of the public repo `cobross9/runout-check`.
 - Pushing to `pwa-split` publishes to the live site, so confirm with the user before pushing.
-- Features that rely on Claude's artifact runtime (`claude.use`: the manuals list, photo cloud backup and nameplate label reading) don't work on this host. They fail quietly.
+- Features that rely on Claude's artifact runtime (`claude.use`: the manuals list and photo cloud backup) don't work on this host. They fail quietly. Nameplate label reading is not one of them: since v173 it runs on the device (`js/label.js`), with no service, and works offline.
