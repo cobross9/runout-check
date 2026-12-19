@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK · the label reader (v176)
+   RUNOUT CHECK · the label reader (v177)
 
    Reads a unit's nameplate from a photo, on the device itself. The reading is done by the Tesseract kept in vendor/ (the same one
    that reads scanned manuals), so it is free, it works with no signal, and the photo never leaves the iPad or the phone.

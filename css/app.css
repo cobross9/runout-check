@@ -2532,6 +2532,9 @@ summary:active{opacity:.6;transition-duration:var(--t1)}
 .fchead{display:grid;grid-template-columns:minmax(64px,auto) 1fr auto;align-items:center;gap:14px;width:100%;padding:13px 4px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .fchead:active{background:var(--hov)}
 .fccode{font:600 18px/1.15 var(--mono);letter-spacing:.04em;color:var(--ink);white-space:nowrap}
+/* (v177) a phone: a code name too long for its row goes onto more lines. Three names of 45 to 47 characters ran off their row, which made
+   the whole Equipment screen wider than the phone and so put the tab bar, with Scan in it, off the screen. Wider screens are as they were */
+@media (max-width:600px){.fccode{white-space:normal;overflow-wrap:anywhere}}
 .fcmid{min-width:0;display:flex;flex-direction:column;gap:3px}
 .fcwhat{font-size:14.5px;line-height:1.4;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .fcrow.on .fcwhat{-webkit-line-clamp:unset;display:block}
