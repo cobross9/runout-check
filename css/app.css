@@ -1159,6 +1159,52 @@ body[data-mode="client"] .ctoast{bottom:auto;top:calc(var(--hud1) + 12px)}
   .bfpop{left:var(--edge);bottom:calc(var(--tbh) + 58px)}
   .breport{top:calc(var(--hud) + 10px);left:var(--edge);right:var(--edge);bottom:calc(var(--tbh) + 10px);width:auto}
   .bsheet{bottom:calc(var(--tbh) + 8px)}}
+/* (v176) Scan: the last thing in the screen switcher (the rail on an iPad, the tab bar on a phone), so it is on every screen, a thumb
+   reaches it on the phone, and it covers nothing. The large button opens the camera straight away; the small one beside it takes a
+   photo already taken. It isn't in the customer's view: the switcher isn't there, and the rule below says so again */
+.scan{display:flex;flex-direction:column;gap:2px;margin-top:5px;padding-top:6px;border-top:1px solid var(--hair2)}
+.scan[hidden]{display:none}
+.scanb,.scanp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:56px;border-radius:12px;cursor:pointer;font:700 10px/1 var(--body);letter-spacing:.01em;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.scanb{height:54px;background:var(--accent);color:var(--accent-ink)}
+.scanp{height:40px;gap:3px;color:var(--muted);font-weight:500;font-size:9.5px}
+.scanb svg,.scanp svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.scanb svg{width:23px;height:23px}.scanp svg{width:19px;height:19px}
+.scanb:focus-visible,.scanp:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.scanb:active,.scanp:active{transform:scale(.96);transition-duration:var(--t1)}
+@media (hover:hover) and (pointer:fine){.scanb:hover{background:color-mix(in srgb,var(--accent),#000 7%)}.scanp:hover{background:var(--hov);color:var(--ink2)}}
+/* a short screen (a phone on its side): there is no room under the tabs for two more rows, so the two sit side by side in one. On
+   every screen but Build the rail then starts under the top bar, where it used to be centered. On Build the rail already tucks
+   under the top bar and ends at the bottom row, so there the pair stands beside the rail's last row and the rail is no taller */
+@media (max-height:560px){
+  .rail .scan{flex-direction:row;flex:none;align-self:flex-start;gap:0;width:72px;margin:3px -16px 0 0;padding-top:0;border-top:0;border-radius:11px;overflow:hidden;background:var(--accent)}/* 16px past the rail's edge: the rail keeps its width */
+  .rail .scanb{width:40px;height:36px;border-radius:0}
+  .rail .scanp{width:32px;height:36px;border-radius:0;color:var(--accent-ink);border-left:1px solid color-mix(in srgb,var(--accent-ink) 30%,transparent)}
+  .rail .scanb span,.rail .scanp span{display:none}
+  body:not([data-screen="build"]) .rail{top:max(50%,calc(var(--hud) + 2px + 129px))}
+  body[data-screen="build"] .rail .scan{position:absolute;left:calc(100% + 6px);bottom:4px;margin:0;box-shadow:var(--sh-float)}}
+@media (prefers-reduced-motion:reduce){.scanb:active,.scanp:active{transform:none}}
+@media (max-width:600px){
+  .tabbar{grid-template-columns:repeat(5,minmax(0,1fr)) auto}
+  .tabbar .scan{flex-direction:row;align-self:center;gap:0;margin:0 0 0 4px;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--accent)}
+  .tabbar .scanb{width:58px;height:46px;border-radius:0;font-size:10.5px}
+  .tabbar .scanp{width:40px;height:46px;border-radius:0;color:var(--accent-ink);border-left:1px solid color-mix(in srgb,var(--accent-ink) 30%,transparent)}
+  .tabbar .scanp svg{width:21px;height:21px}}
+/* a narrow phone: the five names keep their room, so the pair and the type give a little */
+@media (max-width:399px){
+  .tabbar a{font-size:10px;letter-spacing:0}
+  .tabbar .scan{margin-left:2px}.tabbar .scanb{width:50px;font-size:10px}.tabbar .scanp{width:34px}}
+@media (max-width:340px){
+  .tabbar a{font-size:9px}
+  .tabbar .scanb{width:42px;font-size:9.5px}.tabbar .scanp{width:30px}.tabbar .scanp svg{width:19px;height:19px}}
+body[data-mode="client"] .scan,body[data-mode="client"] .scanmsg{display:none!important}
+/* (v176) the line shown after Use: what was filled in and on which card, with Scan the other unit while that card has no model. It sits
+   above the Build screen's bottom row and goes at the next tap */
+.scanmsg{bottom:calc(var(--bot) + 58px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100vw - 24px));padding:11px 14px}
+.scanmsg .emw{line-height:1.4}
+.scanmsg .eact{margin-top:9px}
+.scanmsg .scanb{flex-direction:row;gap:8px;width:auto;height:44px;padding:0 16px 0 13px;border-radius:10px;font-size:14px;letter-spacing:0}
+.scanmsg .scanb svg{width:21px;height:21px}
+@media (max-width:600px){.scanmsg{bottom:calc(var(--tbh) + 58px)}}
 @media (max-width:380px){.bhud .bavail .sep,.bhud .bavail svg.chev{display:none}.bhud>*{padding:0 10px}.bstage .bvrow button{padding:0 9px}}
 
 /* -- help: what was a paragraph under the drawing, in short sections -- */
@@ -1850,6 +1896,11 @@ html.lbv-on .space,html.lbv-on #hud,html.lbv-on #rail,html.lbv-on .tabbar,html.l
 .lbvpan{flex:1;min-width:0;max-width:540px;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border-radius:14px;padding:4px 16px 0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}
 .lbvdest,.lbvnone{font-size:13.5px;line-height:1.45;margin:10px 0 9px;color:var(--ink)}
 .lbvnone{font-size:14.5px;margin-bottom:14px}
+/* (v176) from Scan, when the model doesn't say which unit the label is on: the two to pick from. Use stays off until one is picked */
+.lbvwb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 12px}
+.lbvwb[hidden]{display:none}
+.lbvwb button{font:inherit;font-size:16px;font-weight:700;min-height:56px;padding:8px 10px;border-radius:12px;border:2px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer}
+.lbvwb button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}
 .lbvrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:0 10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
 .lbvrow[hidden]{display:none}
 .lbvrow.sm{padding:8px 0;align-items:center}

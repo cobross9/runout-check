@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v175 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v176 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9745,7 +9745,7 @@ function unitName(i){const u=i===S.unitIx?S:(S.units||[])[i]||{};return String(u
 /* the setup button's label: the system's name leads it for screen readers, but sits out of sight, since the systems row beside it already shows which one is open */
 function setChip(){const el=$('bCfgN'),nm=S.units&&S.units.length>1?unitName(S.unitIx)+' · ':'',b=brandName(S.uBrand),k=nm+'|'+b+'|'+cfgName();if(el.dataset.k===k)return;el.dataset.k=k;
   el.innerHTML=(nm?`<span class="cfgu">${esc(nm)}</span>`:'')+esc((b?b+' · ':'')+cfgName())}
-function abortReads(){if(LB.mode)lblClose();for(const w of ['I','O'])delete UPH[w]}
+function abortReads(){if(LB.mode)lblClose();for(const w of ['I','O'])delete UPH[w];scanSay()}
 function unitSwitched(){DUCTOK=false;if(buildSel!=='sys')buildSel='';buildSub='';_spot.prev=_spot.back=null;_frame.key='';_frame.back=null;bZ.scale=0;_sysRefit=true;_uDel=_uNew=0;tick();render();$('bSheet').scrollTop=0}
 function useUnit(i){if(i===S.unitIx||!S.units[i])return;abortReads();S.units[S.unitIx]=unitSnap();S.unitIx=i;unitLoad(S.units[i]);unitSwitched()}
 function addUnit(){if(S.units.length>=6)return;abortReads();S.units[S.unitIx]=unitSnap();S.units.push(freshUnit(S.bAttic));S.unitIx=S.units.length-1;unitLoad(S.units[S.unitIx]);unitSwitched()}
@@ -9904,8 +9904,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ubar] [dat
 /* ---- (v173) reading a label from a photo, on the device. The tech takes or picks a photo and drags a box around the label; the reader
    (js/label.js, with the Tesseract in vendor/) straightens the crop, raises its contrast and reads it right here: free, offline, nothing
    sent anywhere. The read fills nothing in: what it found shows beside the cropped photo, and the tech taps Use, or Fix first. After
-   that applyLabel does what it always did: the right card, the decode, the year, the amps ---- */
+   that applyLabel does what it always did: the right card, the decode, the year, the amps.
+   (v176) Two ways in, one flow. Read the label on a unit's card: that card was tapped. The Scan button, on every screen (the end of the
+   rail on an iPad, of the tab bar on a phone): no card was tapped, so the model says which card the label goes on, and when it doesn't
+   the result screen asks, with Use off until the tech picks. After Use the tech is back where they were, with one line saying what was
+   filled in and on which card, and Scan the other unit while that card has no model. The box stays: measured on the test photos, a
+   photo read whole scores clearly worse than one read inside a box drawn around the label ---- */
 function lblOn(){return !!(window.RCLabel&&RCLabel.ready)}
+const lblCard=w=>w==='O'?'the outside unit’s card':'the inside unit’s card';
 const lblTxt=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9\-\/ ]/g,'').trim().slice(0,32);
 /* (v174) a model as shown, cut after its first n letters and digits: what was checked, and the rest (a dash between the two stays with the first) */
 const lblCut=(t,n)=>{t=String(t||'');let i=0,c=0;for(;i<t.length&&c<n;i++)if(/[A-Z0-9]/.test(t[i]))c++;while(i<t.length&&!/[A-Z0-9]/.test(t[i]))i++;return [t.slice(0,i),t.slice(i)]};
@@ -9928,10 +9934,12 @@ function lpAm(L,chip){const r=L[L.length-1];return `<div class="amph"><button ty
    the kept photo, opened from the card ---- */
 function lblFree(rep){const z=c=>{if(c&&c.getContext)c.width=c.height=0};if(rep){z(rep.view);['model','serial','rla','lra','refr'].forEach(k=>{if(rep[k])z(rep[k].strip)})}}
 function lblClose(){const c=LB.ctl;LB.ctl=null;if(c)c.abort();lblFree(LB.rep);if(LB.src)LB.src.width=LB.src.height=0;const v=$('lblView');v.hidden=true;v.innerHTML='';window.removeEventListener('resize',lblFit);document.documentElement.classList.remove('lbv-on');
-  const b=LB.back;Object.assign(LB,{mode:'',w:'',src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
-async function lblPick(file,w){if(!file||!lblOn()||LB.mode)return;Object.assign(LB,{mode:'load',w,file,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});delete UPH[w];lblPaint();
+  const b=LB.back;Object.assign(LB,{mode:'',w:'',ask:false,src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
+/* (v176) ask: the photo came from the Scan button, not from a card's own button. w is then '' (no card was tapped), or the card that
+   Scan the other unit asked for */
+async function lblPick(file,w,ask){w=w||'';if(!file||!lblOn()||LB.mode||(ask&&SHOW))return;Object.assign(LB,{mode:'load',w,ask:!!ask,file,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});if(w)delete UPH[w];scanSay();lblPaint();
   try{const c=await RCLabel.load(file);if(LB.mode!=='load'||LB.file!==file){c.width=c.height=0;return}LB.src=c;LB.mode='crop';lblPaint()}
-  catch(e){if(LB.file!==file)return;lblClose();UPH[w]={err:1,msg:'That photo type can\'t be opened here. Try a JPEG, or a screenshot of it.'};render()}}
+  catch(e){if(LB.file!==file)return;lblClose();const m='That photo type can\'t be opened here. Try a JPEG, or a screenshot of it.';if(ask)scanSay({html:esc(m)});else{UPH[w]={err:1,msg:m};render()}}}
 /* the photo fitted to the stage, and the box over it (kept as fractions of the photo, so a turned iPad keeps it) */
 function lblFit(){const v=$('lblView'),st=v.querySelector('[data-lbstage]'),ft=v.querySelector('[data-lbfit]');if(!st||!ft||!LB.src)return;
   const k=Math.min(st.clientWidth/LB.src.width,st.clientHeight/LB.src.height),w=Math.max(40,Math.floor(LB.src.width*k)),h=Math.max(40,Math.floor(LB.src.height*k));ft.style.width=w+'px';ft.style.height=h+'px';
@@ -9951,10 +9959,13 @@ function lblDry(r,w0,w){const snap={...S},o0=_lblOut;let D=null;
     D={will,sdy:sd?sd.y:0,year:S['uYear'+w]!==snap['uYear'+w]?S['uYear'+w]:0,tons:S.tons!==snap.tons?S.tons:0,bn:brandName(brandFor(w)),bk:brandFor(w)||'',bch:S.uBrand!==snap.uBrand||S.uBrandO!==snap.uBrandO||(S.uBrandX||'')!==(snap.uBrandX||'')}}
   catch(e){}finally{for(const k of Object.keys(S))if(!(k in snap))delete S[k];Object.assign(S,snap);_lblOut=o0}return D}
 /* the words beside each value: where it was read, what the app knows of it, what was changed, what Use will do with it */
-function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=lblDry(r,LB.w,P.w)||{will:[]},N={},card=w=>w==='O'?'the outside unit’s card':'the inside unit’s card',pl=n=>n===1?'1 look-alike character was':n+' look-alike characters were';
-  LB.plan=P;N.use=!P.coil&&!!(r.model||r.serial);
-  N.dest=P.coil?`The model says this is the coil’s label. There’s no card for the coil, so nothing will be filled in. Take the ${S.bHeat==='gas'?'furnace':'air handler'}’s label for this card.`
-    :P.kind?`The model says this is ${LBA[P.kind]}`+(P.w===LB.w?`. It goes on ${card(P.w)}.`:`, so it goes on <b>${card(P.w)}</b>, not the one you tapped.`)
+function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=(P.w&&lblDry(r,LB.w,P.w))||{will:[]},N={},card=lblCard,pl=n=>n===1?'1 look-alike character was':n+' look-alike characters were';
+  /* (v176) ask: the photo came from Scan and the model doesn't say which unit this is. The two buttons show, and Use stays off until
+     one is picked: P.w is the card, and with none there is nothing to fill in (nor to try out: no dry run) */
+  LB.plan=P;N.ask=!!LB.ask&&!P.kind&&!!(r.model||r.serial);N.use=!P.coil&&!!(r.model||r.serial)&&!!P.w;
+  N.dest=P.coil?`The model says this is the coil’s label. There’s no card for the coil, so nothing will be filled in. `+(LB.ask?`Scan the ${S.bHeat==='gas'?'furnace':'air handler'}’s label for the inside unit’s card.`:`Take the ${S.bHeat==='gas'?'furnace':'air handler'}’s label for this card.`)
+    :P.kind?`The model says this is ${LBA[P.kind]}`+(LB.ask?`. It goes on <b>${card(P.w)}</b>.`:P.w===LB.w?`. It goes on ${card(P.w)}.`:`, so it goes on <b>${card(P.w)}</b>, not the one you tapped.`)
+    :N.ask?(P.w?`It goes on <b>${card(P.w)}</b>.`:(r.model?'The model doesn’t say which unit this label is on.':'With no model, the app can’t tell which unit this label is on.')+' Pick one:')
     :r.model||r.serial?`It goes on ${card(P.w)}, the one you tapped.`:'';
   const same=k=>!!rep[k]&&v[k]===rep[k].v;
   /* (v174) the model: what was really checked of it, said plainly. A model of the component specs is checked whole. A pattern starts
@@ -9988,7 +9999,7 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
     if(rep.rla)N.rla=!String(v.rla||'').trim()||ra?'':'Not an RLA between 1 and 80: it won’t be filled in.';
     if(rep.lra)N.lra=!String(v.lra||'').trim()||(la&&la>(ra||S.rla))?'':'Not an LRA between 5 and 400 and above the RLA: it won’t be filled in.';
     if(rep.refr)N.refr=!String(v.refr||'').trim()||refrKey(v.refr)?'':'Not a refrigerant the app knows: it won’t be filled in.'}
-  N.will=!N.use?'':D.will.length?'<b>Use fills in:</b> '+esc(D.will.join(', '))+'.'+(D.year&&!r.serial?` The year (${D.year}) comes from the serial already on the card.`:''):'All of this is already on the card.';
+  N.will=N.ask&&!P.w?'Pick <b>Inside unit</b> or <b>Outside unit</b> above to turn Use on.':!N.use?'':D.will.length?'<b>Use fills in:</b> '+esc(D.will.join(', '))+'.'+(D.year&&!r.serial?` The year (${D.year}) comes from the serial already on the card.`:''):'All of this is already on the card.';
   return N}
 function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,none=!rep.model&&!rep.serial&&!fix;
   const row=(k,lab,ph,sm,num)=>{const val=v[k]||'',st=rep[k]&&rep[k].strip?`<div class="lbvstrip" data-lbstrip="${k}"></div>`:'',
@@ -9998,7 +10009,9 @@ function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,
   let h=`<div class="lbvtop"><span class="lbvt"><b>${none?'No model or serial found':'Check what it read'}</b><span>${none?'Nothing was filled in.':'Nothing is filled in until you tap Use.'}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`
     +`<div class="lbvres"><figure class="lbvpic"><div data-lbpic></div><figcaption>The label as it was read: cut to your box, straightened, contrast raised${rep.turn?', turned upright':''}.</figcaption></figure><div class="lbvpan">`;
   if(none)h+=`<p class="lbvnone">Couldn’t find a model or a serial in this photo. Try a new box closer around the label, or another photo: in focus, straight on, without glare. Or type them on the card.</p>`;
-  else{h+=`<p class="lbvdest" data-lbdest>${N.dest}</p>`+row('model','Model','as printed on the plate')+row('serial','Serial','as printed on the plate')
+  else{h+=`<p class="lbvdest" data-lbdest>${N.dest}</p>`
+      +(LB.ask?`<div class="lbvwb" data-lbwb role="group" aria-label="Which unit this label is on"${N.ask?'':' hidden'}><button type="button" data-lbv="wI" aria-pressed="${LB.w==='I'}">Inside unit</button><button type="button" data-lbv="wO" aria-pressed="${LB.w==='O'}">Outside unit</button></div>`:'')// (v176)
+      +row('model','Model','as printed on the plate')+row('serial','Serial','as printed on the plate')
       +(P.out&&rep.rla?row('rla','RLA','amps',1,1):'')+(P.out&&rep.lra?row('lra','LRA','amps',1,1):'')+(P.out&&rep.refr?row('refr','Refrigerant','R-410A',1):'')
       +`<div class="lbvrow lbvbr" data-lbbr${N.brand||N.brandOff?'':' hidden'}><span class="lbvk">Brand</span><div class="lbvc"><p class="lbvwhy" data-lbwhy="brand">${N.brand}</p>${fix?`<label class="lbvchk"><input type="checkbox" data-lbbrand${N.brandOff?'':' checked'}> Set the brand</label>`:''}</div></div>`
       +(fix?`<p class="lbvhint">${rep.model||rep.serial?'Change what’s wrong, then tap Use.':'Type them as printed on the plate, then tap Use.'} A box left empty isn’t filled in.</p>`:'')}
@@ -10007,7 +10020,8 @@ function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,
   return h}
 /* a value changed under Fix: the words beside it follow, and the boxes keep the finger's place */
 function lblLive(){const v=$('lblView'),N=lblNotes();v.querySelectorAll('[data-lbwhy]').forEach(el=>{el.innerHTML=N[el.dataset.lbwhy]||''});const d=v.querySelector('[data-lbdest]');if(d)d.innerHTML=N.dest;
-  const br=v.querySelector('[data-lbbr]');if(br)br.hidden=!(N.brand||N.brandOff);const u=v.querySelector('[data-lbv="use"]');if(u)u.disabled=!N.use}
+  const br=v.querySelector('[data-lbbr]');if(br)br.hidden=!(N.brand||N.brandOff);const u=v.querySelector('[data-lbv="use"]');if(u)u.disabled=!N.use;
+  const wb=v.querySelector('[data-lbwb]');if(wb)wb.hidden=!N.ask}// (v176) a model typed under Fix that says which unit it is: the two buttons step aside
 function lblPaint(){const v=$('lblView'),m=LB.mode;if(!m){v.hidden=true;LB.pk='';return}
   {const k=m+(LB.fix?'|fix':'')+(LB.arm?'|arm':'');if(k!==LB.pk){LB.pk=k;LB.at=performance.now()}}
   const top=(t,s)=>`<div class="lbvtop"><span class="lbvt"><b>${t}</b><span data-lbsub role="status">${s}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`;let h='';
@@ -10029,7 +10043,7 @@ function lblPaint(){const v=$('lblView'),m=LB.mode;if(!m){v.hidden=true;LB.pk=''
   if(m==='crop'||m==='busy'){lblFit();window.removeEventListener('resize',lblFit);window.addEventListener('resize',lblFit)}
   if(m==='result'){const rep=LB.rep,pic=v.querySelector('[data-lbpic]');if(pic&&rep.view)pic.appendChild(rep.view);v.querySelectorAll('[data-lbstrip]').forEach(el=>{const c=rep[el.dataset.lbstrip].strip;if(c)el.appendChild(c)})}
   const f=v.querySelector('.go:not(:disabled)')||v.querySelector('[data-lbv="stop"]')||v.querySelector('.lbvx');if(f)try{f.focus({preventScroll:true})}catch(e){}}// never a text box: the keyboard would cover what was read
-async function lblRead(){if(LB.mode!=='crop'||!LB.src)return;const ctl=LB.ctl=new AbortController(),bs=[...new Set([brandFor(LB.w),brandFor(LB.w==='I'?'O':'I')].filter(Boolean))];LB.mode='busy';LB.step='Getting it ready…';LB.msg='';LB.t0=performance.now();lblPaint();
+async function lblRead(){if(LB.mode!=='crop'||!LB.src)return;const ctl=LB.ctl=new AbortController(),bs=[...new Set((LB.w?[brandFor(LB.w),brandFor(LB.w==='I'?'O':'I')]:[brandFor('I'),brandFor('O')]).filter(Boolean))];LB.mode='busy';LB.step='Getting it ready…';LB.msg='';LB.t0=performance.now();lblPaint();
   /* how far along it is: the step it is on, the bar a step further each time, the seconds once a second. No running animation: the
      read needs the processor, and one was measured doubling the time it takes */
   const tell=()=>{if(LB.ctl!==ctl)return;const v=$('lblView'),el=v.querySelector('[data-lbsub]'),br=v.querySelector('[data-lbbar]'),s=Math.round((performance.now()-LB.t0)/1000);if(el)el.textContent=LB.step+(s>=2?' · '+s+' s':'');if(br)br.style.width=LB.pct+'%'},tm=setInterval(tell,1000);LB.pct=6;
@@ -10037,9 +10051,15 @@ async function lblRead(){if(LB.mode!=='crop'||!LB.src)return;const ctl=LB.ctl=ne
     if(LB.ctl!==ctl){lblFree(rep);return}LB.ctl=null;LB.rep=rep;LB.fix=false;LB.v={model:rep.model?rep.model.v:'',serial:rep.serial?rep.serial.v:'',rla:rep.rla?String(rep.rla.v):'',lra:rep.lra?String(rep.lra.v):'',refr:rep.refr?rep.refr.v:'',nobrand:false};LB.mode='result';lblPaint()}
   catch(e){clearInterval(tm);if(LB.ctl!==ctl)return;LB.ctl=null;LB.mode='crop';LB.msg=ctl.signal.aborted||(e&&e.code==='cancelled')?'Stopped. Nothing was filled in.':'The reader couldn’t start on this device. Nothing was filled in: type the model and serial on the card.';lblPaint()}}
 /* Use: the values on the screen go through applyLabel; an outside unit's photo is kept (with the job's photos where they exist, else on this device) */
-async function lblUse(){const P=LB.plan;if(LB.mode!=='result'||!P||P.coil||!(P.r.model||P.r.serial))return;const file=LB.file,w0=LB.w,ix=S.unitIx;let msg='';
-  try{msg=applyLabel(P.r,w0)}catch(e){msg='Couldn’t fill that in. Type the model and serial instead.'}const keep=_lblOut&&!phAft()&&!!file;lblClose();delete UPH.I;delete UPH.O;UPH[P.w]={msg};tick();render();
+/* (v176) what Use filled in, in one short line: the card, then the model, serial and year when they are among it, then the rest */
+function lblSaid(D,w){const L=(D&&D.will)||[],pri=['the model','the serial','the year'],a=pri.filter(n=>L.includes(n)).concat(L.filter(n=>!pri.includes(n))),nm=(S.units||[]).length>1?' for '+esc(unitName(S.unitIx)):'';
+  if(!a.length)return `Nothing new: all of it was already on <b>${lblCard(w)}</b>${nm}.`;
+  const show=a.length>4?a.slice(0,3):a,more=a.length-show.length,list=more?show.join(', ')+' and '+more+' more':show.length>1?show.slice(0,-1).join(', ')+' and '+show[show.length-1]:show[0];
+  return `Filled in on <b>${lblCard(w)}</b>${nm}: ${esc(list)}.`}
+async function lblUse(){const P=LB.plan;if(LB.mode!=='result'||!P||P.coil||!P.w||!(P.r.model||P.r.serial))return;const file=LB.file,w0=LB.w,ix=S.unitIx,D=lblDry(P.r,w0,P.w);let msg='',bad=false;
+  try{msg=applyLabel(P.r,w0)}catch(e){bad=true;msg='Couldn’t fill that in. Type the model and serial instead.'}const keep=_lblOut&&!phAft()&&!!file;lblClose();delete UPH.I;delete UPH.O;UPH[P.w]={msg};tick();render();
   {const c=$('bPanel').querySelector('.xuc [data-ucard="'+P.w+'"]'),rw=c&&c.closest('.orw'),tg=rw&&rw.querySelector(':scope>.ortog');if(tg&&tg.getAttribute('aria-expanded')==='false')tg.click()}// the card it went on is the one left open
+  scanSay({w:P.w,html:bad?esc(msg):lblSaid(D,P.w)});// (v176) back where the tech was, with one line: what was filled in and on which card
   if(!keep)return;if(PH.on){phAdd([file],'out','oplate');return}
   const ok=await lpAdd(file);if(!ok&&S.unitIx===ix&&UPH[P.w]&&UPH[P.w].msg===msg)UPH[P.w]={msg:msg+' The photo couldn’t be kept on this device.'};render();if(AMV)ampPaint(true)}
 /* A tap that lands within a third of a second of the buttons changing was aimed at what stood there before (a second tap on Read it
@@ -10052,6 +10072,7 @@ function lblAct(a){const v=$('lblView');
   if(a==='stop'){if(LB.ctl)LB.ctl.abort();return}
   if(a==='use'){lblUse();return}
   if(a==='fix'&&LB.mode==='result'){LB.fix=true;lblPaint();return}
+  if((a==='wI'||a==='wO')&&LB.mode==='result'&&LB.ask){LB.w=a==='wI'?'I':'O';lblPaint();return}// (v176) which unit: the card it goes on, and what Use then fills
   if(a==='rebox'&&LB.mode==='result'){lblFree(LB.rep);LB.rep=null;LB.v=null;LB.plan=null;LB.fix=false;LB.msg='';LB.mode='crop';lblPaint();return}
   if(LB.mode!=='photo')return;const L=lpFor(),r=L[LB.ph.i];
   if(a==='prev'||a==='next'){LB.ph.i+=a==='next'?1:-1;LB.arm=false;lblPaint();return}
@@ -10121,6 +10142,21 @@ if(window.RCLabel)RCLabel.setup({vendor:'vendor/tesseract/',
   exact:(()=>{let set=null;return q=>{if(!set){set=new Set();try{const X=SPX();if(X)X.P.forEach(d=>d[3].forEach(m=>set.add(spNz(m))))}catch(e){}}return set.has(q)}})(),
   serialYear:(b,s)=>serialDate(b,s),
   brandKey:t=>{const m=matchBrand(t);return m&&m.k!=='other'?m.k:''}});
+/* ---- (v176) the Scan button (in the rail and in the tab bar: index.html) and the line shown after Use. The button is a label over a
+   file input, so the tap itself opens the camera (capture) or the photo picker; the photo then goes the way a card's photo goes. The
+   line (#scanMsg) says what was filled in and on which card and, while the other card has no model, offers Scan the other unit: the
+   same camera button, sent to that card. It goes at the next tap anywhere, when a scan starts, and when another system is opened ---- */
+const LBIC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 8h3.2l1.5-2.3h5.8L16.4 8h3.2a1.2 1.2 0 0 1 1.2 1.2v8.4a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2V9.2A1.2 1.2 0 0 1 4.4 8Z"/><circle cx="12" cy="13.2" r="3.4"/></svg>';
+let _scanAt=0;
+function scanSay(o){const b=$('scanMsg');if(!b)return;if(!o){b.hidden=true;return}
+  const ot=o.w==='O'?'I':o.w==='I'?'O':'',more=!!ot&&!SHOW&&lblOn()&&!S['uModel'+ot];
+  b.innerHTML=`<p class="emw">${o.html}</p>`+(more?`<div class="eact"><label class="scanb" role="button" tabindex="0"><input type="file" accept="image/*" capture="environment" data-scanin="cam" data-scanw="${ot}" hidden>${LBIC}<span>Scan the other unit</span></label></div>`:'');
+  b.hidden=false;_scanAt=performance.now()}
+document.querySelectorAll('[data-scan]').forEach(el=>{el.hidden=!lblOn()});
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.matches||!el.matches('[data-scanin]'))return;const f=el.files&&el.files[0],w=el.dataset.scanw;el.value='';if(f)lblPick(f,w==='I'||w==='O'?w:'',true)});
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t&&t.matches&&t.matches('label.scanb,label.scanp')){e.preventDefault();const i=t.querySelector('input');if(i)i.click()}else if(e.key==='Escape')scanSay()});
+document.addEventListener('pointerdown',e=>{const b=$('scanMsg');if(b&&!b.hidden&&performance.now()-_scanAt>400&&!b.contains(e.target))scanSay()},true);
+if($('scanMsg'))$('scanMsg').addEventListener('click',e=>{if(!e.target.closest('label'))scanSay()});
 /* the sheet's own controls (its [data-cfg] and [data-key] chips go through the handlers the other sheets use) */
 $('bPanel').addEventListener('click',e=>{if(e.target.closest('[data-opensys]')){selectTarget('sys');return}if(buildSel!=='sys'&&buildSel!=='unit')return;const t=e.target;
   const ut=t.closest('[data-unit]');if(ut){useUnit(Number(ut.dataset.unit));return}
