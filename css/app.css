@@ -1881,6 +1881,22 @@ html.lbv-on .space,html.lbv-on #hud,html.lbv-on #rail,html.lbv-on .tabbar,html.l
 .lbvprog{height:5px;margin:10px 12px 0;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}/* moved a step at a time: no running animation while the read needs the processor */
 .lbvprog i{display:block;height:100%;border-radius:3px;background:var(--accent2)}
 .lbvph{max-width:100%;max-height:100%;object-fit:contain;border-radius:3px}
+/* (v178) the live scanner: the camera fills the view, the guide box (wide and short: a model line and a serial line) with the rest dimmed,
+   one line over it saying what to do, and what is found under it */
+.lbv.live .lbvstage{margin:0;background:#000}
+.lvstage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lvwrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 12px;pointer-events:none}
+.lvbox{flex:none;width:min(88%,760px);aspect-ratio:3.4/1;min-height:84px;box-sizing:border-box;border:2px solid #fff;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.5)}
+.lvhint,.lvfound{position:relative;z-index:1}
+.lvhint{margin:0;max-width:min(88%,760px);font-size:16px;font-weight:700;line-height:1.35;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.lvfound{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:min(94%,760px)}
+.lvfound p{margin:0;display:flex;align-items:center;gap:8px;min-height:38px;padding:6px 12px;border-radius:10px;background:rgba(20,22,26,.82);font-size:14px;line-height:1.25;min-width:0}
+.lvfound span{opacity:.75;font-size:12.5px;font-weight:700}
+.lvfound b{font-weight:500;opacity:.8;overflow-wrap:anywhere}
+.lvfound i{font-style:normal;font-weight:800;color:#7fe0a0}
+.lvfound p.ok{background:rgba(18,92,50,.9)}
+.lvfound p.ok b{font-weight:800;opacity:1;letter-spacing:.02em}
+.lbvbar button[aria-pressed="true"]{background:#f3e3a0;color:#1a1206}
 .lbvmsg{text-align:center;font-size:13.5px;line-height:1.4;margin:0;padding:10px 16px 0}
 .lbvbar{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;min-height:46px;padding:12px calc(14px + env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px))}
 .lbvbar button{font:inherit;font-size:15px;font-weight:700;min-height:46px;padding:10px 20px;border-radius:var(--r-ctl);border:0;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}

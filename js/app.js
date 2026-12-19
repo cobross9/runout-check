@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v177 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v178 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9933,11 +9933,11 @@ function lpAm(L,chip){const r=L[L.length-1];return `<div class="amph"><button ty
 /* ---- the screen: the photo with the box to drag; the reading, with Stop; what was read beside the cropped photo, with Use and Fix; and
    the kept photo, opened from the card ---- */
 function lblFree(rep){const z=c=>{if(c&&c.getContext)c.width=c.height=0};if(rep){z(rep.view);['model','serial','rla','lra','refr'].forEach(k=>{if(rep[k])z(rep[k].strip)})}}
-function lblClose(){const c=LB.ctl;LB.ctl=null;if(c)c.abort();lblFree(LB.rep);if(LB.src)LB.src.width=LB.src.height=0;const v=$('lblView');v.hidden=true;v.innerHTML='';window.removeEventListener('resize',lblFit);document.documentElement.classList.remove('lbv-on');
+function lblClose(){lvStop(true);const c=LB.ctl;LB.ctl=null;if(c)c.abort();lblFree(LB.rep);if(LB.src)LB.src.width=LB.src.height=0;const v=$('lblView');v.hidden=true;v.innerHTML='';window.removeEventListener('resize',lblFit);document.documentElement.classList.remove('lbv-on');
   const b=LB.back;Object.assign(LB,{mode:'',w:'',ask:false,src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
 /* (v176) ask: the photo came from the Scan button, not from a card's own button. w is then '' (no card was tapped), or the card that
    Scan the other unit asked for */
-async function lblPick(file,w,ask){w=w||'';if(!file||!lblOn()||LB.mode||(ask&&SHOW))return;Object.assign(LB,{mode:'load',w,ask:!!ask,file,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});if(w)delete UPH[w];scanSay();lblPaint();
+async function lblPick(file,w,ask,msg){w=w||'';if(!file||!lblOn()||LB.mode||(ask&&SHOW))return;Object.assign(LB,{mode:'load',w,ask:!!ask,file,src:null,rep:null,v:null,plan:null,fix:false,msg:msg||'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});if(w)delete UPH[w];scanSay();lblPaint();
   try{const c=await RCLabel.load(file);if(LB.mode!=='load'||LB.file!==file){c.width=c.height=0;return}LB.src=c;LB.mode='crop';lblPaint()}
   catch(e){if(LB.file!==file)return;lblClose();const m='That photo type can\'t be opened here. Try a JPEG, or a screenshot of it.';if(ask)scanSay({html:esc(m)});else{UPH[w]={err:1,msg:m};render()}}}
 /* the photo fitted to the stage, and the box over it (kept as fractions of the photo, so a turned iPad keeps it) */
@@ -10032,6 +10032,10 @@ function lblPaint(){const v=$('lblView'),m=LB.mode;if(!m){v.hidden=true;LB.pk=''
     +(m==='busy'?`<div class="lbvprog" aria-hidden="true"><i data-lbbar style="width:${LB.pct||6}%"></i></div>`:'')
     +`<div class="lbvbar">${m==='busy'?'<button type="button" data-lbv="stop">Stop</button>':'<button type="button" data-lbv="whole">Whole photo</button><button type="button" class="go" data-lbv="read">Read it</button>'}</div>`;
   else if(m==='result')h=lblResHTML();
+  else if(m==='live')h=top('Scan the label','Nothing is filled in until you tap Use.')// (v178) the live camera, the guide box, what is found so far
+    +`<div class="lbvstage lvstage"><video playsinline muted autoplay disablepictureinpicture></video><div class="lvwrap"><p class="lvhint" data-lvhint role="status"></p><div class="lvbox" data-lvbox></div>`
+    +`<div class="lvfound">${['model','serial'].map(k=>`<p data-lvk="${k}"><span>${k==='model'?'Model':'Serial'}</span><b>looking…</b><i aria-hidden="true"></i></p>`).join('')}</div></div></div>`
+    +`<div class="lbvbar"><button type="button" data-lbv="light" aria-pressed="false" hidden>Light</button><button type="button" class="go" data-lbv="done">Done</button></div>`;
   else if(m==='photo'){const L=lpFor();if(!L.length){lblClose();return}LB.ph.i=Math.max(0,Math.min(L.length-1,LB.ph.i));const r=L[LB.ph.i],n=L.length,d=new Date(r.at);
     h=top('The label’s photo',esc('Kept on this device since '+d.toLocaleDateString([],{month:'short',day:'numeric'})+(n>1?` · ${LB.ph.i+1} of ${n}`:'')+` · deleted on its own after ${PH_DAYS} days`))
       +`<div class="lbvstage"><img class="lbvph" src="${lpSrc(r,true)}" alt="The label’s photo">${n>1?`<button type="button" class="phvnav prev" data-lbv="prev" aria-label="Previous photo"${LB.ph.i?'':' disabled'}>‹</button><button type="button" class="phvnav next" data-lbv="next" aria-label="Next photo"${LB.ph.i<n-1?'':' disabled'}>›</button>`:''}</div>`
@@ -10062,6 +10066,105 @@ async function lblUse(){const P=LB.plan;if(LB.mode!=='result'||!P||P.coil||!P.w|
   scanSay({w:P.w,html:bad?esc(msg):lblSaid(D,P.w)});// (v176) back where the tech was, with one line: what was filled in and on which card
   if(!keep)return;if(PH.on){phAdd([file],'out','oplate');return}
   const ok=await lpAdd(file);if(!ok&&S.unitIx===ix&&UPH[P.w]&&UPH[P.w].msg===msg)UPH[P.w]={msg:msg+' The photo couldn’t be kept on this device.'};render();if(AMV)ampPaint(true)}
+/* ---- (v178) the live scanner. Scan opens the back camera inside the app, at the largest picture it offers, with a guide box sized for
+   the model line and the serial line. Every 150 ms the picture inside the box is looked at, small: steady (little changed since the
+   last look) and sharp (the edges of the print crisp against its own contrast). When it has been steady for three looks running and is
+   sharp, that frame is read, only what is inside the box, by the same reader a photo goes through, with the job's brands as today.
+   Then the next steady frame, and the next. A value counts as found only when two reads agree on it (letters and digits the same);
+   what is found shows over the view. Both found, or Done, opens today's result screen with Use and Fix, built from the reads that
+   agreed: their close-ups, their straightened picture, and the frame itself as the label's photo (kept on Use, as a photo is today).
+   Nothing is filled in before Use. The camera stops the moment the view goes (Close, Done, both found, another screen, another
+   system) and while the app is out of sight. Where it can't run (no camera, not allowed, not an https address), Scan takes a photo
+   the way it did in v177, and the box screen says why in one line ---- */
+const LV={gen:0,stream:null,track:null,tm:0,busy:false,ctl:null,n:0,prev:null,cand:null,found:{},last:null,keep:[],torch:false,canTorch:false,fail:0,no:'',look:null,reads:0};
+const LVP={every:150,steadyN:3,motion:0.04,sharp:0.3,range:40,sampleW:640};
+const LVWHY={https:'The live camera only runs on the app’s https address, so Scan took a photo instead.',none:'This browser can’t show a live camera, so Scan took a photo instead.',
+  denied:'The camera isn’t allowed for this app, so Scan takes a photo instead.',nocam:'No camera was found, so Scan takes a photo instead.',busy:'The camera couldn’t start (another app may be using it), so Scan takes a photo instead.'};
+const LVK=['model','serial','rla','lra','refr'];
+/* why the live camera can't run here ('' when it can) */
+function lvCan(){if(!window.isSecureContext)return 'https';if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return 'none';return LV.no||''}
+function lvOpen(w){if(!lblOn()||LB.mode||SHOW)return;
+  Object.assign(LB,{mode:'live',w:w||'',ask:true,file:null,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:null,back:document.activeElement});if(w)delete UPH[w];scanSay();
+  Object.assign(LV,{cand:Object.fromEntries(LVK.concat('brand').map(k=>[k,new Map()])),found:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0});
+  lblPaint();lvStart()}
+async function lvStart(){const g=++LV.gen;let s=null;lvUi();
+  try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:2160}}})}
+  catch(e){if(g!==LV.gen||LB.mode!=='live')return;const n=e&&e.name,why=n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError'?'denied':n==='NotFoundError'||n==='DevicesNotFoundError'||n==='OverconstrainedError'?'nocam':'busy';
+    if(why!=='busy')LV.no=why;lvFallback(why);return}
+  if(g!==LV.gen||LB.mode!=='live'){s.getTracks().forEach(t=>t.stop());return}
+  LV.stream=s;LV.track=s.getVideoTracks()[0]||null;
+  /* focus kept on what is in front of it; the light, where the device has one the browser can switch */
+  try{const c=LV.track&&LV.track.getCapabilities?LV.track.getCapabilities():{};LV.canTorch=!!c.torch;if(Array.isArray(c.focusMode)&&c.focusMode.includes('continuous'))LV.track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(e){}
+  const vd=$('lblView').querySelector('video');if(vd){vd.srcObject=s;try{await vd.play()}catch(e){}}
+  if(g!==LV.gen)return;clearInterval(LV.tm);LV.tm=setInterval(lvTick,LVP.every);lvUi()}
+/* the camera off, now. all: the view is going, so the reads kept so far go too */
+function lvStop(all){LV.gen++;clearInterval(LV.tm);LV.tm=0;const c=LV.ctl;LV.ctl=null;LV.busy=false;if(c)c.abort();
+  const s=LV.stream;LV.stream=null;LV.track=null;LV.torch=false;if(s)s.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
+  const vd=$('lblView')&&$('lblView').querySelector('video');if(vd){try{vd.pause()}catch(e){}vd.srcObject=null}
+  LV.prev=null;LV.n=0;if(all){LV.keep.concat(LV.last||[]).forEach(lvDrop);LV.keep=[];LV.last=null}}
+const lvDrop=R=>{if(!R||R.gone)return;R.gone=true;lblFree(R.rep);if(R.F)R.F.width=R.F.height=0};
+/* the camera couldn't be had: today's photo flow, with the reason. A browser that still counts the tap opens the camera at once */
+function lvFallback(why){const w=LB.w;lblClose();scanSay({html:esc(LVWHY[why]),photo:w,why});
+  const i=$('scanMsg').querySelector('input[data-scanin]');try{if(i&&navigator.userActivation&&navigator.userActivation.isActive)i.click()}catch(e){}}
+/* the guide box, in the camera's own pixels (the picture fills the view and is cut at its edges, so the box is mapped through that) */
+function lvRegion(vd){const bx=$('lblView').querySelector('[data-lvbox]');if(!bx||!vd.videoWidth)return null;const R=vd.getBoundingClientRect(),B=bx.getBoundingClientRect(),vw=vd.videoWidth,vh=vd.videoHeight,k=Math.max(R.width/vw,R.height/vh),ox=R.left+(R.width-vw*k)/2,oy=R.top+(R.height-vh*k)/2;
+  const x0=Math.max(0,(B.left-ox)/k),y0=Math.max(0,(B.top-oy)/k),x1=Math.min(vw,(B.right-ox)/k),y1=Math.min(vh,(B.bottom-oy)/k);return x1-x0>=40&&y1-y0>=16?{x:x0,y:y0,w:x1-x0,h:y1-y0,vw,vh}:null}
+/* one small look at the box: its contrast (range), how crisp its sharpest edges are against that contrast (sharp), and how much it
+   changed since the last look (motion). Small and fixed in size, so it costs next to nothing beside a read */
+function lvLook(vd,g){const sw=Math.max(32,Math.round(Math.min(LVP.sampleW,g.w))),sh=Math.max(12,Math.round(g.h*sw/g.w)),c=LV.sc||(LV.sc=document.createElement('canvas'));if(c.width!==sw||c.height!==sh){c.width=sw;c.height=sh}
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(vd,g.x,g.y,g.w,g.h,0,0,sw,sh);const d=x.getImageData(0,0,sw,sh).data,n=sw*sh,gy=new Uint8Array(n),H=new Uint32Array(256);
+  for(let i=0,j=0;i<n;i++,j+=4){const v=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;gy[i]=v;H[v]++}
+  let a=0,lo=0,hi=255;for(let v=0;v<256;v++){a+=H[v];if(a>=n*0.02){lo=v;break}}a=0;for(let v=255;v>=0;v--){a+=H[v];if(a>=n*0.02){hi=v;break}}const range=Math.max(1,hi-lo);
+  const G=new Uint32Array(511);let m=0;for(let y=0;y<sh-1;y++){const o=y*sw;for(let xx=0;xx<sw-1;xx++){const i=o+xx;G[Math.abs(gy[i+1]-gy[i])+Math.abs(gy[i+sw]-gy[i])]++;m++}}
+  a=0;let p=0;for(let v=510;v>=0;v--){a+=G[v];if(a>=m*0.005){p=v;break}}
+  const B=Math.max(4,Math.round(sw/40)),bw=Math.max(1,Math.floor(sw/B)),bh=Math.max(1,Math.floor(sh/B)),bl=new Float32Array(bw*bh);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){let t=0;for(let y=by*B;y<(by+1)*B;y++){const o=y*sw;for(let xx=bx*B;xx<(bx+1)*B;xx++)t+=gy[o+xx]}bl[by*bw+bx]=t/(B*B)}
+  const pv=LV.prev;let motion=1;if(pv&&pv.length===bl.length){let t=0;for(let i=0;i<bl.length;i++)t+=Math.abs(bl[i]-pv[i]);motion=t/bl.length/range}LV.prev=bl;
+  return {range,sharp:p/range,motion}}
+function lvTick(){if(LB.mode!=='live'||document.hidden)return;const vd=$('lblView').querySelector('video');if(!vd||!vd.videoWidth)return;const g=lvRegion(vd);if(!g)return;
+  let L=null;try{L=lvLook(vd,g)}catch(e){return}LV.look=L;LV.n=L.motion<LVP.motion?LV.n+1:0;
+  const ok=LV.n>=LVP.steadyN&&L.sharp>=LVP.sharp&&L.range>=LVP.range;
+  if(ok&&!LV.busy&&LV.fail<3)lvRead(vd,g);else lvUi()}
+const lvBrands=()=>[...new Set((LB.w?[brandFor(LB.w),brandFor(LB.w==='I'?'O':'I')]:[brandFor('I'),brandFor('O')]).filter(Boolean))];
+/* that frame, read: the whole frame is taken (it becomes the label's photo if this read is used), and only the box is read */
+async function lvRead(vd,g){LV.busy=true;const gen=LV.gen,ctl=LV.ctl=new AbortController(),F=document.createElement('canvas');F.width=g.vw;F.height=g.vh;
+  const box=[g.x/g.vw,g.y/g.vh,(g.x+g.w)/g.vw,(g.y+g.h)/g.vh];let rep=null;
+  try{F.getContext('2d').drawImage(vd,0,0,g.vw,g.vh);lvUi();rep=await RCLabel.read(F,box,{signal:ctl.signal,brands:lvBrands()})}catch(e){if(gen===LV.gen&&!(e&&e.code==='cancelled'))LV.fail++}
+  if(LV.ctl===ctl)LV.ctl=null;if(gen!==LV.gen||LB.mode!=='live'){lblFree(rep);F.width=F.height=0;return}
+  LV.busy=false;LV.n=0;if(!rep){F.width=F.height=0;lvUi();return}LV.fail=0;LV.reads++;
+  /* a value is found when a second read agrees with an earlier one; this read is then the one it is shown from */
+  const R={rep,F,box,use:0},key=v=>String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  for(const k of LVK){const f=rep[k],q=f?key(f.v):'';if(!q||LV.found[k])continue;const n=(LV.cand[k].get(q)||0)+1;LV.cand[k].set(q,n);if(n>=2){LV.found[k]={R,f};R.use++}}
+  if(rep.brand){const n=(LV.cand.brand.get(rep.brand)||0)+1;LV.cand.brand.set(rep.brand,n);if(n>=2&&!LV.found.brand)LV.found.brand=rep.brand}
+  if(R.use)LV.keep.push(R);if(LV.last&&!LV.last.use)lvDrop(LV.last);LV.last=R;// the last read is kept for its picture until a newer one, in case nothing agrees
+  lvUi();if(LV.found.model&&LV.found.serial)lvDone()}
+/* Done, or both found: today's result screen, from the reads that agreed. Nothing agreed: the result screen says nothing was found,
+   with New box on the last frame read (or the frame now, when nothing was read yet) */
+function lvDone(){if(LB.mode!=='live')return;const fd=LV.found,main=LVK.map(k=>fd[k]).find(Boolean),base=main?main.R:LV.last,vd=$('lblView').querySelector('video');
+  let F=null,box=null;if(!base&&vd&&vd.videoWidth){const g=lvRegion(vd);F=document.createElement('canvas');F.width=vd.videoWidth;F.height=vd.videoHeight;try{F.getContext('2d').drawImage(vd,0,0,F.width,F.height)}catch(e){F.width=F.height=0;F=null}box=g?[g.x/g.vw,g.y/g.vh,(g.x+g.w)/g.vw,(g.y+g.h)/g.vh]:[0.05,0.05,0.95,0.95]}
+  const keep=LV.keep.concat(LV.last&&!LV.last.use?[LV.last]:[]);LV.keep=[];LV.last=null;lvStop(true);
+  if(!base&&!F){lblClose();return}
+  const rep={model:null,serial:null,rla:null,lra:null,refr:null,view:base?base.rep.view:null,brand:fd.brand||'',turn:base?base.rep.turn:0,ms:0,log:[]};LVK.forEach(k=>{if(fd[k])rep[k]=fd[k].f});
+  /* what the result screen shows stays; the rest of those reads (their other close-ups, their other frames) goes */
+  const used=new Set([rep.view].concat(LVK.map(k=>rep[k]&&rep[k].strip)).filter(Boolean)),z=c=>{if(c&&c.getContext&&!used.has(c))c.width=c.height=0};
+  keep.forEach(R=>{z(R.rep.view);LVK.forEach(k=>{if(R.rep[k])z(R.rep[k].strip)});if(R!==base&&R.F)R.F.width=R.F.height=0});
+  LB.src=base?base.F:F;LB.box=base?base.box:box;LB.rep=rep;LB.fix=false;
+  LB.v={model:rep.model?rep.model.v:'',serial:rep.serial?rep.serial.v:'',rla:rep.rla?String(rep.rla.v):'',lra:rep.lra?String(rep.lra.v):'',refr:rep.refr?rep.refr.v:'',nobrand:false};LB.mode='result';lblPaint();
+  const src=LB.src;try{src.toBlob(b=>{if(b&&LB.src===src)LB.file=new File([b],'label.jpg',{type:'image/jpeg'})},'image/jpeg',0.92)}catch(e){}}// the frame, as the photo Use keeps for an outside unit
+async function lvLight(){const t=LV.track;if(!t||!LV.canTorch)return;const on=!LV.torch;try{await t.applyConstraints({advanced:[{torch:on}]});LV.torch=on}catch(e){}lvUi()}
+/* the line over the box, what is found, the light: written in place, never by painting the view again (that would drop the camera) */
+function lvUi(){if(LB.mode!=='live')return;const v=$('lblView'),h=v.querySelector('[data-lvhint]'),L=LV.look,fd=LV.found;if(!h)return;
+  const t=!LV.stream?'Starting the camera…':LV.fail>=3?'The reader couldn’t start on this device. Close this and type the model and serial.':LV.busy?'Reading…':!L?'Fit the model and serial lines in the box.'
+    :L.motion>=LVP.motion||LV.n<LVP.steadyN?'Hold still.':L.range<LVP.range?'Fit the model and serial lines in the box.':L.sharp<LVP.sharp?'Not sharp yet: hold still, or move back a little.':'Reading…';
+  if(h.textContent!==t)h.textContent=t;
+  for(const k of ['model','serial']){const el=v.querySelector(`[data-lvk="${k}"]`);if(!el)continue;const f=fd[k],s=f?String(f.f.v):'looking…';el.classList.toggle('ok',!!f);const b=el.querySelector('b');if(b.textContent!==s)b.textContent=s;const i=el.querySelector('i');i.textContent=f?'✓':''}
+  const lb=v.querySelector('[data-lbv="light"]');if(lb){lb.hidden=!LV.canTorch||!LV.stream;lb.setAttribute('aria-pressed',String(LV.torch));lb.textContent=LV.torch?'Light off':'Light'}}
+document.addEventListener('visibilitychange',()=>{if(LB.mode!=='live')return;if(document.hidden)lvStop(false);else if(!LV.stream)lvStart()});
+window.addEventListener('pagehide',()=>{if(LB.mode==='live')lblClose()});
+/* Scan (the rail, the tab bar, Scan the other unit) opens the live view; where it can't run, the tap goes on to the camera's photo as
+   in v177, marked with why */
+document.addEventListener('click',e=>{const lb=e.target.closest&&e.target.closest('label.scanb');if(!lb)return;const inp=lb.querySelector('input[data-scanin="cam"]');if(!inp||inp.hasAttribute('data-nolive')||!lblOn()||SHOW||LB.mode)return;
+  const why=lvCan();if(why){inp.dataset.why=why;return}delete inp.dataset.why;e.preventDefault();const w=inp.dataset.scanw;lvOpen(w==='I'||w==='O'?w:'')},true);
 /* A tap that lands within a third of a second of the buttons changing was aimed at what stood there before (a second tap on Read it
    would land on Stop, one on Fix on New box, one on Delete on its own "tap again"): it is let go. Close is always Close */
 function lblAct(a){const v=$('lblView');
@@ -10069,6 +10172,8 @@ function lblAct(a){const v=$('lblView');
   if(performance.now()-(LB.at||0)<350)return;
   if(a==='whole'&&LB.mode==='crop'){LB.box=[0,0,1,1];lblBox();return}
   if(a==='read'){lblRead();return}
+  if(a==='done'&&LB.mode==='live'){lvDone();return}
+  if(a==='light'&&LB.mode==='live'){lvLight();return}
   if(a==='stop'){if(LB.ctl)LB.ctl.abort();return}
   if(a==='use'){lblUse();return}
   if(a==='fix'&&LB.mode==='result'){LB.fix=true;lblPaint();return}
@@ -10150,11 +10255,11 @@ const LBIC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 8h3.2l1.5-
 let _scanAt=0;
 function scanSay(o){const b=$('scanMsg');if(!b)return;if(!o){b.hidden=true;return}
   const ot=o.w==='O'?'I':o.w==='I'?'O':'',more=!!ot&&!SHOW&&lblOn()&&!S['uModel'+ot];
-  b.innerHTML=`<p class="emw">${o.html}</p>`+(more?`<div class="eact"><label class="scanb" role="button" tabindex="0"><input type="file" accept="image/*" capture="environment" data-scanin="cam" data-scanw="${ot}" hidden>${LBIC}<span>Scan the other unit</span></label></div>`:'');
+  b.innerHTML=`<p class="emw">${o.html}</p>`+(o.photo!=null?`<div class="eact"><label class="scanb" role="button" tabindex="0"><input type="file" accept="image/*" capture="environment" data-scanin="cam" data-scanw="${o.photo}" data-why="${o.why||''}" data-nolive hidden>${LBIC}<span>Take a photo</span></label></div>`:more?`<div class="eact"><label class="scanb" role="button" tabindex="0"><input type="file" accept="image/*" capture="environment" data-scanin="cam" data-scanw="${ot}" hidden>${LBIC}<span>Scan the other unit</span></label></div>`:'');
   b.hidden=false;_scanAt=performance.now()}
 document.querySelectorAll('[data-scan]').forEach(el=>{el.hidden=!lblOn()});
-document.addEventListener('change',e=>{const el=e.target;if(!el||!el.matches||!el.matches('[data-scanin]'))return;const f=el.files&&el.files[0],w=el.dataset.scanw;el.value='';if(f)lblPick(f,w==='I'||w==='O'?w:'',true)});
-document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t&&t.matches&&t.matches('label.scanb,label.scanp')){e.preventDefault();const i=t.querySelector('input');if(i)i.click()}else if(e.key==='Escape')scanSay()});
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.matches||!el.matches('[data-scanin]'))return;const f=el.files&&el.files[0],w=el.dataset.scanw,why=el.dataset.why||'';el.value='';delete el.dataset.why;if(f)lblPick(f,w==='I'||w==='O'?w:'',true,LVWHY[why]||'')});// (v178) a photo taken because the live camera couldn't run: the box screen says why
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t&&t.matches&&t.matches('label.scanb,label.scanp')){e.preventDefault();t.click()}else if(e.key==='Escape')scanSay()});
 document.addEventListener('pointerdown',e=>{const b=$('scanMsg');if(b&&!b.hidden&&performance.now()-_scanAt>400&&!b.contains(e.target))scanSay()},true);
 if($('scanMsg'))$('scanMsg').addEventListener('click',e=>{if(!e.target.closest('label'))scanSay()});
 /* the sheet's own controls (its [data-cfg] and [data-key] chips go through the handlers the other sheets use) */
@@ -10183,7 +10288,7 @@ $('bPanel').addEventListener('change',e=>{const el=e.target;if(!el.matches)retur
 $('bPanel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('input[data-ufld]')){e.preventDefault();e.target.blur()}});
 
 /* ---------------- routing & events ---------------- */
-function route(){
+function route(){if(LB.mode==='live')lblClose();// (v178) the camera is never left on behind another screen
   let h=location.hash==='#runout'?'runout':location.hash==='#equipment'?'equipment':location.hash==='#diagnose'?'diagnose':location.hash==='#system'?'system':location.hash==='#build'?'build':null;
   if(!h){try{h=localStorage.getItem('runout-tab')}catch(e){}}
   if(!['system','build','runout','equipment','diagnose'].includes(h))h='build';
