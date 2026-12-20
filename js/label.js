@@ -597,24 +597,27 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
     /* a reading counts only when it has the shape and was read at 30 or more (a reading at 1 is never the pick) */
     /* and a reading that ran on into the next field (VOLTS 208/230 after the model) is cut where a word of letters alone starts */
     const trimN=d=>{const ws=String(d).split(' ');let n=1;while(n<ws.length&&!/^[A-Z]{3,}$/.test(ws[n].replace(/[^A-Z0-9]/g,''))&&!LABELW.test(ws[n].replace(/[^A-Z0-9]/g,'')))n++;return ws.slice(0,n).join(' ')};
-    const rdN=c=>{const out=[];for(const r of c.rd){if(r.conf<30)continue;const d=trimN(r.d),q=an(d);if(q&&!out.some(x=>x.src===r.src&&x.q===q))out.push({d,q,conf:r.conf,src:r.src})}return out};
-    const nearOf=async(pool,ok,sug,tag)=>{const key=q=>ok(q)?{q,kn:null,n:0,kv:0}:null,again=c=>settle({rd:rdN(c)},key),w8=c=>c.g?ANC[c.anc]*REL[c.rel]+c.g.conf*0.25+c.g.src.size*8:-1;
+    const rdN=(c,tag)=>{const out=[];for(const r of c.rd){if(r.conf<30||tag==='serial'&&/\//.test(r.d))continue;const d=trimN(r.d),q=an(d);if(q&&!out.some(x=>x.src===r.src&&x.q===q))out.push({d,q,conf:r.conf,src:r.src})}return out};
+    const nearOf=async(pool,ok,sug,tag)=>{const key=q=>ok(q)?{q,kn:null,n:0,kv:0}:null,again=c=>settle({rd:rdN(c,tag)},key),w8=c=>c.g?ANC[c.anc]*REL[c.rel]+c.g.conf*0.25+c.g.src.size*8:-1;
       const SP=gather(pool);SP.forEach(c=>{c.g=again(c)});if(o.debug)SP.forEach(c=>log.push('  near '+tag+' spot ['+c.ak+c.anc+c.rel+']: '+c.rd.map(r=>r.src+':'+r.q+'~'+Math.round(r.conf)).join(' ')));
       const C=SP.filter(c=>c.g).sort((a,b)=>w8(b)-w8(a)).slice(0,P.strips);
       for(const c of C)await twice(c,again);let b=null;for(const c of C)if(c.g&&(!b||w8(c)>w8(b)))b=c;if(!b)return null;const g=b.g;
-      const R={rd:rdN(b)};return {v:g.d,read:g.d,conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(b),cut:cutOf(b),alts:altsOf(R,g,key,ok),sug:sug(R.rd.filter(r=>ok(r.q)))}};
+      const R={rd:rdN(b,tag)};return {v:g.d,read:g.d,conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(b),cut:cutOf(b),alts:altsOf(R,g,key,ok),sug:sug(R.rd.filter(r=>ok(r.q)))}};
     if(!model){const sq=serial?serial.g.q:'',ok=q=>modelShape(q)&&(q.match(/\d/g)||[]).length>=q.length*0.3&&q!==sq&&!(sq&&q.includes(sq));// a third of it digits at least: a line of words beside a stray WN is not a model
       /* the pool: the values beside a model label in each reading, and every reading already made at a spot by a model label (its
          close-ups included) */
       const had=[].concat(...E.MS.filter(c=>c.anc>=1&&c.ak==='M').map(c=>c.rd.map(r=>({d:r.d,q:r.q,conf:r.conf,src:r.src,h:c.h,box:{x:c.box.x,y:c.box.y,w:c.box.w,h:c.box.h},anc:c.anc,rel:c.rel,ak:c.ak}))));
       near.model=await nearOf([].concat(...RD.map(r=>r.F.NM.concat(r.F.M.filter(c=>c.ak==='M'&&c.anc>=1))),had),ok,sugModel,'model')}
-    if(!serial){const mq=model?model.g.q:'',nq=near.model?an(near.model.v):'',ok=q=>q.length>=6&&q.length<=20&&(q.match(/\d/g)||[]).length>=4&&q!==mq&&q!==nq;
-      near.serial=await nearOf([].concat(...RD.map(r=>r.F.S.filter(c=>c.anc>=1))),ok,rd=>sugSerial(rd,E.sure),'serial')}
+    if(!serial){const mq=model?model.g.q:'',nq=near.model?an(near.model.v):'',ok=q=>q.length>=7&&q.length<=20&&(q.match(/\d/g)||[]).length>=4&&q!==mq&&q!==nq;
+      /* not a value with a slash in it (208/230: the volts line under an empty SERIAL label) */
+      near.serial=await nearOf([].concat(...RD.map(r=>r.F.S.filter(c=>c.anc>=1&&!/\//.test(c.d)))),ok,rd=>sugSerial(rd,E.sure),'serial')}
     const nearMs=Math.round(performance.now()-t1);
     if(!model||!serial)log.push('near-miss: model '+(near.model?'"'+near.model.v+'" ('+near.model.sug.length+' suggested, '+near.model.alts.length+' other)':'none')+' · serial '+(near.serial?'"'+near.serial.v+'" ('+near.serial.sug.length+' suggested, '+near.serial.alts.length+' other)':'none')+' · '+nearMs+' ms');
     const keyM2=q=>{const j=judge(q);return {q:j.q}},keyS2=q=>{const f=serialShape(q)?(E.sure.length?fixBy(q,x=>!!serialRule(x,E.sure)):null):null;return {q:f?f.q:q}};
     const out={ms:Math.round(performance.now()-t0),nearMs,near,turn:L.q,slope:ang*180/Math.PI,view:cv,brand:pb,log,words,
-      model:model?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),known:g.kn?g.kn.how:'',brand:g.kn?g.kn.brand:'',kind:g.kn?g.kn.kind:'',txt:g.kn?g.kn.txt:'',conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(model.c),cut:cutOf(model.c),alts:altsOf(model.c,model.g,keyM2,q=>modelShape(q)||okModel(q))}))(model.g):null,
+      model:model?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),known:g.kn?g.kn.how:'',brand:g.kn?g.kn.brand:'',kind:g.kn?g.kn.kind:'',txt:g.kn?g.kn.txt:'',conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(model.c),cut:cutOf(model.c),alts:altsOf(model.c,model.g,keyM2,q=>modelShape(q)||okModel(q)),
+        /* (v192) a model passed but not known (beside a clear MODEL label): Did you mean, by the same rules as a near-miss */
+        sug:g.kn?[]:sugModel(model.c.rd.filter(r=>{const q=an(r.d);return modelShape(q)||okModel(q)}))}))(model.g):null,
       serial:serial?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),year:wh?wh.y:0,by:wh?wh.b:'',from:wh?wh.from:'',conf:Math.round(g.conf),seen:g.src.size,how:serial.c.anc?'label':g.f?'date code':'under the model',strip:stripOf(serial.c),cut:cutOf(serial.c),alts:altsOf(serial.c,serial.g,keyS2,serialShape)}))(serial.g):null,
       rla:X.rla?{v:X.rla.v,strip:cut([X.rla.A,X.rla.w])}:null,lra:X.lra?{v:X.lra.v,strip:cut([X.lra.A,X.lra.w])}:null,refr:X.refr?{v:X.refr.v,strip:cut(X.refr.ws)}:null};
     log.push('model: '+(out.model?out.model.v+(out.model.fixed?' (read as '+out.model.read+')':'')+' '+(out.model.known||'not known'):'none')+' · serial: '+(out.serial?out.serial.v+(out.serial.fixed?' (read as '+out.serial.read+')':'')+' by '+out.serial.how+(out.serial.by?', date code of '+out.serial.by+' (a brand from the '+({plate:'plate’s brand word',model:'model',job:'job’s card'}[out.serial.from])+')':''):'none')+' · '+out.ms+' ms');

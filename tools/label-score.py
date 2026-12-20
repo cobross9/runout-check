@@ -235,12 +235,12 @@ def print_near(names, got, answers):
                     how['other reading'].append(num(name))
                 else:
                     how['not offered'].append(num(name))
-            elif norm(r[kind]) != want and any(norm(x) == want for x in (r.get('alts') or {}).get(kind) or []):
+            elif norm(r[kind]) != want and any(norm(x) == want for x in ((r.get('alts') or {}).get(kind) or []) + ((r.get('sugs') or {}).get(kind) or [])):
                 wrong_alt.append(num(name))
         j = lambda L: ' '.join(L) if L else 'none'
         print('  %-7s %d of the blanks shown as not checked (%s); still blank: %s' % (kind.capitalize() + 's', len(shown), j(shown), j(blank)))
         print('          the right answer one tap away: as read %s · as a suggestion %s · as another reading %s · not offered %s' % tuple(j(how[k]) for k in ('as read', 'suggestion', 'other reading', 'not offered')))
-        print('          read wrong, the right answer among its other readings: %s' % j(wrong_alt))
+        print('          read wrong, the right answer among its suggestions or other readings: %s' % j(wrong_alt))
     ms = [(num(n), (got.get(n) or {}).get('nearMs') or 0) for n in names if (got.get(n) or {}).get('nearMs')]
     if ms:
         print('  Time the near-miss looks added (only where something found nothing): ' + ', '.join('%s %.1f s' % (n, t / 1000.0) for n, t in ms))

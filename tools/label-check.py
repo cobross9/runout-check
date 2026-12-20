@@ -77,6 +77,13 @@ def main():
             print('   FAILED: %s' % r['err'])
             bad += 1
             continue
+        if r.get('kind') == 'notknown':        # (v192) a model passed as not known: as read, with Did you mean, never changed
+            nz = lambda t: ''.join(c for c in str(t).upper() if c.isalnum())
+            print('   the reader says model %s (%s) · did you mean: %s' % (r.get('model') or 'none', r.get('modelKnown') or 'not known', ', '.join(r.get('modelSug') or []) or 'none'))
+            ok = nz(r.get('model')) == nz(r['wantNear']) and not r.get('modelKnown') and [nz(x) for x in r.get('modelSug') or []] == [nz(r['wantSug'])]
+            print('   as it should be' if ok else '   WRONG: it should report %s as read, not known, with the one suggestion %s' % (r['wantNear'], r['wantSug']))
+            bad += 0 if ok else 1
+            continue
         if r.get('kind') == 'near':            # (v192) a model line where nothing passed: shown as not checked, or left blank
             nm, nz = r.get('nearM'), lambda t: ''.join(c for c in str(t).upper() if c.isalnum())
             print('   the reader says %s' % (('model %s (passed the checks)' % r['model']) if r.get('model') else

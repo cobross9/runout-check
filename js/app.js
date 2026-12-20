@@ -9960,21 +9960,23 @@ const lblCut=(t,n)=>{t=String(t||'');let i=0,c=0;for(;i<t.length&&c<n;i++)if(/[A
 const lbNear=k=>LB.rep&&!LB.rep[k]&&LB.rep.near&&LB.rep.near[k]||null;
 const lbPend=k=>{const n=lbNear(k);return !!n&&!(LB.ok&&LB.ok[k])&&!!LB.v&&lblTxt(LB.v[k])===lblTxt(n.v)};
 const lbF=(rep,k)=>rep?rep[k]||(rep.near&&(k==='model'||k==='serial')?rep.near[k]:null)||null:null;
+/* the suggestions under a value: a near-miss's, or (a model that passed as one the app doesn't know) the reader's for it */
+const lbSugs=k=>{const n=lbNear(k),rep=LB.rep;return n?n.sug||[]:k==='model'&&rep&&rep.model&&!rep.model.known?rep.model.sug||[]:[]};
 /* a suggestion as shown: the changed characters marked, the part the app doesn't check underlined */
 function lbSugHTML(g){let j=0,o='';const ch=new Set(g.ch||[]);for(const c of String(g.v)){if(/[A-Z0-9]/.test(c)){const t=esc(c),m=ch.has(j)?`<mark class="lbvch">${t}</mark>`:t;o+=j>=g.chk?`<u class="lbvun">${m}</u>`:m;j++}else o+=esc(c)}return o}
 function lbSugWhy(k,g){const a=lblCut(g.v,g.chk)[0].replace(/[\s\-\/]+$/,''),rest=g.chk<String(g.v).replace(/[^A-Z0-9]/g,'').length,n=g.n===1?'1 look-alike character':g.n+' look-alike characters';
   if(k==='serial')return `${n} changed (marked). It then fits the date code of the brand this plate shows.`;
   return `${n} changed (marked). `+(g.how==='exact'?'Checked: the whole model, against the app’s component specs.':g.how==='prefix'?`Checked: only <b>${esc(a)}</b>, a Brand families prefix${g.txt?' ('+esc(g.txt)+')':''}.`:`Checked: <b>${esc(a)}</b>, by the app’s pattern${g.txt?' ('+esc(g.txt)+')':''}.`)+(rest?' The rest, underlined, stays as read: compare it with the plate.':'')}
-/* under a value: Right as read (a near-miss not yet confirmed), Did you mean (a near-miss), Other readings (any value read more than one way) */
+/* under a value: Right as read (a near-miss not yet confirmed), Did you mean (a near-miss, or a model passed as not known), Other readings (any value read more than one way) */
 function lbAltHTML(k){const rep=LB.rep,f=lbF(rep,k);if(!f)return '';const n=lbNear(k),cur=lblTxt(LB.v[k]),pend=lbPend(k);let h='';
   if(pend&&!LB.fix)h+=`<button type="button" class="lbvok" data-lbv="ok:${k}">It’s right as read</button>`;
-  const sg=n?n.sug||[]:[];if(sg.length)h+=`<div class="lbvdym"><p class="lbvdq">Did you mean${sg.length>1?' one of these':''}?</p>`+sg.map((g,i)=>`<button type="button" class="lbvsug" data-lbv="sug:${k}:${i}" aria-pressed="${cur===lblTxt(g.v)}"><b class="lbvv">${lbSugHTML(g)}</b><span class="lbvwhy">${lbSugWhy(k,g)}</span></button>`).join('')+'</div>';
+  const sg=lbSugs(k);if(sg.length)h+=`<div class="lbvdym"><p class="lbvdq">Did you mean${sg.length>1?' one of these':''}?</p>`+sg.map((g,i)=>`<button type="button" class="lbvsug" data-lbv="sug:${k}:${i}" aria-pressed="${cur===lblTxt(g.v)}"><b class="lbvv">${lbSugHTML(g)}</b><span class="lbvwhy">${lbSugWhy(k,g)}</span></button>`).join('')+'</div>';
   const al=f.alts||[];if(al.length)h+=`<div class="lbvalt"><span>Other readings</span>`+al.map((g,i)=>`<button type="button" data-lbv="alt:${k}:${i}" aria-pressed="${cur===lblTxt(g.v)}">${esc(g.v)}</button>`).join('')+'</div>';
   return h}
 /* a tap: Right as read, a suggestion, another reading. A suggestion or a reading goes in the box, under Fix, for Use or Save lesson */
 function lbAltTap(a){const [w,k,i]=a.split(':'),f=lbF(LB.rep,k);if(!f||!LB.v)return;
   if(w==='ok'){if(!lbNear(k))return;LB.ok=Object.assign({},LB.ok,{[k]:true})}
-  else{const g=(w==='sug'?(lbNear(k)||{}).sug:f.alts)||[],x=g[+i];if(!x)return;LB.v[k]=x.v;LB.fix=true}
+  else{const g=(w==='sug'?lbSugs(k):f.alts)||[],x=g[+i];if(!x)return;LB.v[k]=x.v;LB.fix=true}
   lblPaint()}
 const LBU={ac:'condenser',hp:'heat pump',furnace:'furnace',ah:'air handler',coil:'coil'},LBA={ac:'an air conditioner',hp:'a heat pump',furnace:'a furnace',ah:'an air handler',coil:'a coil'};
 /* ---- the outside unit's label photo, kept on this device. The job's photo store lives in Claude; where it isn't there, the photo a label
@@ -10342,7 +10344,7 @@ async function lvRead(vd,g){LV.busy=true;const pm=!!LB.practice,gen=LV.gen,ctl=L
   for(const k of ['model','serial']){const f=rep.near&&rep.near[k],q=f?key(f.v):'';if(!q||LV.found[k]||LV.nf[k])continue;const c=LV.cand['n'+k],n=(c.get(q)||0)+1;c.set(q,n);if(n>=2){LV.nf[k]={R,f};R.use++}}
   if(rep.brand){const n=(LV.cand.brand.get(rep.brand)||0)+1;LV.cand.brand.set(rep.brand,n);if(n>=2&&!LV.found.brand)LV.found.brand=rep.brand}
   if(R.use)LV.keep.push(R);if(LV.last&&!LV.last.use)lvDrop(LV.last);LV.last=R;// the last read is kept for its picture until a newer one, in case nothing agrees
-  lvUi();if(LV.found.model&&LV.found.serial)lvDone()}
+  lvUi();if((LV.found.model||LV.nf.model)&&(LV.found.serial||LV.nf.serial))lvDone()}// (v192) a near-miss two reads agree on settles its line too: the result screen asks for it
 /* Done, or both found: today's result screen, from the reads that agreed. Nothing agreed: the result screen says nothing was found,
    with New box on the last frame read (or the frame now, when nothing was read yet) */
 function lvDone(){if(LB.mode!=='live')return;const fd=LV.found,nf=LV.nf||{},main=LVK.map(k=>fd[k]).concat(nf.model,nf.serial).find(Boolean),base=main?main.R:LV.last,vd=$('lblView').querySelector('video');
@@ -10397,7 +10399,7 @@ function lvUi(){if(LB.mode!=='live')return;const v=$('lblView'),h=v.querySelecto
   const t=!LV.stream?'Starting the camera…':LV.fail>=3?'The reader couldn’t start on this device. Close this and type the model and serial.':LV.busy?'Reading…':!L?'Fit the model and serial lines in the box.'
     :L.motion>=LVP.motion||LV.n<LVP.steadyN?'Hold still.':L.range<LVP.range?'Fit the model and serial lines in the box.':!L.ok?'Not sharp yet: hold still, or move back a little.':'Reading…';
   if(h.textContent!==t)h.textContent=t;
-  for(const k of ['model','serial']){const el=v.querySelector(`[data-lvk="${k}"]`);if(!el)continue;const f=fd[k],s=f?String(f.f.v):'looking…';el.classList.toggle('ok',!!f);const b=el.querySelector('b');if(b.textContent!==s)b.textContent=s;const i=el.querySelector('i');i.textContent=f?'✓':''}
+  for(const k of ['model','serial']){const el=v.querySelector(`[data-lvk="${k}"]`);if(!el)continue;const f=fd[k],n=!f&&LV.nf&&LV.nf[k],s=f?String(f.f.v):n?String(n.f.v):'looking…';el.classList.toggle('ok',!!f);el.classList.toggle('nc',!!n);const b=el.querySelector('b');if(b.textContent!==s)b.textContent=s;const i=el.querySelector('i');i.textContent=f?'✓':n?'not checked':''}// (v192) a near-miss: underlined, not checked
   const lb=v.querySelector('[data-lbv="light"]');if(lb){lb.hidden=!LV.canTorch||!LV.stream;lb.setAttribute('aria-pressed',String(LV.torch));lb.textContent=LV.torch?'Light off':'Light'}}
 document.addEventListener('visibilitychange',()=>{if(LB.mode!=='live')return;if(document.hidden)lvStop(false);else if(!LV.stream)lvStart()});
 window.addEventListener('pagehide',()=>{if(LB.mode==='live')lblClose()});

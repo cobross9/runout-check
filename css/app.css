@@ -1896,6 +1896,8 @@ html.lbv-on .space,html.lbv-on #hud,html.lbv-on #rail,html.lbv-on .tabbar,html.l
 .lvfound i{font-style:normal;font-weight:800;color:#7fe0a0}
 .lvfound p.ok{background:rgba(18,92,50,.9)}
 .lvfound p.ok b{font-weight:800;opacity:1;letter-spacing:.02em}
+.lvfound p.nc b{font-weight:800;opacity:1;letter-spacing:.02em;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+.lvfound p.nc i{color:#f3c969;font-size:12px}
 .lbvbar button[aria-pressed="true"]{background:#f3e3a0;color:#1a1206}
 .lbvmsg{text-align:center;font-size:13.5px;line-height:1.4;margin:0;padding:10px 16px 0}
 .lbvbar{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;min-height:46px;padding:12px calc(14px + env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px))}
