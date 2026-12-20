@@ -1,4 +1,4 @@
-/* Runout Check (v179): what each part of a model number means, position by position.
+/* Runout Check (v179, v181): what each part of a model number means, position by position.
 
    Two levels of trust, and nothing in between:
    - a meaning with a source id from SRC was matched to the maker's own model number chart, in a manual of the manuals library (the
@@ -18,7 +18,28 @@ const SRC={// id: [brand, family, document as MAN_LIB names it, page]
   L34:['Lennox','EL17XC1','Service manual, 100048',2],
   L54:['Lennox','CBA25UH','Service manual, Corp 1705-L7',4],
   L57:['Lennox','CBA25UHV','Service manual, Corp 1917',4],
-  L58:['Lennox','CBX32MV','Installation, 506274-01',4]};
+  L58:['Lennox','CBX32MV','Installation, 506274-01',4],
+  G27:['Goodman / Amana','ASXC / GSXC / ASZC / GSZC (R-410A)','Service manual, RS6200007R27',4],
+  G27a:['Goodman / Amana','ASXC / GSXC / ASZC / GSZC (R-410A)','Service manual, RS6200007R27',5],
+  G28:['Goodman / Amana','GLXT7C / GLZT7C / ALXT7C / ALZT7C (R-32)','Service manual, RS6200007R28',4],
+  G80S:['Goodman / Amana','GM9S80 / AM9S80','Service manual, RS6621008R3',3],
+  G80C:['Goodman / Amana','GM9C80 / AM9C80','Service manual, RS6621007R3',4],
+  G96:['Goodman / Amana','GM9S92 / GM9S96 / AM9S96','Service manual, RS6612022R3',3],
+  GR96:['Goodman / Amana','GR9S92 / GR9S96 / AR9S96','Service manual, RS6612301R2',3],
+  G97:['Goodman / Amana','GMVM97 / AMVM97 (BA revision and later)','Service manual, RS6612015R9',5],
+  // pages where a manual lists its own models (not a chart): a code seen only there is real, so it is not flagged
+  L58m:['Lennox','CBX32MV','Installation, 506274-01',27],
+  L59m:['Lennox','CBX40UHV','Installation, 506275-01',5],
+  G282m:['Goodman / Amana','AMVT (R-410A)','Installation, IOG-4040C',18],
+  G284m:['Goodman / Amana','AMST (R-32)','Installation, IO-4011J',17],
+  G288m:['Goodman / Amana','AHVE','Installation, IOA-4039D',5],
+  G289m:['Goodman / Amana','AHVE (115 V)','Installation, IOA-4041C',4]};
+/* (v181) codes the maker's own model lists show, in a position whose chart doesn't list them: [layout, family, part, code, source].
+   Such a code is not a misread; it stays unchecked (underlined), since no chart says what it means. */
+const ML=[
+  ['lennox-ah-mv','CBX32MV',4,'068','L58m'],
+  ['lennox-ah','CBX40UHV',2,'40','L59m'],
+  ['goodman-ah','AMVT',9,'00','G282m'],['goodman-ah','AMST',9,'00','G284m'],['goodman-ah','AHVE',9,'00','G288m'],['goodman-ah','AHVE',7,'0','G289m']];
 const D='D',STD=[18,24,30,36,42,48,60],tn=n=>(n%1?n.toFixed(1):String(n)),
   near=n=>STD.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a);
 /* a part: n its name, re its expression, c its codes {code:[meaning, source or sources]}, any [meaning(code), source] for a field whose
@@ -84,6 +105,75 @@ L.push({id:'trane-out',b:'trane',bp:[1,{A:'amstd'}],t:'Trane / American Standard
   P('Major design','[A-Z]?',{},{any:[()=>'major design letter',D],h:1}),
   P('Voltage','[0-9]?',{1:['208/230 V, 1 phase',D],3:['208/230 V, 3 phase',D],4:['460 V, 3 phase',D]},{h:1})]});
 
+/* ---------------- Goodman / Amana / Daikin (v181) ----------------
+   The charts give A (Amana) for the outdoor units and air handlers; G (Goodman) there is the draft's. */
+const rv=(src)=>({any:[c=>/^[A-Z]$/.test(c)?'revision letter':'',src],h:1}),
+  eng=src=>({any:[c=>/^[A-Z]{1,2}$/.test(c)?'major / minor revision':'',src],h:1});
+L.push({id:'goodman-out-c',b:'goodman',bp:[0,{A:'amana'}],t:'Goodman / Amana outdoor unit',fam:5,kind:[2,{X:'ac',Z:'hp'}],parts:[
+  P('Brand','[AG]',{A:['Amana brand','G27'],G:['Goodman brand',D]},{k:1}),
+  P('Product category','S',{S:['split system','G27']},{k:1}),
+  P('Unit type','[XZ]',{X:['condenser (air conditioner), R-410A','G27'],Z:['heat pump, R-410A','G27']},{k:1}),
+  P('Communication','C',{C:['communicating (ComfortBridge)','G27']},{k:1}),
+  P('Efficiency','\\d{2}',{16:['16 SEER','G27'],18:['18 SEER','G27'],20:['20 SEER','G27']},{k:1}),
+  P('Nominal capacity','[0-9A-Z]{3}',{'024':['2 tons','G27'],'036':['3 tons','G27'],'048':['4 tons','G27'],'060':['5 tons','G27']},{cap:1}),
+  P('Electrical','[0-9A-Z]?',{1:['208/230 V, 1 phase, 60 Hz','G27']},{h:1}),
+  P('Engineering','(?:[0-9A-Z]{1,2})?',{},eng('G27'))]});
+const SEER2S={3:['13.4 to 13.7 SEER2 (the chart also lists 3 for 14.6 to 15.5)','G27'],4:['13.8 to 14.5 SEER2','G27'],5:['SEER2 tier 5',D],6:['15.6 to 16.5 SEER2','G27'],
+  7:['16.6 to 17.5 SEER2','G27'],8:['17.6 to 18.5 SEER2','G27'],9:['18.6 to 19.5 SEER2','G27'],0:['19.6 SEER2 or more','G27']};
+const CAP2=src=>({18:['1.5 tons',src],24:['2 tons',src],30:['2.5 tons',src],36:['3 tons',src],42:['3.5 tons',src],48:['4 tons',src],60:['5 tons',src]});
+L.push({id:'goodman-out-s',b:'goodman',bp:[0,{A:'amana'}],t:'Goodman / Amana outdoor unit',fam:5,kind:[2,{X:'ac',Z:'hp'}],parts:[
+  P('Brand','[AG]',{A:['Amana brand','G27'],G:['Goodman brand',D]},{k:1}),
+  P('Product category','S',{S:['split system, R-410A','G27']},{k:1}),
+  P('Unit type','[XZ]',{X:['condenser (air conditioner)','G27'],Z:['heat pump','G27']},{k:1}),
+  P('Feature','[A-Z]',{N:['single stage','G27'],B:['two stage','G27'],M:['multi-family','G27'],H:['enhanced','G27'],C:['premium','G27'],V:['ultimate','G27'],
+    S:['single stage',D],T:['two stage',D]},{k:1}),
+  P('SEER2','\\d',SEER2S),
+  P('Sales region','[0-9A-Z]',{N:['north','G27'],S:['southeast and north','G27'],O:['all regions','G27'],0:['all regions (the chart prints it as the letter O)','G27']}),
+  P('Nominal capacity','[0-9A-Z]{2}',CAP2('G27'),{cap:1}),
+  P('Electrical','[0-9A-Z]',{1:['208/230 V, 1 phase, 60 Hz','G27']}),
+  P('Variation','(?:[0-9A-Z](?=[0-9A-Z]{0,2}$))?',{},{any:[c=>c?'variation':'','G27'],h:1}),
+  P('Major revision','(?:[0-9A-Z](?=[0-9A-Z]?$))?',{},rv('G27')),P('Minor revision','[0-9A-Z]?',{},rv('G27'))]});
+L.push({id:'goodman-out-l',b:'goodman',bp:[0,{A:'amana'}],t:'Goodman / Amana outdoor unit (R-32)',fam:5,kind:[2,{X:'ac',Z:'hp'}],parts:[
+  P('Brand','[AG]',{A:['Amana brand','G28'],G:['Goodman brand',D]},{k:1}),
+  P('Type','L',{L:['R-32 split system','G28']},{k:1}),
+  P('Outdoor type','[XZ]',{X:['condenser (air conditioner)','G28'],Z:['heat pump','G28']},{k:1}),
+  P('Compressor','[A-Z]',{S:['single stage','G28'],T:['two stage','G28'],V:['variable speed','G28']}),
+  P('SEER2','\\d',{3:['13.4 to 13.7 SEER2','G28'],4:['13.8 to 14.5 SEER2','G28'],5:['14.6 to 15.5 SEER2','G28'],6:['16.0 to 16.9 SEER2','G28'],7:['17.0 to 17.9 SEER2','G28'],
+    8:['18.0 to 18.9 SEER2','G28'],9:['19.0 SEER2 or more','G28']}),
+  P('Feature','[A-Z]',{B:['standard','G28'],M:['multi-family','G28'],C:['communicating (top flow)','G28'],S:['side discharge, communicating','G28']}),
+  P('Sales region','[0-9A-Z]',{N:['north','G28'],S:['southeast and north','G28'],A:['all regions','G28']}),
+  P('Nominal capacity','[0-9A-Z]{2}',CAP2('G28'),{cap:1}),
+  P('Electrical','[0-9A-Z]',{1:['208/230 V, 1 phase, 60 Hz','G28']}),
+  P('Variation','(?:[0-9A-Z](?=[0-9A-Z]{0,2}$))?',{},{any:[c=>c?'variation':'','G28'],h:1}),
+  P('Major revision','(?:[0-9A-Z](?=[0-9A-Z]?$))?',{},rv('G28')),P('Minor revision','[0-9A-Z]?',{},rv('G28'))]});
+L.push({id:'goodman-ah',b:'amana',bp:[0,{D:'daikin'}],t:'Amana / Daikin air handler',fam:4,kind:[0,{A:'ah',D:'ah'}],parts:[
+  P('Product','[AD]',{A:['Amana air handler (the chart: corporate)','G27a'],D:['Daikin air handler','G27a']},{k:1}),
+  P('Application','[A-Z]',{C:['ceiling mount','G27a'],M:['multi-position','G27a'],W:['wall mount','G27a'],F:['fit-compatible multi-position','G27a'],
+    H:['horizontal-discharge-compatible multi-position','G27a']},{k:1}),
+  P('Motor','[A-Z]',{S:['multi-speed ECM','G27a'],V:['variable-speed ECM, communicating','G27a']},{k:1}),
+  P('Expansion device','[A-Z]',{E:['electronic expansion valve','G27a'],F:['flowrator','G27a'],T:['thermal expansion valve','G27a']},{k:1}),
+  P('Nominal capacity','[0-9A-Z]{2}',Object.assign({12:['1 ton','G27a']},CAP2('G27a')),{cap:1}),
+  P('Cabinet width','[A-Z]',{B:['17.5 in (AM series)','G27a'],C:['21 in (AM series)','G27a'],D:['24.5 in (AM series)','G27a'],M:['43.25 in (AC series)','G27a'],
+    L:['49.25 in on AC models, 24 in on AW models','G27a'],S:['20.2 in (AW series)','G27a']}),
+  P('Cabinet','[A-Z]',{N:['uncased','G27a'],P:['painted','G27a'],U:['unpainted','G27a']}),
+  P('Electrical','[0-9A-Z]',{1:['208/240 V, 1 phase, 60 Hz','G27a']}),
+  P('Refrigerant','[0-9A-Z]',{3:['R-32','G27a'],4:['R-410A','G27a'],6:['R-410A or R-22','G27a']}),
+  P('Electric heat','(?:[0-9A-Z]{2})?',{'05':['5 kW','G27a'],'08':['8 kW','G27a'],10:['10 kW','G27a']},{h:1}),
+  P('Engineering','(?:[0-9A-Z]{1,2})?',{},eng('G27a'))]});
+const F4=['G80S','G80C','G96','GR96'],F5=F4.concat('G97');
+L.push({id:'goodman-furn',b:'goodman',bp:[0,{A:'amana'}],t:'Goodman / Amana gas furnace',fam:6,kind:[0,{G:'furnace',A:'furnace',V:'furnace'}],kindD:1,parts:[
+  P('Brand','[AGV]',{G:['Goodman brand',F4],A:['Amana brand',['G80S','G96','GR96','G97']],V:['GMC brand',['G80S','G96']]},{k:1}),
+  P('Configuration','[A-Z]',{M:['upflow / horizontal',F5],C:['downflow / horizontal',F5],R:['upflow / horizontal (the chart adds R-32)','GR96'],
+    D:['downflow / horizontal (the chart adds R-32)','GR96']},{k:1}),
+  P('Motor','[0-9A-Z]',{9:['multi-speed ECM, nine speeds',F4],V:['variable-speed ECM, communicating',['GR96','G97']],E:['multi-speed ECM','G97'],S:['single-speed blower','G97']},{k:1}),
+  P('Gas valve','[A-Z]',{S:['single stage',['G80S','G96','GR96','G97']],C:['two stage',['G80S','G80C','G96','G97']],T:['two stage','GR96'],M:['modulating','G97']},{k:1}),
+  P('AFUE','\\d{2}',{80:['80 % AFUE',F4],92:['92 % AFUE',F5],96:['96 % AFUE',F5],97:['97 % AFUE',F5]},{k:1}),
+  P('Input','[0-9A-Z]{3}',{'030':['30,000 BTU/h',F4],'040':['40,000 BTU/h',F5],'060':['60,000 BTU/h',F5],'080':['80,000 BTU/h',F4],100:['100,000 BTU/h',F4],120:['120,000 BTU/h',F5]}),
+  P('Maximum airflow','[0-9A-Z]',{2:['800 CFM','G97'],3:['1,200 CFM',F5],4:['1,600 CFM',F5],5:['2,000 CFM',F5]}),
+  P('Cabinet width','[A-Z]',{A:['14 in',F4],B:['17.5 in',F5],C:['21 in',F5],D:['24.5 in',F5]}),
+  P('NOx','[A-Z]',{N:['over 40 ng/J (the 90 %+ charts call N low NOx)',F5],X:['low NOx, under 40 ng/J',F4],U:['ultra-low NOx, under 14 ng/J',['G80S','G96','GR96']]}),
+  P('Major revision','(?:[0-9A-Z](?=[0-9A-Z]?$))?',{},rv(F5)),P('Minor revision','[0-9A-Z]?',{},rv(F5))]});
+
 /* ---------------- the decoder ---------------- */
 L.forEach(l=>{l.rx=new RegExp('^'+l.parts.map(p=>'('+p.re+')').join(''))});
 const srcs=s=>s===D?[]:Array.isArray(s)?s:[s];
@@ -93,13 +183,19 @@ function part(p,s){const r={s,n:p.n};let e=p.c[s];
   if(p.cap&&/^\d{2,3}$/.test(s)){const k=+s;if(k>=18&&k<=60){r.m='about '+tn(near(k)/12)+' tons';r.lv='nr';r.src=[];return r}}
   const charted=Object.values(p.c).some(x=>srcs(x[1]).length)||!!(p.any&&srcs(p.any[1]).length);
   r.m=charted?'not on the maker’s chart: possible misread':'not in the draft';r.lv=charted?'bad':'un';r.src=[];return r}
-function decode(raw){const q=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(q.length<5)return null;
+/* (v181) a model a maker's manual lists that fits none of its brand's charts (SL28UH070V36A, in the SL280UHV manual p. 4, reads like a
+   misprint of SL280UH070V36A): not flagged as a misread, so it is left undecoded */
+const NOFIT=new Set(['SL28UH070V36A']);
+function decode(raw){const q=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(q.length<5)return null;if(NOFIT.has(q))return null;
   for(const l of L){const m=q.match(l.rx);if(!m)continue;if(l.parts.some((p,i)=>p.k&&!p.c[m[i+1]]))continue;
     let at=0;const parts=l.parts.map((p,i)=>{const s=m[i+1],r=part(p,s);r.pi=i;r.i0=at;at+=s.length;r.i1=at;r.hide=!s&&!!p.h;return r}).filter(r=>!r.hide);
+    const fam=l.parts.slice(0,l.fam).map((p,i)=>m[i+1]).join('');
+    parts.forEach(r=>{if(r.lv!=='bad')return;const w=ML.find(x=>x[0]===l.id&&x[1]===fam&&x[2]===r.pi&&x[3]===r.s);
+      if(w){r.lv='ml';r.m='on the maker’s own model list; its chart doesn’t say what it means';r.src=[w[4]]}});
     const tail=q.slice(at),ks=l.kind,kp=parts.find(r=>r.pi===ks[0]),
       kind=kp&&ks[1][kp.s]?ks[1][kp.s]:'',sh=parts.filter(r=>r.s),ok=sh.filter(r=>r.lv==='ok').length;
     const used=[...new Set(sh.flatMap(r=>r.src))];
-    const bp=l.bp&&m[l.bp[0]+1];return {id:l.id,b:bp&&l.bp[1][bp]||l.b,t:l.t,q,parts:sh,tail,fam:l.parts.slice(0,l.fam).map((p,i)=>m[i+1]).join(''),kind,kindOk:!!(kp&&kp.lv==='ok'&&kind),
+    const bp=l.bp&&m[l.bp[0]+1];return {id:l.id,b:bp&&l.bp[1][bp]||l.b,t:l.t,q,parts:sh,tail,fam,kind,kindOk:!!(kp&&kp.lv==='ok'&&kind&&!l.kindD),
       bad:sh.filter(r=>r.lv==='bad').length,lvl:ok===sh.length&&!tail?'confirmed':ok?'partly':'unverified',src:used.map(id=>({id,b:SRC[id][0],f:SRC[id][1],d:SRC[id][2],p:SRC[id][3]}))}}
   return null}
 return {decode,SRC,L}})();

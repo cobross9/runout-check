@@ -1,6 +1,6 @@
 /* Runout Check offline cache.
    Bump VERSION whenever any app file changes so installed copies update. */
-const VERSION = 'v180';
+const VERSION = 'v181';
 const CACHE = 'runout-' + VERSION;
 const APP = [
   './',

@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v180 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v181 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9823,12 +9823,12 @@ function later(fn){const t0=performance.now(),go=()=>{if(_ptr&&performance.now()
    the draft covers is marked unverified and stays underlined, like any part nothing checked; a code a charted position doesn't list is
    flagged as a possible misread. Each chart the breakdown used opens at its page: in the app when the manual is kept on this iPad,
    else on the maker's or distributor's site. Nothing here changes what Use fills in */
-const NOMLV={ok:'checked against the maker’s chart',dr:'unverified: from the draft, not a maker’s chart',nr:'between the standard sizes: the nearest one',bad:'possible misread',un:'not checked'};
+const NOMLV={ok:'checked against the maker’s chart',dr:'unverified: from the draft, not a maker’s chart',nr:'between the standard sizes: the nearest one',bad:'possible misread',ml:'on the maker’s model list, not its chart',un:'not checked'};
 function nomOf(md){try{return typeof NOM==='object'&&md?NOM.decode(md):null}catch(e){return null}}
 function nomLibRow(id){const s=NOM.SRC[id];if(!s)return null;const i=MAN_LIB.findIndex(m=>m[0]===s[0]&&m[2]===s[1]&&m[3]===s[2]);if(i<0)return null;
   return {i,u:String(MAN_LIB[i][4]).replace(/^~(\d+):/,(x,n)=>MAN_LIB_P[+n]||''),p:s[3],d:s[0]+' '+s[1]+' '+s[2].replace(/^Service manual, /,'service manual ').replace(/^Installation, /,'installation ')}}
 function nomHTML(d,o){o=o||{};if(!d)return '';const un=d.parts.filter(r=>r.lv!=='ok').length+(d.tail?1:0);
-  const li=d.parts.map(r=>`<li class="nm-${r.lv}"><code${r.lv==='ok'?'':' class="lbvun"'}>${esc(r.s)}</code><span><b>${esc(r.n)}</b>${r.m?': '+esc(r.m):''}${r.lv==='ok'?'':` <em>${r.lv==='dr'?'unverified':r.lv==='bad'?'possible misread':r.lv==='nr'?'nearest size':'not checked'}</em>`}</span></li>`).join('')
+  const li=d.parts.map(r=>`<li class="nm-${r.lv}"><code${r.lv==='ok'?'':' class="lbvun"'}>${esc(r.s)}</code><span><b>${esc(r.n)}</b>${r.m?': '+esc(r.m):''}${r.lv==='ok'?'':` <em>${r.lv==='dr'?'unverified':r.lv==='bad'?'possible misread':r.lv==='nr'?'nearest size':r.lv==='ml'?'on the model list':'not checked'}</em>`}</span></li>`).join('')
     +(d.tail?`<li class="nm-un"><code class="lbvun">${esc(d.tail)}</code><span><b>The rest</b> <em>not covered</em></span></li>`:'');
   const src=d.src.map(x=>{const r=nomLibRow(x.id);return r?`<button type="button" class="nmsrc" data-nomsrc="${esc(x.id)}">${esc(r.d)} · p. ${r.p}</button>`:''}).join('');
   return `<div class="nom"><p class="nmh"><b>${esc(d.t)}</b> · ${d.lvl==='confirmed'?'every part checked against the maker’s chart':d.lvl==='partly'?'part of it checked against the maker’s chart':'no part checked against a maker’s chart'}</p><ol class="nmp">${li}</ol>`
