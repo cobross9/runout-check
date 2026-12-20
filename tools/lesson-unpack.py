@@ -3,7 +3,8 @@
 
     python tools/lesson-unpack.py runout-lessons-2026-12-19-12.json [more exports...]
 
-An export is the file the app's Export button makes (Equipment screen, Label lessons). Each lesson is unpacked into
+An export is the file the app's Export button makes (Equipment screen, Label lessons). It ends in .json, or in .txt where it went
+through Android's share menu, which takes no .json file; the contents are the same, and both are read the same way. Each lesson is unpacked into
 label-tests/lessons/, in the layout Tesseract's tesstrain expects for line training: one picture and one text file per line,
 with the same name.
 

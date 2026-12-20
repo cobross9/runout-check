@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v195 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v196 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -10035,14 +10035,15 @@ function lsPaint(){const el=$('lsBox');if(!el)return;const L=LS.L,n=L.length,nm=
     +`<label class="lbvchk lson"><input type="checkbox" data-ls="on"${on?' checked':''}> Save lessons</label>`+(on?'':'<p class="note" style="margin:4px 0 0">Saving is off: Use and Save lesson keep nothing.</p>')+(LS.msg?`<p class="note lsmsg" role="status">${esc(LS.msg)}</p>`:'')}
 const lsB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
 /* Export: every lesson in one file, runout-lessons-<day>.json, to move to the PC (tools/lesson-unpack.py). On an iPad or a phone it goes
-   to the share sheet (Save to Files, AirDrop); elsewhere it downloads. Then the tech is offered to clear the lessons that went into it */
+   to the share sheet (Save to Files, AirDrop); elsewhere it downloads. (v196) It goes out the way Send's file does (fileOut): on Android the
+   share menu gets the same contents as a .txt, and where sharing fails it is saved to Downloads. Then the tech is offered to clear the
+   lessons that went into it */
 async function lsExport(){if(LS.busy)return;LS.busy=true;LS.msg='';LS.exp=null;lsPaint();let ok=false,ids=[],say='';
   try{const all=((await lsTx('readonly',st=>st.getAll()))||[]).sort((a,b)=>a.at-b.at);if(!all.length)throw 0;const items=[];
     for(const r of all)items.push({id:r.id,at:new Date(r.at).toISOString(),field:r.field,text:r.text,read:r.read,saw:r.saw||'',changed:!!r.changed,practice:!!r.prac,line:await lsB64(r.img),strip:await lsB64(r.strip)});
     const day=new Date().toISOString().slice(0,10),name='runout-lessons-'+day+'-'+all.length+'.json',f=new File([JSON.stringify({kind:'runout-lessons',v:1,made:new Date().toISOString(),lessons:items})],name,{type:'application/json'});
     ids=all.map(r=>r.id);
-    if(navigator.maxTouchPoints>0&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});ok=true;say=`Exported ${name}.`}catch(e){LS.msg=e&&e.name==='AbortError'?'Export cancelled. Nothing was cleared.':'The export didn’t finish. Nothing was cleared.'}}
-    else{fileDownload(f);ok=true;say=`Exported ${name} to your downloads.`}}
+    const o=await fileOut(f);if(o.how==='cancel')LS.msg='Export cancelled. Nothing was cleared.';else{ok=true;say=o.how==='shared'?`Exported ${o.name}.`:fileOutSay(o,f)}}
   catch(e){if(!LS.msg)LS.msg='The export didn’t finish. Nothing was cleared.'}
   LS.busy=false;if(ok)LS.exp={ids,say};lsPaint()}
 async function lsDelete(ids){const set=ids?new Set(ids):null;try{await lsTx('readwrite',st=>{if(set)set.forEach(id=>st.delete(id));else st.clear()});LS.L=set?LS.L.filter(r=>!set.has(r.id)):[];LS.msg=set?'Cleared the exported lessons.':'All lessons deleted.'}catch(e){LS.msg='They couldn’t be deleted. Try again.'}LS.exp=null;lsPaint()}
@@ -10071,7 +10072,7 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
    so a Put back can itself be put back), or Add photos only (the file's photos, the house on screen untouched; only for the same house:
    a photo is tied to its house's id and would never show on another one). 'runout-putback' holds the job kept for Put back until the
    next Replace or Put back takes its place */
-const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v195',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v196',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
 const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null};
 const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -10097,7 +10098,29 @@ function jobFileName(name){const d=new Date(),p=n=>String(n).padStart(2,'0'),day
   return 'runout-job-'+(s?s+'-':'')+day+'-'+p(d.getHours())+p(d.getMinutes())+'.json'}
 /* one file out: a download (the lesson export uses it too) */
 function fileDownload(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60e3)}
-const jobCanShare=f=>{try{return navigator.maxTouchPoints>0&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[f]})}catch(e){return false}};
+/* (v196) the share menu. Chrome (on Android, and Chromium anywhere) takes only certain file types: a .txt that is text/plain is one, a
+   .json is not. Its canShare doesn't look at the type, so it says yes, and share() then refuses with NotAllowedError (Chromium's
+   ShareServiceImpl permitted extensions and MIME types; navigator_share.cc). So there the same contents go to the share menu as a .txt,
+   checked by Open exactly as a .json is. Safari (iPad) takes the .json, so it keeps it, and a download is always the .json. Chromium also
+   refuses a share over 50 MB (kMaxSharedFileBytes), so a file that big goes straight to Downloads there */
+const SHARE_MAX=50*1048576;
+const shareTxt=()=>/Android/i.test(navigator.userAgent||'')||!!navigator.userAgentData;
+const shareForm=f=>shareTxt()?new File([f],f.name.replace(/\.json$/i,'')+'.txt',{type:'text/plain'}):f;
+const shareBig=f=>shareTxt()&&f.size>SHARE_MAX;
+const jobCanShare=f=>{try{return navigator.maxTouchPoints>0&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[shareForm(f)]})}catch(e){return false}};
+/* one file out: to the share menu where it takes it, else to Downloads. how: shared, cancel (nothing sent), failed (the share menu
+   refused it, so it was saved), big (too big for the share menu, so it was saved), noshare (a touch device with no share menu for it, so it
+   was saved) or saved (a computer: a plain download). name: the name it went out under */
+async function fileOut(f){const t=navigator.maxTouchPoints>0;
+  if(jobCanShare(f)){if(shareBig(f)){fileDownload(f);return {how:'big',name:f.name}}
+    const s=shareForm(f);try{await navigator.share({files:[s],title:s.name});return {how:'shared',name:s.name}}
+    catch(e){if(e&&e.name==='AbortError')return {how:'cancel',name:s.name}}
+    fileDownload(f);return {how:'failed',name:f.name}}
+  fileDownload(f);return {how:t?'noshare':'saved',name:f.name}}
+/* what to say once a file has gone to Downloads */
+function fileOutSay(o,f){const at=`saved to this device’s Downloads folder as ${o.name}.`,go=' Open the Files app, then Downloads, to send it.';
+  return o.how==='failed'?`The share menu wouldn’t take the file, so it was ${at}${go}`:o.how==='big'?`At ${jobMB(f.size)} the file is more than the share menu takes (${jobMB(SHARE_MAX)}), so it was ${at}${go}`
+    :o.how==='noshare'?`This device’s share menu won’t take this file, so it was ${at}${go}`:`Saved to your Downloads folder as ${o.name}.`}
 /* ---- Send: pack ---- */
 async function jobPhotosOf(hid){try{return ((await lpTx('readonly',st=>st.getAll()))||[]).filter(r=>r&&r.h===hid&&Number.isFinite(r.at)&&r.full instanceof Blob&&r.thumb instanceof Blob).sort((a,b)=>a.at-b.at)}catch(e){return []}}
 async function jobPack(){const J=AppCore.jobGet(),b=JSON.parse(J.before),a=J.after?JSON.parse(J.after):null;[b,a].forEach(o=>{if(o){delete o.brandFin;delete o.brandFinV}});
@@ -10108,10 +10131,9 @@ async function jobPack(){const J=AppCore.jobGet(),b=JSON.parse(J.before),a=J.aft
 async function jobSendStart(){const k=++JV.packing;JV.file=null;JV.err='';JV.msg='';jobPaint();
   try{const r=await jobPack();if(k!==JV.packing)return;JV.file=r}catch(e){if(k!==JV.packing)return;JV.err='The job couldn’t be packed. Nothing was sent.'}
   if(k===JV.packing){JV.packing=0;jobPaint()}}
-async function jobShare(){const r=JV.file;if(!r||JV.busy)return;const f=r.file,where=`Open the Files app, then Downloads, to send it.`;JV.busy=true;JV.msg='';jobPaint();
-  try{if(jobCanShare(f)){try{await navigator.share({files:[f],title:f.name});JV.msg=`Handed ${f.name} to the share menu.`}
-      catch(e){if(e&&e.name==='AbortError')JV.msg='Share cancelled. Nothing was sent.';else{fileDownload(f);JV.msg=`The share menu wouldn’t take the file, so it was saved to this device’s Downloads folder as ${f.name}. ${where}`}}}
-    else{fileDownload(f);JV.msg=navigator.maxTouchPoints>0?`This device’s share menu won’t take this file, so it was saved to the Downloads folder as ${f.name}. ${where}`:`Saved ${f.name} to your downloads.`}}
+async function jobShare(){const r=JV.file;if(!r||JV.busy||r.saved)return;const f=r.file;JV.busy=true;JV.msg='';jobPaint();
+  try{const o=await fileOut(f);if(o.how==='shared')JV.msg=`Handed ${o.name} to the share menu.`;else if(o.how==='cancel')JV.msg='Share cancelled. Nothing was sent.';
+    else{r.saved=true;JV.msg=fileOutSay(o,f)}}// (v196) saved: the button says so, not Share
   catch(e){JV.msg='The file couldn’t be sent or saved. Try again.'}
   JV.busy=false;jobPaint()}
 /* ---- Open: read and check, changing nothing ---- */
@@ -10199,11 +10221,13 @@ function jobPaint(){const v=$('jobView');if(v.hidden)return;const m=JV.mode;let 
   if(m==='menu')b=jobNameBox()+jobPhLine()+say+`<div class="jobrow"><button type="button" class="cta" data-job="send">Send</button><button type="button" class="cta jobsec" data-job="pick">Open</button></div><p class="note">Send packs this job into one file for the share menu. Open reads a job file and shows what is in it before anything changes.</p>`+jobPbBox();
   else if(m==='send'){const r=JV.file;b=jobNameBox()+jobPhLine();
     if(JV.packing)b+=`<p class="jobmsg" role="status">Packing the job…</p>`;
-    else if(r){const sz=r.file.size,sh=jobCanShare(r.file),big=sz>JOB_MAX;b+=`<div class="phmeter"><p><b>${esc(r.file.name)}</b></p><p class="note">${esc(r.label)} · ${jobPl(r.n,'photo')} · ${jobMB(sz)}</p>`
+    else if(r){const sz=r.file.size,sh=jobCanShare(r.file),big=sz>JOB_MAX,nm=sh&&!shareBig(r.file)&&!r.saved?shareForm(r.file).name:r.file.name;b+=`<div class="phmeter"><p><b>${esc(nm)}</b></p><p class="note">${esc(r.label)} · ${jobPl(r.n,'photo')} · ${jobMB(sz)}</p>`
       +(r.nj?`<p class="note">Photos in the file are smaller copies, 2048 pixels on the long side. The full photos stay on this device.</p>`:'')
       +(big?`<p class="note jpbad">This file is ${jobMB(sz)}. Runout Check opens job files up to ${jobMB(JOB_MAX)}, so another device won’t open it. Delete some of this job’s photos, then Send again.</p>`:sz>JOB_EMAIL?`<p class="note">This file is ${jobMB(sz)}, which may be too big to email.</p>`:'')+`</div>`
-      +say+`<button type="button" class="cta" data-job="share"${JV.busy||big?' disabled':''}>${sh?'Share':'Save to Downloads'} (${jobMB(sz)})</button>`
-      +(!sh&&navigator.maxTouchPoints>0?`<p class="note">This device’s share menu won’t take this file. It will be saved to the Downloads folder instead.</p>`:'')}
+      +say+(r.saved?`<button type="button" class="cta" disabled>Saved to Downloads</button>`
+        :`<button type="button" class="cta" data-job="share"${JV.busy||big?' disabled':''}>${sh&&!shareBig(r.file)?'Share':'Save to Downloads'} (${jobMB(sz)})</button>`
+        +(sh&&shareBig(r.file)&&!big?`<p class="note">This file is more than the share menu takes (${jobMB(SHARE_MAX)}). It will be saved to the Downloads folder instead.</p>`
+          :!sh&&navigator.maxTouchPoints>0?`<p class="note">This device’s share menu won’t take this file. It will be saved to the Downloads folder instead.</p>`:''))}
     else b+=say}
   else if(m==='open'){const P=JV.P;
     if(JV.busy&&!P)b=`<p class="jobmsg" role="status">Reading the file…</p>`;
