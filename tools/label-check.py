@@ -72,7 +72,7 @@ def main():
     for r in sorted(STATE['rows'], key=lambda v: v.get('n') or 0):
         on, got, want = r.get('onSerial') or '', r.get('serial') or '', r.get('want') or ''
         print('Plate %s   %s' % (r.get('n'), r.get('what')))
-        print('   on the plate    model %s   %s' % (r.get('onModel'), ('serial %s' % on) if r.get('label') else ('%s, with no SERIAL label' % on)))
+        print('   on the plate    model %s   %s' % (r.get('onModel'), ('serial %s' % on) if r.get('label') else 'a SERIAL label with nothing beside it' if r.get('slab') else ('%s, with no SERIAL label' % on)))
         if r.get('err'):
             print('   FAILED: %s' % r['err'])
             bad += 1

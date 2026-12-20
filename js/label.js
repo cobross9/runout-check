@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK · the label reader (v177; v191: each model and serial strip says where its value sits, for a lesson; v192: near-misses)
+   RUNOUT CHECK · the label reader (v177; v191: each model and serial strip says where its value sits, for a lesson; v192: near-misses; v193: a serial is never taken from the model's own line)
 
    Reads a unit's nameplate from a photo, on the device itself. The reading is done by the Tesseract kept in vendor/ (the same one
    that reads scanned manuals), so it is free, it works with no signal, and the photo never leaves the iPad or the phone.
@@ -329,6 +329,10 @@ function fields(TK){
   const mk=(g,anc,rel,ak)=>{const x0=Math.min(...g.map(w=>w.x0)),y0=Math.min(...g.map(w=>w.y0)),x1=Math.max(...g.map(w=>w.x1)),y1=Math.max(...g.map(w=>w.y1)),d=disp(g);
     return {g,d,q:an(d),conf:g.reduce((s,w)=>s+w.c,0)/g.length,h:median(g.map(w=>w.h)),box:{x:x0,y:y0,w:x1-x0,h:y1-y0},anc,rel,ak}};
   const M=[],S=[],NM=[];
+  /* (v193) the model's own line: the words after a model label on its row, up to the next label. A serial is never taken from them
+     (a SERIAL label with nothing readable beside it otherwise reaches up to the model's value above it). A serial printed after its
+     own label on the same row as the model starts after that label, so it is not one of them */
+  const ML=new Set();for(const A of TK){if(!A.an||A.an[0]!=='M')continue;for(const w of band(A)){if(w.an)break;ML.add(w)}}
   for(const A of TK){if(!A.an)continue;const [k,wt]=A.an,to=k==='S'?S:M;
     /* (v192) for a near-miss only: on a model label's row, the value from the first word after the label (and NO., #), even one with
        no digit in it, which rightVals skips (the front of a model read with its digits as letters) */
@@ -347,7 +351,7 @@ function fields(TK){
     for(const g of runs){const c=mk(g,0,'','');if(!okModel(c.q))continue;const j=judge(c.q);if(j.kn&&(c.conf>=50||(c.conf>=30&&j.kn.how!=='prefix'&&c.q.length>=9))&&!/\//.test(c.d)&&(j.n?j.n<=2&&j.kn.how!=='prefix'&&(c.q.match(/[A-Z]/g)||[]).length>=4:j.kn.how!=='prefix'||j.kn.plen>=4)){c.j=j;M.push(c)}}}
   /* and any long run of letters and digits mixed, label or no label: kept as the model only if a reading of it is a model the app knows */
   for(const w of TK){if(w.an||w.a.length<10||w.a.length>20||w.c<30||(w.a.match(/\d/g)||[]).length<3||(w.a.match(/[A-Z]/g)||[]).length<3)continue;const c=mk([w],0,'','');c.shape=true;M.push(c)}
-  return {M,S,NM,band}}
+  return {M,S:S.filter(c=>!c.g.some(w=>ML.has(w))),NM,band}}
 const REL={right:1,below:0.85,above:0.55,'':0},ANC=[0,22,45,60];
 /* how likely a run of characters is the model: where it sits (beside a MODEL label), whether the app knows it, how surely it was read.
    A model the app doesn't know is only taken from beside a clear label */
@@ -557,7 +561,7 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
             if(!(dy>-0.3*m.h&&dy<1.8*m.h&&Math.abs(w.x0-m.box.x)<2*m.h&&w.h>m.h*0.65&&w.h<m.h*1.5))continue;list.push(one(w,{under:true}));
             const nx=bandOf(w)(w,false,1)[0];
             if(nx&&!nx.an&&nx.x0-w.x1<Math.max(w.h,nx.h)*0.8&&/\d/.test(nx.a)){const c=one(w,{under:true});c.d+=nx.t.replace(/[^A-Z0-9\-\/]/g,'');c.q=an(c.d);c.conf=(w.c+nx.c)/2;c.box.w=nx.x1-w.x0;list.push(c)}}}
-        const keyS=q=>{if(!serialShape(q)||q===mq)return null;const f=sfix(q),v=f?f.q:q;return {q:v,f:!!f,n:f?f.n:0,kv:f&&!f.lead?10-f.n:0,pf:v.length>=9&&v.length<=14?1:0}},again=c=>settle(c,keyS);
+        const keyS=q=>{if(!serialShape(q)||q===mq)return null;const f=sfix(q),v=f?f.q:q;if(v===mq)return null;return {q:v,f:!!f,n:f?f.n:0,kv:f&&!f.lead?10-f.n:0,pf:v.length>=9&&v.length<=14?1:0}},again=c=>settle(c,keyS);
         const sc=c=>{const g=c.g;if(!g)return -1;const v=serialScore(c.anc,c.rel,c.under,g.conf,g.f?g:null,g.q,RD[0].tk.filter(w=>w.a===g.q).length,mq);return v<0?-1:v+(g.src.size-1)*8};
         const SS=gather(list);SS.forEach(c=>{c.g=again(c);c.pre=sc(c);if(c.pre<0&&!c.g&&c.anc>=2&&c.rel==='right')c.pre=0.5});
         const C=SS.filter(c=>c.pre>=0).sort((a,b)=>b.pre-a.pre);log.push('serial candidates: '+tell(C,c=>c.g&&c.g.f?' fits':''));

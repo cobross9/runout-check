@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v192 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v193 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -10283,7 +10283,7 @@ const LVK=['model','serial','rla','lra','refr'];
 function lvCan(){if(!window.isSecureContext)return 'https';if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return 'none';return LV.no||''}
 function lvOpen(w,prac){if(!lblOn()||LB.mode||SHOW)return;
   Object.assign(LB,{mode:'live',w:w||'',ask:true,practice:!!prac,t:'',more:false,same:'',file:null,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:null,back:document.activeElement});if(w)delete UPH[w];scanSay();
-  Object.assign(LV,{said:'',cand:Object.fromEntries(LVK.concat('brand','nmodel','nserial').map(k=>[k,new Map()])),found:{},nf:{},wf:{},wp:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0,pk:[]});
+  Object.assign(LV,{said:'',cand:Object.fromEntries(LVK.concat('brand','nmodel','nserial').map(k=>[k,new Map()])),found:{},nf:{},mt:new Set(),wf:{},wp:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0,pk:[]});
   lblPaint();lvStart()}
 async function lvStart(){const g=++LV.gen;let s=null;lvUi();
   try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:2160}}})}
@@ -10339,9 +10339,13 @@ async function lvRead(vd,g){LV.busy=true;const pm=!!LB.practice,gen=LV.gen,ctl=L
   if(rep.words)for(const [k,n] of Object.entries(rep.words.hits||{})){LV.wf[k]=(LV.wf[k]||0)+1;LV.wp[k]=Math.max(LV.wp[k]||0,n)}
   /* a value is found when a second read agrees with an earlier one; this read is then the one it is shown from */
   const R={rep,F,box,use:0},key=v=>String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,'');
-  for(const k of LVK){const f=rep[k],q=f?key(f.v):'';if(!q||LV.found[k])continue;const n=(LV.cand[k].get(q)||0)+1;LV.cand[k].set(q,n);if(n>=2){LV.found[k]={R,f};R.use++}}
+  /* (v193) a serial is never the same text as a model this scan read (found, a near-miss, or one read only once): it is not
+     counted, and one already found as the serial is taken back */
+  for(const f of [rep.model,rep.near&&rep.near.model]){const q=f?key(f.v):'';if(q)LV.mt.add(q)}
+  for(const k of LVK){const f=rep[k],q=f?key(f.v):'';if(!q||LV.found[k])continue;if(k==='serial'&&LV.mt.has(q))continue;const n=(LV.cand[k].get(q)||0)+1;LV.cand[k].set(q,n);if(n>=2){LV.found[k]={R,f};R.use++}}
   /* (v192) a near-miss: kept the same way, two reads agreeing on it, and shown only when the value itself was never found */
-  for(const k of ['model','serial']){const f=rep.near&&rep.near[k],q=f?key(f.v):'';if(!q||LV.found[k]||LV.nf[k])continue;const c=LV.cand['n'+k],n=(c.get(q)||0)+1;c.set(q,n);if(n>=2){LV.nf[k]={R,f};R.use++}}
+  for(const k of ['serial']){const fs=LV.found[k],ns=LV.nf[k];if(fs&&LV.mt.has(key(fs.f.v))){delete LV.found[k];fs.R.use--}if(ns&&LV.mt.has(key(ns.f.v))){delete LV.nf[k];ns.R.use--}}
+  for(const k of ['model','serial']){const f=rep.near&&rep.near[k],q=f?key(f.v):'';if(!q||LV.found[k]||LV.nf[k])continue;if(k==='serial'&&LV.mt.has(q))continue;const c=LV.cand['n'+k],n=(c.get(q)||0)+1;c.set(q,n);if(n>=2){LV.nf[k]={R,f};R.use++}}
   if(rep.brand){const n=(LV.cand.brand.get(rep.brand)||0)+1;LV.cand.brand.set(rep.brand,n);if(n>=2&&!LV.found.brand)LV.found.brand=rep.brand}
   if(R.use)LV.keep.push(R);if(LV.last&&!LV.last.use)lvDrop(LV.last);LV.last=R;// the last read is kept for its picture until a newer one, in case nothing agrees
   lvUi();if((LV.found.model||LV.nf.model)&&(LV.found.serial||LV.nf.serial))lvDone()}// (v192) a near-miss two reads agree on settles its line too: the result screen asks for it
@@ -10393,7 +10397,7 @@ function lvSaid(t){LV.said=t;const el=LB.mode==='live'&&$('lblView').querySelect
 function lvPrac(){const on=LB.practice=!LB.practice,v=$('lblView');v.classList.toggle('prac',on);const t=v.querySelector('.lbvt b'),sb=v.querySelector('[data-lbsub]');if(t)t.textContent=on?LVPR.t:'Scan the label';if(sb)sb.textContent=on?LVPR.s:'Nothing is filled in until you tap Use.';
   const bn=v.querySelector('[data-lbprac]');if(on&&!bn){const tp=v.querySelector('.lbvtop');if(tp)tp.insertAdjacentHTML('afterend',lblPracBan())}else if(!on&&bn)bn.remove();
   const b=v.querySelector('[data-lbv="prac"]');if(b)b.setAttribute('aria-pressed',String(on));
-  LV.keep.concat(LV.last||[]).forEach(lvDrop);LV.keep=[];LV.last=null;Object.assign(LV,{cand:Object.fromEntries(LVK.concat('brand','nmodel','nserial').map(k=>[k,new Map()])),found:{},nf:{},wf:{},wp:{},reads:0});lvSaid('');lvUi()}
+  LV.keep.concat(LV.last||[]).forEach(lvDrop);LV.keep=[];LV.last=null;Object.assign(LV,{cand:Object.fromEntries(LVK.concat('brand','nmodel','nserial').map(k=>[k,new Map()])),found:{},nf:{},mt:new Set(),wf:{},wp:{},reads:0});lvSaid('');lvUi()}
 /* the line over the box, what is found, the light: written in place, never by painting the view again (that would drop the camera) */
 function lvUi(){if(LB.mode!=='live')return;const v=$('lblView'),h=v.querySelector('[data-lvhint]'),L=LV.look,fd=LV.found;if(!h)return;
   const t=!LV.stream?'Starting the camera…':LV.fail>=3?'The reader couldn’t start on this device. Close this and type the model and serial.':LV.busy?'Reading…':!L?'Fit the model and serial lines in the box.'
