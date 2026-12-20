@@ -414,6 +414,31 @@ const BADGE = (() => {
   c.fillText('ELITE', w * 0.14, h * 0.86);
   const t = tex(cc, true); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
 })();
+// capacitor label: white, a dark band across its top with DUAL RUN CAPACITOR, a red rule, blank print lines
+// (the app's own drawing of a modern capacitor); the text sits at u = 0.5, which the label turns to face out
+const CAP_LABEL = (() => {
+  const w = 1024, h = 488, cc = canvas(w, h), c = cc.getContext('2d'), band = h * 0.5 / 3.48;
+  c.fillStyle = '#f8f9f7'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#20252b'; c.fillRect(0, 0, w, band); c.fillStyle = '#c8352b'; c.fillRect(0, band, w, band * 0.14);
+  // sized to fit across the front of the can (about 1.6 times its radius, as the app fits it)
+  let fs = Math.round(band * 0.5); c.font = `800 ${fs}px Arial, Helvetica, sans-serif`;
+  const fitW = 1.6 * 1.15 / (2 * Math.PI * 1.16) * w; fs = Math.floor(fs * Math.min(1, fitW / c.measureText('DUAL RUN CAPACITOR').width));
+  c.fillStyle = '#eef1f3'; c.font = `800 ${fs}px Arial, Helvetica, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('DUAL RUN CAPACITOR', w / 2, band / 2);
+  c.strokeStyle = '#aab1b8'; c.lineCap = 'round'; c.lineWidth = h * 0.03;
+  for (const [dv, lw] of [[1.25, 1.6], [1.75, 1.1], [2.1, 1.35], [2.43, 0.8]]) { const yy = dv / 3.48 * h, hw = lw / 7.3 * w / 2; c.beginPath(); c.moveTo(w / 2 - hw, yy); c.lineTo(w / 2 + hw, yy); c.stroke(); }
+  const t = tex(cc, true); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+})();
+// capacitor cover: black moulded top, the terminals' names in front of them
+const CAP_TOP = (() => {
+  const n = 256, cc = canvas(n, n), c = cc.getContext('2d');
+  const g = c.createRadialGradient(n * 0.38, n * 0.3, 0, n / 2, n / 2, n * 0.6);
+  g.addColorStop(0, '#424950'); g.addColorStop(0.6, '#1d2125'); g.addColorStop(1, '#0d0f11'); c.fillStyle = g; c.fillRect(0, 0, n, n);
+  c.fillStyle = '#f1f3f5'; c.font = `800 ${Math.round(n * 0.085)}px Arial, Helvetica, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const r = n / 2 / (1.15 - 0.1);   // canvas pixels per inch on the cover
+  for (const [t, xi] of [['HERM', -0.6], ['C', 0], ['FAN', 0.6]]) c.fillText(t, n / 2 + xi * r, n / 2 + 0.42 * r);
+  const t = tex(cc, true); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+})();
 const FLAT_NORMAL = (() => { const c = canvas(4, 4), x = c.getContext('2d'); x.fillStyle = 'rgb(128,128,255)'; x.fillRect(0, 0, 4, 4); return tex(c, false); })();
 // ground shadows: a wide soft one for the closed cabinet, and a tight contact one under the base pan
 function shadowTex(loop, blur, scale, alpha) {
@@ -465,10 +490,22 @@ function add(p, geom, m, name) {
   p.add(mesh); return mesh;
 }
 // wires: one mesh per colour in a part
+// a wire that ends on a quick-connect tab gets an insulated female terminal: end 'red' or 'blue' (the
+// sleeve colours of the common wire ranges; which ones Lennox uses is not given, unverified)
+const BOOT = { red: 0xc8352b, blue: 0x2d5fb8 };
 function wires(p, list) {
-  const by = {};
-  for (const w of list) (by[w.c] = by[w.c] || []).push(tube(w.pts, w.r || WIRE_R, w.segs || 20, 5));
+  const by = {}, boots = {};
+  for (const w of list) {
+    (by[w.c] = by[w.c] || []).push(tube(w.pts, w.r || WIRE_R, w.segs || 20, 5));
+    if (w.end) {
+      const a = w.pts[w.pts.length - 1], b = w.pts[w.pts.length - 2], dir = a.clone().sub(b).normalize();
+      const g = new THREE.CylinderGeometry(0.11, 0.13, 0.5, 8).translate(0, -0.25, 0)
+        .applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir)).setPosition(a));
+      (boots[w.end] = boots[w.end] || []).push(g);
+    }
+  }
   for (const c in by) add(p, merge(by[c]), mat.wire(WIRE[c]), `${p.name}: ${c}`);
+  for (const c in boots) add(p, merge(boots[c]), mat.plastic(BOOT[c]), `${p.name}: ${c} terminals`);
 }
 
 const BUILD = {
@@ -774,71 +811,86 @@ const BUILD = {
     for (const [x, y] of [L.grommetLow, L.grommetTop]) gr.push(new THREE.TorusGeometry(0.42, 0.14, 6, 18).translate(x, y, 0.02).applyMatrix4(m));
     add(p, merge(gr), mat.rubber(), 'Wire grommets');
   },
-  // Contactor, 1 pole (ISP p5): a moulded body on a mounting plate, two terminal columns (the switched pole and the
-  // shunted leg, a copper bar between its two screws), each terminal a screw and saddle clamp between barrier walls
-  // with a quick-connect tab beside it, and the coil housing with its two coil tabs on the side.
-  // Body 2.1 x 2.5 in, scaled off the figure; colours are not given (unverified)
+  // Contactor, 1 pole (ISP p5), drawn the way the app's own outdoor control-box drawing draws one: a black body on a
+  // zinc mounting plate held by two hex-head screws; the switched pole under a cream cover with two screws, the
+  // shunt down the other column in its channel; each terminal a tinned strap with two quick-connect tabs out past
+  // the end, under a saddle clamp and a combination screw; the coil's two terminals, one out each side.
+  // Which column is the shunt follows ISP p5. Body 2.1 x 2.5 in scaled off the figure; colours unverified
   contactor(p) {
-    const [x, y] = L.contactor, m = L.inPanel(x, y, 0), W = 2.1, H = 2.5, D = 1.7;
+    const [x, y] = L.contactor, m = L.inPanel(x, y, 0), W = 2.1, H = 2.5, D = 1.6;
     const rr = (w, h, r) => { const s = new THREE.Shape(), a = w / 2, b = h / 2;
       s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b);
       s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); return s; };
-    const ext = (w, h, r, d, z) => new THREE.ExtrudeGeometry(rr(w, h, r), { depth: d, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1, curveSegments: 3 }).translate(0, 0, z);
-    // mounting plate with two screw ears, then the body, a raised terminal deck and the barrier walls
-    const plate = ext(W + 0.2, H + 0.9, 0.12, 0.1, 0);
-    const body = [ext(W, H, 0.18, D - 0.5, 0.1), ext(W - 0.3, H - 0.1, 0.12, 0.3, D - 0.4)];
-    const cols = [-0.48, 0.32];   // terminal columns, as in the figure: shunted leg on the left, the pole on the right
-    const walls = [];
-    for (const cx of [-0.88, -0.08, 0.72]) walls.push(new THREE.BoxGeometry(0.08, H - 0.2, 0.34).translate(cx, 0, D + 0.07));
-    for (const ty of [-0.25, 0.25]) walls.push(new THREE.BoxGeometry(1.6, 0.08, 0.3).translate(-0.08, ty, D + 0.05));
-    add(p, merge([plate, ...body, ...walls]).applyMatrix4(m), mat.plastic(0xcfd0cc), 'Contactor body');
-    // coil housing on the right side, with its window, and the armature in the middle
-    add(p, merge([new THREE.BoxGeometry(0.62, 1.0, 1.2).translate(W / 2 + 0.25, 0, 0.75),
-      new THREE.BoxGeometry(0.4, 0.34, 0.12).translate(-0.08, 0, D + 0.12)]).applyMatrix4(m), mat.plastic(0x2b2c2e), 'Coil housing');
-    const metal = [], clamps = [], tabs = [];
-    for (const cx of cols) for (const ty of [-0.82, 0.82]) {
-      clamps.push(new THREE.BoxGeometry(0.5, 0.42, 0.06).translate(cx, ty, D + 0.06));                                   // saddle clamp
-      metal.push(new THREE.CylinderGeometry(0.19, 0.2, 0.14, 16).rotateX(Math.PI / 2).translate(cx, ty, D + 0.16));      // screw head
-      tabs.push(new THREE.BoxGeometry(0.25, 0.32, 0.03).translate(cx + 0.33, ty + (ty > 0 ? 0.08 : -0.08), D + 0.2));    // quick-connect tab
+    const ext = (w, h, r, d, z, bv = 0.04) => new THREE.ExtrudeGeometry(rr(w, h, r), { depth: d, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 1, curveSegments: 3 }).translate(0, 0, z);
+    const cols = [-0.45, 0.45], TY = 0.98;   // shunt column, switched pole; terminals near each end
+    // the zinc mounting plate, its two ears and their hex-head screws
+    add(p, ext(W + 0.3, H + 1.1, 0.14, 0.06, 0, 0.02).applyMatrix4(m), mat.zinc(), 'Mounting plate');
+    add(p, merge([-1, 1].map(sy => new THREE.CylinderGeometry(0.17, 0.17, 0.12, 6).rotateX(Math.PI / 2).translate(0, sy * (H / 2 + 0.33), 0.14))).applyMatrix4(m), mat.steel(), 'Hex-head screws');
+    // the black body, its ends low (the decks the terminals sit on), its middle raised
+    const deck = 0.95;
+    add(p, merge([ext(W, H, 0.16, deck, 0.08), ext(W - 0.1, H - 1.0, 0.1, D - deck - 0.05, deck + 0.08),
+      new THREE.BoxGeometry(0.08, H - 0.3, 0.25).translate(0, 0, deck + 0.18)]).applyMatrix4(m), mat.plastic(0x1f2226), 'Contactor body');
+    // the cream cover over the switched pole, its two screws; the shunt's channel beside it
+    add(p, ext(0.78, H - 1.15, 0.08, 0.08, D + 0.04, 0.02).translate(cols[1], 0, 0).applyMatrix4(m), mat.plastic(0xebe3cb), 'Pole cover');
+    const tin = [], clamps = [], heads = [], marks = [];
+    for (const sy of [-1, 1]) heads.push(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 10).rotateX(Math.PI / 2).translate(cols[1], sy * 0.45, D + 0.15));
+    tin.push(new THREE.BoxGeometry(0.3, 2 * TY, 0.04).translate(cols[0], 0, D + 0.06));            // the shunt, L to T straight through
+    // terminals: tinned strap with two tabs out past the end, the saddle clamp and the combination screw
+    for (const cx of cols) for (const sy of [-1, 1]) {
+      const ty = sy * TY, zt = deck + 0.12;
+      tin.push(new THREE.BoxGeometry(0.62, 0.55, 0.04).translate(cx, ty, zt));
+      for (const dx of [-0.15, 0.15]) tin.push(new THREE.BoxGeometry(0.2, 0.42, 0.025).translate(cx + dx, ty + sy * 0.42, zt));
+      clamps.push(new THREE.BoxGeometry(0.5, 0.42, 0.05).translate(cx, ty, zt + 0.06));
+      for (const dx of [-0.24, 0.24]) clamps.push(new THREE.BoxGeometry(0.04, 0.42, 0.16).translate(cx + dx, ty, zt + 0.0));
+      heads.push(new THREE.CylinderGeometry(0.17, 0.18, 0.12, 16).rotateX(Math.PI / 2).translate(cx, ty, zt + 0.15));
+      marks.push(new THREE.BoxGeometry(0.24, 0.045, 0.02).translate(cx, ty, zt + 0.22), new THREE.BoxGeometry(0.045, 0.24, 0.02).translate(cx, ty, zt + 0.22));
     }
-    for (const ty of [-0.3, 0.3]) tabs.push(new THREE.BoxGeometry(0.32, 0.25, 0.03).translate(W / 2 + 0.7, ty, 0.75));    // coil tabs
-    tabs.push(new THREE.BoxGeometry(0.34, 1.64, 0.05).translate(cols[0], 0, D + 0.1));                                     // shunt bar
+    // the coil's two terminals, one out each side
+    for (const sx of [-1, 1]) tin.push(new THREE.BoxGeometry(0.42, 0.22, 0.03).translate(sx * (W / 2 + 0.18), sx * 0.25, 0.6));
+    add(p, merge(tin).applyMatrix4(m), mat.alu(), 'Terminal straps, shunt and tabs');
     add(p, merge(clamps).applyMatrix4(m), mat.zinc(), 'Saddle clamps');
-    add(p, merge(metal).applyMatrix4(m), mat.alu(), 'Terminal screws');
-    add(p, merge(cols.flatMap(cx => [-0.82, 0.82].map(ty => new THREE.BoxGeometry(0.3, 0.05, 0.03).translate(cx, ty, D + 0.24)))).applyMatrix4(m), mat.rubber(), 'Screw slots');
-    add(p, merge(tabs).applyMatrix4(m), mat.brass(), 'Shunt and tabs');
-    // ears' screws into the panel
-    add(p, merge([-1, 1].map(s => new THREE.CylinderGeometry(0.14, 0.14, 0.08, 10).rotateX(Math.PI / 2).translate(0, s * (H / 2 + 0.28), 0.14))).applyMatrix4(m), mat.steel(), 'Mounting screws');
-    const zT = D + 0.15;
-    L.k = { line: [x + cols[0], y + 0.82, zT], load: [x + cols[0], y - 0.82, zT], line2: [x + cols[1], y + 0.82, zT], load2: [x + cols[1], y - 0.82, zT], coil: [x + W / 2 + 0.85, y] };
+    add(p, merge(heads).applyMatrix4(m), mat.steel(), 'Terminal screws');
+    add(p, merge(marks).applyMatrix4(m), mat.rubber(), 'Screw recesses');
+    const zT = deck + 0.2, X = W / 2 + 0.36;
+    L.k = { line: [x + cols[0], y + TY, zT], load: [x + cols[0], y - TY, zT], line2: [x + cols[1], y + TY, zT], load2: [x + cols[1], y - TY, zT],
+      tabUp: [x + cols[1] + 0.15, y + TY + 0.6, deck + 0.12], tabUp0: [x + cols[0] + 0.15, y + TY + 0.6, deck + 0.12],
+      coil: [x + X, y + 0.25], coilL: [x - X, y - 0.25] };
   },
-  // Dual run capacitor (ISP p5): aluminium can with a rolled top edge, an insulated top with the HERM, C and FAN
-  // terminals (each a post with quick-connect tabs), held to the panel by a strap with two screwed ears.
-  // Can 2.3 x 4.7 in scaled; the number of tabs per terminal is not given (drawn as three)
+  // Dual run capacitor (ISP p5), drawn the way the app draws a modern one: a bright aluminium can with its rolled
+  // seam and the groove under it; a white label round it with a dark band across its top (DUAL RUN CAPACITOR) and a
+  // red rule, blank print under that (its size isn't given for this unit); a black moulded cover with the HERM, C and
+  // FAN terminals on their bosses, tabs bright tin (3, 4 and 3, as the app draws them; unverified on this unit);
+  // held by a strap with two screwed ears (ISP p5). Can 2.3 x 4.7 in scaled
   capacitor(p) {
     const [x, y] = L.capacitor, m = L.inPanel(x, y, 1.25), R = 1.15, H = 4.7;
-    const can = new THREE.LatheGeometry([V2(0, -H / 2), V2(R - 0.12, -H / 2), V2(R, -H / 2 + 0.1), V2(R, H / 2 - 0.25), V2(R - 0.05, H / 2 - 0.18), V2(R + 0.04, H / 2 - 0.08), V2(R - 0.02, H / 2), V2(R - 0.12, H / 2)], 32);
-    add(p, can.applyMatrix4(m), mat.alu(), 'Capacitor can');
-    add(p, new THREE.CylinderGeometry(R - 0.12, R - 0.08, 0.22, 32).translate(0, H / 2 + 0.08, 0).applyMatrix4(m), mat.plastic(0x2a2b2d), 'Insulated top');
-    const posts = [], tabs = [], T = { herm: -0.6, c: 0, fan: 0.6 };
-    for (const tx of Object.values(T)) {
-      posts.push(new THREE.CylinderGeometry(0.2, 0.24, 0.3, 14).translate(tx, H / 2 + 0.34, 0));
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
-        tabs.push(new THREE.BoxGeometry(0.25, 0.36, 0.035).translate(0, 0.18, 0.2).rotateY(a).translate(tx, H / 2 + 0.42, 0));
+    const can = new THREE.LatheGeometry([V2(0, -H / 2), V2(R - 0.12, -H / 2), V2(R, -H / 2 + 0.1), V2(R, H / 2 - 0.62), V2(R - 0.05, H / 2 - 0.55),
+      V2(R, H / 2 - 0.48), V2(R, H / 2 - 0.26), V2(R - 0.04, H / 2 - 0.2), V2(R + 0.04, H / 2 - 0.1), V2(R - 0.02, H / 2), V2(R - 0.12, H / 2)], 36);
+    add(p, can.applyMatrix4(m), std(0xdfe4e8, 0.22, 0.95), 'Capacitor can');
+    const lb0 = -H / 2 + 0.5, lb1 = H / 2 - 0.72;
+    const label = new THREE.CylinderGeometry(R + 0.012, R + 0.012, lb1 - lb0, 36, 1, true, Math.PI).translate(0, (lb0 + lb1) / 2, 0);
+    add(p, label.applyMatrix4(m), std(0xffffff, 0.55, 0, { map: CAP_LABEL, alphaMap: FINS.alpha, normalMap: FLAT_NORMAL, alphaTest: 0.5 }), 'Capacitor label');
+    const cover = new THREE.CircleGeometry(R - 0.1, 36).rotateX(-Math.PI / 2).translate(0, H / 2 + 0.2, 0);
+    add(p, merge([cover, new THREE.CylinderGeometry(R - 0.1, R - 0.08, 0.2, 36, 1, true).translate(0, H / 2 + 0.1, 0)]).applyMatrix4(m),
+      std(0xffffff, 0.5, 0, { map: CAP_TOP, alphaMap: FINS.alpha, normalMap: FLAT_NORMAL, alphaTest: 0.5 }), 'Moulded cover');
+    const posts = [], tabs = [], T = { herm: [-0.6, 3], c: [0, 4], fan: [0.6, 3] };
+    for (const [tx, n] of Object.values(T)) {
+      posts.push(new THREE.CylinderGeometry(0.2, 0.24, 0.22, 14).translate(tx, H / 2 + 0.3, -0.1));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.PI / 4;
+        tabs.push(new THREE.BoxGeometry(0.25, 0.36, 0.03).translate(0, 0.18, 0.19).rotateY(a).translate(tx, H / 2 + 0.36, -0.1));
       }
     }
-    add(p, merge(posts).applyMatrix4(m), mat.plastic(0x3a3b3e), 'Terminal posts');
-    add(p, merge(tabs).applyMatrix4(m), mat.steel(), 'Terminals (HERM, C, FAN)');
-    // strap round the can, ears out to the sides, screwed to the panel (the panel is at -1.25 in the can's frame)
-    const strap = [new THREE.CylinderGeometry(R + 0.04, R + 0.04, 0.55, 32, 1, true)];
+    add(p, merge(posts).applyMatrix4(m), mat.plastic(0x3a4046), 'Terminal bosses');
+    add(p, merge(tabs).applyMatrix4(m), mat.alu(), 'Terminals (HERM, C, FAN)');
+    const strap = [new THREE.CylinderGeometry(R + 0.04, R + 0.04, 0.4, 36, 1, true)];
     for (const sx of [-1, 1]) {
-      strap.push(new THREE.BoxGeometry(0.06, 0.55, 1.25).translate(sx * (R + 0.02), 0, -0.62));
-      strap.push(new THREE.BoxGeometry(0.7, 0.55, 0.06).translate(sx * (R + 0.35), 0, -1.22));
+      strap.push(new THREE.BoxGeometry(0.05, 0.4, 1.25).translate(sx * (R + 0.02), 0, -0.62));
+      strap.push(new THREE.BoxGeometry(0.7, 0.4, 0.05).translate(sx * (R + 0.35), 0, -1.22));
     }
-    add(p, merge(strap).applyMatrix4(m), mat.steel(), 'Mounting strap');
-    add(p, merge([-1, 1].map(sx => new THREE.CylinderGeometry(0.14, 0.14, 0.1, 10).rotateX(Math.PI / 2).translate(sx * (R + 0.42), 0, -1.15))).applyMatrix4(m), mat.steel(), 'Strap screws');
-    L.cap = { herm: L.pnl(x + T.herm, y + H / 2 + 0.6, 1.25), c: L.pnl(x + T.c, y + H / 2 + 0.6, 1.25), fan: L.pnl(x + T.fan, y + H / 2 + 0.6, 1.25) };
+    add(p, merge(strap).applyMatrix4(m), mat.zinc(), 'Mounting strap');
+    add(p, merge([-1, 1].map(sx => new THREE.CylinderGeometry(0.14, 0.14, 0.1, 6).rotateX(Math.PI / 2).translate(sx * (R + 0.42), 0, -1.15))).applyMatrix4(m), mat.steel(), 'Strap screws');
+    const tip = ([tx]) => L.pnl(x + tx, y + H / 2 + 0.62, 1.25 - 0.1 + 0.3);
+    L.cap = { herm: tip(T.herm), c: tip(T.c), fan: tip(T.fan) };
   },
   groundLug(p) {
     const [x, y] = L.groundLug, m = L.inPanel(x, y, 0);
@@ -853,21 +905,21 @@ const BUILD = {
     wires(p, [
       { c: 'black', pts: toLug(k.load) },                                                     // compressor C to the contactor
       { c: 'red', pts: toLug(k.load2) },                                                      // compressor R to the contactor
-      { c: 'yellow', pts: [P(gl), P([gl[0] + 0.8, gl[1] + 3]), P([L.capacitor[0] - 0.6, L.capacitor[1] - 3], 1.6), up(cap.herm, 0.9), cap.herm] },   // compressor S to HERM
-      { c: 'red', pts: [P(k.line2, k.line2[2]), P([k.line2[0], k.line2[1] + 1.2], 0.7), P([L.capacitor[0] - 1.6, L.capacitor[1] + 3.2], 0.8), up(cap.c, 1.0), cap.c] },   // jumper to C
-      { c: 'purple', pts: [P(gt), P([gt[0] - 0.4, gt[1] - 0.8], 0.6), up(cap.fan, 1.2), cap.fan] },                  // fan to FAN
-      { c: 'black', pts: [P(gt), P([gt[0] - 1.8, gt[1] - 0.6], 0.5), P([k.line[0], k.line[1] + 2.5], 0.6), P(k.line, k.line[2])] },   // fan to the contactor
-      { c: 'orange', pts: [P(gt), P([gt[0] - 2.0, gt[1] - 0.9], 0.5), P([k.line2[0] + 0.4, k.line2[1] + 2.7], 0.6), P(k.line2, k.line2[2])] },
+      { c: 'yellow', pts: [P(gl), P([gl[0] + 0.8, gl[1] + 3]), P([L.capacitor[0] - 0.6, L.capacitor[1] - 3], 1.6), up(cap.herm, 0.9), cap.herm], end: 'red' },   // compressor S to HERM
+      { c: 'red', pts: [P(k.line2, k.line2[2]), P([k.line2[0], k.line2[1] + 1.2], 0.7), P([L.capacitor[0] - 1.6, L.capacitor[1] + 3.2], 0.8), up(cap.c, 1.0), cap.c], end: 'red' },   // jumper to C
+      { c: 'purple', pts: [P(gt), P([gt[0] - 0.4, gt[1] - 0.8], 0.6), up(cap.fan, 1.2), cap.fan], end: 'red' },                  // fan to FAN
+      { c: 'black', pts: [P(gt), P([gt[0] - 1.8, gt[1] - 0.6], 0.5), P([k.tabUp0[0], k.tabUp0[1] + 1.8], 0.6), P(k.tabUp0, k.tabUp0[2])], end: 'red' },   // fan to the contactor, on a tab
+      { c: 'orange', pts: [P(gt), P([gt[0] - 2.0, gt[1] - 0.9], 0.5), P([k.tabUp[0], k.tabUp[1] + 2.0], 0.6), P(k.tabUp, k.tabUp[2])], end: 'red' },
       { c: 'green', pts: [P(gt), P([gt[0] - 5, gt[1] - 2], 0.4), P([L.groundLug[0], L.groundLug[1] + 1.5], 0.5), P(L.groundLug, 0.6)] }
     ]);
   },
   // Switch and thermostat leads (ISP p26): yellow pair from the high pressure switch, blue pair from the discharge thermostat
   safetyLeads(p) {
-    const g = L.pnl(L.grommetLow[0], L.grommetLow[1], -0.6), coil = L.pnl(L.k.coil[0], L.k.coil[1], 0.9);
+    const g = L.pnl(L.grommetLow[0], L.grommetLow[1], -0.6), coil = L.pnl(L.k.coil[0], L.k.coil[1], 0.6);
     const pair = (from, c, lift) => [-0.09, 0.09].map(d => {
       const s = V3(-L.svcN.y * d, 0, L.svcN.x * d);
       const a = from.clone().add(s), m = a.clone().lerp(g, 0.5).setY(Math.max(a.y, g.y) + lift);
-      return { c, pts: [a, a.clone().add(V3(0, 0.8, 0)), m, g.clone().add(s).add(V3(0, -0.3, 0)), L.pnl(L.grommetLow[0] + 0.4, L.grommetLow[1] + 0.6, 0.35).add(s), coil.clone().add(s)], segs: 30 };
+      return { c, pts: [a, a.clone().add(V3(0, 0.8, 0)), m, g.clone().add(s).add(V3(0, -0.3, 0)), L.pnl(L.grommetLow[0] + 0.4, L.grommetLow[1] + 0.6, 0.35).add(s), coil.clone().add(V3(0.5, 0, 0).applyAxisAngle(V3(0, 1, 0), L.svcRot)).add(s), coil.clone().add(s)], segs: 30, end: 'blue' };
     });
     wires(p, [...pair(L.hpsTop, 'yellow', 1.5), ...pair(L.dischargeTerm, 'blue', 0.8)]);
   },
