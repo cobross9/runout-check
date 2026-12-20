@@ -255,6 +255,23 @@ L.push({id:'ruud-ahf',b:'rheem',bp:[0,{U:'ruud',D:'other',TZ:'other',S:'other',W
   P('Factory heat','(?:[0-9A-Z]{2})?',{'00':['no heat','R89'],'03':['3 kW','R89'],'05':['5 kW','R89'],'08':['8 kW','R89'],10:['10 kW','R89']},{h:1}),
   P('Option code','(?:[0-9A-Z]{1,3})?',{},{any:[c=>c?'option code':'','R89'],h:1})]});
 
+/* ---------------- Carrier (v183) ----------------
+   The 58 and 59 furnace manuals' "Model Nomenclature" tables give only the order of the positions, with one example and no codes, so
+   every meaning here is the draft's and nothing counts as checked. Those tables put voltage and minor series between the width and the
+   cooling airflow, which the draft leaves out: the chart's order is kept, and a plate may show them as dashes. The draft's outdoor and
+   air handler layouts fit none of the real models in the manuals, so they are not used. */
+L.push({id:'carrier-furn',b:'carrier',t:'Carrier gas furnace',fam:6,kind:[0,{58:'furnace',59:'furnace'}],parts:[
+  P('Efficiency class','5[89]',{58:['80 % AFUE',D],59:['90 %+ AFUE',D]},{k:1}),
+  P('Staging','[A-Z]',{S:['single stage',D],T:['two stage',D],M:['modulating',D]},{k:1}),
+  P('Tier','[A-Z]',{C:['Comfort',D],P:['Performance',D],N:['Infinity',D]},{k:1}),
+  P('AFUE digit','\\d',{0:['90 % AFUE',D],6:['96 % AFUE',D]}),
+  P('Series','[A-Z]',{},{any:[c=>/^[A-Z]$/.test(c)?'series letter':'',D]}),
+  P('Heating size','\\d{3}',{},{any:[c=>+c>=40&&+c<=140?(+c)+',000 BTU/h input':'',D]}),
+  P('Motor','[A-Z]',{S:['PSC',D],E:['constant-torque ECM',D],V:['variable-speed ECM',D]}),
+  P('Width','\\d{2}',{14:['14 in',D],17:['17 in',D],21:['21 in',D],24:['24 in',D]}),
+  P('Voltage and minor series','(?:[0-9A-Z]{2}(?=\\d{2}$))?',{},{h:1}),
+  P('Cooling airflow','(?:\\d{2})?',{},{any:[c=>+c>=8&&+c<=22?(+c*100)+' CFM maximum cooling airflow':'',D],h:1})]});
+
 /* ---------------- the decoder ---------------- */
 L.forEach(l=>{l.rx=new RegExp('^'+l.parts.map(p=>'('+p.re+')').join(''))});
 const srcs=s=>s===D?[]:Array.isArray(s)?s:[s];
