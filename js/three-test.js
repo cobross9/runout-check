@@ -12,6 +12,8 @@
    - II:  Lennox Installation Instructions 507525-02, EL16XC1, 9/2023 (lennox.com).
    Printed sizes: PSB page 10 (cabinet A 39, B 30-1/2, C 35; base and foot layout D-K; valve heights),
    PSB page 8 (fan, coil, line sizes). II page 2 prints the same A-K for the -048.
+   PSB page 10 side and end views also give the top panel's rim and crown, the louver columns and the
+   corner posts (scaled). PSB page 1 (cover picture) gives the paint colour and the LENNOX ELITE badge.
    "Scaled" sizes are measured off Lennox's pictures: the PSB page 2 cutaway and the ISP page 5
    parts arrangement figures, using a printed size in the same picture as the ruler.
    Lennox's repair parts list for this model was not found (it is behind a dealer sign-in). */
@@ -38,7 +40,18 @@ const SHEET = {
   },
   // scaled from Lennox's pictures (not printed)
   scaled: {
-    capT: 1.0, bodyInset: 0.5,                                       // top panel thickness, panels inside its lip
+    // top panel, PSB p10 side and end views (C and B as the rulers): a 1 in rim band, then a crown rising
+    // about 1 in over the first 2 in to the flat top at A; the rim stands 0.6 in proud of the panels
+    cap: { band: 1.0, crown: 0.95, inset: 2.0 }, bodyInset: 0.6,
+    // louvered panels, PSB p10 side and end views: columns about 3.4 in wide, slits 0.88 in apart, louvers from
+    // 0.7 in under the rim to 0.8 in above the panel's foot. Plain corner posts between the panels: on the
+    // side view (the C face with the service corner) louvers run 2.6 to 22.8 in from the left; on the end view
+    // (the B face with the service corner) 2.7 to 21.0 in from the far corner. The other two faces are not
+    // drawn by Lennox: their posts are assumed the same width (2.6 in)
+    louver: { col: 3.4, pitch: 0.88, topGap: 0.7, botGap: 0.8, front: [2.6, 22.8], right: [2.7, 21.0], post: 2.6 },
+    // LENNOX ELITE badge: on the louvered face that meets the front at the rounded corner (PSB p1 cover),
+    // about 45% along it from the back corner and 8.6 in under the top; about 10 x 2.2 in
+    badge: { at: 13.7, y: 30.4, w: 10, h: 2.2 },
     coilY0: 4, coilY1: 31, coilOut: 1.0, coilIn: 2.6,                // coil height (27 in matches the 21.00 sq ft face), faces in from the panels
     grilleC: [19.1, 14.9], grilleR: 11.6, grilleHub: 2.8,            // PSB p10 top view
     svcA: [24.2, 30.4], svcB: [34.3, 22.7], openTop: 10.5,           // service corner ends (PSB p10 top view), valve opening top
@@ -55,7 +68,9 @@ const SHEET = {
     { id: 'feet', name: 'Unit support feet', status: 'factory', src: 'PSB p6 (high-density polyethylene feet); PSB p10 and II p2 (layout, elongated legs)', size: 'printed layout, leg shape scaled', draw: 'feet' },
     { id: 'louvers', name: 'Louvered coil guard panels', status: 'factory', src: 'PSB p6 (SmartHinge louvered panels); ISP p11', size: 'printed outline, louvers scaled', draw: 'louvers', glass: true },
     { id: 'access', name: 'Control box access panel', status: 'factory', src: 'ISP p1 and II p10 ("opening access panel"); II p14 (charging sticker on the unit access panel)', size: 'shape drawn (not given)', draw: 'access', glass: true },
-    { id: 'top', name: 'Top panel and fan guard', status: 'factory', src: 'PSB p3 (PVC-coated steel fan guard); PSB p10 top view', size: 'printed outline, guard scaled', draw: 'top', glass: true },
+    { id: 'top', name: 'Top panel and fan guard', status: 'factory', src: 'PSB p3 (PVC-coated steel fan guard); PSB p10 top, side and end views (rim band and crown)', size: 'printed outline, rim and crown scaled, guard scaled', draw: 'top', glass: true },
+    { id: 'cornerPosts', name: 'Corner posts', status: 'factory', src: 'II p3 figure 5; ISP p11 (hinged corner post); PSB p10 side and end views (plain strips between the louvered panels)', size: 'scaled on two corners, the other two assumed the same', draw: 'posts', glass: true },
+    { id: 'badge', name: 'LENNOX ELITE badge', status: 'factory', src: 'PSB p1 cover picture', size: 'scaled from the cover picture; lettering drawn', draw: 'badge', glass: true, small: true },
     { id: 'coil', name: 'Outdoor coil', status: 'factory', src: 'PSB p3 (Quantum all-aluminum coil); PSB p8 (2 rows, 5/16 in tube, 22 fins per inch)', size: 'printed specs, height scaled', draw: 'coil', glass: true, see: 0.26, seeTap: true },
     { id: 'motor', name: 'Outdoor fan motor', status: 'factory', src: 'PSB p3 (direct drive, totally enclosed); PSB p8 (1/4 hp, 825 rpm)', size: 'scaled', draw: 'motor' },
     { id: 'motorMount', name: 'Fan motor mount', status: 'factory', src: 'PSB p2 cutaway (motor seated in the fan guard centre)', size: 'scaled; fasteners not shown by Lennox', draw: 'motorMount', small: true },
@@ -78,7 +93,6 @@ const SHEET = {
     { id: 'safetyLeads', name: 'Switch and thermostat leads', status: 'factory', src: 'ISP p26 (yellow from the high pressure switch, blue from the discharge thermostat)', size: 'route drawn', draw: 'safetyLeads', small: true },
     { id: 'lowVolt', name: 'Low-voltage grommet and wire tie', status: 'factory', src: 'II p12 (24VAC wires through the cutout with grommet and the wire tie); ISP p5', size: 'scaled', draw: 'lowVolt', small: true },
     // factory, confirmed, but not drawn: Lennox gives no position or shape
-    { id: 'cornerPosts', name: 'Corner posts', status: 'factory', src: 'II p3 figure 5; ISP p11 (hinged corner post)', size: 'not given: count and positions unknown' },
     { id: 'patchPlate', name: 'Corner patch plate', status: 'factory', src: 'PSB p6 (allows access to compressor components)', size: 'not given' },
     { id: 'drainHoles', name: 'Base drainage holes', status: 'factory', src: 'PSB p6', size: 'not given' },
     { id: 'inlets', name: 'Electrical inlets', status: 'factory', src: 'PSB p10 and II p2 (marked on the side view)', size: 'not dimensioned' },
@@ -311,6 +325,24 @@ L.valve = k => L.valves.find(v => v.key === k);
   L.coilLiq = d(L.coilEnds[0]) < d(L.coilEnds[1]) ? L.coilEnds[0] : L.coilEnds[1];
   L.coilDis = L.coilEnds.find(e => e !== L.coilLiq);
 }
+// louvered panels and corner posts: split the coil run where each face's louvers start and stop
+const LV = K.louver, PANEL_TOP = A - K.cap.crown - K.cap.band;
+{
+  const isLouver = k => {
+    const n = outwardAt(body, k), x = body[k].x + C / 2, y = body[k].y + B / 2;   // top-view frame
+    if (Math.abs(n.y) >= Math.abs(n.x)) return n.y > 0 ? x >= LV.front[0] && x <= LV.front[1] : x >= LV.post && x <= C - LV.post;
+    return n.x > 0 ? y >= LV.right[0] && y <= LV.right[1] : y >= LV.post && y <= B - LV.post;
+  };
+  L.louverRuns = []; L.postRuns = [];
+  let cur = null, kind = null;
+  for (const k of coilRun) {
+    const lv = isLouver(k);
+    if (lv !== kind) { if (cur) { cur.push(k); (kind ? L.louverRuns : L.postRuns).push(cur); } cur = [k]; kind = lv; }   // runs share their end point
+    else cur.push(k);
+  }
+  (kind ? L.louverRuns : L.postRuns).push(cur);
+  L.louverRuns = L.louverRuns.filter(r => r.length > 1); L.postRuns = L.postRuns.filter(r => r.length > 1);
+}
 // fan
 L.gc = toWorld(K.grilleC);
 L.fanY = K.motor.top - K.motor.h - 1.6;
@@ -318,7 +350,7 @@ L.fanY = K.motor.top - K.motor.h - 1.6;
 // =====================================================================================================
 // textures, all drawn in code
 // =====================================================================================================
-const PAINT = 0xa9a59c;   // warm grey, matched by eye to Lennox's product photo
+const PAINT = 0x748a7d;   // sage grey-green, sampled off the unit in Lennox's PSB p1 cover picture (no paint code is printed)
 const LOUVER = (() => {   // louvered panel: one column 5.2 in wide, 5 slits per tile (about 1 in apart)
   const w = 128, h = 128, hg = new Float32Array(w * h);
   const ca = canvas(w, h), a = ca.getContext('2d');
@@ -347,6 +379,22 @@ const FINS = (() => {     // coil face: fin edges (coarser than the real 22 per 
   const wa = canvas(4, 4), x = wa.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 4, 4);
   return { map: tex(cc, true), normal: normalTex(hg, w, h, 1.5), alpha: tex(wa, false) };   // a white alpha map: same shader as the louvers
 })();
+// LENNOX ELITE badge, lettered in code after the PSB p1 cover: white plate, red italic LENNOX in a red swoosh
+const BADGE = (() => {
+  const w = 512, h = Math.round(512 * K.badge.h / K.badge.w), cc = canvas(w, h), c = cc.getContext('2d');
+  c.fillStyle = '#f4f5f4'; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, h * 0.45); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 3; c.stroke();
+  c.save(); c.translate(w * 0.5, h * 0.46); c.rotate(-0.06);
+  c.strokeStyle = '#c8102e'; c.lineWidth = h * 0.07;
+  c.beginPath(); c.ellipse(0, 0, w * 0.4, h * 0.34, 0, Math.PI * 0.12, Math.PI * 1.86); c.stroke();
+  c.fillStyle = '#c8102e'; c.font = `italic 900 ${Math.round(h * 0.5)}px Arial, Helvetica, sans-serif`;
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LENNOX', -w * 0.02, h * 0.02);
+  c.restore();
+  c.fillStyle = '#2b2b2b'; c.font = `700 ${Math.round(h * 0.13)}px Arial, Helvetica, sans-serif`; c.textAlign = 'left';
+  c.fillText('ELITE', w * 0.14, h * 0.86);
+  const t = tex(cc, true); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+})();
+const FLAT_NORMAL = (() => { const c = canvas(4, 4), x = c.getContext('2d'); x.fillStyle = 'rgb(128,128,255)'; x.fillRect(0, 0, 4, 4); return tex(c, false); })();
 // ground shadows: a wide soft one for the closed cabinet, and a tight contact one under the base pan
 function shadowTex(loop, blur, scale, alpha) {
   const Sz = 256, k = Sz / 60, cc = canvas(Sz, Sz), c = cc.getContext('2d');
@@ -427,17 +475,36 @@ const BUILD = {
   },
   // Louvered coil guard panels around the coil sides, plain bands above and below the louvers
   louvers(p) {
-    const lo = S.panTop + 1.2, hi = A - K.capT - 1.0;
-    const len = runLength(body, coilRun), cols = Math.round(len / 5.2);
-    add(p, strip(body, coilRun, lo, hi, { uPer: cols / len, vPer: 1 / 5.2, vOff: lo }), mat.louver(), 'Louvered coil guard');
-    add(p, merge([strip(body, coilRun, S.panTop - 0.3, lo), strip(body, coilRun, hi, A - K.capT + 0.05)]), mat.paint(), 'Panel bands');
+    const lo = S.panTop + LV.botGap, hi = PANEL_TOP - LV.topGap, g = [];
+    for (const run of L.louverRuns) {
+      const len = runLength(body, run), cols = Math.max(1, Math.round(len / LV.col));
+      g.push(strip(body, run, lo, hi, { uPer: cols / len, vPer: 1 / (5 * LV.pitch), vOff: lo }));
+    }
+    add(p, merge(g), mat.louver(), 'Louvered coil guard');
+    add(p, merge(L.louverRuns.flatMap(run => [strip(body, run, S.panTop - 0.3, lo), strip(body, run, hi, PANEL_TOP + 0.05)])), mat.paint(), 'Panel bands');
+  },
+  // Corner posts: the plain strips between the louvered panels (and either side of the service corner)
+  posts(p) {
+    add(p, merge(L.postRuns.map(run => strip(body, run, S.panTop - 0.3, PANEL_TOP + 0.05))), mat.paint(), 'Corner posts');
+  },
+  // LENNOX ELITE badge: a white plate on the louvers, red lettering (drawn here, not a copied image)
+  badge(p) {
+    const { at: t, y, w, h } = K.badge, lift = offset(body, -0.18);
+    const c0 = nearest(body, toWorld([0, t]));
+    const run = [c0];   // body points within half the badge width either side, walking along the face
+    for (const dir of [-1, 1]) { let d = 0, k = c0; while (d < w / 2) { const n = (k + dir + N) % N; d += body[n].distanceTo(body[k]); k = n; dir < 0 ? run.unshift(k) : run.push(k); } }
+    const len = runLength(lift, run);
+    // the outline runs right to left as seen from outside, so the lettering is laid on from u = 1 down to 0
+    const g = strip(lift, run, y - h / 2, y + h / 2, { u0: 1, uPer: -1 / len, vPer: 1 / h, vOff: y - h / 2 });
+    // white alpha map and a flat normal map: the same shader as the louvers, so no extra one to compile
+    add(p, g, std(0xffffff, 0.35, 0, { map: BADGE, alphaMap: FINS.alpha, normalMap: FLAT_NORMAL, alphaTest: 0.5 }), 'Badge');
   },
   // Control box access panel: the plain service corner panel, with the opening for the service valves below it.
   // Lennox does not give its shape; it is drawn to fill the corner between the louvered panels.
   access(p) {
     const n = svcRun.length, w0 = Math.round(n * 0.22), w1 = Math.round(n * 0.78);
     add(p, merge([
-      strip(body, svcRun, K.openTop, A - K.capT + 0.05),
+      strip(body, svcRun, K.openTop, PANEL_TOP + 0.05),
       strip(body, svcRun.slice(0, w0 + 1), S.panTop - 0.3, K.openTop),
       strip(body, svcRun.slice(w1), S.panTop - 0.3, K.openTop)
     ]), mat.paint(), 'Access panel');
@@ -472,12 +539,20 @@ const BUILD = {
   },
   // Top panel with the round opening, PVC-coated steel wire fan guard (rings and 6 spokes) and centre plate
   top(p) {
-    const gc = L.gc, sh = shapeOf(outline);
-    const hole = new THREE.Path(); hole.absarc(gc.x, -gc.y, K.grilleR + 0.3, 0, Math.PI * 2, true);
+    const gc = L.gc, cp = K.cap, yb = A - cp.crown - cp.band, yr = A - cp.crown, all = [...Array(N).keys(), 0];
+    const g = [strip(outline, all, yb, yr), band(outline, body, all, yb, false)];   // rim band, and its underside back to the panels
+    // crown: rings from the rim edge in to the flat top, rising on a quarter curve (steep at the rim, flat on top)
+    const RINGS = 6; let prev = outline, py = yr;
+    for (let i = 1; i <= RINGS; i++) {
+      const t = i / RINGS, ring = offset(outline, cp.inset * (1 - Math.cos(t * Math.PI / 2))), y = yr + cp.crown * Math.sin(t * Math.PI / 2);
+      g.push(loft(prev, py, ring, y, all)); prev = ring; py = y;
+    }
+    // flat top, with the round fan opening and a rolled lip round it
+    const sh = shapeOf(prev), hole = new THREE.Path(); hole.absarc(gc.x, -gc.y, K.grilleR + 0.3, 0, Math.PI * 2, true);
     sh.holes.push(hole);
-    const cap = new THREE.ExtrudeGeometry(sh, { depth: K.capT - 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 2, curveSegments: 40 });
-    cap.rotateX(-Math.PI / 2); cap.translate(0, A - K.capT + 0.25, 0);
-    add(p, cap, mat.paint(), 'Top panel');
+    g.push(new THREE.ShapeGeometry(sh, 48).rotateX(-Math.PI / 2).translate(0, A, 0));
+    g.push(new THREE.TorusGeometry(K.grilleR + 0.3, 0.2, 6, 72).rotateX(Math.PI / 2).translate(gc.x, A - 0.05, gc.y));
+    add(p, merge(g), mat.paint(), 'Top panel');
     const yg = A - 0.35, w = [];
     for (let r = K.grilleHub + 0.5; r <= K.grilleR + 0.01; r += (K.grilleR - K.grilleHub - 0.5) / 13)
       w.push(new THREE.TorusGeometry(r, 0.085, 4, Math.max(24, Math.round(r * 6))).rotateX(Math.PI / 2).translate(gc.x, yg, gc.y));
@@ -752,6 +827,18 @@ function strip(pts, run, y0, y1, { uPer = 1, vPer = 1, vOff = 0, u0 = 0, inward 
   g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
   g.setIndex(I);
+  return g;
+}
+// surface between two loops at two heights (the top panel's crown)
+function loft(a, ya, b, yb, run) {
+  const P = [], I = [];
+  run.forEach((k, j) => {
+    P.push(a[k].x, ya, a[k].y, b[k].x, yb, b[k].y);
+    if (j) { const q = (j - 1) * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setIndex(I); g.computeVertexNormals();
   return g;
 }
 // flat ring between two loops at height y (for coil top / bottom)
