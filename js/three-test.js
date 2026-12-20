@@ -13,7 +13,8 @@
    Printed sizes: PSB page 10 (cabinet A 39, B 30-1/2, C 35; base and foot layout D-K; valve heights),
    PSB page 8 (fan, coil, line sizes). II page 2 prints the same A-K for the -048.
    PSB page 10 side and end views also give the top panel's rim and crown, the louver columns and the
-   corner posts (scaled). PSB page 1 (cover picture) gives the paint colour and the LENNOX ELITE badge.
+   corner posts (scaled). PSB page 1 (cover picture) and the ISP page 1 photo give the LENNOX ELITE badge.
+   Paint: warm grey, as on the ISP page 1 photo and confirmed by the user (the PSB cover illustration is tinted green).
    "Scaled" sizes are measured off Lennox's pictures: the PSB page 2 cutaway and the ISP page 5
    parts arrangement figures, using a printed size in the same picture as the ruler.
    Lennox's repair parts list for this model was not found (it is behind a dealer sign-in). */
@@ -369,7 +370,7 @@ L.fanY = K.motor.top - K.motor.h - 1.6;
 // =====================================================================================================
 // textures, all drawn in code
 // =====================================================================================================
-const PAINT = 0x748a7d;   // sage grey-green, sampled off the unit in Lennox's PSB p1 cover picture (no paint code is printed)
+const PAINT = 0x7a7672;   // warm grey: the user's own EL16XC1, and the unit in the ISP p1 photo (sampled #84807d in shade); no paint code is printed
 const LOUVER = (() => {   // louvered panel: one column 5.2 in wide, 5 slits per tile (about 1 in apart)
   const w = 128, h = 128, hg = new Float32Array(w * h);
   const ca = canvas(w, h), a = ca.getContext('2d');
