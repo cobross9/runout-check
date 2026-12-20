@@ -41,7 +41,10 @@
       const W=fr.contentWindow,am=ansM.get(name)||'',kn=am&&am!=='?'?L.know(am):null,nm=am&&am!=='?'?W.eval('(m=>{try{return typeof NOM==="object"?NOM.decode(m):null}catch(e){return null}})')(am):null,
         tk=kn&&kn.kind?kn.kind:nm&&nm.kindOk?nm.kind:'',wh=r&&r.words?r.words.hits:{},pt=L.plateType(wh,2);
       say(name+'  '+(err?'failed: '+err:'done'));
-      await post('/_row',{name,truth:tk,words:wh,wn:r&&r.words?r.words.n:0,ptype:pt.set,pkg:!!pt.pkg,model:f('model'),serial:f('serial'),known:r&&r.model?r.model.known:'',fixedM:r&&r.model?r.model.fixed:0,fixedS:r&&r.serial?r.serial.fixed:0,by:r&&r.serial?r.serial.by||'':'',from:r&&r.serial?r.serial.from||'':'',rla:f('rla'),lra:f('lra'),refr:f('refr'),turn:r?r.turn:0,ms:Math.round(performance.now()-t0),err,log:r?r.log:[]})}
+      await post('/_row',{name,truth:tk,words:wh,wn:r&&r.words?r.words.n:0,ptype:pt.set,pkg:!!pt.pkg,model:f('model'),serial:f('serial'),known:r&&r.model?r.model.known:'',fixedM:r&&r.model?r.model.fixed:0,fixedS:r&&r.serial?r.serial.fixed:0,by:r&&r.serial?r.serial.by||'':'',from:r&&r.serial?r.serial.from||'':'',rla:f('rla'),lra:f('lra'),refr:f('refr'),turn:r?r.turn:0,ms:Math.round(performance.now()-t0),err,log:r?r.log:[],
+        /* (v192) the near-misses (shown for the tech to fix, never scored as read), their suggestions, and every value's other readings */
+        nearMs:r?r.nearMs||0:0,near:Object.fromEntries(['model','serial'].map(k=>{const n=r&&r.near&&r.near[k];return [k,n?{v:n.v,sug:(n.sug||[]).map(g=>g.v),alts:(n.alts||[]).map(g=>g.v)}:null]})),
+        alts:Object.fromEntries(['model','serial'].map(k=>[k,r&&r[k]&&r[k].alts?r[k].alts.map(g=>g.v):[]]))})}
     await post('/_done',{});say('Finished.');
   }catch(e){say('Stopped: '+(e&&e.message||e));await post('/_done',{err:String(e&&e.message||e)})}
 })();

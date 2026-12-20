@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK · the label reader (v177; v191: each model and serial strip says where its value sits, for a lesson)
+   RUNOUT CHECK · the label reader (v177; v191: each model and serial strip says where its value sits, for a lesson; v192: near-misses)
 
    Reads a unit's nameplate from a photo, on the device itself. The reading is done by the Tesseract kept in vendor/ (the same one
    that reads scanned manuals), so it is free, it works with no signal, and the photo never leaves the iPad or the phone.
@@ -24,6 +24,8 @@
                  whose date code was used and where that brand came from (serial.by, serial.from: plate, model or job)
               9. a weak result (no known model, or no serial) gets one more full reading with the strokes thickened
              10. RLA, LRA and the refrigerant are kept only when a clean value sits beside its own label
+             11. (v192) a model line or a serial line where nothing passed: what was read there anyway, as a near-miss (rep.near),
+                 never as known, with look-alike suggestions and the other readings of it. Only then are its close-ups read
    Nothing here touches the job: read() only reports. The app shows the report beside the cropped photo and the tech taps Use or Fix.
 
    The app hands over what it knows with setup(): its model patterns (modelInfo), the Brand families prefixes, the exact models of the
@@ -224,6 +226,9 @@ function kExact(q){if(!K.exact||!K.exact(q))return null;const o=kPattern(q);retu
 function kPrefix(q){let best=null;for(const p of (K.prefixes||[]))if(p.p.length>=3&&q.length>=p.p.length+2&&q.startsWith(p.p)&&(!best||p.p.length>best.p.length))best=p;
   return best?{how:'prefix',rank:1,brand:best.b||'',kind:best.kind||'',txt:best.n||'',plen:best.p.length}:null}
 const LOOK={'0':'O','O':'0','1':'I','I':'1','5':'S','S':'5','8':'B','B':'8'};
+/* (v192) the pairs a suggestion may use: those, and 7/T, 2/Z, C/G, which the misreads of the test photos showed. Only for "Did you
+   mean": never in the silent swap above */
+const LOOK2=Object.assign({'7':'T','T':'7','2':'Z','Z':'2','C':'G','G':'C'},LOOK);
 /* the look-alike rule: the text as read stands when ok() takes it; otherwise the version with the fewest look-alike swaps that ok()
    takes, and only when there is exactly one such version. Never a swap that isn't needed to make a known pattern */
 function fixBy(q,ok){if(ok(q))return {q,n:0};const pos=[];for(let i=0;i<q.length;i++)if(LOOK[q[i]])pos.push(i);if(!pos.length||pos.length>14)return null;
@@ -244,6 +249,28 @@ function judge(q){if(!K||!okModel(q))return {q,n:0,kn:null};let k,f;const sw=(q.
 const modelShape=q=>q.length>=5&&q.length<=24&&(q.match(/[A-Z]/g)||[]).length>=3&&(q.match(/\d/g)||[]).length>=2;
 const serialShape=q=>{const d=(q.match(/\d/g)||[]).length;return q.length>=7&&q.length<=20&&d>=4&&d>=q.length-d+2};
 const serialRule=(q,brands)=>{if(!K||!K.serialYear)return 0;for(const b of brands){let y=null;try{y=K.serialYear(b,q)}catch(e){}if(y&&y.y)return y.y}return 0};
+
+/* ---------------- (v192) suggestions for a near-miss: never applied, only offered */
+/* every version of q with one swap, or two, of the suggestion pairs: [text, the positions changed] */
+function swaps(q,max){const pos=[],out=[];for(let i=0;i<q.length;i++)if(LOOK2[q[i]])pos.push(i);if(pos.length>24)return out;
+  const go=(from,ch)=>{if(ch.length){const a=q.split('');ch.forEach(i=>{a[i]=LOOK2[a[i]]});out.push([a.join(''),ch.slice()])}if(ch.length>=max)return;
+    for(let j=from;j<pos.length;j++){ch.push(pos[j]);go(j+1,ch);ch.pop()}};go(0,[]);return out}
+/* how many characters from the front the app really checks of a model it knows: all of an exact model; of a pattern, what the app's
+   pattern covers (K.span); of a Brand families prefix, the prefix (four characters or more) */
+function chkLen(v,k){if(!k)return 0;if(k.how==='exact')return v.length;if(k.how==='prefix')return k.plen>=4?k.plen:0;let n=0;try{n=K.span?K.span(v)||0:0}catch(e){}return Math.min(v.length,n)}
+/* a model one or two look-alikes from what was read, in any reading: known as changed (exact, a pattern, a prefix), with every change
+   inside the part the app checks. More than three: none */
+function sugModel(rd){if(!K)return [];const M=new Map();
+  for(const r of rd){const q=an(r.d);if(!okModel(q)||kExact(q)||kPattern(q)||kPrefix(q))continue;
+    for(const [v,ch] of swaps(q,2)){const k=kExact(v)||kPattern(v)||kPrefix(v),n=chkLen(v,k);if(!n||ch.some(i=>i>=n))continue;
+      const e=M.get(v);if(e&&e.n<=ch.length)continue;M.set(v,{v:putFix(r.d,v),q:v,n:ch.length,ch:ch.slice().sort((a,b)=>a-b),how:k.how,chk:n,brand:k.brand||'',kind:k.kind||'',txt:k.txt||''})}}
+  const L=[...M.values()];return L.length>3?[]:L.sort((a,b)=>a.n-b.n||(b.how==='exact')-(a.how==='exact'))}
+/* a serial one or two look-alikes from what was read that fits the date code of a brand the plate proves, every change needed to fit */
+function sugSerial(rd,sure){if(!sure||!sure.length)return [];const M=new Map(),fits=v=>serialShape(v)&&!!serialRule(v,sure);
+  for(const r of rd){const q=an(r.d);if(!q||fits(q))continue;
+    for(const [v,ch] of swaps(q,2)){if(!fits(v))continue;if(ch.some(i=>{const a=v.split('');a[i]=q[i];return fits(a.join(''))}))continue;
+      const e=M.get(v);if(e&&e.n<=ch.length)continue;M.set(v,{v:putFix(r.d,v),q:v,n:ch.length,ch:ch.slice().sort((a,b)=>a-b),how:'date code',chk:v.length})}}
+  const L=[...M.values()];return L.length>3?[]:L.sort((a,b)=>a.n-b.n)}
 
 /* ---------------- finding the fields in a reading */
 const FILL=/^(NO|NOS|NUM|NUMBER|NUMERO|N|DE|DU|MODELE|SERIE|NDE|ID|MODELEN|NDESERIE)$/;
@@ -301,8 +328,16 @@ function fields(TK){
     return s.replace(/-{2,}/g,'-').replace(/\s+/g,' ').replace(/^[\-\/ ]+|[\-\/ ]+$/g,'')};
   const mk=(g,anc,rel,ak)=>{const x0=Math.min(...g.map(w=>w.x0)),y0=Math.min(...g.map(w=>w.y0)),x1=Math.max(...g.map(w=>w.x1)),y1=Math.max(...g.map(w=>w.y1)),d=disp(g);
     return {g,d,q:an(d),conf:g.reduce((s,w)=>s+w.c,0)/g.length,h:median(g.map(w=>w.h)),box:{x:x0,y:y0,w:x1-x0,h:y1-y0},anc,rel,ak}};
-  const M=[],S=[];
+  const M=[],S=[],NM=[];
   for(const A of TK){if(!A.an)continue;const [k,wt]=A.an,to=k==='S'?S:M;
+    /* (v192) for a near-miss only: on a model label's row, the value from the first word after the label (and NO., #), even one with
+       no digit in it, which rightVals skips (the front of a model read with its digits as letters) */
+    if(k==='M'){const row=band(A);let i=0;while(i<row.length&&isFill(row[i]))i++;const w=row[i];
+      if(w&&!w.an&&!LABELW.test(w.a)&&w.x0-A.x1<Math.max(A.h,w.h)*3){const g=[w];
+        /* and the words that run on from it with digits in them, a model's space allowed (up to three letters wide); a word of
+           letters alone, a label or another field's label ends it */
+        for(let j=i+1;j<row.length&&g.length<5;j++){const x=row[j],pv=g[g.length-1];if(x.an||LABELW.test(x.a)||!/\d/.test(x.a)||x.x0-pv.x1>Math.max(x.h,pv.h)*3)break;g.push(x)}
+        NM.push(mk(g,wt,'right','M'))}}
     const rs=rightVals(A).filter(r=>r.length);rs.forEach(r=>to.push(mk(r,wt,'right',k)));
     const b=offVal(A,1);if(b&&b.length&&!rs.some(r=>r[0]===b[0]))to.push(mk(b,wt,'below',k));
     if(!rs.length&&!(b&&b.length)){const u=offVal(A,-1);if(u&&u.length)to.push(mk(u,wt,'above',k))}}
@@ -312,7 +347,7 @@ function fields(TK){
     for(const g of runs){const c=mk(g,0,'','');if(!okModel(c.q))continue;const j=judge(c.q);if(j.kn&&(c.conf>=50||(c.conf>=30&&j.kn.how!=='prefix'&&c.q.length>=9))&&!/\//.test(c.d)&&(j.n?j.n<=2&&j.kn.how!=='prefix'&&(c.q.match(/[A-Z]/g)||[]).length>=4:j.kn.how!=='prefix'||j.kn.plen>=4)){c.j=j;M.push(c)}}}
   /* and any long run of letters and digits mixed, label or no label: kept as the model only if a reading of it is a model the app knows */
   for(const w of TK){if(w.an||w.a.length<10||w.a.length>20||w.c<30||(w.a.match(/\d/g)||[]).length<3||(w.a.match(/[A-Z]/g)||[]).length<3)continue;const c=mk([w],0,'','');c.shape=true;M.push(c)}
-  return {M,S,band}}
+  return {M,S,NM,band}}
 const REL={right:1,below:0.85,above:0.55,'':0},ANC=[0,22,45,60];
 /* how likely a run of characters is the model: where it sits (beside a MODEL label), whether the app knows it, how surely it was read.
    A model the app doesn't know is only taken from beside a clear label */
@@ -418,12 +453,12 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
     /* the print came out much too tall or too small: once more at the right size */
     {const a=L.tk.filter(w=>w.c>=60&&w.a.length>=3).map(w=>w.h).sort((x,y)=>x-y),med=a.length>=8?a[a.length>>1]:0;
       if(med&&(med>P.textH*1.6||med<P.textH*0.62)){const s2=fitS(L.q,L.rw,L.rh,L.s*P.textH/med);if(Math.abs(s2-L.s)>L.s*0.2){const A=await attempt(L.q,s2);if(A.g>=L.g*0.9){drop(L);L=A}else drop(A)}}}
-    const cv=L.cv,T=L.T,TK=L.tk,ang=L.ang,F=fields(TK);let TK2=[],F2={M:[],S:[]},zBig=0;
+    const cv=L.cv,T=L.T,TK=L.tk,ang=L.ang,F=fields(TK);let TK2=[],F2={M:[],S:[],NM:[]},zBig=0;
     /* large print on the plate (a plate often gives its model and serial print two or three times the rest): read again at its size */
     {const big=TK.filter(w=>w.a.length>=4&&w.h>=P.textH*P.bigK).map(w=>w.h).sort((a,b)=>a-b),z=big.length>=2?P.textH*1.1/big[Math.floor(big.length*0.25)]:0;
       if(z&&Math.max(cv.width,cv.height)*z>=240){const hv=crop(cv,{x:0,y:0,w:cv.width,h:cv.height},z),R2=await ocr(hv,P.psm,'',sig);chk();hv.width=hv.height=0;
         zBig=z;TK2=toks(R2);TK2.forEach(w=>{w.x0/=z;w.y0/=z;w.x1/=z;w.y1/=z;w.h/=z;w.cx/=z;w.cy/=z});F2=fields(TK2);log.push('large print ('+big.length+' words): read again ×'+z.toFixed(2))}}
-    TK.forEach(w=>{w.src='main'});TK2.forEach(w=>{w.src='half'});F.M.concat(F.S).forEach(c=>{c.src='main'});F2.M.concat(F2.S).forEach(c=>{c.src='half'});
+    TK.forEach(w=>{w.src='main'});TK2.forEach(w=>{w.src='half'});F.M.concat(F.S,F.NM).forEach(c=>{c.src='main'});F2.M.concat(F2.S,F2.NM||[]).forEach(c=>{c.src='half'});
     const rows=(tk,tag)=>{if(!o.debug)return;const rs=[];tk.slice().sort((a,b)=>a.cy-b.cy).forEach(w=>{const r=rs[rs.length-1];if(r&&Math.abs(w.cy-r.cy)<Math.max(w.h,r.h)*0.55){r.ws.push(w);r.cy=(r.cy*(r.ws.length-1)+w.cy)/r.ws.length;r.h=Math.max(r.h,w.h)}else rs.push({cy:w.cy,h:w.h,ws:[w]})});
         rs.forEach(r=>log.push('   '+tag+' y'+Math.round(r.cy)+' h'+Math.round(median(r.ws.map(w=>w.h)))+': '+r.ws.sort((a,b)=>a.x0-b.x0).map(w=>w.t+'~'+w.c).join('  ')))};rows(TK,'row');rows(TK2,'large-print row');
     log.push('words '+TK.length+(TK2.length?' and '+TK2.length:'')+', labels: '+(TK.concat(TK2).filter(w=>w.an).map(w=>w.t+'='+w.an[0]+w.an[1]).join(' ')||'none'));
@@ -529,7 +564,7 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
         let n=0;for(const c of C){if(n>=P.strips)break;n++;await twice(c,again)}
         for(const c of C){const v=sc(c);if(v>=0&&(!serial||v>serial.sc))serial={sc:v,c,g:c.g}}
         if(o.debug)C.slice(0,4).forEach(c=>log.push('  S spot readings: '+c.rd.map(r=>r.src+':'+r.q).join(' ')))}
-      return {model,serial,pb,whose}};
+      return {model,serial,pb,whose,sure,MS}};
     const RD=[{src:'main',tk:TK,F}];if(TK2.length)RD.push({src:'half',tk:TK2,F:F2});
     let E=await evaluate(RD);
     /* a weak result (no model the app knows, or no serial at all): the print is read once more with every stroke thickened, which is
@@ -537,7 +572,7 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
        over all the readings together */
     if(P.bold&&(!E.model||!E.model.g.kn||!E.serial)){step('Reading it once more, the print thickened…');
       const sm=zBig?crop(cv,{x:0,y:0,w:cv.width,h:cv.height},zBig):null,bc=bolded(sm||cv),TK3=toks(await ocr(bc,P.psm,'',sig));chk();bc.width=bc.height=0;if(sm){sm.width=sm.height=0;TK3.forEach(w=>{w.x0/=zBig;w.y0/=zBig;w.x1/=zBig;w.y1/=zBig;w.h/=zBig;w.cx/=zBig;w.cy/=zBig})}
-      const F3=fields(TK3);TK3.forEach(w=>{w.src='bold'});F3.M.concat(F3.S).forEach(c=>{c.src='bold'});
+      const F3=fields(TK3);TK3.forEach(w=>{w.src='bold'});F3.M.concat(F3.S,F3.NM).forEach(c=>{c.src='bold'});
       rows(TK3,'thickened row');log.push('read again with the print thickened: words '+TK3.length);RD.push({src:'bold',tk:TK3,F:F3});E=await evaluate(RD)}
     const model=E.model,serial=E.serial,pb=E.pb,wh=serial?E.whose(serial.g.q):null;
     /* (v187) the plate's own words, from every whole-plate reading made at the way up that was kept (the other ways up read nonsense),
@@ -551,9 +586,36 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
     /* the rest, and the report */
     const X=extras(TK,F.band),cut=(ws)=>{if(!ws||!ws.length)return null;const x0=Math.min(...ws.map(w=>w.x0)),y0=Math.min(...ws.map(w=>w.y0)),x1=Math.max(...ws.map(w=>w.x1)),y1=Math.max(...ws.map(w=>w.y1)),h=median(ws.map(w=>w.h)),r={x:Math.max(0,x0-h),y:Math.max(0,y0-h*0.5)};r.w=Math.min(T.ow,x1+h)-r.x;r.h=Math.min(T.oh,y1+h*0.5)-r.y;return crop(cv,r,Math.max(0.6,Math.min(3,P.stripH/Math.max(8,h))))};
     const stripOf=c=>c.cv||(c.cvm=SM.get(skey(c,'a'))||null,c.cv=stripCv(c,P.stripH).sc),cutOf=c=>c.cvm?{a:Math.round(c.cvm.a),b:Math.round(c.cvm.b),read:c.cvm.d}:null,fixed=g=>{const a=an(g.d);let n=0;for(let i=0;i<a.length;i++)if(a[i]!==g.q[i])n++;return n};
-    const out={ms:Math.round(performance.now()-t0),turn:L.q,slope:ang*180/Math.PI,view:cv,brand:pb,log,words,
-      model:model?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),known:g.kn?g.kn.how:'',brand:g.kn?g.kn.brand:'',kind:g.kn?g.kn.kind:'',txt:g.kn?g.kn.txt:'',conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(model.c),cut:cutOf(model.c)}))(model.g):null,
-      serial:serial?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),year:wh?wh.y:0,by:wh?wh.b:'',from:wh?wh.from:'',conf:Math.round(g.conf),seen:g.src.size,how:serial.c.anc?'label':g.f?'date code':'under the model',strip:stripOf(serial.c),cut:cutOf(serial.c)}))(serial.g):null,
+    /* (v192) the near-misses: a model line or a serial line where nothing passed the checks, read anyway. Its close-ups are read only
+       here, when nothing passed, so a scan where something did is no slower. Shown as not checked, never known: the app sets nothing
+       from it until the tech says it is right as read, or changes it */
+    const t1=performance.now(),near={model:null,serial:null};
+    /* the other readings of a spot: the distinct ones besides the pick (and besides any that settle into the pick), noise left out */
+    const altsOf=(c,g,key,ok)=>{const m=new Map();for(const r of c.rd){const q=an(r.d);if(!q||q===g.q||q===an(g.d)||!ok(q))continue;const k=key(q);if(k&&k.q===g.q)continue;
+        const e=m.get(q)||{d:r.d,n:0,conf:0};e.n++;if(r.conf>e.conf)e.conf=r.conf;if((r.d.match(/[-\/]/g)||[]).length>(e.d.match(/[-\/]/g)||[]).length)e.d=r.d;m.set(q,e)}
+      return [...m.values()].sort((a,b)=>b.n-a.n||b.conf-a.conf).slice(0,3).map(e=>({v:e.d,conf:Math.round(e.conf)}))};
+    /* a reading counts only when it has the shape and was read at 30 or more (a reading at 1 is never the pick) */
+    /* and a reading that ran on into the next field (VOLTS 208/230 after the model) is cut where a word of letters alone starts */
+    const trimN=d=>{const ws=String(d).split(' ');let n=1;while(n<ws.length&&!/^[A-Z]{3,}$/.test(ws[n].replace(/[^A-Z0-9]/g,''))&&!LABELW.test(ws[n].replace(/[^A-Z0-9]/g,'')))n++;return ws.slice(0,n).join(' ')};
+    const rdN=c=>{const out=[];for(const r of c.rd){if(r.conf<30)continue;const d=trimN(r.d),q=an(d);if(q&&!out.some(x=>x.src===r.src&&x.q===q))out.push({d,q,conf:r.conf,src:r.src})}return out};
+    const nearOf=async(pool,ok,sug,tag)=>{const key=q=>ok(q)?{q,kn:null,n:0,kv:0}:null,again=c=>settle({rd:rdN(c)},key),w8=c=>c.g?ANC[c.anc]*REL[c.rel]+c.g.conf*0.25+c.g.src.size*8:-1;
+      const SP=gather(pool);SP.forEach(c=>{c.g=again(c)});if(o.debug)SP.forEach(c=>log.push('  near '+tag+' spot ['+c.ak+c.anc+c.rel+']: '+c.rd.map(r=>r.src+':'+r.q+'~'+Math.round(r.conf)).join(' ')));
+      const C=SP.filter(c=>c.g).sort((a,b)=>w8(b)-w8(a)).slice(0,P.strips);
+      for(const c of C)await twice(c,again);let b=null;for(const c of C)if(c.g&&(!b||w8(c)>w8(b)))b=c;if(!b)return null;const g=b.g;
+      const R={rd:rdN(b)};return {v:g.d,read:g.d,conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(b),cut:cutOf(b),alts:altsOf(R,g,key,ok),sug:sug(R.rd.filter(r=>ok(r.q)))}};
+    if(!model){const sq=serial?serial.g.q:'',ok=q=>modelShape(q)&&(q.match(/\d/g)||[]).length>=q.length*0.3&&q!==sq&&!(sq&&q.includes(sq));// a third of it digits at least: a line of words beside a stray WN is not a model
+      /* the pool: the values beside a model label in each reading, and every reading already made at a spot by a model label (its
+         close-ups included) */
+      const had=[].concat(...E.MS.filter(c=>c.anc>=1&&c.ak==='M').map(c=>c.rd.map(r=>({d:r.d,q:r.q,conf:r.conf,src:r.src,h:c.h,box:{x:c.box.x,y:c.box.y,w:c.box.w,h:c.box.h},anc:c.anc,rel:c.rel,ak:c.ak}))));
+      near.model=await nearOf([].concat(...RD.map(r=>r.F.NM.concat(r.F.M.filter(c=>c.ak==='M'&&c.anc>=1))),had),ok,sugModel,'model')}
+    if(!serial){const mq=model?model.g.q:'',nq=near.model?an(near.model.v):'',ok=q=>q.length>=6&&q.length<=20&&(q.match(/\d/g)||[]).length>=4&&q!==mq&&q!==nq;
+      near.serial=await nearOf([].concat(...RD.map(r=>r.F.S.filter(c=>c.anc>=1))),ok,rd=>sugSerial(rd,E.sure),'serial')}
+    const nearMs=Math.round(performance.now()-t1);
+    if(!model||!serial)log.push('near-miss: model '+(near.model?'"'+near.model.v+'" ('+near.model.sug.length+' suggested, '+near.model.alts.length+' other)':'none')+' · serial '+(near.serial?'"'+near.serial.v+'" ('+near.serial.sug.length+' suggested, '+near.serial.alts.length+' other)':'none')+' · '+nearMs+' ms');
+    const keyM2=q=>{const j=judge(q);return {q:j.q}},keyS2=q=>{const f=serialShape(q)?(E.sure.length?fixBy(q,x=>!!serialRule(x,E.sure)):null):null;return {q:f?f.q:q}};
+    const out={ms:Math.round(performance.now()-t0),nearMs,near,turn:L.q,slope:ang*180/Math.PI,view:cv,brand:pb,log,words,
+      model:model?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),known:g.kn?g.kn.how:'',brand:g.kn?g.kn.brand:'',kind:g.kn?g.kn.kind:'',txt:g.kn?g.kn.txt:'',conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(model.c),cut:cutOf(model.c),alts:altsOf(model.c,model.g,keyM2,q=>modelShape(q)||okModel(q))}))(model.g):null,
+      serial:serial?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),year:wh?wh.y:0,by:wh?wh.b:'',from:wh?wh.from:'',conf:Math.round(g.conf),seen:g.src.size,how:serial.c.anc?'label':g.f?'date code':'under the model',strip:stripOf(serial.c),cut:cutOf(serial.c),alts:altsOf(serial.c,serial.g,keyS2,serialShape)}))(serial.g):null,
       rla:X.rla?{v:X.rla.v,strip:cut([X.rla.A,X.rla.w])}:null,lra:X.lra?{v:X.lra.v,strip:cut([X.lra.A,X.lra.w])}:null,refr:X.refr?{v:X.refr.v,strip:cut(X.refr.ws)}:null};
     log.push('model: '+(out.model?out.model.v+(out.model.fixed?' (read as '+out.model.read+')':'')+' '+(out.model.known||'not known'):'none')+' · serial: '+(out.serial?out.serial.v+(out.serial.fixed?' (read as '+out.serial.read+')':'')+' by '+out.serial.how+(out.serial.by?', date code of '+out.serial.by+' (a brand from the '+({plate:'plate’s brand word',model:'model',job:'job’s card'}[out.serial.from])+')':''):'none')+' · '+out.ms+' ms');
     return out}
@@ -561,6 +623,6 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
 /* a model exactly as it stands (typed by the tech, say): what the app knows of it, with no look-alike swap */
 function know(q){q=an(q);return K&&okModel(q)?(kExact(q)||kPattern(q)||kPrefix(q)):null}
 function setup(k){K=k||null;API.ready=!!K}
-const API={P,setup,load,read,stop,know,plateType,WR,ready:false,hook:f=>{HOOK=f||null},_:{view,draw,clean,toks,fields,judge,fixBy,ocr,goodness,slopes,fanFit}};
+const API={P,setup,load,read,stop,know,plateType,WR,LOOK2,ready:false,hook:f=>{HOOK=f||null},_:{view,draw,clean,toks,fields,judge,fixBy,ocr,goodness,slopes,fanFit,swaps,sugModel,sugSerial}};
 window.RCLabel=API;
 })();

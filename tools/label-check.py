@@ -77,6 +77,22 @@ def main():
             print('   FAILED: %s' % r['err'])
             bad += 1
             continue
+        if r.get('kind') == 'near':            # (v192) a model line where nothing passed: shown as not checked, or left blank
+            nm, nz = r.get('nearM'), lambda t: ''.join(c for c in str(t).upper() if c.isalnum())
+            print('   the reader says %s' % (('model %s (passed the checks)' % r['model']) if r.get('model') else
+                  ('not checked: %s · did you mean: %s · other readings: %s' % (nm['v'], ', '.join(nm['sug']) or 'none', ', '.join(nm['alts']) or 'none')) if nm else 'no model (left blank)'))
+            if r['wantNear']:
+                ok = not r.get('model') and nm and nz(nm['v']) == nz(r['wantNear']) and [nz(x) for x in nm['sug']] == [nz(r['wantSug'])]
+                why = 'it should show %s as not checked, with the one suggestion %s' % (r['wantNear'], r['wantSug'])
+            else:
+                ok = not r.get('model') and not nm
+                why = 'nothing should be shown for the model'
+            print('   as it should be' if ok else '   WRONG: ' + why)
+            bad += 0 if ok else 1
+            if a.log:
+                for line in r.get('log') or []:
+                    print('      | %s' % line)
+            continue
         if r.get('appKnowsModel') and r.get('onModel') == 'HX4827KT':
             print('   (the app now knows the model HX4827KT, so this plate no longer tests what it was drawn for)')
         if r.get('need') and not r.get('met'):

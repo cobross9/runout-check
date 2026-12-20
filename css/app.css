@@ -1943,6 +1943,20 @@ html.lbv-on .space,html.lbv-on #hud,html.lbv-on #rail,html.lbv-on .tabbar,html.l
 .lbvwhy{font-size:12.5px;line-height:1.45;margin:0;color:var(--ink2)}
 .lbvwhy:empty{display:none}
 .lbvwhy b{color:var(--ink)}
+/* (v192) under a value: It's right as read (a near-miss not yet confirmed), Did you mean, Other readings. Each is one tap, never applied for the tech */
+.lbvalts{display:flex;flex-direction:column;gap:8px}
+.lbvalts:empty{display:none}
+.lbvalts button{font:inherit;color:var(--ink);cursor:pointer;border:1px solid var(--line2);background:var(--chip);border-radius:var(--r-ctl)}
+.lbvalts button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}
+.lbvok{align-self:flex-start;font-size:14.5px!important;font-weight:700!important;min-height:44px;padding:8px 16px}
+.lbvdym{display:flex;flex-direction:column;gap:6px}
+.lbvdq{font-size:12.5px;font-weight:700;margin:0;color:var(--ink)}
+.lbvsug{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-height:44px;padding:8px 12px}
+.lbvsug .lbvwhy{font-size:12px}
+.lbvch{background:color-mix(in srgb,var(--accent2) 40%,transparent);color:inherit;border-radius:3px;padding:0 1px;outline:1px solid var(--accent2)}
+.lbvalt{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.lbvalt>span{font-size:12px;font-weight:700;color:var(--muted);margin-right:2px}
+.lbvalt button{font:600 14px/1.2 var(--mono);letter-spacing:.02em;min-height:40px;padding:6px 10px}
 .lbvin{width:100%;box-sizing:border-box;font:700 17px/1.2 var(--mono);letter-spacing:.03em;text-transform:uppercase;padding:10px 11px;border-radius:var(--r-ctl);border:1px solid var(--line2);background:var(--panel2);color:var(--ink)}
 .lbvin::placeholder{font:500 14px/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--muted)}
 .lbvchk{display:flex;align-items:center;gap:8px;font-size:13.5px;min-height:32px}

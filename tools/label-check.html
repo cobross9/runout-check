@@ -22,13 +22,17 @@ const PLATES=[
   {n:6,what:'no SERIAL label; the job\'s card says Lennox; the number fits Lennox as printed',model:'HX4827KT',lone:'5919C12345',job:'lennox',want:'5919C12345',by:'lennox',from:'job'},
   {n:7,what:'no SERIAL label; the job\'s card says Lennox; the number fits Lennox only if S is changed to 5',model:'HX4827KT',lone:'S919C12345',job:'lennox',want:''},
   {n:8,what:'a Lennox model printed with a 5 for its first S, so the app knows it only after changing a character; no brand word, no brand on the job',model:'5L280UH070V36B',serial:'S821C04512',job:'',want:'S821C04512',need:'fix'},
-  {n:9,what:'a model the app knows only by a three-character Brand families prefix (CKC, a Lennox family); no brand word, no brand on the job',model:'CKC7742KTR',serial:'S919C12345',job:'',want:'S919C12345',need:'short'}
+  {n:9,what:'a model the app knows only by a three-character Brand families prefix (CKC, a Lennox family); no brand word, no brand on the job',model:'CKC7742KTR',serial:'S919C12345',job:'',want:'S919C12345',need:'short'},
+  /* (v192) near-misses. mlab: the model's label as drawn (MN with no slash: an M/N whose slash the reader misses, as it does on real
+     plates). near: the model it should show as not checked, sug: the suggestion it should offer ('' = it should stay blank) */
+  {n:10,what:'(near-miss) a model printed one look-alike off one the app knows (T for 7) beside MN',mlab:'MN',model:'4ATB5036A1000AA',serial:'5919C12345',job:'',want:'5919C12345',kind:'near',near:'4ATB5036A1000AA',sug:'4A7B5036A1000AA'},
+  {n:11,what:'(near-miss) words, not a model, beside MN',mlab:'MN',model:'PLENUM DUCT OUTLET 10',serial:'5919C12345',job:'',want:'5919C12345',kind:'near',near:'',sug:''}
 ];
 function plate(p){const W=1700,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#d8dadb';x.fillRect(0,0,W,H);x.strokeStyle='#222';x.lineWidth=5;x.strokeRect(50,50,W-100,H-100);x.fillStyle='#141414';x.textBaseline='alphabetic';
   const t=(s,px,xx,yy,bold)=>{x.font=(bold?'700 ':'500 ')+px+'px Arial, Helvetica, sans-serif';x.fillText(s,xx,yy)};
   if(p.word)t(p.word,92,110,190,1);
-  t('MODEL NO.',46,110,330,1);t(p.model,64,470,330,1);
+  t(p.mlab||'MODEL NO.',46,110,330,1);t(p.model,64,470,330,1);
   if(p.serial){t('SERIAL NO.',46,110,440,1);t(p.serial,64,470,440,1)}
   x.fillRect(110,490,W-220,4);
   t('VOLTS  208/230',40,110,570,0);t('PHASE  1',40,640,570,0);t('HERTZ  60',40,1010,570,0);
@@ -52,7 +56,8 @@ function plate(p){const W=1700,H=1000,c=document.createElement('canvas');c.width
       say('plate '+p.n+'  '+(err?'failed: '+err:'done'));
       await post('/_row',{n:p.n,what:p.what,word:p.word||'',onModel:p.model,onSerial:p.serial||p.lone||'',label:!!p.serial,job:p.job,want:p.want,wantBy:p.by||'',wantFrom:p.from||'',appKnowsModel:kn?kn.how:'',
         need:p.need||'',met:p.need==='fix'?!!(m&&m.known&&m.fixed):p.need==='short'?!!(m&&m.known==='prefix'&&!m.fixed&&(L.know(m.v)||{}).plen<4):true,
-        model:m?m.v:'',serial:s?s.v:'',read:s?s.read:'',fixed:s?s.fixed:0,how:s?s.how:'',year:s?s.year:0,by:s&&s.by?s.by:'',from:s&&s.from?s.from:'',brandWord:r?r.brand:'',err,log:r?r.log:[]})}
+        model:m?m.v:'',serial:s?s.v:'',read:s?s.read:'',fixed:s?s.fixed:0,how:s?s.how:'',year:s?s.year:0,by:s&&s.by?s.by:'',from:s&&s.from?s.from:'',brandWord:r?r.brand:'',err,log:r?r.log:[],
+        kind:p.kind||'',wantNear:p.near||'',wantSug:p.sug||'',nearM:r&&r.near&&r.near.model?{v:r.near.model.v,sug:(r.near.model.sug||[]).map(g=>g.v),alts:(r.near.model.alts||[]).map(g=>g.v)}:null})}
     await post('/_done',{});say('Finished.');
   }catch(e){say('Stopped: '+(e&&e.message||e));await post('/_done',{err:String(e&&e.message||e)})}
 })();

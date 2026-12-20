@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v191 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v192 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9953,6 +9953,29 @@ const lblCard=(w,k)=>w==='O'?'the outside unit’s card':w==='C'?'the coil’s c
 const lblTxt=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9\-\/ ]/g,'').trim().slice(0,32);
 /* (v174) a model as shown, cut after its first n letters and digits: what was checked, and the rest (a dash between the two stays with the first) */
 const lblCut=(t,n)=>{t=String(t||'');let i=0,c=0;for(;i<t.length&&c<n;i++)if(/[A-Z0-9]/.test(t[i]))c++;while(i<t.length&&!/[A-Z0-9]/.test(t[i]))i++;return [t.slice(0,i),t.slice(i)]};
+/* ---- (v192) a near-miss (js/label.js rep.near): what was read on a model line or a serial line where nothing passed the checks. It
+   shows underlined, as not checked, and counts as nothing (no type, brand, size, year or breakdown, and Use stays off) until the tech
+   taps it to say it's right as read (LB.ok) or changes it under Fix: then the app takes only what the confirmed text itself supports.
+   A suggestion (Did you mean) or another reading goes in the box only on the tech's tap ---- */
+const lbNear=k=>LB.rep&&!LB.rep[k]&&LB.rep.near&&LB.rep.near[k]||null;
+const lbPend=k=>{const n=lbNear(k);return !!n&&!(LB.ok&&LB.ok[k])&&!!LB.v&&lblTxt(LB.v[k])===lblTxt(n.v)};
+const lbF=(rep,k)=>rep?rep[k]||(rep.near&&(k==='model'||k==='serial')?rep.near[k]:null)||null:null;
+/* a suggestion as shown: the changed characters marked, the part the app doesn't check underlined */
+function lbSugHTML(g){let j=0,o='';const ch=new Set(g.ch||[]);for(const c of String(g.v)){if(/[A-Z0-9]/.test(c)){const t=esc(c),m=ch.has(j)?`<mark class="lbvch">${t}</mark>`:t;o+=j>=g.chk?`<u class="lbvun">${m}</u>`:m;j++}else o+=esc(c)}return o}
+function lbSugWhy(k,g){const a=lblCut(g.v,g.chk)[0].replace(/[\s\-\/]+$/,''),rest=g.chk<String(g.v).replace(/[^A-Z0-9]/g,'').length,n=g.n===1?'1 look-alike character':g.n+' look-alike characters';
+  if(k==='serial')return `${n} changed (marked). It then fits the date code of the brand this plate shows.`;
+  return `${n} changed (marked). `+(g.how==='exact'?'Checked: the whole model, against the app’s component specs.':g.how==='prefix'?`Checked: only <b>${esc(a)}</b>, a Brand families prefix${g.txt?' ('+esc(g.txt)+')':''}.`:`Checked: <b>${esc(a)}</b>, by the app’s pattern${g.txt?' ('+esc(g.txt)+')':''}.`)+(rest?' The rest, underlined, stays as read: compare it with the plate.':'')}
+/* under a value: Right as read (a near-miss not yet confirmed), Did you mean (a near-miss), Other readings (any value read more than one way) */
+function lbAltHTML(k){const rep=LB.rep,f=lbF(rep,k);if(!f)return '';const n=lbNear(k),cur=lblTxt(LB.v[k]),pend=lbPend(k);let h='';
+  if(pend&&!LB.fix)h+=`<button type="button" class="lbvok" data-lbv="ok:${k}">It’s right as read</button>`;
+  const sg=n?n.sug||[]:[];if(sg.length)h+=`<div class="lbvdym"><p class="lbvdq">Did you mean${sg.length>1?' one of these':''}?</p>`+sg.map((g,i)=>`<button type="button" class="lbvsug" data-lbv="sug:${k}:${i}" aria-pressed="${cur===lblTxt(g.v)}"><b class="lbvv">${lbSugHTML(g)}</b><span class="lbvwhy">${lbSugWhy(k,g)}</span></button>`).join('')+'</div>';
+  const al=f.alts||[];if(al.length)h+=`<div class="lbvalt"><span>Other readings</span>`+al.map((g,i)=>`<button type="button" data-lbv="alt:${k}:${i}" aria-pressed="${cur===lblTxt(g.v)}">${esc(g.v)}</button>`).join('')+'</div>';
+  return h}
+/* a tap: Right as read, a suggestion, another reading. A suggestion or a reading goes in the box, under Fix, for Use or Save lesson */
+function lbAltTap(a){const [w,k,i]=a.split(':'),f=lbF(LB.rep,k);if(!f||!LB.v)return;
+  if(w==='ok'){if(!lbNear(k))return;LB.ok=Object.assign({},LB.ok,{[k]:true})}
+  else{const g=(w==='sug'?(lbNear(k)||{}).sug:f.alts)||[],x=g[+i];if(!x)return;LB.v[k]=x.v;LB.fix=true}
+  lblPaint()}
 const LBU={ac:'condenser',hp:'heat pump',furnace:'furnace',ah:'air handler',coil:'coil'},LBA={ac:'an air conditioner',hp:'a heat pump',furnace:'a furnace',ah:'an air handler',coil:'a coil'};
 /* ---- the outside unit's label photo, kept on this device. The job's photo store lives in Claude; where it isn't there, the photo a label
    was read from stays in this browser's own storage: shrunk (which drops where it was taken), never sent anywhere, shown on the outside
@@ -9980,9 +10003,9 @@ const lsOn=()=>{try{return localStorage.getItem(LSON)!=='0'}catch(e){return true
 function lsDb(){return LS.db||(LS.db=new Promise((res,rej)=>{let q;try{q=indexedDB.open('runout-lessons',1)}catch(e){rej(e);return}q.onupgradeneeded=()=>{q.result.createObjectStore('l',{keyPath:'id'})};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(0)}).catch(e=>{LS.db=null;throw e}))}
 async function lsTx(mode,fn){const db=await lsDb();return new Promise((res,rej)=>{let rq=null;const t=db.transaction('l',mode);t.oncomplete=()=>res(rq?rq.result:undefined);t.onerror=t.onabort=()=>rej(t.error);rq=fn(t.objectStore('l'))||null})}
 /* which values on the result screen would make a lesson: a strip that was read, and text on the screen for it */
-const lsWho=(rep,v)=>rep&&v?['model','serial'].filter(k=>rep[k]&&rep[k].strip&&rep[k].cut&&rep[k].strip.width&&lblTxt(v[k])):[];
+const lsWho=(rep,v)=>rep&&v?['model','serial'].filter(k=>{const f=lbF(rep,k);return f&&f.strip&&f.cut&&f.strip.width&&lblTxt(v[k])&&!(rep===LB.rep&&lbPend(k))}):[];// (v192) a near-miss too, once confirmed or changed
 /* taken at the tap, before the screen (and its strips) goes: a copy of each strip, which is quick */
-function lsTake(rep,v,fix,prac){if(!lsOn())return [];return lsWho(rep,v).map(k=>{const f=rep[k],s=f.strip,c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);
+function lsTake(rep,v,fix,prac){if(!lsOn())return [];return lsWho(rep,v).map(k=>{const f=lbF(rep,k),s=f.strip,c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);
   const text=lblTxt(v[k]),read=lblTxt(f.v);return {field:k,text,read,saw:lblTxt(f.cut.read),changed:!!fix&&text!==read,prac:!!prac,cv:c,a:f.cut.a,b:f.cut.b}})}
 const lsBlob=c=>new Promise((res,rej)=>{try{c.toBlob(b=>b?res(b):rej(0),'image/png')}catch(e){rej(e)}});
 const lsId=()=>'ls-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
@@ -10024,9 +10047,9 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
   lsStart()}
 /* ---- the screen: the photo with the box to drag; the reading, with Stop; what was read beside the cropped photo, with Use and Fix; and
    the kept photo, opened from the card ---- */
-function lblFree(rep){const z=c=>{if(c&&c.getContext)c.width=c.height=0};if(rep){z(rep.view);['model','serial','rla','lra','refr'].forEach(k=>{if(rep[k])z(rep[k].strip)})}}
+function lblFree(rep){const z=c=>{if(c&&c.getContext)c.width=c.height=0};if(rep){z(rep.view);['model','serial','rla','lra','refr'].forEach(k=>{if(rep[k])z(rep[k].strip)});if(rep.near)['model','serial'].forEach(k=>{if(rep.near[k])z(rep.near[k].strip)})}}
 function lblClose(){lvStop(true);const c=LB.ctl;LB.ctl=null;if(c)c.abort();lblFree(LB.rep);if(LB.src)LB.src.width=LB.src.height=0;const v=$('lblView');v.hidden=true;v.innerHTML='';window.removeEventListener('resize',lblFit);document.documentElement.classList.remove('lbv-on');
-  const b=LB.back;Object.assign(LB,{mode:'',w:'',ask:false,t:'',more:false,same:'',src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false,practice:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
+  const b=LB.back;Object.assign(LB,{mode:'',w:'',ask:false,t:'',more:false,same:'',ok:{},src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false,practice:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
 /* (v176) ask: the photo came from the Scan button, not from a card's own button. w is then '' (no card was tapped), or the card that
    Scan the other unit asked for */
 async function lblPick(file,w,ask,msg){w=w||'';if(!file||!lblOn()||LB.mode||(ask&&SHOW))return;Object.assign(LB,{mode:'load',w,ask:!!ask,practice:false,t:'',more:false,same:'',file,src:null,rep:null,v:null,plan:null,fix:false,msg:msg||'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});if(w)delete UPH[w];scanSay();lblPaint();
@@ -10067,11 +10090,11 @@ function lblType(md,kn,nm){const rep=LB.rep||{},pt=rep.words&&RCLabel.plateType?
 /* what Use would hand to applyLabel, from what is on the screen now: the kind (the tech's pick, else what decided it), its card, and
    the brand: the model's, else the word read on the plate. A coil's card takes only a brand its own plate proves (its brand word, or
    its model as read with no character changed), else it stays the inside unit's */
-function lblR(){const v=LB.v,rep=LB.rep,md=lblTxt(v.model),kn=md?RCLabel.know(md):null,nm=md?nomOf(md):null,T=lblType(md,kn,nm),kind=LB.t||T.k,w=lbCardOf(kind),unit=kind?LBU[kind]:'',out=w==='O';
+function lblR(){const v=LB.v,rep=LB.rep,md=lbPend('model')?'':lblTxt(v.model),kn=md?RCLabel.know(md):null,nm=md?nomOf(md):null,T=lblType(md,kn,nm),kind=LB.t||T.k,w=lbCardOf(kind),unit=kind?LBU[kind]:'',out=w==='O';
   const bk=kn&&kn.brand?kn.brand:'',asRead=!!rep&&!!rep.model&&!rep.model.fixed&&lblTxt(rep.model.v)===md,
     cb=rep&&rep.brand?rep.brand:bk&&asRead&&!(kn.how==='prefix'&&(kn.plen||0)<4)?brandName(bk):'',
     bn=v.nobrand?'':w==='C'?cb:bk?brandName(bk):(rep&&rep.brand)||'';
-  return {r:{unit,brand:bn,model:md,modelRead:rep&&rep.model?lblTxt(rep.model.v):'',diff:lbSame(md)==='diff',serial:lblTxt(v.serial).replace(/\s/g,'').slice(0,24),mfgDate:'',tons:null,btuIn:null,afue:null,refrigerant:out?v.refr:'',rla:out?v.rla:null,lra:out?v.lra:null,note:''},
+  return {r:{unit,brand:bn,model:md,modelRead:rep&&rep.model?lblTxt(rep.model.v):lbNear('model')?lblTxt(lbNear('model').v):'',diff:lbSame(md)==='diff',serial:lbPend('serial')?'':lblTxt(v.serial).replace(/\s/g,'').slice(0,24),mfgDate:'',tons:null,btuIn:null,afue:null,refrigerant:out?v.refr:'',rla:out?v.rla:null,lra:out?v.lra:null,note:''},
     kn,kind,T,out,w,from:w==='C'?(rep&&rep.brand?'plate':'model'):bk?'model':'plate'}}
 /* applyLabel run and taken straight back: exactly what Use would fill in, with nothing filled in. What changed is named, so the
    screen can say it before the tech taps Use. bk, bn: the brand the card will then have (its date code is what dates the serial) */
@@ -10085,7 +10108,7 @@ function lblDry(r,w0,w){const snap={...S},o0=_lblOut,rp=lbReplaces(r,w);let D=nu
 function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=(P.w&&lblDry(r,LB.w,P.w))||{will:[]},N={},card=lblCard,pl=n=>n===1?'1 look-alike character was':n+' look-alike characters were';
   /* (v187) what the unit is: the five choices always show (N.set: the ones offered first), and Use stays off until there is a kind */
   const T=P.T,k=P.kind,has=!!(r.model||r.serial),wl=us=>[...new Set(us.map(u=>LBWORD[u.k]||u.k))].join(', '),orl=a=>a.length>1?a.slice(0,-1).map(x=>LBTA[x]).join(', ')+' or '+LBTA[a[a.length-1]]:a.length?LBTA[a[0]]:'';
-  LB.plan=P;N.same=!!k&&!!P.w&&lbSameAsk(r,P.w);N.use=!!k&&has&&!!P.w&&(!N.same||!!lbSame(r.model));// (v190) N.same: the same-unit question shows
+  LB.plan=P;N.same=!!k&&!!P.w&&lbSameAsk(r,P.w);N.pend=['model','serial'].filter(lbPend);N.use=!!k&&has&&!!P.w&&(!N.same||!!lbSame(r.model))&&!N.pend.length;// (v192) a near-miss not yet confirmed keeps Use off// (v190) N.same: the same-unit question shows
   const SAID={model:'the model',families:'the model’s Brand families prefix',breakdown:'the model’s checked breakdown',words:'the plate’s words',unverified:'the model’s unverified breakdown',pick:'your earlier pick',card:'the card you tapped'};
   let why='';
   if(LB.t)why=`You picked <b>${LBTN[LB.t]}</b>`+(T.k&&T.k!==LB.t?` (${SAID[T.src]} said ${LBTN[T.k].toLowerCase()})`:'')+'.';
@@ -10111,37 +10134,38 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
      checks nothing but itself. N.cut: the model as shown, cut where the checking stopped. (v175) A model the app doesn't know is
      cut before its first character: none of it was checked, so all of it is underlined. Underlined always means not checked */
   N.cut=['',''];
-  if(!r.model)N.model=fix?'Type it here, or leave it empty.':'<b>No model found in this photo.</b> Nothing is filled in for it: type it on the card.';
+  const nearSaid=k=>{const n=lbNear(k);if(!n||lbPend(k))return '';return lblTxt(v[k])===lblTxt(n.v)?'You said it’s right as read. ':`Read as <b>${esc(n.v)}</b> (not checked): changed. `};// (v192)
+  if(!r.model)N.model=lbPend('model')?'<b>Not checked: read it against the plate.</b> It sets nothing until you tap it’s right as read, or change it under Fix.':fix?'Type it here, or leave it empty.':'<b>No model found in this photo.</b> Nothing is filled in for it: type it on the card.';
   else{const md=r.model,nq=md.replace(/[^A-Z0-9]/g,'').length,n=!kn?0:kn.how==='exact'?nq:kn.how==='prefix'?Math.min(nq,kn.plen||0):Math.min(nq,modelSpan(md)),ct=N.cut=lblCut(md,n);
     const hd=`<b>${esc(ct[0].replace(/[\s\-\/]+$/,''))}</b>`,tl=`<u class="lbvun">${esc(ct[1])}</u>`,tx=kn&&kn.txt?esc(kn.txt):'',
       fx=same('model')&&rep.model.fixed?` Read as <b>${esc(rep.model.read)}</b>: ${pl(rep.model.fixed)} changed to make that match.`:'';
-    N.model=!kn?'Not a model the app knows, so no character was changed. Check each one against the plate.'+(D.tons?` Its size digits read as ${tonTxt(D.tons)} ton: the size is set to that.`:'')
+    N.model=nearSaid('model')+(!kn?'Not a model the app knows, so no character was changed. Check each one against the plate.'+(D.tons?` Its size digits read as ${tonTxt(D.tons)} ton: the size is set to that.`:'')
       :kn.how==='exact'?`The whole model matches one in the app’s component specs${tx?': '+tx:''}.${fx} The system’s sheet follows it, as when you type it.`
       :kn.how==='prefix'?`Only ${hd} was checked: it matches a Brand families prefix${tx?' ('+tx+')':''}.${fx} The rest, ${tl}, wasn’t checked: compare it with the plate.`
       :ct[1]?`${hd} matches the app’s pattern. It decodes to: ${tx}.${fx} The ending ${tl} wasn’t checked: compare it with the plate. The system’s sheet follows the checked part, as when you type it.`
-      :`The app’s pattern covers the whole model. It decodes to: ${tx}.${fx} The system’s sheet follows it, as when you type it.`;
+      :`The app’s pattern covers the whole model. It decodes to: ${tx}.${fx} The system’s sheet follows it, as when you type it.`);
     /* (v179) the breakdown: what each part means, and which parts a maker's chart checked. The value above is underlined where none did */
     const nm=nomOf(md);if(nm){N.nom=nomHTML(nm);N.mark=nomMark(md,nm);
-      if(!kn||kn.how!=='exact')N.model=(tx&&kn?`The app’s pattern reads it as: ${tx}.`:kn?'':'The app’s patterns don’t know it.')+fx+(nm.lvl==='confirmed'?' Every part is checked against the maker’s chart, below.':' What each part means is below. The underlined parts weren’t checked against a maker’s chart: compare them with the plate.')+(kn?' The system’s sheet follows the app’s pattern, as when you type it.':'');
+      if(!kn||kn.how!=='exact')N.model=nearSaid('model')+(tx&&kn?`The app’s pattern reads it as: ${tx}.`:kn?'':'The app’s patterns don’t know it.')+fx+(nm.lvl==='confirmed'?' Every part is checked against the maker’s chart, below.':' What each part means is below. The underlined parts weren’t checked against a maker’s chart: compare them with the plate.')+(kn?' The system’s sheet follows the app’s pattern, as when you type it.':'');
       N.nomline=nm.lvl==='unverified'?'Unverified breakdown: none of it comes from a maker’s chart.':nm.parts.some(r=>r.lv==='dr')?'Parts marked unverified don’t come from a maker’s chart.':'';
       if(nm.bad)N.nomline=(N.nomline?N.nomline+' ':'')+(nm.bad===1?'One part':nm.bad+' parts')+' holds a code the maker’s chart doesn’t list: check it on the plate.'}}
   /* (v174) the serial: a date code is a brand's, so the note names the brand, and says so when that brand is only the one on the job's
      card and nothing on this plate bears it out. The reader says whose date code it used (rep.serial.by, .from); the year is the app's
      own, by the brand the card will have after Use */
-  if(!r.serial)N.serial=fix?'Type it here, or leave it empty.':'<b>No serial found in this photo.</b> Nothing is filled in for it: type it on the card.';
-  else{const s=rep.serial,sm=same('serial'),sb=sm&&s.by?brandName(s.by):'';let said='';
+  if(!r.serial)N.serial=lbPend('serial')?'<b>Not checked: read it against the plate.</b> It sets nothing until you tap it’s right as read, or change it under Fix.':fix?'Type it here, or leave it empty.':'<b>No serial found in this photo.</b> Nothing is filled in for it: type it on the card.';
+  else{const s=rep.serial||{},sm=same('serial'),sb=sm&&s.by?brandName(s.by):'';let said='';
     /* own: the brand the card will have is this label's own (its model's, else its brand word), not merely what the job's card said */
     const lbk=kn&&kn.brand?kn.brand:rep.brand?(matchBrand(rep.brand)||{}).k||'':'',own=!!lbk&&!!D.bk&&(lbk===D.bk||(!!famOf(lbk)&&famOf(lbk)===famOf(D.bk)));
     const dc=(b,from)=>{if(!b)return 'the brand’s date code';if(said===b)return 'that date code';said=b;return `${esc(b)}’s date code`+(from==='job'?' (the brand on the job’s card, not read on this plate)':'')};
     N.serial=((sm?(s.fixed?`Read as <b>${esc(s.read)}</b>: ${pl(s.fixed)} changed to fit ${dc(sb,s.from)}. `:'')
         +(s.how==='label'?'Read beside the SERIAL label.':s.how==='date code'?`No SERIAL label was read: this fits ${dc(sb,s.from)}.`:s.how==='under the model'?'No SERIAL label was read: this is the line under the model.':''):'')
-      +(D.sdy?` Made <b>${D.sdy}</b> by ${dc(D.bn,own?'':'job')}.`:'')).trim()}
+      +(D.sdy?` Made <b>${D.sdy}</b> by ${dc(D.bn,own?'':'job')}.`:'')).trim();N.serial=nearSaid('serial')+N.serial}
   N.brand=D.bch&&r.brand?`The brand is set to <b>${esc(D.bn||r.brand)}</b> (${P.from==='model'?'from the model number':'read on the plate'}).`:'';N.brandOff=!!v.nobrand;
   if(P.out){const ra=numIn(v.rla,1,80),la=numIn(v.lra,5,400);
     if(rep.rla)N.rla=!String(v.rla||'').trim()||ra?'':'Not an RLA between 1 and 80: it won’t be filled in.';
     if(rep.lra)N.lra=!String(v.lra||'').trim()||(la&&la>(ra||S.rla))?'':'Not an LRA between 5 and 400 and above the RLA: it won’t be filled in.';
     if(rep.refr)N.refr=!String(v.refr||'').trim()||refrKey(v.refr)?'':'Not a refrigerant the app knows: it won’t be filled in.'}
-  N.will=has&&!k?'Pick what this unit is above to turn Use on.':N.same&&!lbSame(r.model)?'Pick <b>Same unit, corrected</b> or <b>A different unit</b> above to turn Use on.':!N.use?'':N.repl+(D.will.length?'<b>Use fills in:</b> '+esc(D.will.join(', '))+'.'+(D.year&&!r.serial?` The year (${D.year}) comes from the serial already on the card.`:''):'All of this is already on the card.')+(D.clr&&D.clr.length?' <b>It clears</b> '+esc(lbAnd(D.clr))+': they came from the unit that was on the card.':'');
+  N.will=N.pend.length?`Tap the ${N.pend.length===2?'model and the serial':N.pend[0]} if ${N.pend.length===2?'they’re':'it’s'} right as read, or change ${N.pend.length===2?'them':'it'} under Fix, to turn Use on.`:has&&!k?'Pick what this unit is above to turn Use on.':N.same&&!lbSame(r.model)?'Pick <b>Same unit, corrected</b> or <b>A different unit</b> above to turn Use on.':!N.use?'':N.repl+(D.will.length?'<b>Use fills in:</b> '+esc(D.will.join(', '))+'.'+(D.year&&!r.serial?` The year (${D.year}) comes from the serial already on the card.`:''):'All of this is already on the card.')+(D.clr&&D.clr.length?' <b>It clears</b> '+esc(lbAnd(D.clr))+': they came from the unit that was on the card.':'');
   return N}
 /* (v187) the kinds: the ones offered first, and Something else for the rest; all five once one outside them is picked */
 function lblTypeBtns(){const P=LB.plan;if(!P)return '';const T=P.T,all=LB.more||T.set.length>=LBT.length||(!!LB.t&&!T.set.includes(LB.t)),L=all?LBT:LBT.filter(x=>T.set.includes(x[0]));
@@ -10154,12 +10178,12 @@ const lblNomHTML=N=>N.nom?(N.nomline?`<p class="nmline">${esc(N.nomline)}</p>`:'
 function nomMark(val,d){const ok=new Array(d.q.length).fill(false);d.parts.forEach(r=>{if(r.lv==='ok')for(let i=r.i0;i<r.i1;i++)ok[i]=true});
   let j=0,out='',run='',ru=null;const flush=()=>{if(run)out+=ru?`<u class="lbvun">${esc(run)}</u>`:esc(run);run=''};
   for(const ch of String(val)){let u;if(/[A-Za-z0-9]/.test(ch)){u=!ok[j];j++}else u=ru===null?false:ru;if(u!==ru){flush();ru=u}run+=ch}flush();return out}
-function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,none=!rep.model&&!rep.serial&&!fix;
+function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,none=!rep.model&&!rep.serial&&!lbNear('model')&&!lbNear('serial')&&!fix;
   if(LB.nomRec!==rep){LB.nomRec=rep;if(rep.model&&rep.model.v)nomRecord(rep.model.v)}// (v179) the family goes on this device's list
-  const row=(k,lab,ph,sm,num)=>{const val=v[k]||'',st=rep[k]&&rep[k].strip?`<div class="lbvstrip" data-lbstrip="${k}"></div>`:'',
+  const row=(k,lab,ph,sm,num)=>{const val=v[k]||'',f=lbF(rep,k),st=f&&f.strip?`<div class="lbvstrip" data-lbstrip="${k}"></div>`:'',
       box=fix?`<input class="lbvin" data-lbin="${k}" value="${esc(val)}" placeholder="${ph}" aria-label="${lab}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="${num?6:k==='serial'?24:32}"${num?' inputmode="decimal"':''}>`
-        :val?(k==='model'&&N.mark?`<b class="lbvv">${N.mark}</b>`:k==='model'&&N.cut[1]&&N.cut[0]+N.cut[1]===val?`<b class="lbvv">${esc(N.cut[0])}${N.cut[1]?`<u class="lbvun">${esc(N.cut[1])}</u>`:''}</b>`:`<b class="lbvv">${esc(val)}</b>`):'';// (v174) the part of the model nothing checked is underlined; (v175) all of a model the app doesn't know
-    return `<div class="lbvrow${sm?' sm':''}${val||fix?'':' none'}"><span class="lbvk">${lab}</span><div class="lbvc">${sm?`<div class="lbvpair">${st}${box}</div>`:st+box}<p class="lbvwhy" data-lbwhy="${k}">${N[k]||''}</p></div></div>`};
+        :val?(lbPend(k)?`<b class="lbvv"><u class="lbvun">${esc(val)}</u></b>`:k==='model'&&N.mark?`<b class="lbvv">${N.mark}</b>`:k==='model'&&N.cut[1]&&N.cut[0]+N.cut[1]===val?`<b class="lbvv">${esc(N.cut[0])}${N.cut[1]?`<u class="lbvun">${esc(N.cut[1])}</u>`:''}</b>`:`<b class="lbvv">${esc(val)}</b>`):'';// (v174) the part of the model nothing checked is underlined; (v175) all of a model the app doesn't know
+    return `<div class="lbvrow${sm?' sm':''}${val||fix?'':' none'}"><span class="lbvk">${lab}</span><div class="lbvc">${sm?`<div class="lbvpair">${st}${box}</div>`:st+box}<p class="lbvwhy" data-lbwhy="${k}">${N[k]||''}</p>${sm?'':`<div class="lbvalts" data-lbalt="${k}">${lbAltHTML(k)}</div>`}</div></div>`};
   let h=`<div class="lbvtop"><span class="lbvt"><b>${none?'No model or serial found':'Check what it read'}</b><span>${none?'Nothing was filled in.':'Nothing is filled in until you tap Use.'}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`
     +`<div class="lbvres"><figure class="lbvpic"><div data-lbpic></div><figcaption>The label as it was read: cut to your box, straightened, contrast raised${rep.turn?', turned upright':''}.</figcaption></figure><div class="lbvpan">`;
   if(none)h+=`<p class="lbvnone">Couldn’t find a model or a serial in this photo. Try a new box closer around the label, or another photo: in focus, straight on, without glare. Or type them on the card.</p>`;
@@ -10173,7 +10197,8 @@ function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,
     :`<button type="button" class="go" data-lbv="use"${N.use?'':' disabled'}>Use</button>${fix?'':'<button type="button" data-lbv="fix">Fix</button>'}<button type="button" data-lbv="rebox">New box</button>`)+`</div></div></div></div>`;
   return h}
 /* a value changed under Fix: the words beside it follow, and the boxes keep the finger's place */
-function lblLive(){if(LB.practice){lblPracLive();return}const v=$('lblView'),N=lblNotes();{const nb=v.querySelector('[data-lbnom]');if(nb)nb.innerHTML=lblNomHTML(N)}v.querySelectorAll('[data-lbwhy]').forEach(el=>{el.innerHTML=N[el.dataset.lbwhy]||''});const d=v.querySelector('[data-lbdest]');if(d)d.innerHTML=N.dest;
+function lblLive(){const v=$('lblView');v.querySelectorAll('[data-lbalt]').forEach(el=>{const h=lbAltHTML(el.dataset.lbalt);if(el.innerHTML!==h)el.innerHTML=h});// (v192)
+  if(LB.practice){lblPracLive();return}const N=lblNotes();{const nb=v.querySelector('[data-lbnom]');if(nb)nb.innerHTML=lblNomHTML(N)}v.querySelectorAll('[data-lbwhy]').forEach(el=>{el.innerHTML=N[el.dataset.lbwhy]||''});const d=v.querySelector('[data-lbdest]');if(d)d.innerHTML=N.dest;
   const br=v.querySelector('[data-lbbr]');if(br)br.hidden=!(N.brand||N.brandOff);const u=v.querySelector('[data-lbv="use"]');if(u)u.disabled=!N.use;
   const wb=v.querySelector('[data-lbwb]'),tb=lblTypeBtns();if(wb&&wb.innerHTML!==tb)wb.innerHTML=tb;
   const sq=v.querySelector('[data-lbsame]'),sh=lblSameHTML(N);if(sq&&sq.innerHTML!==sh)sq.innerHTML=sh}// (v190) the same-unit question follows the model typed// (v187) a model typed under Fix that says what the unit is: the choices follow
@@ -10200,14 +10225,14 @@ function lblPaint(){const v=$('lblView'),m=LB.mode;if(!m){v.hidden=true;LB.pk=''
      (about 10 s a label with it, about 2 s without, on the same PC) */
   document.documentElement.classList.toggle('lbv-on',m!=='photo');
   if(m==='crop'||m==='busy'){lblFit();window.removeEventListener('resize',lblFit);window.addEventListener('resize',lblFit)}
-  if(m==='result'){const rep=LB.rep,pic=v.querySelector('[data-lbpic]');if(pic&&rep.view)pic.appendChild(rep.view);v.querySelectorAll('[data-lbstrip]').forEach(el=>{const c=rep[el.dataset.lbstrip].strip;if(c)el.appendChild(c)})}
+  if(m==='result'){const rep=LB.rep,pic=v.querySelector('[data-lbpic]');if(pic&&rep.view)pic.appendChild(rep.view);v.querySelectorAll('[data-lbstrip]').forEach(el=>{const f=lbF(rep,el.dataset.lbstrip),c=f&&f.strip;if(c)el.appendChild(c)})}
   const f=v.querySelector('.go:not(:disabled)')||v.querySelector('[data-lbv="stop"]')||v.querySelector('.lbvx');if(f)try{f.focus({preventScroll:true})}catch(e){}}// never a text box: the keyboard would cover what was read
 async function lblRead(){if(LB.mode!=='crop'||!LB.src)return;const ctl=LB.ctl=new AbortController(),bs=lvBrands();LB.mode='busy';LB.step='Getting it ready…';LB.msg='';LB.t0=performance.now();lblPaint();
   /* how far along it is: the step it is on, the bar a step further each time, the seconds once a second. No running animation: the
      read needs the processor, and one was measured doubling the time it takes */
   const tell=()=>{if(LB.ctl!==ctl)return;const v=$('lblView'),el=v.querySelector('[data-lbsub]'),br=v.querySelector('[data-lbbar]'),s=Math.round((performance.now()-LB.t0)/1000);if(el)el.textContent=LB.step+(s>=2?' · '+s+' s':'');if(br)br.style.width=LB.pct+'%'},tm=setInterval(tell,1000);LB.pct=6;
   try{const rep=await RCLabel.read(LB.src,LB.box,{signal:ctl.signal,brands:bs,onStep:t=>{if(LB.ctl!==ctl)return;LB.step=t;LB.pct=/Straight/.test(t)?14:/once more/.test(t)?88:/Checking/.test(t)?70:34;tell()}});clearInterval(tm);
-    if(LB.ctl!==ctl){lblFree(rep);return}LB.ctl=null;LB.rep=rep;LB.fix=false;LB.v={model:rep.model?rep.model.v:'',serial:rep.serial?rep.serial.v:'',rla:rep.rla?String(rep.rla.v):'',lra:rep.lra?String(rep.lra.v):'',refr:rep.refr?rep.refr.v:'',nobrand:false};LB.mode='result';lblPaint()}
+    if(LB.ctl!==ctl){lblFree(rep);return}LB.ctl=null;LB.rep=rep;LB.fix=false;LB.ok={};LB.v={model:(lbF(rep,'model')||{}).v||'',serial:(lbF(rep,'serial')||{}).v||'',rla:rep.rla?String(rep.rla.v):'',lra:rep.lra?String(rep.lra.v):'',refr:rep.refr?rep.refr.v:'',nobrand:false};LB.mode='result';lblPaint()}
   catch(e){clearInterval(tm);if(LB.ctl!==ctl)return;LB.ctl=null;LB.mode='crop';LB.msg=ctl.signal.aborted||(e&&e.code==='cancelled')?'Stopped. Nothing was filled in.':'The reader couldn’t start on this device. Nothing was filled in: type the model and serial on the card.';lblPaint()}}
 /* Use: the values on the screen go through applyLabel; an outside unit's photo is kept (with the job's photos where they exist, else on this device) */
 /* (v176) what Use filled in, in one short line: the card, then the model, serial and year when they are among it, then the rest */
@@ -10256,7 +10281,7 @@ const LVK=['model','serial','rla','lra','refr'];
 function lvCan(){if(!window.isSecureContext)return 'https';if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return 'none';return LV.no||''}
 function lvOpen(w,prac){if(!lblOn()||LB.mode||SHOW)return;
   Object.assign(LB,{mode:'live',w:w||'',ask:true,practice:!!prac,t:'',more:false,same:'',file:null,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:null,back:document.activeElement});if(w)delete UPH[w];scanSay();
-  Object.assign(LV,{said:'',cand:Object.fromEntries(LVK.concat('brand').map(k=>[k,new Map()])),found:{},wf:{},wp:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0,pk:[]});
+  Object.assign(LV,{said:'',cand:Object.fromEntries(LVK.concat('brand','nmodel','nserial').map(k=>[k,new Map()])),found:{},nf:{},wf:{},wp:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0,pk:[]});
   lblPaint();lvStart()}
 async function lvStart(){const g=++LV.gen;let s=null;lvUi();
   try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:2160}}})}
@@ -10313,21 +10338,23 @@ async function lvRead(vd,g){LV.busy=true;const pm=!!LB.practice,gen=LV.gen,ctl=L
   /* a value is found when a second read agrees with an earlier one; this read is then the one it is shown from */
   const R={rep,F,box,use:0},key=v=>String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,'');
   for(const k of LVK){const f=rep[k],q=f?key(f.v):'';if(!q||LV.found[k])continue;const n=(LV.cand[k].get(q)||0)+1;LV.cand[k].set(q,n);if(n>=2){LV.found[k]={R,f};R.use++}}
+  /* (v192) a near-miss: kept the same way, two reads agreeing on it, and shown only when the value itself was never found */
+  for(const k of ['model','serial']){const f=rep.near&&rep.near[k],q=f?key(f.v):'';if(!q||LV.found[k]||LV.nf[k])continue;const c=LV.cand['n'+k],n=(c.get(q)||0)+1;c.set(q,n);if(n>=2){LV.nf[k]={R,f};R.use++}}
   if(rep.brand){const n=(LV.cand.brand.get(rep.brand)||0)+1;LV.cand.brand.set(rep.brand,n);if(n>=2&&!LV.found.brand)LV.found.brand=rep.brand}
   if(R.use)LV.keep.push(R);if(LV.last&&!LV.last.use)lvDrop(LV.last);LV.last=R;// the last read is kept for its picture until a newer one, in case nothing agrees
   lvUi();if(LV.found.model&&LV.found.serial)lvDone()}
 /* Done, or both found: today's result screen, from the reads that agreed. Nothing agreed: the result screen says nothing was found,
    with New box on the last frame read (or the frame now, when nothing was read yet) */
-function lvDone(){if(LB.mode!=='live')return;const fd=LV.found,main=LVK.map(k=>fd[k]).find(Boolean),base=main?main.R:LV.last,vd=$('lblView').querySelector('video');
+function lvDone(){if(LB.mode!=='live')return;const fd=LV.found,nf=LV.nf||{},main=LVK.map(k=>fd[k]).concat(nf.model,nf.serial).find(Boolean),base=main?main.R:LV.last,vd=$('lblView').querySelector('video');
   let F=null,box=null;if(!base&&vd&&vd.videoWidth){const g=lvRegion(vd);F=document.createElement('canvas');F.width=vd.videoWidth;F.height=vd.videoHeight;try{F.getContext('2d').drawImage(vd,0,0,F.width,F.height)}catch(e){F.width=F.height=0;F=null}box=g?[g.x/g.vw,g.y/g.vh,(g.x+g.w)/g.vw,(g.y+g.h)/g.vh]:[0.05,0.05,0.95,0.95]}
   const keep=LV.keep.concat(LV.last&&!LV.last.use?[LV.last]:[]);LV.keep=[];LV.last=null;lvStop(true);
   if(!base&&!F){lblClose();return}
-  const rep={model:null,serial:null,rla:null,lra:null,refr:null,view:base?base.rep.view:null,brand:fd.brand||'',turn:base?base.rep.turn:0,ms:0,log:[],words:{hits:Object.fromEntries(Object.keys(LV.wf||{}).map(k=>[k,Math.max(LV.wf[k],LV.wp[k]||0)])),n:LV.reads}};LVK.forEach(k=>{if(fd[k])rep[k]=fd[k].f});
+  const rep={model:null,serial:null,rla:null,lra:null,refr:null,view:base?base.rep.view:null,brand:fd.brand||'',turn:base?base.rep.turn:0,ms:0,log:[],words:{hits:Object.fromEntries(Object.keys(LV.wf||{}).map(k=>[k,Math.max(LV.wf[k],LV.wp[k]||0)])),n:LV.reads},near:{model:null,serial:null}};LVK.forEach(k=>{if(fd[k])rep[k]=fd[k].f});['model','serial'].forEach(k=>{if(!fd[k]&&nf[k])rep.near[k]=nf[k].f});
   /* what the result screen shows stays; the rest of those reads (their other close-ups, their other frames) goes */
-  const used=new Set([rep.view].concat(LVK.map(k=>rep[k]&&rep[k].strip)).filter(Boolean)),z=c=>{if(c&&c.getContext&&!used.has(c))c.width=c.height=0};
-  keep.forEach(R=>{z(R.rep.view);LVK.forEach(k=>{if(R.rep[k])z(R.rep[k].strip)});if(R!==base&&R.F)R.F.width=R.F.height=0});
+  const used=new Set([rep.view].concat(LVK.map(k=>rep[k]&&rep[k].strip),['model','serial'].map(k=>rep.near[k]&&rep.near[k].strip)).filter(Boolean)),z=c=>{if(c&&c.getContext&&!used.has(c))c.width=c.height=0};
+  keep.forEach(R=>{z(R.rep.view);LVK.forEach(k=>{if(R.rep[k])z(R.rep[k].strip)});if(R.rep.near)['model','serial'].forEach(k=>{if(R.rep.near[k])z(R.rep.near[k].strip)});if(R!==base&&R.F)R.F.width=R.F.height=0});
   LB.src=base?base.F:F;LB.box=base?base.box:box;LB.rep=rep;LB.fix=false;
-  LB.v={model:rep.model?rep.model.v:'',serial:rep.serial?rep.serial.v:'',rla:rep.rla?String(rep.rla.v):'',lra:rep.lra?String(rep.lra.v):'',refr:rep.refr?rep.refr.v:'',nobrand:false};LB.mode='result';lblPaint();
+  LB.ok={};LB.v={model:(lbF(rep,'model')||{}).v||'',serial:(lbF(rep,'serial')||{}).v||'',rla:rep.rla?String(rep.rla.v):'',lra:rep.lra?String(rep.lra.v):'',refr:rep.refr?rep.refr.v:'',nobrand:false};LB.mode='result';lblPaint();
   const src=LB.src;try{src.toBlob(b=>{if(b&&LB.src===src)LB.file=new File([b],'label.jpg',{type:'image/jpeg'})},'image/jpeg',0.92)}catch(e){}}// the frame, as the photo Use keeps for an outside unit
 async function lvLight(){const t=LV.track;if(!t||!LV.canTorch)return;const on=!LV.torch;try{await t.applyConstraints({advanced:[{torch:on}]});LV.torch=on}catch(e){}lvUi()}
 /* ---- (v191) the practice scan: for training only. Switched on in the live scanner (Practice scan); the same reads, but no card is
@@ -10338,13 +10365,13 @@ const LVPR={t:'Practice scan',s:'Lessons only. Nothing goes on any job.'};
 function lblPracBan(){return LB.practice&&LB.mode!=='photo'?'<p class="lbvprac" data-lbprac>Practice scan · saves lessons only · fills in nothing</p>':''}
 function lblPracNote(){const W=lsWho(LB.rep,LB.v),n=W.length;
   return !lsOn()?'Saving lessons is switched off (Equipment screen, Label lessons), so Save lesson can’t keep anything.':n?`Save lesson keeps ${n===2?'2 lessons, the model and the serial,':'1 lesson, the '+W[0]+','} then goes back to the camera.`:'Nothing here can be kept: a lesson needs the close-up the reader read and text for it.'}
-function lblPracWhy(k){const f=LB.rep[k],val=LB.v[k]||'';if(!f)return LB.fix?'Type it here, or leave it empty. It wasn’t read, so no lesson is kept for it.':'Not found in this scan: no lesson for it.';
+function lblPracWhy(k){const f=lbF(LB.rep,k),val=LB.v[k]||'';if(lbPend(k))return '<b>Not checked: read it against the plate.</b> Tap it’s right as read, or change it under Fix, to keep a lesson for it.';if(!f)return LB.fix?'Type it here, or leave it empty. It wasn’t read, so no lesson is kept for it.':'Not found in this scan: no lesson for it.';
   if(!f.cut)return 'No close-up of it was read, so no lesson is kept for it.';if(!lblTxt(val))return 'Left empty: no lesson for it.';
-  return lblTxt(val)!==lblTxt(f.v)?`Read as <b>${esc(f.v)}</b>: it is kept as changed under Fix.`:''}
-function lblPracHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,none=!rep.model&&!rep.serial&&!fix,can=lsOn()&&lsWho(rep,v).length>0;
-  const row=(k,lab)=>{const f=rep[k],val=v[k]||'',st=f&&f.strip?`<div class="lbvstrip" data-lbstrip="${k}"></div>`:'',
-      box=fix?`<input class="lbvin" data-lbin="${k}" value="${esc(val)}" placeholder="as printed on the plate" aria-label="${lab}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="${k==='serial'?24:32}">`:val?`<b class="lbvv">${esc(val)}</b>`:'';
-    return `<div class="lbvrow${val||fix?'':' none'}"><span class="lbvk">${lab}</span><div class="lbvc">${st}${box}<p class="lbvwhy" data-lbpw="${k}">${lblPracWhy(k)}</p></div></div>`};
+  return lblTxt(val)!==lblTxt(f.v)?`Read as <b>${esc(f.v)}</b>${lbNear(k)?' (not checked)':''}: it is kept as changed under Fix.`:lbNear(k)?'You said it’s right as read.':''}
+function lblPracHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,none=!rep.model&&!rep.serial&&!lbNear('model')&&!lbNear('serial')&&!fix,can=lsOn()&&lsWho(rep,v).length>0;
+  const row=(k,lab)=>{const f=lbF(rep,k),val=v[k]||'',st=f&&f.strip?`<div class="lbvstrip" data-lbstrip="${k}"></div>`:'',
+      box=fix?`<input class="lbvin" data-lbin="${k}" value="${esc(val)}" placeholder="as printed on the plate" aria-label="${lab}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="${k==='serial'?24:32}">`:val?(lbPend(k)?`<b class="lbvv"><u class="lbvun">${esc(val)}</u></b>`:`<b class="lbvv">${esc(val)}</b>`):'';
+    return `<div class="lbvrow${val||fix?'':' none'}"><span class="lbvk">${lab}</span><div class="lbvc">${st}${box}<p class="lbvwhy" data-lbpw="${k}">${lblPracWhy(k)}</p><div class="lbvalts" data-lbalt="${k}">${lbAltHTML(k)}</div></div></div>`};
   let h=`<div class="lbvtop"><span class="lbvt"><b>${none?'Practice scan: nothing found':'Practice scan: check what it read'}</b><span>${LVPR.s}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`+lblPracBan()
     +`<div class="lbvres"><figure class="lbvpic"><div data-lbpic></div><figcaption>The label as it was read: cut to the box, straightened, contrast raised${rep.turn?', turned upright':''}.</figcaption></figure><div class="lbvpan">`;
   if(none)h+='<p class="lbvnone">Couldn’t find a model or a serial. Go back to the camera for another try, or draw a new box on this frame.</p>';
@@ -10364,7 +10391,7 @@ function lvSaid(t){LV.said=t;const el=LB.mode==='live'&&$('lblView').querySelect
 function lvPrac(){const on=LB.practice=!LB.practice,v=$('lblView');v.classList.toggle('prac',on);const t=v.querySelector('.lbvt b'),sb=v.querySelector('[data-lbsub]');if(t)t.textContent=on?LVPR.t:'Scan the label';if(sb)sb.textContent=on?LVPR.s:'Nothing is filled in until you tap Use.';
   const bn=v.querySelector('[data-lbprac]');if(on&&!bn){const tp=v.querySelector('.lbvtop');if(tp)tp.insertAdjacentHTML('afterend',lblPracBan())}else if(!on&&bn)bn.remove();
   const b=v.querySelector('[data-lbv="prac"]');if(b)b.setAttribute('aria-pressed',String(on));
-  LV.keep.concat(LV.last||[]).forEach(lvDrop);LV.keep=[];LV.last=null;Object.assign(LV,{cand:Object.fromEntries(LVK.concat('brand').map(k=>[k,new Map()])),found:{},wf:{},wp:{},reads:0});lvSaid('');lvUi()}
+  LV.keep.concat(LV.last||[]).forEach(lvDrop);LV.keep=[];LV.last=null;Object.assign(LV,{cand:Object.fromEntries(LVK.concat('brand','nmodel','nserial').map(k=>[k,new Map()])),found:{},nf:{},wf:{},wp:{},reads:0});lvSaid('');lvUi()}
 /* the line over the box, what is found, the light: written in place, never by painting the view again (that would drop the camera) */
 function lvUi(){if(LB.mode!=='live')return;const v=$('lblView'),h=v.querySelector('[data-lvhint]'),L=LV.look,fd=LV.found;if(!h)return;
   const t=!LV.stream?'Starting the camera…':LV.fail>=3?'The reader couldn’t start on this device. Close this and type the model and serial.':LV.busy?'Reading…':!L?'Fit the model and serial lines in the box.'
@@ -10393,10 +10420,11 @@ function lblAct(a){const v=$('lblView');
   if(a==='save'&&LB.mode==='result'&&LB.practice){lblPracSave();return}
   if(a==='again'&&LB.practice&&(LB.mode==='result'||LB.mode==='crop')){lvAgain('');return}
   if(a==='fix'&&LB.mode==='result'){LB.fix=true;lblPaint();return}
+  if(/^(ok|sug|alt):/.test(a)&&LB.mode==='result'){lbAltTap(a);return}// (v192) right as read, a suggestion, another reading
   if(a.startsWith('t:')&&LB.mode==='result'&&isKind(a.slice(2))){LB.t=a.slice(2);lblPaint();return}// (v187) what the unit is: its card, and what Use then fills
   if(a==='tmore'&&LB.mode==='result'){LB.more=true;lblPaint();return}
   if((a==='same:same'||a==='same:diff')&&LB.mode==='result'){LB.same=a.slice(5);LB.sameFor=lbNz(LB.plan&&LB.plan.r.model);lblLive();return}// (v190) same unit, or another: Use, and what it clears, follow
-  if(a==='rebox'&&LB.mode==='result'){lblFree(LB.rep);LB.rep=null;LB.v=null;LB.plan=null;LB.fix=false;LB.t='';LB.more=false;LB.same='';LB.msg='';LB.mode='crop';lblPaint();return}
+  if(a==='rebox'&&LB.mode==='result'){lblFree(LB.rep);LB.rep=null;LB.v=null;LB.plan=null;LB.fix=false;LB.ok={};LB.t='';LB.more=false;LB.same='';LB.msg='';LB.mode='crop';lblPaint();return}
   if(LB.mode!=='photo')return;const L=lpFor(),r=L[LB.ph.i];
   if(a==='prev'||a==='next'){LB.ph.i+=a==='next'?1:-1;LB.arm=false;lblPaint();return}
   if(a==='del'&&r&&!SHOW){if(!LB.arm){LB.arm=true;lblPaint();clearTimeout(LB.armT);LB.armT=setTimeout(()=>{if(LB.mode==='photo'&&LB.arm){LB.arm=false;lblPaint()}},4000);return}
@@ -10463,6 +10491,7 @@ function applyLabel(r,w0){_lblOut=false;if(!r||typeof r!=='object'||Array.isArra
    component specs, the serial date rules */
 if(window.RCLabel)RCLabel.setup({vendor:'vendor/tesseract/',
   modelInfo:q=>{const o=modelInfo(q,'I');return o&&!o.generic?o:null},
+  span:q=>modelSpan(q),// (v192) how far a pattern checks a model: a suggestion changes nothing past it
   prefixes:EQ.flatMap(f=>f.p.map(p=>({p:eqNz(p),b:f.b,kind:{AC:'ac','Heat pump':'hp',Furnace:'furnace','Air handler':'ah',Coil:'coil'}[f.c]||'',n:f.n}))),
   exact:(()=>{let set=null;return q=>{if(!set){set=new Set();try{const X=SPX();if(X)X.P.forEach(d=>d[3].forEach(m=>set.add(spNz(m))))}catch(e){}}return set.has(q)}})(),
   serialYear:(b,s)=>serialDate(b,s),

@@ -209,6 +209,43 @@ def print_types(rs):
     print('  The words decided: %d right, %d wrong%s, %d narrowed it rightly, %d said nothing, %d not checkable' % (right, wrong, (' (' + ' '.join(bad) + ')') if bad else '', narrow, none, unk))
 
 
+def print_near(names, got, answers):
+    """(v192) apart from the score above, which counts only what the reader passed: the values it shows as not checked (near-misses)
+    where it found nothing, and whether the plate's answer was among what one tap would put in: the value as read, a "Did you mean"
+    suggestion, or another reading. And the other readings of a value it got wrong. Photo numbers only"""
+    num = lambda n: os.path.splitext(n or '')[0]
+    print('Shown for me to fix (not scored above: a near-miss is never filled in until you act)')
+    for i, kind in enumerate(('model', 'serial')):
+        shown, how, blank, wrong_alt = [], {'as read': [], 'suggestion': [], 'other reading': [], 'not offered': []}, [], []
+        for name in names:
+            r, want = got.get(name), norm(answers.get(name, ('?', '?'))[i])
+            if not r or want in ('', '?'):
+                continue
+            if not r.get(kind):
+                n = (r.get('near') or {}).get(kind)
+                if not n:
+                    blank.append(num(name))
+                    continue
+                shown.append(num(name))
+                if norm(n['v']) == want:
+                    how['as read'].append(num(name))
+                elif any(norm(x) == want for x in n.get('sug') or []):
+                    how['suggestion'].append(num(name))
+                elif any(norm(x) == want for x in n.get('alts') or []):
+                    how['other reading'].append(num(name))
+                else:
+                    how['not offered'].append(num(name))
+            elif norm(r[kind]) != want and any(norm(x) == want for x in (r.get('alts') or {}).get(kind) or []):
+                wrong_alt.append(num(name))
+        j = lambda L: ' '.join(L) if L else 'none'
+        print('  %-7s %d of the blanks shown as not checked (%s); still blank: %s' % (kind.capitalize() + 's', len(shown), j(shown), j(blank)))
+        print('          the right answer one tap away: as read %s · as a suggestion %s · as another reading %s · not offered %s' % tuple(j(how[k]) for k in ('as read', 'suggestion', 'other reading', 'not offered')))
+        print('          read wrong, the right answer among its other readings: %s' % j(wrong_alt))
+    ms = [(num(n), (got.get(n) or {}).get('nearMs') or 0) for n in names if (got.get(n) or {}).get('nearMs')]
+    if ms:
+        print('  Time the near-miss looks added (only where something found nothing): ' + ', '.join('%s %.1f s' % (n, t / 1000.0) for n, t in ms))
+
+
 def main():
     ap = argparse.ArgumentParser(description='Score the label reader on the photos in label-tests/.')
     ap.add_argument('--only', default='')
@@ -336,6 +373,7 @@ def main():
         print('%s  %d of %d right     %d wrong, %d nothing found' % (label, t[0], n, t[1], t[2]))
     if skipped:
         print('Not scored (marked ? in answers.txt): ' + ', '.join(skipped))
+    print_near(names, got, answers)
     if a.brand:
         used = [os.path.splitext(r.get('name') or '')[0] for r in STATE['rows'] if r.get('from') == 'job' and r.get('serial')]
         print("Serials dated by the job's card brand (%s): %s" % (a.brand.strip().lower(), ', '.join(used) if used else 'none'))
