@@ -40,24 +40,28 @@ const SHEET = {
   },
   // scaled from Lennox's pictures (not printed)
   scaled: {
-    // top panel, PSB p10 side and end views (C and B as the rulers): a 1 in rim band, then a crown rising
+    // top panel, PSB p10 side and end views (C and B as the rulers): a 0.9 in rim band, then a crown rising
     // about 1 in over the first 2 in to the flat top at A; the rim stands 0.6 in proud of the panels
-    cap: { band: 1.0, crown: 0.95, inset: 2.0 }, bodyInset: 0.6,
-    // louvered panels, PSB p10 side and end views: columns about 3.4 in wide, slits 0.88 in apart, louvers from
-    // 0.7 in under the rim to 0.8 in above the panel's foot. Plain corner posts between the panels: on the
-    // side view (the C face with the service corner) louvers run 2.6 to 22.8 in from the left; on the end view
-    // (the B face with the service corner) 2.7 to 21.0 in from the far corner. The other two faces are not
-    // drawn by Lennox: their posts are assumed the same width (2.6 in)
-    louver: { col: 3.4, pitch: 0.88, topGap: 0.7, botGap: 0.8, front: [2.6, 22.8], right: [2.7, 21.0], post: 2.6 },
-    // LENNOX ELITE badge: on the louvered face that meets the front at the rounded corner (PSB p1 cover),
-    // about 45% along it from the back corner and 8.6 in under the top; about 10 x 2.2 in
-    badge: { at: 13.7, y: 30.4, w: 10, h: 2.2 },
+    cap: { band: 0.9, crown: 0.95, inset: 2.0 }, bodyInset: 0.6,
+    // louvered panels, PSB p10 side and end views (their vector lines): columns 3.5 in wide, slits 0.88 in apart,
+    // louvers from 1.2 in under the panel top to 1.3 in above its foot (that view is drawn for the 31 in cabinet;
+    // the gaps are taken as the same on the 39 in one). Plain corner posts between the panels: louvers run 2.1 to
+    // 23.5 in along the long service side and 2.8 to 21.0 in across the wide end. The other two faces aren't drawn
+    // by Lennox: their posts are taken as the top view's corner curves plus 0.5 in
+    louver: { col: 3.5, pitch: 0.88, topGap: 1.2, botGap: 1.3, front: [2.1, 23.5], right: [2.8, 21.0], back: [2.4, 30.7], left: [7.8, 22.5] },
+    // LENNOX ELITE badge: on the narrow end (PSB p1 cover, and the ISP p1 photo), about 45% along it from the back
+    // corner and 8.6 in under the top; about 10 x 2.2 in
+    badge: { at: 14.2, y: 30.4, w: 10, h: 2.2 },
     coilY0: 4, coilY1: 31, coilOut: 1.0, coilIn: 2.6,                // coil height (27 in matches the 21.00 sq ft face), faces in from the panels
     grilleC: [19.1, 14.9], grilleR: 11.6, grilleHub: 2.8,            // PSB p10 top view
-    svcA: [24.2, 30.4], svcB: [34.3, 22.7], openTop: 10.5,           // service corner ends (PSB p10 top view), valve opening top
+    svcA: [24.2, 30.4], svcB: [34.3, 22.7],                          // service corner ends (PSB p10 top view)
+    // PSB p10 side and end views: the access panel is the upper part of the service corner only; below it the corner
+    // is open, full width between the posts, with the valves on a mounting plate. That view is drawn for the 31 in
+    // cabinet, where the opening is 13.6 in high; taken as the same on the 39 in one (unverified)
+    openTop: 13.6, valvePlate: { w: 5.0, y0: 2.5, h: 7.4, cut: 1.6 },
     motor: { top: 39.6, h: 7.1, r: 2.75 },                           // PSB p2 cutaway
     comp: { at: [21.5, 17.5], r: 4.55, h: 15.3 },                    // PSB p2 cutaway, ISP p5
-    panel: { w: 9.5, h: 16, y0: 11, inset: 4.4, along: 1.0 },        // ISP p5 control panel figure, capacitor 2.3 x 4.7 in as the ruler; set in to clear the rounded corner
+    panel: { w: 9.5, h: 16, y0: 13.6, inset: 4.4, along: 1.0 },      // ISP p5 control panel figure, capacitor 2.3 x 4.7 in as the ruler; its foot at the access panel's bottom edge; inset and along are worked out below so it clears the corner
     drier: { len: 5.5, d: 2.6 },                                     // ISP p5 (against the compressor's diameter)
     muffler: { len: 3.4, d: 1.5 },                                   // PSB p2 cutaway
     dischargeOD: 0.5                                                 // not printed: unverified
@@ -67,7 +71,7 @@ const SHEET = {
     { id: 'basePan', name: 'Base pan', status: 'factory', src: 'PSB p6 (PermaGuard zinc-coated base); PSB p10 outline', size: 'printed outline, thickness scaled', draw: 'basePan' },
     { id: 'feet', name: 'Unit support feet', status: 'factory', src: 'PSB p6 (high-density polyethylene feet); PSB p10 and II p2 (layout, elongated legs)', size: 'printed layout, leg shape scaled', draw: 'feet' },
     { id: 'louvers', name: 'Louvered coil guard panels', status: 'factory', src: 'PSB p6 (SmartHinge louvered panels); ISP p11', size: 'printed outline, louvers scaled', draw: 'louvers', glass: true },
-    { id: 'access', name: 'Control box access panel', status: 'factory', src: 'ISP p1 and II p10 ("opening access panel"); II p14 (charging sticker on the unit access panel)', size: 'shape drawn (not given)', draw: 'access', glass: true },
+    { id: 'access', name: 'Control box access panel', status: 'factory', src: 'ISP p1 and II p10 ("opening access panel"); II p14 (charging sticker on the unit access panel); PSB p10 side and end views (its outline)', size: 'scaled; bottom edge height unverified on the 39 in cabinet', draw: 'access', glass: true },
     { id: 'top', name: 'Top panel and fan guard', status: 'factory', src: 'PSB p3 (PVC-coated steel fan guard); PSB p10 top, side and end views (rim band and crown)', size: 'printed outline, rim and crown scaled, guard scaled', draw: 'top', glass: true },
     { id: 'cornerPosts', name: 'Corner posts', status: 'factory', src: 'II p3 figure 5; ISP p11 (hinged corner post); PSB p10 side and end views (plain strips between the louvered panels)', size: 'scaled on two corners, the other two assumed the same', draw: 'posts', glass: true },
     { id: 'badge', name: 'LENNOX ELITE badge', status: 'factory', src: 'PSB p1 cover picture', size: 'scaled from the cover picture; lettering drawn', draw: 'badge', glass: true, small: true },
@@ -84,6 +88,7 @@ const SHEET = {
     { id: 'drier', name: 'Liquid line filter drier', status: 'factory', src: 'PSB p3 (factory installed in the liquid line); ISP p5', size: 'scaled', draw: 'drier', small: true },
     { id: 'hps', name: 'High pressure switch (S4)', status: 'factory', src: 'PSB p3; ISP p5 and p23 (in the liquid line, opens 590, resets 418 psig); II p14; ISP p26 (yellow leads)', size: 'scaled', draw: 'hps', small: true },
     { id: 'suction', name: 'Suction line', status: 'factory', src: 'ISP p5', size: '7/8 in printed (PSB p8), route drawn', draw: 'suction', small: true },
+    { id: 'valvePlate', name: 'Valve mounting plate', status: 'factory', src: 'PSB p10 side and end views (the plate the valves sit on, in the open lower corner)', size: 'scaled', draw: 'valvePlate' },
     { id: 'valves', name: 'Service valves', status: 'factory', src: 'PSB p6 (on the cabinet corner); PSB p8 (3/8 and 7/8 sweat); PSB p10 (heights)', size: 'printed sizes and heights, bodies scaled', draw: 'valves', small: true },
     { id: 'panel', name: 'Control box', status: 'factory', src: 'PSB p6 (control box, factory wired); ISP p5 (control panel figure)', size: 'scaled', draw: 'panel' },
     { id: 'contactor', name: 'Contactor, 1 pole (K1-1)', status: 'factory', src: 'ISP p5; ISP p26', size: 'scaled', draw: 'contactor', small: true },
@@ -243,13 +248,12 @@ function rod(a, b, r, radial = 10, r2 = r) {
 // layout: where things are, worked out once from the sheet's sizes (no drawing here)
 // =====================================================================================================
 const A = S.A, B = S.B, C = S.C;
-// the cabinet outline (top view, traced from PSB p10, then stretched to exactly C x B)
+// the cabinet outline: the PSB p10 top view's own vector path (read from the PDF, not traced by eye), stretched to exactly C x B
 // top-view frame: x across the depth C (0..35), y down the page across the width B (0..30.5)
-const TRACE = [[0.3, 6], [1.2, 3.6], [3, 2.4], [8, 1.8], [14, 1.2], [20, 0.7], [26, 0.3], [30.5, 0.15], [33, 0.9], [34.5, 3], [35, 8], [35, 15],
-  [34.7, 21], [34, 25.5], [32.8, 28.8], [30.2, 30.3], [24, 30.5], [17, 30.1], [10, 29.2], [5, 28.2], [2, 26.8], [0.5, 24.5], [0, 18], [0, 11]];
+const TRACE = [[0.0,15.18],[0.0,14.12],[0.03,13.09],[0.08,12.1],[0.15,11.13],[0.25,10.17],[0.38,9.21],[0.54,8.25],[0.74,7.27],[0.81,7.0],[0.9,6.75],[1.01,6.51],[1.14,6.28],[1.29,6.07],[1.47,5.88],[1.67,5.71],[1.9,5.54],[4.67,4.16],[7.44,2.98],[10.21,1.99],[12.96,1.2],[15.71,0.6],[18.45,0.21],[21.19,0.0],[23.91,0.0],[24.82,0.01],[25.74,0.03],[26.67,0.06],[27.6,0.11],[28.53,0.17],[29.45,0.26],[30.36,0.38],[31.26,0.52],[31.57,0.65],[31.84,0.78],[32.09,0.94],[32.31,1.11],[32.51,1.3],[32.67,1.5],[32.82,1.71],[32.93,1.94],[33.36,3.28],[33.75,4.68],[34.1,6.16],[34.39,7.72],[34.64,9.38],[34.83,11.17],[34.95,13.09],[35.0,15.17],[34.93,17.32],[34.81,19.29],[34.63,21.1],[34.39,22.76],[34.11,24.3],[33.77,25.73],[33.4,27.09],[32.99,28.38],[32.86,28.63],[32.71,28.89],[32.53,29.14],[32.32,29.38],[32.07,29.6],[31.79,29.79],[31.48,29.94],[31.13,30.04],[30.24,30.18],[29.35,30.28],[28.46,30.36],[27.55,30.41],[26.64,30.45],[25.73,30.47],[24.82,30.49],[23.9,30.5],[21.14,30.48],[18.39,30.25],[15.63,29.81],[12.88,29.18],[10.12,28.35],[7.37,27.33],[4.61,26.13],[1.86,24.75],[1.65,24.58],[1.45,24.4],[1.28,24.21],[1.12,24.0],[0.99,23.77],[0.88,23.52],[0.79,23.26],[0.72,22.97],[0.53,21.99],[0.38,21.03],[0.26,20.08],[0.17,19.12],[0.1,18.16],[0.06,17.19],[0.02,16.2]];
 const N = 220;
 const outline = (() => {
-  const curve = new THREE.CatmullRomCurve3(TRACE.map(([x, y]) => V3(x, 0, y)), true, 'centripetal');
+  const curve = new THREE.CatmullRomCurve3(TRACE.map(([x, y]) => V3(x, 0, y)), true, 'centripetal', 0);
   const pts = curve.getSpacedPoints(N).slice(0, N).map(p => V2(p.x, p.z));
   const bb = new THREE.Box2().setFromPoints(pts), s = bb.getSize(V2());
   return pts.map(p => V2((p.x - bb.min.x) / s.x * C - C / 2, (p.y - bb.min.y) / s.y * B - B / 2)); // centred, in world X / Z
@@ -295,6 +299,20 @@ const PN = K.panel;
 // (x runs to the right as seen from outside, which is the minus-along direction)
 L.inPanel = (x, y, z) => L.svcM(PN.along - x, PN.inset - z, PN.y0 + y);
 L.pnl = (x, y, z) => L.svcP(PN.along - x, PN.inset - z, PN.y0 + y);
+// set the control panel in from the corner far enough that its edges and flanges clear the cabinet by 0.5 in
+// (the corner's curve comes from the outline, so this is worked out, not measured)
+{
+  const inside = (x, z) => { let c = false; for (let i = 0, j = N - 1; i < N; j = i++) { const a = body[i], d = body[j]; if ((a.y > z) !== (d.y > z) && x < (d.x - a.x) * (z - a.y) / (d.y - a.y) + a.x) c = !c; } return c; };
+  const clear = () => Math.min(...[-1, 1].flatMap(sx => [0, 1.2].map(z => { const q = L.pnl(sx * PN.w / 2, 0, z); return inside(q.x, q.z) ? Math.min(...body.map(p => Math.hypot(p.x - q.x, p.y - q.z))) : -1; })));
+  let best = null;
+  // the shallowest fit nearest the middle of the corner
+  for (let inset = 3.5; inset <= 9; inset += 0.25) for (let along = -3; along <= 3; along += 0.25) {
+    PN.inset = inset; PN.along = along;
+    const cost = Math.abs(along) + 0.6 * (inset - 3.5);
+    if (clear() >= 0.5 && (!best || cost < best[2])) best = [inset, along, cost];
+  }
+  [PN.inset, PN.along] = best || [4.4, 1.0];
+}
 L.grommetLow = [1.2, 1.5];      // where the compressor and switch wires come through (ISP p5, bottom right of centre)
 L.grommetTop = [3.2, PN.h - 1.1]; // where the fan motor leads come in (ISP p5, top right)
 L.contactor = [-1.9, 5.2];
@@ -330,8 +348,9 @@ const LV = K.louver, PANEL_TOP = A - K.cap.crown - K.cap.band;
 {
   const isLouver = k => {
     const n = outwardAt(body, k), x = body[k].x + C / 2, y = body[k].y + B / 2;   // top-view frame
-    if (Math.abs(n.y) >= Math.abs(n.x)) return n.y > 0 ? x >= LV.front[0] && x <= LV.front[1] : x >= LV.post && x <= C - LV.post;
-    return n.x > 0 ? y >= LV.right[0] && y <= LV.right[1] : y >= LV.post && y <= B - LV.post;
+    const inR = (v, [a, b]) => v >= a && v <= b;
+    if (Math.abs(n.y) >= Math.abs(n.x)) return inR(x, n.y > 0 ? LV.front : LV.back);
+    return inR(y, n.x > 0 ? LV.right : LV.left);
   };
   L.louverRuns = []; L.postRuns = [];
   let cur = null, kind = null;
@@ -499,17 +518,22 @@ const BUILD = {
     // white alpha map and a flat normal map: the same shader as the louvers, so no extra one to compile
     add(p, g, std(0xffffff, 0.35, 0, { map: BADGE, alphaMap: FINS.alpha, normalMap: FLAT_NORMAL, alphaTest: 0.5 }), 'Badge');
   },
-  // Control box access panel: the plain service corner panel, with the opening for the service valves below it.
-  // Lennox does not give its shape; it is drawn to fill the corner between the louvered panels.
+  // Control box access panel: the plain upper part of the service corner, from the top of the valve opening up
+  // under the top panel, with its bottom edge turned in (PSB p10 side and end views). Below it the corner is open
+  // between the posts, down to the base pan.
   access(p) {
-    const n = svcRun.length, w0 = Math.round(n * 0.22), w1 = Math.round(n * 0.78);
     add(p, merge([
       strip(body, svcRun, K.openTop, PANEL_TOP + 0.05),
-      strip(body, svcRun.slice(0, w0 + 1), S.panTop - 0.3, K.openTop),
-      strip(body, svcRun.slice(w1), S.panTop - 0.3, K.openTop)
+      band(body, offset(body, 0.7), svcRun, K.openTop, false)    // turned-in bottom edge
     ]), mat.paint(), 'Access panel');
-    // the turned-in lip along the top of the valve opening (stiffens the sheet)
-    add(p, merge([strip(offset(body, 0.6), svcRun.slice(w0, w1 + 1), K.openTop - 0.05, K.openTop + 0.05)]), mat.paint(), 'Opening lip');
+  },
+  // Valve mounting plate: the plate in the open lower corner that carries both service valves, top corner cut off
+  // (PSB p10 side and end views)
+  valvePlate(p) {
+    const { w, y0, h, cut } = K.valvePlate;
+    const sh = new THREE.Shape([V2(-w / 2, 0), V2(w / 2, 0), V2(w / 2, h), V2(-w / 2 + cut, h), V2(-w / 2, h - cut)]);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false }).translate(0, 0, -0.04);
+    add(p, g.applyMatrix4(L.svcM(0, 2.75, y0)), mat.zinc(), 'Valve mounting plate');
   },
   // Outdoor coil: two-row aluminum coil around the louvered sides, with tube sheets and hairpin ends
   coil(p) {
@@ -729,7 +753,6 @@ const BUILD = {
       caps.push(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 12).rotateZ(Math.PI / 2).translate(v.body[0] / 2 + 0.25, 0.2, 0).applyMatrix4(v.m)); // service port cap
       stubs.push(new THREE.CylinderGeometry(v.od / 2, v.od / 2, 2.2, 14).rotateX(Math.PI / 2).translate(0, 0, v.body[2] / 2 + 1.1).applyMatrix4(v.m)); // sweat stub
     }
-    brass.push(new THREE.BoxGeometry(5.6, 0.12, 2.2).applyMatrix4(L.svcM(0, 1.8, 3.2)));
     add(p, merge(brass), mat.brass(), 'Valve bodies');
     add(p, merge(caps), mat.plastic(0x2a2a2a), 'Port caps');
     add(p, merge(stubs), mat.copper(), 'Sweat stubs');
@@ -750,28 +773,71 @@ const BUILD = {
     for (const [x, y] of [L.grommetLow, L.grommetTop]) gr.push(new THREE.TorusGeometry(0.42, 0.14, 6, 18).translate(x, y, 0.02).applyMatrix4(m));
     add(p, merge(gr), mat.rubber(), 'Wire grommets');
   },
-  // Contactor, 1 pole: light body with two screw lugs per pole, the shunted second pole, coil spades on the side (ISP p5)
+  // Contactor, 1 pole (ISP p5): a moulded body on a mounting plate, two terminal columns (the switched pole and the
+  // shunted leg, a copper bar between its two screws), each terminal a screw and saddle clamp between barrier walls
+  // with a quick-connect tab beside it, and the coil housing with its two coil tabs on the side.
+  // Body 2.1 x 2.5 in, scaled off the figure; colours are not given (unverified)
   contactor(p) {
-    const [x, y] = L.contactor, m = L.inPanel(x, y, 0);
-    add(p, new THREE.BoxGeometry(2.5, 2.9, 1.3).translate(0, 0, 0.65).applyMatrix4(m), mat.plastic(0xdcdad3), 'Contactor body');
-    add(p, new THREE.BoxGeometry(1.1, 1.1, 0.5).translate(0.55, 0, 1.45).applyMatrix4(m), mat.plastic(0x2a2a2a), 'Coil housing');
-    const s = [];
-    for (const px of [-0.75, 0.05]) for (const py of [-1.0, 1.0]) s.push(new THREE.CylinderGeometry(0.22, 0.22, 0.2, 10).rotateX(Math.PI / 2).translate(px, py, 1.38));
-    s.push(new THREE.BoxGeometry(0.4, 1.6, 0.06).translate(0.05, 0, 1.34));                               // shunt across the second pole
-    for (const py of [-0.4, 0.4]) s.push(new THREE.BoxGeometry(0.4, 0.22, 0.05).translate(1.45, py, 0.9)); // coil spades
-    add(p, merge(s).applyMatrix4(m), mat.brass(), 'Lugs, shunt and spades');
-    L.k = { line: [x - 0.75, y + 1.0], load: [x - 0.75, y - 1.0], line2: [x + 0.05, y + 1.0], load2: [x + 0.05, y - 1.0], coil: [x + 1.55, y] };
+    const [x, y] = L.contactor, m = L.inPanel(x, y, 0), W = 2.1, H = 2.5, D = 1.7;
+    const rr = (w, h, r) => { const s = new THREE.Shape(), a = w / 2, b = h / 2;
+      s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b);
+      s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); return s; };
+    const ext = (w, h, r, d, z) => new THREE.ExtrudeGeometry(rr(w, h, r), { depth: d, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1, curveSegments: 3 }).translate(0, 0, z);
+    // mounting plate with two screw ears, then the body, a raised terminal deck and the barrier walls
+    const plate = ext(W + 0.2, H + 0.9, 0.12, 0.1, 0);
+    const body = [ext(W, H, 0.18, D - 0.5, 0.1), ext(W - 0.3, H - 0.1, 0.12, 0.3, D - 0.4)];
+    const cols = [-0.48, 0.32];   // terminal columns, as in the figure: shunted leg on the left, the pole on the right
+    const walls = [];
+    for (const cx of [-0.88, -0.08, 0.72]) walls.push(new THREE.BoxGeometry(0.08, H - 0.2, 0.34).translate(cx, 0, D + 0.07));
+    for (const ty of [-0.25, 0.25]) walls.push(new THREE.BoxGeometry(1.6, 0.08, 0.3).translate(-0.08, ty, D + 0.05));
+    add(p, merge([plate, ...body, ...walls]).applyMatrix4(m), mat.plastic(0xcfd0cc), 'Contactor body');
+    // coil housing on the right side, with its window, and the armature in the middle
+    add(p, merge([new THREE.BoxGeometry(0.62, 1.0, 1.2).translate(W / 2 + 0.25, 0, 0.75),
+      new THREE.BoxGeometry(0.4, 0.34, 0.12).translate(-0.08, 0, D + 0.12)]).applyMatrix4(m), mat.plastic(0x2b2c2e), 'Coil housing');
+    const metal = [], clamps = [], tabs = [];
+    for (const cx of cols) for (const ty of [-0.82, 0.82]) {
+      clamps.push(new THREE.BoxGeometry(0.5, 0.42, 0.06).translate(cx, ty, D + 0.06));                                   // saddle clamp
+      metal.push(new THREE.CylinderGeometry(0.19, 0.2, 0.14, 16).rotateX(Math.PI / 2).translate(cx, ty, D + 0.16));      // screw head
+      tabs.push(new THREE.BoxGeometry(0.25, 0.32, 0.03).translate(cx + 0.33, ty + (ty > 0 ? 0.08 : -0.08), D + 0.2));    // quick-connect tab
+    }
+    for (const ty of [-0.3, 0.3]) tabs.push(new THREE.BoxGeometry(0.32, 0.25, 0.03).translate(W / 2 + 0.7, ty, 0.75));    // coil tabs
+    tabs.push(new THREE.BoxGeometry(0.34, 1.64, 0.05).translate(cols[0], 0, D + 0.1));                                     // shunt bar
+    add(p, merge(clamps).applyMatrix4(m), mat.zinc(), 'Saddle clamps');
+    add(p, merge(metal).applyMatrix4(m), mat.alu(), 'Terminal screws');
+    add(p, merge(cols.flatMap(cx => [-0.82, 0.82].map(ty => new THREE.BoxGeometry(0.3, 0.05, 0.03).translate(cx, ty, D + 0.24)))).applyMatrix4(m), mat.rubber(), 'Screw slots');
+    add(p, merge(tabs).applyMatrix4(m), mat.brass(), 'Shunt and tabs');
+    // ears' screws into the panel
+    add(p, merge([-1, 1].map(s => new THREE.CylinderGeometry(0.14, 0.14, 0.08, 10).rotateX(Math.PI / 2).translate(0, s * (H / 2 + 0.28), 0.14))).applyMatrix4(m), mat.steel(), 'Mounting screws');
+    const zT = D + 0.15;
+    L.k = { line: [x + cols[0], y + 0.82, zT], load: [x + cols[0], y - 0.82, zT], line2: [x + cols[1], y + 0.82, zT], load2: [x + cols[1], y - 0.82, zT], coil: [x + W / 2 + 0.85, y] };
   },
-  // Dual run capacitor: round aluminum can standing on the panel, HERM, C and FAN terminals on top, held by a strap (ISP p5)
+  // Dual run capacitor (ISP p5): aluminium can with a rolled top edge, an insulated top with the HERM, C and FAN
+  // terminals (each a post with quick-connect tabs), held to the panel by a strap with two screwed ears.
+  // Can 2.3 x 4.7 in scaled; the number of tabs per terminal is not given (drawn as three)
   capacitor(p) {
     const [x, y] = L.capacitor, m = L.inPanel(x, y, 1.25), R = 1.15, H = 4.7;
-    add(p, new THREE.CylinderGeometry(R, R, H, 28).applyMatrix4(m), mat.alu(), 'Capacitor can');
-    add(p, new THREE.CylinderGeometry(R - 0.05, R - 0.05, 0.25, 28).translate(0, H / 2 + 0.12, 0).applyMatrix4(m), mat.plastic(0x2a2a2a), 'Terminal top');
-    const tm = [];
-    for (const tx of [-0.6, 0, 0.6]) for (const dz of [-0.22, 0.22]) tm.push(new THREE.BoxGeometry(0.22, 0.4, 0.05).translate(tx, H / 2 + 0.45, dz));
-    add(p, merge(tm).applyMatrix4(m), mat.steel(), 'Terminals (HERM, C, FAN)');
-    add(p, merge([new THREE.CylinderGeometry(R + 0.04, R + 0.04, 0.6, 28, 1, true).translate(0, 0, 0), new THREE.BoxGeometry(3.6, 0.6, 0.06).translate(0, 0, -R - 0.02)]).applyMatrix4(m), mat.steel(), 'Mounting strap');
-    L.cap = { herm: L.pnl(x - 0.6, y + H / 2 + 0.6, 1.25), c: L.pnl(x, y + H / 2 + 0.6, 1.25), fan: L.pnl(x + 0.6, y + H / 2 + 0.6, 1.25) };
+    const can = new THREE.LatheGeometry([V2(0, -H / 2), V2(R - 0.12, -H / 2), V2(R, -H / 2 + 0.1), V2(R, H / 2 - 0.25), V2(R - 0.05, H / 2 - 0.18), V2(R + 0.04, H / 2 - 0.08), V2(R - 0.02, H / 2), V2(R - 0.12, H / 2)], 32);
+    add(p, can.applyMatrix4(m), mat.alu(), 'Capacitor can');
+    add(p, new THREE.CylinderGeometry(R - 0.12, R - 0.08, 0.22, 32).translate(0, H / 2 + 0.08, 0).applyMatrix4(m), mat.plastic(0x2a2b2d), 'Insulated top');
+    const posts = [], tabs = [], T = { herm: -0.6, c: 0, fan: 0.6 };
+    for (const tx of Object.values(T)) {
+      posts.push(new THREE.CylinderGeometry(0.2, 0.24, 0.3, 14).translate(tx, H / 2 + 0.34, 0));
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
+        tabs.push(new THREE.BoxGeometry(0.25, 0.36, 0.035).translate(0, 0.18, 0.2).rotateY(a).translate(tx, H / 2 + 0.42, 0));
+      }
+    }
+    add(p, merge(posts).applyMatrix4(m), mat.plastic(0x3a3b3e), 'Terminal posts');
+    add(p, merge(tabs).applyMatrix4(m), mat.steel(), 'Terminals (HERM, C, FAN)');
+    // strap round the can, ears out to the sides, screwed to the panel (the panel is at -1.25 in the can's frame)
+    const strap = [new THREE.CylinderGeometry(R + 0.04, R + 0.04, 0.55, 32, 1, true)];
+    for (const sx of [-1, 1]) {
+      strap.push(new THREE.BoxGeometry(0.06, 0.55, 1.25).translate(sx * (R + 0.02), 0, -0.62));
+      strap.push(new THREE.BoxGeometry(0.7, 0.55, 0.06).translate(sx * (R + 0.35), 0, -1.22));
+    }
+    add(p, merge(strap).applyMatrix4(m), mat.steel(), 'Mounting strap');
+    add(p, merge([-1, 1].map(sx => new THREE.CylinderGeometry(0.14, 0.14, 0.1, 10).rotateX(Math.PI / 2).translate(sx * (R + 0.42), 0, -1.15))).applyMatrix4(m), mat.steel(), 'Strap screws');
+    L.cap = { herm: L.pnl(x + T.herm, y + H / 2 + 0.6, 1.25), c: L.pnl(x + T.c, y + H / 2 + 0.6, 1.25), fan: L.pnl(x + T.fan, y + H / 2 + 0.6, 1.25) };
   },
   groundLug(p) {
     const [x, y] = L.groundLug, m = L.inPanel(x, y, 0);
@@ -782,15 +848,15 @@ const BUILD = {
     const P = (xy, z = 0.35) => L.pnl(xy[0], xy[1], z), up = (v, d) => v.clone().add(V3(0, d, 0));
     const gl = [L.grommetLow[0], L.grommetLow[1] + 0.3], gt = [L.grommetTop[0], L.grommetTop[1] - 0.6];
     const k = L.k, cap = L.cap;
-    const toLug = (xy) => [P(gl), P([gl[0] - 0.8, gl[1] + 1]), P([xy[0], xy[1] - 0.9], 0.6), P(xy, 1.45)];
+    const toLug = (xy) => [P(gl), P([gl[0] - 0.8, gl[1] + 1]), P([xy[0], xy[1] - 0.9], 0.6), P(xy, xy[2] || 1.45)];
     wires(p, [
       { c: 'black', pts: toLug(k.load) },                                                     // compressor C to the contactor
       { c: 'red', pts: toLug(k.load2) },                                                      // compressor R to the contactor
       { c: 'yellow', pts: [P(gl), P([gl[0] + 0.8, gl[1] + 3]), P([L.capacitor[0] - 0.6, L.capacitor[1] - 3], 1.6), up(cap.herm, 0.9), cap.herm] },   // compressor S to HERM
-      { c: 'red', pts: [P(k.line2, 1.45), P([k.line2[0], k.line2[1] + 1.2], 0.7), P([L.capacitor[0] - 1.6, L.capacitor[1] + 3.2], 0.8), up(cap.c, 1.0), cap.c] },   // jumper to C
+      { c: 'red', pts: [P(k.line2, k.line2[2]), P([k.line2[0], k.line2[1] + 1.2], 0.7), P([L.capacitor[0] - 1.6, L.capacitor[1] + 3.2], 0.8), up(cap.c, 1.0), cap.c] },   // jumper to C
       { c: 'purple', pts: [P(gt), P([gt[0] - 0.4, gt[1] - 0.8], 0.6), up(cap.fan, 1.2), cap.fan] },                  // fan to FAN
-      { c: 'black', pts: [P(gt), P([gt[0] - 1.8, gt[1] - 0.6], 0.5), P([k.line[0], k.line[1] + 2.5], 0.6), P(k.line, 1.45)] },   // fan to the contactor
-      { c: 'orange', pts: [P(gt), P([gt[0] - 2.0, gt[1] - 0.9], 0.5), P([k.line2[0] + 0.4, k.line2[1] + 2.7], 0.6), P(k.line2, 1.45)] },
+      { c: 'black', pts: [P(gt), P([gt[0] - 1.8, gt[1] - 0.6], 0.5), P([k.line[0], k.line[1] + 2.5], 0.6), P(k.line, k.line[2])] },   // fan to the contactor
+      { c: 'orange', pts: [P(gt), P([gt[0] - 2.0, gt[1] - 0.9], 0.5), P([k.line2[0] + 0.4, k.line2[1] + 2.7], 0.6), P(k.line2, k.line2[2])] },
       { c: 'green', pts: [P(gt), P([gt[0] - 5, gt[1] - 2], 0.4), P([L.groundLug[0], L.groundLug[1] + 1.5], 0.5), P(L.groundLug, 0.6)] }
     ]);
   },
