@@ -1,40 +1,114 @@
-/* 3D look test: one Lennox EL16XC1-048 condenser, built in code from its parts.
+/* 3D look test: one Lennox EL16XC1-048 condenser, built in code from its parts sheet.
    Not part of the app. Units: 1 = one inch. Y is up.
 
-   Printed sizes come from Lennox Product Specifications Bulletin 210833 (EL16XC1, June 2023):
-   - Dimensions - Unit (page 10): A height 39, B width 30-1/2, C depth 35; large-base foot layout
-     D 13-7/8, E 7-3/4, F 3-1/4, G 27-1/8, H 3-5/8, J 4-1/2, K 20-5/8; valve heights 4-1/4 and 4-3/4;
-     the 1 and 2 inch marks at the base.
-   - Specifications (page 8), EL16XC1-048: fan 22 in, 4 blades, 1/4 hp, 825 rpm; coil 2 rows,
-     5/16 in tubes, 22 fins per inch, aluminum tube; liquid 3/8, suction 7/8 sweat.
-   The cabinet outline is traced from the bulletin's top view and stretched to exactly C x B.
-   Inside part sizes are scaled from Lennox's EL16XC1 cutaway picture (the user chose this).
-   Anything not printed is marked "scaled" or "drawn"; see the unverified list in the report. */
+   The PARTS SHEET below is plain data: every part, whether Lennox installs it at the factory or sells it
+   as an accessory, the document and page that says so, and whether its size is printed, scaled from a
+   Lennox picture, or unverified. The model is drawn from the sheet: only parts marked 'factory' that
+   have a drawing are drawn. A different model later is a different sheet.
+
+   Documents (facts and page numbers only; the documents themselves are not in this repo):
+   - PSB: Lennox Product Specifications Bulletin 210833, EL16XC1, June 2023 (lennox.com).
+   - ISP: Lennox Installation and Service Procedure, Corp. 1503-L7, EL16XC1, August 29 2016.
+   - II:  Lennox Installation Instructions 507525-02, EL16XC1, 9/2023 (lennox.com).
+   Printed sizes: PSB page 10 (cabinet A 39, B 30-1/2, C 35; base and foot layout D-K; valve heights),
+   PSB page 8 (fan, coil, line sizes). II page 2 prints the same A-K for the -048.
+   "Scaled" sizes are measured off Lennox's pictures: the PSB page 2 cutaway and the ISP page 5
+   parts arrangement figures, using a printed size in the same picture as the ruler.
+   Lennox's repair parts list for this model was not found (it is behind a dealer sign-in). */
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
 
-// ---------- printed dimensions (Bulletin 210833) ----------
-const A = 39, B = 30.5, C = 35;                 // height, width, depth
-const BASE = { D: 13.875, E: 7.75, F: 3.25, G: 27.125, H: 3.625, J: 4.5, K: 20.625 };
-const FOOT_H = 1, PAN_TOP = 2;                  // the 1 (25) and 2 (51) marks on the end view, as read
-const LIQ_Y = 4.25, SUC_Y = 4.75;               // valve heights above the ground (side view)
-const FAN_D = 22, FAN_BLADES = 4, FAN_RPM = 825;
-const COIL_ROWS = 2, TUBE_OD = 5 / 16;
-const LIQ_OD = 3 / 8, SUC_OD = 7 / 8;
+const T_MODULE = performance.now();   // the page and every script have been downloaded and parsed by now
+const COLD = new URLSearchParams(location.search).has('cold');   // test only: every shader is new to the graphics driver, like a first-ever load
 
-// ---------- scaled from Lennox's drawings / cutaway (not printed) ----------
-const CAP_T = 1.0;                              // top panel thickness incl. lip
-const BODY_INSET = 0.5;                         // panels sit inside the top panel's lip
-const COIL_Y0 = 4, COIL_Y1 = 31;                // coil height scaled from the cutaway (27 in); fits outer face area 21.00 sq ft
-const COIL_OUT = 1.0, COIL_IN = 2.6;            // coil faces, inches in from the panels
-const GRILLE_C = [19.1, 14.9];                  // grille centre on the top view (from the left / top edges)
-const GRILLE_R = 11.6, GRILLE_HUB = 2.8;        // ring and centre-plate radii from the top view
-const SVC_A = [24.2, 30.4], SVC_B = [34.3, 22.7]; // ends of the service corner (dashed area on the top view)
+// =====================================================================================================
+// PARTS SHEET: Lennox EL16XC1-048
+// =====================================================================================================
+const SHEET = {
+  model: 'Lennox EL16XC1-048',
+  // printed in Lennox's documents
+  printed: {
+    A: 39, B: 30.5, C: 35,                                           // PSB p10, II p2: height, width, depth
+    base: { D: 13.875, E: 7.75, F: 3.25, G: 27.125, H: 3.625, J: 4.5, K: 20.625 },   // PSB p10, II p2 (II calls K "J")
+    footH: 1, panTop: 2,                                             // PSB p10 end view: the 1 (25) and 2 (51) marks
+    liqY: 4.25, sucY: 4.75,                                          // PSB p10, ISP p4 (II p2 prints 4-1/2" for 108 mm: 108 mm is 4.25")
+    fanD: 22, fanBlades: 4, fanHp: '1/4', fanRpm: 825,               // PSB p8
+    coilRows: 2, tubeOD: 5 / 16, fpi: 22,                            // PSB p8 (outer face 21.00 sq ft, inner 20.25)
+    liqOD: 3 / 8, sucOD: 7 / 8                                       // PSB p8 sweat connections
+  },
+  // scaled from Lennox's pictures (not printed)
+  scaled: {
+    capT: 1.0, bodyInset: 0.5,                                       // top panel thickness, panels inside its lip
+    coilY0: 4, coilY1: 31, coilOut: 1.0, coilIn: 2.6,                // coil height (27 in matches the 21.00 sq ft face), faces in from the panels
+    grilleC: [19.1, 14.9], grilleR: 11.6, grilleHub: 2.8,            // PSB p10 top view
+    svcA: [24.2, 30.4], svcB: [34.3, 22.7], openTop: 10.5,           // service corner ends (PSB p10 top view), valve opening top
+    motor: { top: 39.6, h: 7.1, r: 2.75 },                           // PSB p2 cutaway
+    comp: { at: [21.5, 17.5], r: 4.55, h: 15.3 },                    // PSB p2 cutaway, ISP p5
+    panel: { w: 9.5, h: 16, y0: 11, inset: 4.4, along: 1.0 },        // ISP p5 control panel figure, capacitor 2.3 x 4.7 in as the ruler; set in to clear the rounded corner
+    drier: { len: 5.5, d: 2.6 },                                     // ISP p5 (against the compressor's diameter)
+    muffler: { len: 3.4, d: 1.5 },                                   // PSB p2 cutaway
+    dischargeOD: 0.5                                                 // not printed: unverified
+  },
+  parts: [
+    // id, name, status, source, size: printed | scaled | unverified, draw: the builder below (none = listed, not drawn)
+    { id: 'basePan', name: 'Base pan', status: 'factory', src: 'PSB p6 (PermaGuard zinc-coated base); PSB p10 outline', size: 'printed outline, thickness scaled', draw: 'basePan' },
+    { id: 'feet', name: 'Unit support feet', status: 'factory', src: 'PSB p6 (high-density polyethylene feet); PSB p10 and II p2 (layout, elongated legs)', size: 'printed layout, leg shape scaled', draw: 'feet' },
+    { id: 'louvers', name: 'Louvered coil guard panels', status: 'factory', src: 'PSB p6 (SmartHinge louvered panels); ISP p11', size: 'printed outline, louvers scaled', draw: 'louvers', glass: true },
+    { id: 'access', name: 'Control box access panel', status: 'factory', src: 'ISP p1 and II p10 ("opening access panel"); II p14 (charging sticker on the unit access panel)', size: 'shape drawn (not given)', draw: 'access', glass: true },
+    { id: 'top', name: 'Top panel and fan guard', status: 'factory', src: 'PSB p3 (PVC-coated steel fan guard); PSB p10 top view', size: 'printed outline, guard scaled', draw: 'top', glass: true },
+    { id: 'coil', name: 'Outdoor coil', status: 'factory', src: 'PSB p3 (Quantum all-aluminum coil); PSB p8 (2 rows, 5/16 in tube, 22 fins per inch)', size: 'printed specs, height scaled', draw: 'coil', glass: true, see: 0.26, seeTap: true },
+    { id: 'motor', name: 'Outdoor fan motor', status: 'factory', src: 'PSB p3 (direct drive, totally enclosed); PSB p8 (1/4 hp, 825 rpm)', size: 'scaled', draw: 'motor' },
+    { id: 'motorMount', name: 'Fan motor mount', status: 'factory', src: 'PSB p2 cutaway (motor seated in the fan guard centre)', size: 'scaled; fasteners not shown by Lennox', draw: 'motorMount', small: true },
+    { id: 'blade', name: 'Fan blade', status: 'factory', src: 'PSB p8 (22 in, 4 blades)', size: 'printed diameter and count, shape scaled', draw: 'blade' },
+    { id: 'motorLeads', name: 'Fan motor leads', status: 'factory', src: 'ISP p26 (purple, black, orange; green ground to the ground lug)', size: 'route drawn', draw: 'motorLeads', small: true },
+    { id: 'compressor', name: 'Scroll compressor', status: 'factory', src: 'PSB p4 (scroll, resilient rubber mounts); ISP p5', size: 'scaled', draw: 'compressor' },
+    { id: 'harness', name: 'Compressor harness', status: 'factory', src: 'ISP p5 (compressor harness); ISP p26 (R red, C black, S yellow)', size: 'route drawn', draw: 'harness', small: true },
+    { id: 'discharge', name: 'Discharge line and muffler', status: 'factory', src: 'PSB p4 (muffler in discharge line); ISP p5', size: 'route drawn, tube size unverified, muffler scaled', draw: 'discharge', small: true },
+    { id: 'dischargeT', name: 'Discharge thermostat', status: 'factory', src: 'PSB p3 (on the compressor discharge line, SPST, 220 F); ISP p5; ISP p26 (blue leads)', size: 'scaled', draw: 'dischargeT', small: true },
+    { id: 'liquid', name: 'Liquid line', status: 'factory', src: 'ISP p5', size: '3/8 in printed (PSB p8), route drawn', draw: 'liquid', small: true },
+    { id: 'drier', name: 'Liquid line filter drier', status: 'factory', src: 'PSB p3 (factory installed in the liquid line); ISP p5', size: 'scaled', draw: 'drier', small: true },
+    { id: 'hps', name: 'High pressure switch (S4)', status: 'factory', src: 'PSB p3; ISP p5 and p23 (in the liquid line, opens 590, resets 418 psig); II p14; ISP p26 (yellow leads)', size: 'scaled', draw: 'hps', small: true },
+    { id: 'suction', name: 'Suction line', status: 'factory', src: 'ISP p5', size: '7/8 in printed (PSB p8), route drawn', draw: 'suction', small: true },
+    { id: 'valves', name: 'Service valves', status: 'factory', src: 'PSB p6 (on the cabinet corner); PSB p8 (3/8 and 7/8 sweat); PSB p10 (heights)', size: 'printed sizes and heights, bodies scaled', draw: 'valves', small: true },
+    { id: 'panel', name: 'Control box', status: 'factory', src: 'PSB p6 (control box, factory wired); ISP p5 (control panel figure)', size: 'scaled', draw: 'panel' },
+    { id: 'contactor', name: 'Contactor, 1 pole (K1-1)', status: 'factory', src: 'ISP p5; ISP p26', size: 'scaled', draw: 'contactor', small: true },
+    { id: 'capacitor', name: 'Dual run capacitor (C12)', status: 'factory', src: 'ISP p5; ISP p26 (HERM, C and FAN terminals)', size: 'scaled', draw: 'capacitor', small: true },
+    { id: 'groundLug', name: 'Ground lug', status: 'factory', src: 'ISP p5; ISP p26', size: 'scaled', draw: 'groundLug', small: true },
+    { id: 'panelWires', name: 'Control box wiring', status: 'factory', src: 'ISP p26 (wires between the contactor and the capacitor)', size: 'route drawn', draw: 'panelWires', small: true },
+    { id: 'safetyLeads', name: 'Switch and thermostat leads', status: 'factory', src: 'ISP p26 (yellow from the high pressure switch, blue from the discharge thermostat)', size: 'route drawn', draw: 'safetyLeads', small: true },
+    { id: 'lowVolt', name: 'Low-voltage grommet and wire tie', status: 'factory', src: 'II p12 (24VAC wires through the cutout with grommet and the wire tie); ISP p5', size: 'scaled', draw: 'lowVolt', small: true },
+    // factory, confirmed, but not drawn: Lennox gives no position or shape
+    { id: 'cornerPosts', name: 'Corner posts', status: 'factory', src: 'II p3 figure 5; ISP p11 (hinged corner post)', size: 'not given: count and positions unknown' },
+    { id: 'patchPlate', name: 'Corner patch plate', status: 'factory', src: 'PSB p6 (allows access to compressor components)', size: 'not given' },
+    { id: 'drainHoles', name: 'Base drainage holes', status: 'factory', src: 'PSB p6', size: 'not given' },
+    { id: 'inlets', name: 'Electrical inlets', status: 'factory', src: 'PSB p10 and II p2 (marked on the side view)', size: 'not dimensioned' },
+    // optional accessories, order separately (PSB p8, the -048 column): listed, never drawn
+    { id: 'ccHeater', name: 'Compressor crankcase heater 93M06', status: 'optional', src: 'PSB p4 and p8 (factory installed on -060 only)' },
+    { id: 'hardStart', name: 'Compressor hard start kit 10J42 (Copeland) or 88M91 (LG)', status: 'optional', src: 'PSB p4 and p8' },
+    { id: 'lowAmbSw', name: 'Compressor low ambient cut-off switch 45F08', status: 'optional', src: 'PSB p5 and p8' },
+    { id: 'timedOff', name: 'Compressor timed-off control 47J35', status: 'optional', src: 'PSB p5 and p8' },
+    { id: 'freezestat', name: 'Freezestat 93G35 (3/8 in) or 50A93 (5/8 in)', status: 'optional', src: 'PSB p4 and p8' },
+    { id: 'blowerDelay', name: 'Indoor blower off delay relay 58M81', status: 'optional', src: 'PSB p5 and p8' },
+    { id: 'locKit', name: 'Loss of charge switch kit 84M23', status: 'optional', src: 'PSB p4 and p8' },
+    { id: 'lowAmbKit', name: 'Low ambient kit (fan cycling) 34M72', status: 'optional', src: 'PSB p5 and p8' },
+    { id: 'lineSets', name: 'Refrigerant line sets 86J60, 86J61, 86J62', status: 'optional', src: 'PSB p8' },
+    { id: 'txv', name: 'Indoor expansion valve kit 12J20 (if needed)', status: 'optional', src: 'PSB p4 and p8' },
+    { id: 'e30', name: 'E30 thermostat 20A65 and outdoor sensor X2658 (controls, order separately)', status: 'optional', src: 'PSB p5 and p8' },
+    { id: 'stabilizer', name: 'Stabilizer brackets (field-provided)', status: 'optional', src: 'II p3; ISP p9' },
+    // not confirmed: left out of the model
+    { id: 'ccThermo', name: 'Crankcase thermostat (S40)', status: 'not confirmed', src: 'ISP p23 and p26: it goes with the crankcase heater, which is optional on the -048' },
+    { id: 's173', name: 'Compressor thermal protection switch (S173)', status: 'not confirmed', src: 'ISP p23: "some units are equipped"' },
+    { id: 'soundCover', name: 'Compressor sound cover (polyethylene, 2 in batt)', status: 'not confirmed', src: 'PSB p4 lists it under features; neither Lennox picture (PSB p2, ISP p5) shows one' },
+    { id: 'termCover', name: 'Compressor terminal cover', status: 'not confirmed', src: 'not named in any of the three documents' },
+    { id: 'compMake', name: 'Compressor make (Copeland or LG)', status: 'not confirmed', src: 'PSB p8 lists hard start kits for both makes on the -048; ISP p5 pipes each one differently' },
+    { id: 'valveType', name: 'Service valve type (angle or ball)', status: 'not confirmed', src: 'ISP p6-7 and II p13 show both kinds; none says which the -048 has' }
+  ]
+};
+const S = SHEET.printed, K = SHEET.scaled;
 
-const PAINT = 0xa9a59c;                         // warm grey, matched by eye to Lennox's product photo
-const t0 = performance.now();
-
-// ---------- renderer, scene, camera ----------
+// =====================================================================================================
+// renderer, scene, camera
+// =====================================================================================================
 const host = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -60,7 +134,7 @@ camera.position.copy(homePos());
 // soft image-based light, built from a tiny studio scene (no files)
 {
   const env = new THREE.Scene();
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }));
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 12), new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }));
   const pos = sky.geometry.attributes.position, col = [];
   for (let i = 0; i < pos.count; i++) {
     const h = pos.getY(i) / 100;                   // -1 ground .. 1 sky
@@ -69,15 +143,19 @@ camera.position.copy(homePos());
   }
   sky.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   env.add(sky);
+  // the bright panels use the same material type as the sky (one shader instead of two)
   const panel = (w, h, x, y, z, k) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide }));
-    m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+    const g = new THREE.PlaneGeometry(w, h), n = g.attributes.position.count;
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(n * 3).fill(k), 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }));
+    m.position.set(x, y, z); m.lookAt(x * 2, y * 2, z * 2); env.add(m);   // back face toward the centre
   };
   panel(80, 40, 60, 70, 40, 3.2); panel(60, 30, -70, 50, -20, 1.6); panel(50, 50, 0, 90, -60, 1.2);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(env, 0.04).texture;
   pm.dispose();
 }
+const T_ENV = performance.now();
 scene.add(new THREE.HemisphereLight(0xffffff, 0x80858a, 0.55));
 const sun = new THREE.DirectionalLight(0xffffff, 2.0);
 sun.position.set(55, 110, 70);
@@ -90,8 +168,11 @@ sun.shadow.normalBias = 0.04;
 sun.shadow.radius = 4;
 scene.add(sun, sun.target);
 
-// ---------- small helpers ----------
+// =====================================================================================================
+// small helpers
+// =====================================================================================================
 const V2 = (x, z) => new THREE.Vector2(x, z);
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const tex = (c, srgb, rx = 1, ry = 1) => {
   const t = new THREE.CanvasTexture(c);
@@ -101,50 +182,66 @@ const tex = (c, srgb, rx = 1, ry = 1) => {
 };
 // a normal map from a height array (w x h, 0..1), for stamped sheet-metal detail
 function normalTex(hgt, w, h, strength) {
-  const c = canvas(w, h), g = c.getContext('2d'), img = g.createImageData(w, h);
+  const c = canvas(w, h), g = c.getContext('2d'), img = g.createImageData(w, h), d = img.data;
   const H = (x, y) => hgt[((y + h) % h) * w + ((x + w) % w)];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const dx = (H(x + 1, y) - H(x - 1, y)) * strength, dy = (H(x, y + 1) - H(x, y - 1)) * strength;
-    const n = new THREE.Vector3(-dx, dy, 1).normalize(), i = (y * w + x) * 4;
-    img.data[i] = (n.x * 0.5 + 0.5) * 255; img.data[i + 1] = (n.y * 0.5 + 0.5) * 255; img.data[i + 2] = (n.z * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+    const l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+    d[i] = (-dx / l * 0.5 + 0.5) * 255; d[i + 1] = (dy / l * 0.5 + 0.5) * 255; d[i + 2] = (1 / l * 0.5 + 0.5) * 255; d[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   return tex(c, false);
 }
-// join geometries that share one material into one (fewer draw calls)
+// join geometries that share one material into one (fewer draw calls); typed arrays, no spreading
 function merge(list) {
-  const out = new THREE.BufferGeometry(), names = ['position', 'normal', 'uv'];
-  const arr = { position: [], normal: [], uv: [] }, idx = [];
-  let base = 0;
-  for (let g of list) {
-    if (!g.index) g = g.toNonIndexed(), g.setIndex([...Array(g.attributes.position.count).keys()]);
-    for (const n of names) { const a = g.attributes[n]; if (a) arr[n].push(...a.array); else if (n === 'uv') arr.uv.push(...new Array(g.attributes.position.count * 2).fill(0)); }
-    for (const i of g.index.array) idx.push(i + base);
-    base += g.attributes.position.count;
+  let nv = 0, ni = 0;
+  for (const g of list) { const n = g.attributes.position.count; nv += n; ni += g.index ? g.index.count : n; }
+  const P = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni);
+  let v = 0, i = 0;
+  for (const g of list) {
+    const n = g.attributes.position.count;
+    if (!g.attributes.normal) g.computeVertexNormals();
+    P.set(g.attributes.position.array, v * 3); Nn.set(g.attributes.normal.array, v * 3);
+    if (g.attributes.uv) U.set(g.attributes.uv.array, v * 2);
+    if (g.index) { const a = g.index.array; for (let k = 0; k < a.length; k++) I[i + k] = a[k] + v; i += a.length; }
+    else { for (let k = 0; k < n; k++) I[i + k] = v + k; i += n; }
+    v += n;
   }
-  out.setAttribute('position', new THREE.Float32BufferAttribute(arr.position, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(arr.normal, 3));
-  out.setAttribute('uv', new THREE.Float32BufferAttribute(arr.uv, 2));
-  out.setIndex(idx);
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(Nn, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  out.setIndex(new THREE.BufferAttribute(I, 1));
   return out;
 }
-const placed = (g, m) => { g.applyMatrix4(m); return g; };
 const at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+const placed = (g, m) => g.applyMatrix4(m);
+// a bent tube through points (copper lines, wires)
+const tube = (pts, r, segs = 24, radial = 8) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5), segs, r, radial);
+// a straight cylinder from a to b
+function rod(a, b, r, radial = 10, r2 = r) {
+  const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r2, r, d.length(), radial);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize()));
+  return g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+}
 
-// ---------- the cabinet outline (top view, traced, then stretched to exactly C x B) ----------
+// =====================================================================================================
+// layout: where things are, worked out once from the sheet's sizes (no drawing here)
+// =====================================================================================================
+const A = S.A, B = S.B, C = S.C;
+// the cabinet outline (top view, traced from PSB p10, then stretched to exactly C x B)
 // top-view frame: x across the depth C (0..35), y down the page across the width B (0..30.5)
 const TRACE = [[0.3, 6], [1.2, 3.6], [3, 2.4], [8, 1.8], [14, 1.2], [20, 0.7], [26, 0.3], [30.5, 0.15], [33, 0.9], [34.5, 3], [35, 8], [35, 15],
   [34.7, 21], [34, 25.5], [32.8, 28.8], [30.2, 30.3], [24, 30.5], [17, 30.1], [10, 29.2], [5, 28.2], [2, 26.8], [0.5, 24.5], [0, 18], [0, 11]];
 const N = 220;
 const outline = (() => {
-  const curve = new THREE.CatmullRomCurve3(TRACE.map(([x, y]) => new THREE.Vector3(x, 0, y)), true, 'centripetal');
+  const curve = new THREE.CatmullRomCurve3(TRACE.map(([x, y]) => V3(x, 0, y)), true, 'centripetal');
   const pts = curve.getSpacedPoints(N).slice(0, N).map(p => V2(p.x, p.z));
   const bb = new THREE.Box2().setFromPoints(pts), s = bb.getSize(V2());
   return pts.map(p => V2((p.x - bb.min.x) / s.x * C - C / 2, (p.y - bb.min.y) / s.y * B - B / 2)); // centred, in world X / Z
 })();
 const toWorld = ([x, y]) => V2(x - C / 2, y - B / 2);
-// inward offset of a closed loop
-function offset(pts, d) {
+function offset(pts, d) {   // inward offset of a closed loop
   const n = pts.length, c = pts.reduce((a, p) => a.add(p), V2()).multiplyScalar(1 / n);
   return pts.map((p, i) => {
     const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
@@ -155,9 +252,8 @@ function offset(pts, d) {
   });
 }
 const nearest = (pts, q) => pts.reduce((bi, p, i) => (p.distanceTo(q) < pts[bi].distanceTo(q) ? i : bi), 0);
-const body = offset(outline, BODY_INSET);
-const svcA = nearest(body, toWorld(SVC_A)), svcB = nearest(body, toWorld(SVC_B));
-// walk the loop from i to j (inclusive) in the direction that does not pass through the other end
+const body = offset(outline, K.bodyInset);
+const svcA = nearest(body, toWorld(K.svcA)), svcB = nearest(body, toWorld(K.svcB));
 const walk = (i, j) => { const r = []; for (let k = i; ; k = (k + 1) % N) { r.push(k); if (k === j) break; } return r; };
 const svcRun = walk(svcA, svcB).length < N / 2 ? walk(svcA, svcB) : walk(svcB, svcA);
 const coilRun = svcRun[0] === svcA ? walk(svcB, svcA) : walk(svcA, svcB);
@@ -165,6 +261,480 @@ const centroid = body.reduce((a, p) => a.add(p), V2()).multiplyScalar(1 / N);
 const outwardAt = (pts, i) => {
   const a = pts[(i - 1 + N) % N], b = pts[(i + 1) % N], t = V2(b.x - a.x, b.y - a.y).normalize();
   let n = V2(-t.y, t.x); if (n.dot(V2(pts[i].x - centroid.x, pts[i].y - centroid.y)) < 0) n.negate(); return n;
+};
+const runLength = (pts, run) => run.reduce((s, k, j) => (j ? s + pts[k].distanceTo(pts[run[j - 1]]) : 0), 0);
+const shapeOf = (pts) => new THREE.Shape(pts.map(p => V2(p.x, -p.y)));
+
+const L = {};
+// coil loops and its two ends (next to the service corner)
+L.coilOuter = offset(body, K.coilOut); L.coilInner = offset(body, K.coilIn);
+L.coilEnds = [coilRun[0], coilRun[coilRun.length - 1]].map(k => ({ k, out: L.coilOuter[k], inn: L.coilInner[k] }));
+L.coilEnd = (e, y) => V3((e.out.x + e.inn.x) / 2, y, (e.out.y + e.inn.y) / 2);
+// service corner frame: along (tangent), in (inward), up
+L.svcMid = svcRun[Math.round(svcRun.length / 2)];
+L.svcN = outwardAt(body, L.svcMid); L.svcT = V2(-L.svcN.y, L.svcN.x);
+L.svcP = (along, inn, y) => V3(body[L.svcMid].x + L.svcT.x * along - L.svcN.x * inn, y, body[L.svcMid].y + L.svcT.y * along - L.svcN.y * inn);
+L.svcRot = -Math.atan2(L.svcN.y, L.svcN.x) + Math.PI / 2;   // turns a box so its +Z faces out of the corner
+L.svcM = (along, inn, y) => new THREE.Matrix4().makeRotationY(L.svcRot).setPosition(L.svcP(along, inn, y));
+// control panel: x along the corner, y up from its bottom, z out from its face toward the access panel
+const PN = K.panel;
+// (x runs to the right as seen from outside, which is the minus-along direction)
+L.inPanel = (x, y, z) => L.svcM(PN.along - x, PN.inset - z, PN.y0 + y);
+L.pnl = (x, y, z) => L.svcP(PN.along - x, PN.inset - z, PN.y0 + y);
+L.grommetLow = [1.2, 1.5];      // where the compressor and switch wires come through (ISP p5, bottom right of centre)
+L.grommetTop = [3.2, PN.h - 1.1]; // where the fan motor leads come in (ISP p5, top right)
+L.contactor = [-1.9, 5.2];
+L.capacitor = [1.9, 10.6];
+L.groundLug = [-3.9, 4.4];
+// compressor
+L.comp = { c: toWorld(K.comp.at), r: K.comp.r, y0: S.panTop + 0.9, h: K.comp.h };
+L.compTop = V3(L.comp.c.x, L.comp.y0 + L.comp.h + 0.5, L.comp.c.y);
+{
+  const toPanel = V2(L.pnl(0, 0, 0).x - L.comp.c.x, L.pnl(0, 0, 0).z - L.comp.c.y).normalize();
+  L.compToPanel = toPanel;
+  const side = V2(toPanel.y, -toPanel.x);   // a quarter turn around the shell from the panel side
+  L.harnessAt = V3(L.comp.c.x + toPanel.x * L.comp.r, L.comp.y0 + L.comp.h * 0.6, L.comp.c.y + toPanel.y * L.comp.r);
+  const sucDir = toPanel.clone().add(side).normalize();
+  L.sucPort = V3(L.comp.c.x + sucDir.x * L.comp.r, L.comp.y0 + 6.5, L.comp.c.y + sucDir.y * L.comp.r);
+  L.sucDir = sucDir;
+}
+// service valves (suction toward one end of the corner, liquid toward the other)
+L.valves = [
+  { key: 'suction', y: S.sucY, along: 1.6, od: S.sucOD, body: [1.7, 1.9, 1.7] },
+  { key: 'liquid', y: S.liqY, along: -1.6, od: S.liqOD, body: [1.2, 1.5, 1.2] }
+].map(v => ({ ...v, m: L.svcM(v.along, 1.8, v.y), back: V3(0, 0, -v.body[2] / 2).applyMatrix4(L.svcM(v.along, 1.8, v.y)) }));
+L.valve = k => L.valves.find(v => v.key === k);
+// which coil end the liquid line leaves from: the one nearer the liquid valve; the discharge goes into the other
+{
+  const eL = L.valve('liquid').back;
+  const d = e => L.coilEnd(e, 0).setY(0).distanceTo(eL.clone().setY(0));
+  L.coilLiq = d(L.coilEnds[0]) < d(L.coilEnds[1]) ? L.coilEnds[0] : L.coilEnds[1];
+  L.coilDis = L.coilEnds.find(e => e !== L.coilLiq);
+}
+// fan
+L.gc = toWorld(K.grilleC);
+L.fanY = K.motor.top - K.motor.h - 1.6;
+
+// =====================================================================================================
+// textures, all drawn in code
+// =====================================================================================================
+const PAINT = 0xa9a59c;   // warm grey, matched by eye to Lennox's product photo
+const LOUVER = (() => {   // louvered panel: one column 5.2 in wide, 5 slits per tile (about 1 in apart)
+  const w = 128, h = 128, hg = new Float32Array(w * h);
+  const ca = canvas(w, h), a = ca.getContext('2d');
+  a.fillStyle = '#fff'; a.fillRect(0, 0, w, h);
+  const cc = canvas(w, h), c = cc.getContext('2d');
+  c.fillStyle = '#' + PAINT.toString(16).padStart(6, '0'); c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 5; i++) {
+    const yc = (i + 0.5) * h / 5, x0 = 12, x1 = w - 12, sh = 7;
+    a.fillStyle = '#000'; a.beginPath(); a.roundRect(x0, yc - sh / 2, x1 - x0, sh, sh / 2); a.fill();
+    c.fillStyle = 'rgba(40,38,34,.55)'; c.fillRect(x0 - 2, yc - sh / 2 - 3, x1 - x0 + 4, 3); // shade under the lip
+    for (let x = x0 - 4; x < x1 + 4; x++) for (let y = Math.floor(yc - sh / 2 - 6); y < yc - sh / 2; y++) {
+      const e = Math.min(1, Math.min(x - x0 + 4, x1 + 4 - x) / 4);
+      hg[y * w + x] = Math.max(hg[y * w + x], e * (1 - (yc - sh / 2 - y) / 6));
+    }
+  }
+  for (let y = 0; y < h; y++) for (const x of [0, 1, w - 2, w - 1]) hg[y * w + x] = 0.6;    // rib between columns
+  return { map: tex(cc, true), alpha: tex(ca, false), normal: normalTex(hg, w, h, 2.2) };
+})();
+const FINS = (() => {     // coil face: fin edges (coarser than the real 22 per inch so they don't shimmer) and the tube rows
+  const w = 64, h = 64, cc = canvas(w, h), c = cc.getContext('2d'), hg = new Float32Array(w * h);
+  c.fillStyle = '#b9bec2'; c.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 8) { c.fillStyle = 'rgba(70,76,82,.55)'; c.fillRect(x, 0, 2, h); for (let y = 0; y < h; y++) hg[y * w + x] = 1; }
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const wa = canvas(4, 4), x = wa.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 4, 4);
+  return { map: tex(cc, true), normal: normalTex(hg, w, h, 1.5), alpha: tex(wa, false) };   // a white alpha map: same shader as the louvers
+})();
+// ground shadows: a wide soft one for the closed cabinet, and a tight contact one under the base pan
+function shadowTex(loop, blur, scale, alpha) {
+  const Sz = 256, k = Sz / 60, cc = canvas(Sz, Sz), c = cc.getContext('2d');
+  c.translate(Sz / 2, Sz / 2);
+  c.shadowColor = `rgba(0,0,0,${alpha})`; c.shadowBlur = blur; c.shadowOffsetX = 2000;
+  c.fillStyle = '#000'; c.beginPath();
+  loop.forEach((p, i) => (i ? c.lineTo : c.moveTo).call(c, p.x * k * scale - 2000, p.y * k * scale));
+  c.fill();
+  const t = new THREE.CanvasTexture(cc); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// =====================================================================================================
+// materials. Every plain material is double-sided, so they all share one shader; the louvers and the
+// coil fins share a second one. Fewer shaders is the biggest saving on the iPad's first draw.
+// =====================================================================================================
+const std = (color, roughness, metalness, more = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, side: THREE.DoubleSide, ...more });
+const mat = {
+  paint: () => std(PAINT, 0.5, 0.12, { envMapIntensity: 0.8 }),
+  louver: () => std(0xffffff, 0.5, 0.12, { map: LOUVER.map, alphaMap: LOUVER.alpha, normalMap: LOUVER.normal, alphaTest: 0.5, envMapIntensity: 0.8 }),
+  fins: () => std(0xffffff, 0.45, 0.6, { map: FINS.map, alphaMap: FINS.alpha, normalMap: FINS.normal, alphaTest: 0.5 }),
+  zinc: () => std(0xa4a9ad, 0.42, 0.75),
+  hdpe: () => std(0x1d1e20, 0.8, 0),
+  alu: () => std(0xc9ced2, 0.32, 0.9),
+  pvc: () => std(0x18191b, 0.55, 0.1),
+  copper: () => std(0xc27a4e, 0.3, 1),
+  brass: () => std(0xc9a046, 0.32, 1),
+  steel: () => std(0x8d9296, 0.35, 0.9),
+  shell: () => std(0x26282b, 0.45, 0.35),
+  motor: () => std(0x3b3f44, 0.5, 0.45),
+  plastic: (c) => std(c, 0.6, 0),
+  rubber: () => std(0x111111, 0.9, 0),
+  wire: (c) => std(c, 0.55, 0)
+};
+const WIRE = { red: 0xb3261e, black: 0x1b1b1b, yellow: 0xd9b21c, purple: 0x6a3d9a, orange: 0xd8701c, blue: 0x2456b8, green: 0x2f7d32 };
+const WIRE_R = 0.07;   // about 14 gauge with insulation (unverified)
+
+// =====================================================================================================
+// parts, built from the sheet
+// =====================================================================================================
+const root = new THREE.Group(); root.name = SHEET.model;
+scene.add(root);
+const parts = [];
+function add(p, geom, m, name) {
+  const mesh = new THREE.Mesh(geom, m); mesh.name = name || p.name;
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  if (!p.userData.mats.includes(m)) p.userData.mats.push(m);
+  p.add(mesh); return mesh;
+}
+// wires: one mesh per colour in a part
+function wires(p, list) {
+  const by = {};
+  for (const w of list) (by[w.c] = by[w.c] || []).push(tube(w.pts, w.r || WIRE_R, w.segs || 20, 5));
+  for (const c in by) add(p, merge(by[c]), mat.wire(WIRE[c]), `${p.name}: ${c}`);
+}
+
+const BUILD = {
+  // Base pan: zinc-coated tray (PSB p6), outline from PSB p10
+  basePan(p) {
+    const pan = new THREE.ExtrudeGeometry(shapeOf(offset(outline, K.bodyInset + 0.1)), { depth: S.panTop - S.footH - 0.15, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.15, bevelSegments: 1, curveSegments: 1 });
+    pan.rotateX(-Math.PI / 2); pan.translate(0, S.footH, 0);
+    add(p, pan, mat.zinc(), 'Base pan');
+  },
+  // Unit support feet: four HDPE feet with elongated legs, centres from the PSB p10 base table
+  feet(p) {
+    const left = K.bodyInset, bottom = B - K.bodyInset, b = S.base;
+    const fx0 = left + b.F, fx1 = fx0 + b.G;
+    const feet = [[fx0, bottom - b.E], [fx0, bottom - b.E - b.D], [fx1, bottom - b.J], [fx1, bottom - b.J - b.K]];
+    const g = [];
+    for (const [x, y] of feet) {
+      const c = toWorld([x, y]), dir = V2(centroid.x - c.x, centroid.y - c.y).normalize();   // the leg runs in toward the middle
+      const far = V2(c.x + dir.x * 6.2, c.y + dir.y * 6.2), ang = Math.atan2(dir.y, dir.x);
+      g.push(placed(new THREE.CylinderGeometry(1.05, 1.05, S.footH, 16), at(c.x, S.footH / 2, c.y)));
+      g.push(placed(new THREE.CylinderGeometry(1.45, 1.45, S.footH, 18), at(far.x, S.footH / 2, far.y)));
+      g.push(new THREE.BoxGeometry(6.2, S.footH * 0.9, 1.3).rotateY(-ang).translate((c.x + far.x) / 2, S.footH * 0.45, (c.y + far.y) / 2));
+    }
+    add(p, merge(g), mat.hdpe(), 'Support feet');
+  },
+  // Louvered coil guard panels around the coil sides, plain bands above and below the louvers
+  louvers(p) {
+    const lo = S.panTop + 1.2, hi = A - K.capT - 1.0;
+    const len = runLength(body, coilRun), cols = Math.round(len / 5.2);
+    add(p, strip(body, coilRun, lo, hi, { uPer: cols / len, vPer: 1 / 5.2, vOff: lo }), mat.louver(), 'Louvered coil guard');
+    add(p, merge([strip(body, coilRun, S.panTop - 0.3, lo), strip(body, coilRun, hi, A - K.capT + 0.05)]), mat.paint(), 'Panel bands');
+  },
+  // Control box access panel: the plain service corner panel, with the opening for the service valves below it.
+  // Lennox does not give its shape; it is drawn to fill the corner between the louvered panels.
+  access(p) {
+    const n = svcRun.length, w0 = Math.round(n * 0.22), w1 = Math.round(n * 0.78);
+    add(p, merge([
+      strip(body, svcRun, K.openTop, A - K.capT + 0.05),
+      strip(body, svcRun.slice(0, w0 + 1), S.panTop - 0.3, K.openTop),
+      strip(body, svcRun.slice(w1), S.panTop - 0.3, K.openTop)
+    ]), mat.paint(), 'Access panel');
+    // the turned-in lip along the top of the valve opening (stiffens the sheet)
+    add(p, merge([strip(offset(body, 0.6), svcRun.slice(w0, w1 + 1), K.openTop - 0.05, K.openTop + 0.05)]), mat.paint(), 'Opening lip');
+  },
+  // Outdoor coil: two-row aluminum coil around the louvered sides, with tube sheets and hairpin ends
+  coil(p) {
+    const outer = L.coilOuter, inner = L.coilInner, fm = mat.fins();
+    add(p, strip(outer, coilRun, K.coilY0, K.coilY1, { uPer: 1, vPer: 1 }), fm, 'Coil fins');
+    add(p, strip(inner, coilRun, K.coilY0, K.coilY1, { uPer: 1, vPer: 1, inward: true }), fm, 'Coil fins (inside face)');
+    add(p, merge([band(outer, inner, coilRun, K.coilY1, true), band(outer, inner, coilRun, K.coilY0, false)]), mat.alu(), 'Coil edges');
+    const sheets = [], pins = [];
+    const tubes = Math.floor((K.coilY1 - K.coilY0 - 1) / 1.0);
+    L.coilEnds.forEach((e, ei) => {
+      const k = e.k, nb = ei === 0 ? coilRun[1] : coilRun[coilRun.length - 2];
+      const t3 = V3(outer[k].x - outer[nb].x, 0, outer[k].y - outer[nb].y).normalize();   // pointing out of the coil end
+      const mid = V2((outer[k].x + inner[k].x) / 2, (outer[k].y + inner[k].y) / 2);
+      const across = V2(inner[k].x - outer[k].x, inner[k].y - outer[k].y), th = across.length();
+      sheets.push(new THREE.BoxGeometry(0.12, K.coilY1 - K.coilY0 + 0.6, th + 0.5).rotateY(-Math.atan2(across.y, across.x) + Math.PI / 2)
+        .translate(mid.x + t3.x * 0.1, (K.coilY0 + K.coilY1) / 2, mid.y + t3.z * 0.1));
+      for (let r = 0; r < S.coilRows; r++) {
+        const f = (r + 0.5) / S.coilRows, rx = outer[k].x + across.x * f, rz = outer[k].y + across.y * f;
+        for (let i = ei; i + 1 < tubes; i += 2) {
+          const y = K.coilY0 + 1 + i + 0.5, up = V3(0, 1, 0), z = V3(0, 0, 0).crossVectors(up, t3);
+          pins.push(new THREE.TorusGeometry(0.5, S.tubeOD / 2, 5, 8, Math.PI).applyMatrix4(new THREE.Matrix4().makeBasis(up, t3, z).setPosition(rx + t3.x * 0.2, y, rz + t3.z * 0.2)));
+        }
+      }
+    });
+    add(p, merge(pins), mat.alu(), 'Hairpin bends');   // merged, not instanced: one shader fewer
+    add(p, merge(sheets), mat.zinc(), 'Tube sheets');
+  },
+  // Top panel with the round opening, PVC-coated steel wire fan guard (rings and 6 spokes) and centre plate
+  top(p) {
+    const gc = L.gc, sh = shapeOf(outline);
+    const hole = new THREE.Path(); hole.absarc(gc.x, -gc.y, K.grilleR + 0.3, 0, Math.PI * 2, true);
+    sh.holes.push(hole);
+    const cap = new THREE.ExtrudeGeometry(sh, { depth: K.capT - 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 2, curveSegments: 40 });
+    cap.rotateX(-Math.PI / 2); cap.translate(0, A - K.capT + 0.25, 0);
+    add(p, cap, mat.paint(), 'Top panel');
+    const yg = A - 0.35, w = [];
+    for (let r = K.grilleHub + 0.5; r <= K.grilleR + 0.01; r += (K.grilleR - K.grilleHub - 0.5) / 13)
+      w.push(new THREE.TorusGeometry(r, 0.085, 4, Math.max(24, Math.round(r * 6))).rotateX(Math.PI / 2).translate(gc.x, yg, gc.y));
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 6 + i * Math.PI / 3;
+      w.push(new THREE.CylinderGeometry(0.11, 0.11, K.grilleR + 0.4 - K.grilleHub, 6).rotateZ(Math.PI / 2).translate((K.grilleHub + K.grilleR + 0.4) / 2, 0, 0).rotateY(-a).translate(gc.x, yg - 0.16, gc.y));
+    }
+    w.push(placed(new THREE.CylinderGeometry(K.grilleHub, K.grilleHub, 0.12, 36), at(gc.x, yg - 0.1, gc.y)));
+    add(p, merge(w), mat.pvc(), 'Wire fan guard');
+  },
+  // Fan motor: hangs from the guard's centre, shaft down (PSB p2 cutaway)
+  motor(p) {
+    const { top, h, r } = K.motor, gc = L.gc, yb = top - h;
+    add(p, merge([
+      placed(new THREE.CylinderGeometry(r, r, h - 1.6, 28), at(gc.x, yb + 0.8 + (h - 1.6) / 2, gc.y)),
+      placed(new THREE.CylinderGeometry(r - 0.5, r, 0.8, 28), at(gc.x, top - 0.4, gc.y)),
+      placed(new THREE.CylinderGeometry(r, r - 0.6, 0.8, 28), at(gc.x, yb + 0.4, gc.y))
+    ]), mat.motor(), 'Motor body');
+    const ribs = [];
+    for (let i = 0; i < 4; i++) ribs.push(new THREE.TorusGeometry(r + 0.03, 0.06, 4, 28).rotateX(Math.PI / 2).translate(gc.x, yb + 1.8 + i * 1.2, gc.y));
+    ribs.push(placed(new THREE.CylinderGeometry(0.25, 0.25, 2.2, 10), at(gc.x, yb - 1.0, gc.y)));
+    add(p, merge(ribs), mat.steel(), 'Shaft and bands');
+  },
+  // Fan motor mount: where the motor seats in the guard's centre plate (PSB p2). Lennox shows no fasteners.
+  motorMount(p) {
+    const gc = L.gc, yg = A - 0.35, r = K.motor.r;
+    add(p, merge([
+      placed(new THREE.CylinderGeometry(r + 0.45, r + 0.45, 0.35, 32, 1, true), at(gc.x, yg - 0.45, gc.y)),
+      new THREE.RingGeometry(r, r + 0.45, 32).rotateX(Math.PI / 2).translate(gc.x, yg - 0.27, gc.y)
+    ]), mat.steel(), 'Mounting collar');
+  },
+  // Fan blade: 22 in, 4 swept, pitched aluminum blades on a steel hub
+  blade(p) {
+    const fan = new THREE.Group(); fan.position.set(L.gc.x, L.fanY, L.gc.y); p.add(fan);
+    const R = S.fanD / 2, r0 = 2.0, NI = 14, NJ = 6, P = [], U = [], I = [];
+    for (let i = 0; i <= NI; i++) {
+      const s = i / NI, r = r0 + (R - r0) * s;
+      const lead = 0.42 + 0.22 * s * s, trail = -0.38 + 0.12 * s;        // swept forward toward the tip
+      const tipRound = s > 0.86 ? Math.sqrt(1 - ((s - 0.86) / 0.14) ** 2) : 1;
+      const mid = (lead + trail) / 2, half = (lead - trail) / 2 * tipRound;
+      const pitch = THREE.MathUtils.degToRad(30 - 12 * s);
+      for (let j = 0; j <= NJ; j++) {
+        const a = mid - half + (2 * half) * j / NJ, tang = (a - mid) * r;
+        P.push(Math.cos(a) * r, -tang * Math.tan(pitch) * 0.6 + 0.4 * s * s, Math.sin(a) * r);   // pitch, plus a little cup toward the tip
+        U.push(s, j / NJ);
+        if (i && j) { const q = i * (NJ + 1) + j; I.push(q - NJ - 2, q - 1, q - NJ - 1, q - NJ - 1, q - 1, q); }
+      }
+    }
+    const one = new THREE.BufferGeometry();
+    one.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    one.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    one.setIndex(I); one.computeVertexNormals();
+    const blades = [];
+    for (let b = 0; b < S.fanBlades; b++) blades.push(one.clone().rotateY(b * Math.PI * 2 / S.fanBlades));
+    const bm = mat.alu(); bm.roughness = 0.38;
+    const m = new THREE.Mesh(merge(blades), bm); m.name = 'Blades'; m.castShadow = m.receiveShadow = true;
+    const hub = new THREE.Mesh(merge([new THREE.CylinderGeometry(2.1, 2.1, 0.7, 28), placed(new THREE.CylinderGeometry(0.7, 0.7, 1.6, 14), at(0, 0.8, 0))]), mat.steel());
+    hub.name = 'Hub'; hub.castShadow = true;
+    fan.add(m, hub); p.userData.mats.push(bm, hub.material);
+  },
+  // Fan motor leads: out of the motor, along a guard spoke to the corner, down to the control box's top grommet
+  motorLeads(p) {
+    const gc = L.gc, r = K.motor.r, end = L.pnl(L.grommetTop[0], L.grommetTop[1], -0.6);
+    const out = V2(end.x - gc.x, end.z - gc.y).normalize();
+    const y1 = K.motor.top - 2.2, y2 = A - 2.2;
+    const route = (dx, c) => {
+      const s = V2(-out.y, out.x).multiplyScalar(dx);
+      const a = V3(gc.x + out.x * r + s.x, y1, gc.y + out.y * r + s.y);
+      const b = V3(gc.x + out.x * (K.grilleR + 1.5) + s.x, y2, gc.y + out.y * (K.grilleR + 1.5) + s.y);
+      const d = V3(end.x + s.x, end.y + 3, end.z + s.y);
+      return { c, pts: [a, a.clone().add(V3(out.x * 0.8, 0.4, out.y * 0.8)), b, d, V3(end.x + s.x, end.y, end.z + s.y), L.pnl(L.grommetTop[0] + dx * 1.2, L.grommetTop[1] - 0.4, 0.3)], segs: 32 };
+    };
+    wires(p, [route(-0.16, 'purple'), route(0, 'black'), route(0.16, 'orange'), route(0.32, 'green')]);
+  },
+  // Scroll compressor: black shell with domed ends, lifting tab on top (ISP p5), on rubber mounts (PSB p4)
+  compressor(p) {
+    const { r, y0, h, c } = L.comp, dome = 2.4, prof = [V2(0, 0)];
+    for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; prof.push(V2(Math.sin(a) * r * 0.98, dome * 0.55 * (1 - Math.cos(a)))); }
+    prof.push(V2(r, dome * 0.55 + 0.2), V2(r, h - dome - 0.3), V2(r + 0.08, h - dome - 0.2), V2(r + 0.08, h - dome), V2(r, h - dome + 0.05));
+    for (let i = 1; i <= 10; i++) { const a = (i / 10) * Math.PI / 2; prof.push(V2(Math.cos(a) * r, h - dome + Math.sin(a) * dome)); }
+    add(p, new THREE.LatheGeometry(prof, 36).translate(c.x, y0, c.y), mat.shell(), 'Compressor shell');
+    const plate = [placed(new THREE.CylinderGeometry(r * 0.95, r * 0.95, 0.25, 3), at(c.x, y0 - 0.1, c.y))], grom = [];
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3 + Math.PI / 6;
+      grom.push(placed(new THREE.CylinderGeometry(0.6, 0.7, 0.8, 12), at(c.x + Math.cos(a) * r * 1.02, S.panTop + 0.4, c.y + Math.sin(a) * r * 1.02)));
+    }
+    // lifting tab on the top dome, turned across the panel direction (ISP p5 shows it on both makes)
+    const tab = new THREE.BoxGeometry(1.6, 1.3, 0.14).translate(0, 0.45, 0).rotateY(-Math.atan2(L.compToPanel.y, L.compToPanel.x)).translate(c.x, y0 + h - 0.1, c.y);
+    plate.push(tab);
+    add(p, merge(plate), mat.steel(), 'Mounting plate and lifting tab');
+    add(p, merge(grom), mat.rubber(), 'Rubber mounts');
+    // the stubs where the lines are brazed on
+    add(p, merge([rod(L.compTop.clone().setY(L.compTop.y - 0.8), L.compTop, 0.34, 12),
+      rod(L.sucPort, L.sucPort.clone().add(V3(L.sucDir.x * 0.9, 0, L.sucDir.y * 0.9)), S.sucOD / 2 + 0.05, 14)]), mat.copper(), 'Compressor stubs');
+  },
+  // Compressor harness: R red, C black, S yellow, from the shell to the control box's bottom grommet
+  harness(p) {
+    const a = L.harnessAt, g = L.pnl(L.grommetLow[0], L.grommetLow[1], -0.6);
+    const out = L.compToPanel;
+    const route = (dy, c) => {
+      const s = V3(-out.y * dy, 0, out.x * dy);
+      const p0 = a.clone().add(s), p1 = p0.clone().add(V3(out.x * 1.2, -0.6, out.y * 1.2));
+      const p2 = V3((p1.x + g.x) / 2, Math.min(p1.y, g.y) - 1.5, (p1.z + g.z) / 2).add(s);
+      return { c, pts: [p0, p1, p2, g.clone().add(s).add(V3(0, -0.4, 0)), L.pnl(L.grommetLow[0] + dy * 1.3, L.grommetLow[1], 0.3)], segs: 28 };
+    };
+    wires(p, [route(-0.18, 'red'), route(0, 'black'), route(0.18, 'yellow')]);
+  },
+  // Discharge line: up off the compressor top, over toward the coil, up through the muffler, into the coil's top header
+  discharge(p) {
+    const t = L.compTop, e = L.coilDis, od = K.dischargeOD;
+    const inlet = L.coilEnd(e, K.coilY1 - 5);
+    const near = L.coilEnd(e, 0).lerp(V3(L.comp.c.x, 0, L.comp.c.y), 0.32);   // a little in from the coil end
+    const m0 = V3(near.x, t.y + 2.4, near.z), m1 = m0.clone().setY(m0.y + K.muffler.len);
+    L.dischargeClip = t.clone().add(V3(0, 1.4, 0));
+    add(p, merge([
+      tube([t, t.clone().add(V3(0, 1.8, 0)), t.clone().lerp(m0, 0.5).setY(t.y + 2.6), m0.clone().setY(m0.y - 0.9), m0], od / 2, 36, 10),
+      tube([m1, m1.clone().setY(m1.y + 1.0), inlet.clone().lerp(m1, 0.4).setY(inlet.y), inlet], od / 2, 24, 10)
+    ]), mat.copper(), 'Discharge line');
+    const md = K.muffler.d / 2, prof = [V2(od / 2, 0), V2(md, 0.6), V2(md, K.muffler.len - 0.6), V2(od / 2, K.muffler.len)];
+    add(p, new THREE.LatheGeometry(prof, 18).translate(m0.x, m0.y, m0.z), mat.copper(), 'Muffler');
+  },
+  // Discharge thermostat: SPST disc clipped on the discharge line near the compressor (PSB p3, ISP p5)
+  dischargeT(p) {
+    const c = L.dischargeClip, out = L.compToPanel, r = K.dischargeOD / 2;
+    const m = new THREE.Matrix4().makeRotationY(-Math.atan2(out.y, out.x) + Math.PI / 2).setPosition(c.x + out.x * (r + 0.32), c.y, c.z + out.y * (r + 0.32));
+    add(p, new THREE.CylinderGeometry(0.42, 0.42, 0.45, 18).rotateX(Math.PI / 2).applyMatrix4(m), mat.plastic(0x2b2d30), 'Thermostat disc');
+    add(p, merge([new THREE.BoxGeometry(1.2, 0.5, 0.06).translate(0, 0, -0.26).applyMatrix4(m),
+      new THREE.TorusGeometry(r + 0.05, 0.05, 4, 14).rotateX(Math.PI / 2).translate(c.x, c.y, c.z)]), mat.steel(), 'Clip');
+    L.dischargeTerm = V3(0, 0.0, 0.3).applyMatrix4(m);
+  },
+  // Liquid line: from the coil's bottom header in toward the middle, up to the high pressure switch tee, then out
+  // through the drier and down to the liquid valve (the order of ISP p5; the route itself is drawn)
+  liquid(p) {
+    const F = L.svcP, v = L.valve('liquid').back, od = S.liqOD, y = S.liqY + 3;
+    const out = L.coilEnd(L.coilLiq, K.coilY0 + 1.5);
+    const tee = F(-3.7, 9.6, y), aim = F(-2.0, 3.2, y);
+    const run = aim.clone().sub(tee).normalize(), room = tee.distanceTo(aim) - 1.1;
+    const d0 = tee.clone().add(run.clone().multiplyScalar(0.9)), d1 = d0.clone().add(run.clone().multiplyScalar(Math.min(K.drier.len, room)));
+    Object.assign(L, { liqTee: tee, drier0: d0, drier1: d1, liqRun: run });
+    add(p, merge([
+      tube([out, out.clone().lerp(tee, 0.3).setY(out.y + 0.3), tee.clone().sub(run.clone().multiplyScalar(0.9)).setY(y - 0.2), tee], od / 2, 20, 8),
+      rod(tee, d0, od / 2, 8),
+      tube([d1, d1.clone().add(run.clone().multiplyScalar(0.7)).setY(y - 0.4), v.clone().add(V3(0, 1.4, 0)), v], od / 2, 20, 8)
+    ]), mat.copper(), 'Liquid line');
+  },
+  // Liquid line filter drier: a copper-ended steel can in the liquid line (PSB p3, ISP p5)
+  drier(p) {
+    const a = L.drier0, b = L.drier1, len = a.distanceTo(b), r = K.drier.d / 2, s = S.liqOD / 2;
+    const prof = [V2(s, 0), V2(s, 0.35), V2(r * 0.55, 0.55), V2(r, 0.95), V2(r, len - 0.95), V2(r * 0.55, len - 0.55), V2(s, len - 0.35), V2(s, len)];
+    const g = new THREE.LatheGeometry(prof, 20);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), L.liqRun)).translate(a.x, a.y, a.z);
+    add(p, g, mat.plastic(0x2c4f8f), 'Drier shell');   // blue, as in Lennox's cutaway (PSB p2)
+  },
+  // High pressure switch (S4): screwed onto a tee in the liquid line, standing up (ISP p5)
+  hps(p) {
+    const t = L.liqTee, r = S.liqOD / 2;
+    add(p, merge([rod(t, t.clone().setY(t.y + 0.9), 0.14, 8), new THREE.SphereGeometry(r + 0.06, 10, 6).translate(t.x, t.y, t.z)]), mat.copper(), 'Tee');
+    add(p, merge([rod(t.clone().setY(t.y + 0.9), t.clone().setY(t.y + 1.35), 0.34, 6)]), mat.brass(), 'Hex');
+    add(p, rod(t.clone().setY(t.y + 1.35), t.clone().setY(t.y + 2.6), 0.4, 14, 0.34), mat.plastic(0x1f2022), 'Switch body');
+    L.hpsTop = t.clone().setY(t.y + 2.6);
+  },
+  // Suction line: from the suction valve up to the compressor's suction stub
+  suction(p) {
+    const v = L.valve('suction').back, s = L.sucPort.clone().add(V3(L.sucDir.x * 0.9, 0, L.sucDir.y * 0.9));
+    const mid = v.clone().lerp(s, 0.5);
+    add(p, tube([v, v.clone().lerp(s, 0.2).setY(v.y + 0.4), mid.setY(v.y + 2.8), s.clone().add(V3(L.sucDir.x * 1.6, -0.8, L.sucDir.y * 1.6)), s], S.sucOD / 2, 32, 12), mat.copper(), 'Suction line');
+  },
+  // Service valves: brass liquid (3/8) and suction (7/8) valves in the corner opening, on a mounting plate
+  valves(p) {
+    const brass = [], caps = [], stubs = [];
+    for (const v of L.valves) {
+      brass.push(new THREE.BoxGeometry(...v.body).applyMatrix4(v.m));
+      brass.push(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 6).translate(0, v.body[1] / 2 + 0.35, 0).applyMatrix4(v.m));   // stem cap (hex)
+      caps.push(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 12).rotateZ(Math.PI / 2).translate(v.body[0] / 2 + 0.25, 0.2, 0).applyMatrix4(v.m)); // service port cap
+      stubs.push(new THREE.CylinderGeometry(v.od / 2, v.od / 2, 2.2, 14).rotateX(Math.PI / 2).translate(0, 0, v.body[2] / 2 + 1.1).applyMatrix4(v.m)); // sweat stub
+    }
+    brass.push(new THREE.BoxGeometry(5.6, 0.12, 2.2).applyMatrix4(L.svcM(0, 1.8, 3.2)));
+    add(p, merge(brass), mat.brass(), 'Valve bodies');
+    add(p, merge(caps), mat.plastic(0x2a2a2a), 'Port caps');
+    add(p, merge(stubs), mat.copper(), 'Sweat stubs');
+  },
+  // Control box: the control panel of ISP p5. A sheet with folded side flanges, a top lip and a sloped
+  // bottom shelf, the two wire grommets and the round power inlet hole in the shelf.
+  panel(p) {
+    const { w, h } = PN, t = 0.06, g = [];
+    const m = L.inPanel(0, 0, 0);
+    g.push(new THREE.BoxGeometry(w, h, t).translate(0, h / 2, -t / 2));                                  // back sheet
+    for (const s of [-1, 1]) g.push(new THREE.BoxGeometry(t, h, 1.2).translate(s * w / 2, h / 2, 0.6));  // side flanges, folded out
+    g.push(new THREE.BoxGeometry(w, t, 0.8).translate(0, h, 0.4));                                       // top lip
+    const shelf = new THREE.Shape([V2(-w / 2, 0), V2(w / 2, 0), V2(w / 2, 2.0), V2(-w / 2, 2.0)]);
+    const hole = new THREE.Path(); hole.absarc(-1.8, 1.1, 0.55, 0, Math.PI * 2, true); shelf.holes.push(hole);   // power inlet
+    g.push(new THREE.ShapeGeometry(shelf, 16).rotateX(Math.PI / 2 - 0.35).translate(0, 0, 0));          // bottom shelf, sloped down and out
+    add(p, merge(g).applyMatrix4(m), mat.zinc(), 'Control panel');
+    const gr = [];
+    for (const [x, y] of [L.grommetLow, L.grommetTop]) gr.push(new THREE.TorusGeometry(0.42, 0.14, 6, 18).translate(x, y, 0.02).applyMatrix4(m));
+    add(p, merge(gr), mat.rubber(), 'Wire grommets');
+  },
+  // Contactor, 1 pole: light body with two screw lugs per pole, the shunted second pole, coil spades on the side (ISP p5)
+  contactor(p) {
+    const [x, y] = L.contactor, m = L.inPanel(x, y, 0);
+    add(p, new THREE.BoxGeometry(2.5, 2.9, 1.3).translate(0, 0, 0.65).applyMatrix4(m), mat.plastic(0xdcdad3), 'Contactor body');
+    add(p, new THREE.BoxGeometry(1.1, 1.1, 0.5).translate(0.55, 0, 1.45).applyMatrix4(m), mat.plastic(0x2a2a2a), 'Coil housing');
+    const s = [];
+    for (const px of [-0.75, 0.05]) for (const py of [-1.0, 1.0]) s.push(new THREE.CylinderGeometry(0.22, 0.22, 0.2, 10).rotateX(Math.PI / 2).translate(px, py, 1.38));
+    s.push(new THREE.BoxGeometry(0.4, 1.6, 0.06).translate(0.05, 0, 1.34));                               // shunt across the second pole
+    for (const py of [-0.4, 0.4]) s.push(new THREE.BoxGeometry(0.4, 0.22, 0.05).translate(1.45, py, 0.9)); // coil spades
+    add(p, merge(s).applyMatrix4(m), mat.brass(), 'Lugs, shunt and spades');
+    L.k = { line: [x - 0.75, y + 1.0], load: [x - 0.75, y - 1.0], line2: [x + 0.05, y + 1.0], load2: [x + 0.05, y - 1.0], coil: [x + 1.55, y] };
+  },
+  // Dual run capacitor: round aluminum can standing on the panel, HERM, C and FAN terminals on top, held by a strap (ISP p5)
+  capacitor(p) {
+    const [x, y] = L.capacitor, m = L.inPanel(x, y, 1.25), R = 1.15, H = 4.7;
+    add(p, new THREE.CylinderGeometry(R, R, H, 28).applyMatrix4(m), mat.alu(), 'Capacitor can');
+    add(p, new THREE.CylinderGeometry(R - 0.05, R - 0.05, 0.25, 28).translate(0, H / 2 + 0.12, 0).applyMatrix4(m), mat.plastic(0x2a2a2a), 'Terminal top');
+    const tm = [];
+    for (const tx of [-0.6, 0, 0.6]) for (const dz of [-0.22, 0.22]) tm.push(new THREE.BoxGeometry(0.22, 0.4, 0.05).translate(tx, H / 2 + 0.45, dz));
+    add(p, merge(tm).applyMatrix4(m), mat.steel(), 'Terminals (HERM, C, FAN)');
+    add(p, merge([new THREE.CylinderGeometry(R + 0.04, R + 0.04, 0.6, 28, 1, true).translate(0, 0, 0), new THREE.BoxGeometry(3.6, 0.6, 0.06).translate(0, 0, -R - 0.02)]).applyMatrix4(m), mat.steel(), 'Mounting strap');
+    L.cap = { herm: L.pnl(x - 0.6, y + H / 2 + 0.6, 1.25), c: L.pnl(x, y + H / 2 + 0.6, 1.25), fan: L.pnl(x + 0.6, y + H / 2 + 0.6, 1.25) };
+  },
+  groundLug(p) {
+    const [x, y] = L.groundLug, m = L.inPanel(x, y, 0);
+    add(p, merge([new THREE.BoxGeometry(0.6, 0.9, 0.5).translate(0, 0, 0.25), new THREE.CylinderGeometry(0.16, 0.16, 0.3, 8).rotateX(Math.PI / 2).translate(0, 0.15, 0.6)]).applyMatrix4(m), mat.brass(), 'Ground lug');
+  },
+  // Control box wiring (ISP p26): harness and fan leads to the contactor and capacitor, the red jumper
+  panelWires(p) {
+    const P = (xy, z = 0.35) => L.pnl(xy[0], xy[1], z), up = (v, d) => v.clone().add(V3(0, d, 0));
+    const gl = [L.grommetLow[0], L.grommetLow[1] + 0.3], gt = [L.grommetTop[0], L.grommetTop[1] - 0.6];
+    const k = L.k, cap = L.cap;
+    const toLug = (xy) => [P(gl), P([gl[0] - 0.8, gl[1] + 1]), P([xy[0], xy[1] - 0.9], 0.6), P(xy, 1.45)];
+    wires(p, [
+      { c: 'black', pts: toLug(k.load) },                                                     // compressor C to the contactor
+      { c: 'red', pts: toLug(k.load2) },                                                      // compressor R to the contactor
+      { c: 'yellow', pts: [P(gl), P([gl[0] + 0.8, gl[1] + 3]), P([L.capacitor[0] - 0.6, L.capacitor[1] - 3], 1.6), up(cap.herm, 0.9), cap.herm] },   // compressor S to HERM
+      { c: 'red', pts: [P(k.line2, 1.45), P([k.line2[0], k.line2[1] + 1.2], 0.7), P([L.capacitor[0] - 1.6, L.capacitor[1] + 3.2], 0.8), up(cap.c, 1.0), cap.c] },   // jumper to C
+      { c: 'purple', pts: [P(gt), P([gt[0] - 0.4, gt[1] - 0.8], 0.6), up(cap.fan, 1.2), cap.fan] },                  // fan to FAN
+      { c: 'black', pts: [P(gt), P([gt[0] - 1.8, gt[1] - 0.6], 0.5), P([k.line[0], k.line[1] + 2.5], 0.6), P(k.line, 1.45)] },   // fan to the contactor
+      { c: 'orange', pts: [P(gt), P([gt[0] - 2.0, gt[1] - 0.9], 0.5), P([k.line2[0] + 0.4, k.line2[1] + 2.7], 0.6), P(k.line2, 1.45)] },
+      { c: 'green', pts: [P(gt), P([gt[0] - 5, gt[1] - 2], 0.4), P([L.groundLug[0], L.groundLug[1] + 1.5], 0.5), P(L.groundLug, 0.6)] }
+    ]);
+  },
+  // Switch and thermostat leads (ISP p26): yellow pair from the high pressure switch, blue pair from the discharge thermostat
+  safetyLeads(p) {
+    const g = L.pnl(L.grommetLow[0], L.grommetLow[1], -0.6), coil = L.pnl(L.k.coil[0], L.k.coil[1], 0.9);
+    const pair = (from, c, lift) => [-0.09, 0.09].map(d => {
+      const s = V3(-L.svcN.y * d, 0, L.svcN.x * d);
+      const a = from.clone().add(s), m = a.clone().lerp(g, 0.5).setY(Math.max(a.y, g.y) + lift);
+      return { c, pts: [a, a.clone().add(V3(0, 0.8, 0)), m, g.clone().add(s).add(V3(0, -0.3, 0)), L.pnl(L.grommetLow[0] + 0.4, L.grommetLow[1] + 0.6, 0.35).add(s), coil.clone().add(s)], segs: 30 };
+    });
+    wires(p, [...pair(L.hpsTop, 'yellow', 1.5), ...pair(L.dischargeTerm, 'blue', 0.8)]);
+  },
+  // Low-voltage grommet and wire tie: where the field's 24VAC wires enter and are tied (II p12)
+  lowVolt(p) {
+    const m = L.inPanel(3.3, 0.6, 0.6);
+    add(p, new THREE.TorusGeometry(0.32, 0.12, 6, 16).applyMatrix4(L.inPanel(3.3, 1.0, 0.02)), mat.rubber(), 'Low-voltage grommet');
+    add(p, new THREE.TorusGeometry(0.28, 0.05, 4, 14).rotateY(Math.PI / 2).applyMatrix4(m), mat.plastic(0xeeeeee), 'Wire tie');
+  }
 };
 
 // a vertical strip along part of the loop: y0..y1, u by arc length
@@ -184,7 +754,6 @@ function strip(pts, run, y0, y1, { uPer = 1, vPer = 1, vOff = 0, u0 = 0, inward 
   g.setIndex(I);
   return g;
 }
-const runLength = (pts, run) => run.reduce((s, k, j) => (j ? s + pts[k].distanceTo(pts[run[j - 1]]) : 0), 0);
 // flat ring between two loops at height y (for coil top / bottom)
 function band(outer, inner, run, y, up) {
   const P = [], I = [];
@@ -197,350 +766,36 @@ function band(outer, inner, run, y, up) {
   g.setIndex(I); g.computeVertexNormals();
   return g;
 }
-const shapeOf = (pts, flipZ = true) => new THREE.Shape(pts.map(p => V2(p.x, flipZ ? -p.y : p.y)));
 
-// ---------- textures, all drawn in code ----------
-// louvered panel: one column 5.2 in wide, 5 slits per tile (about 1 in apart)
-const LOUVER = (() => {
-  const w = 128, h = 128, hg = new Float32Array(w * h);
-  const ca = canvas(w, h), a = ca.getContext('2d');
-  a.fillStyle = '#fff'; a.fillRect(0, 0, w, h);
-  const cc = canvas(w, h), c = cc.getContext('2d');
-  c.fillStyle = '#' + PAINT.toString(16).padStart(6, '0'); c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 5; i++) {
-    const yc = (i + 0.5) * h / 5, x0 = 12, x1 = w - 12, sh = 7;
-    a.fillStyle = '#000'; a.beginPath(); a.roundRect(x0, yc - sh / 2, x1 - x0, sh, sh / 2); a.fill();
-    c.fillStyle = 'rgba(40,38,34,.55)'; c.fillRect(x0 - 2, yc - sh / 2 - 3, x1 - x0 + 4, 3); // shade under the lip
-    for (let x = x0 - 4; x < x1 + 4; x++) for (let y = Math.floor(yc - sh / 2 - 6); y < yc - sh / 2; y++) {
-      const e = Math.min(1, Math.min(x - x0 + 4, x1 + 4 - x) / 4);
-      hg[y * w + x] = Math.max(hg[y * w + x], e * (1 - (yc - sh / 2 - y) / 6));
-    }
-  }
-  for (let y = 0; y < h; y++) for (const x of [0, 1, w - 2, w - 1]) hg[y * w + x] = 0.6;    // rib between columns
-  return { map: tex(cc, true), alpha: tex(ca, false), normal: normalTex(hg, w, h, 2.2) };
-})();
-// coil face: fin edges (drawn coarser than the real 22 per inch so they don't shimmer) and the tube rows
-const FINS = (() => {
-  const w = 64, h = 64, cc = canvas(w, h), c = cc.getContext('2d'), hg = new Float32Array(w * h);
-  c.fillStyle = '#b9bec2'; c.fillRect(0, 0, w, h);
-  for (let x = 0; x < w; x += 8) { c.fillStyle = 'rgba(70,76,82,.55)'; c.fillRect(x, 0, 2, h); for (let y = 0; y < h; y++) hg[y * w + x] = 1; }
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
-  return { map: tex(cc, true), normal: normalTex(hg, w, h, 1.5) };
-})();
-// soft ground shadow from the footprint
-const SHADOW = (() => {
-  const S = 256, k = S / 60, cc = canvas(S, S), c = cc.getContext('2d');
-  c.translate(S / 2, S / 2);
-  c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 26; c.shadowOffsetX = 2000;
-  c.fillStyle = '#000'; c.beginPath();
-  outline.forEach((p, i) => (i ? c.lineTo : c.moveTo).call(c, p.x * k * 1.02 - 2000, p.y * k * 1.02));
-  c.fill();
-  const t = new THREE.CanvasTexture(cc); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
-
-// ---------- materials ----------
-const mat = {
-  paint: () => new THREE.MeshStandardMaterial({ color: PAINT, roughness: 0.5, metalness: 0.12, envMapIntensity: 0.8 }),
-  louver: () => new THREE.MeshStandardMaterial({ color: 0xffffff, map: LOUVER.map, alphaMap: LOUVER.alpha, normalMap: LOUVER.normal,
-    alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.12, envMapIntensity: 0.8 }),
-  zinc: () => new THREE.MeshStandardMaterial({ color: 0xa4a9ad, roughness: 0.42, metalness: 0.75 }),
-  hdpe: () => new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.8, metalness: 0 }),
-  fins: () => new THREE.MeshStandardMaterial({ color: 0xffffff, map: FINS.map, normalMap: FINS.normal, roughness: 0.45, metalness: 0.6, side: THREE.DoubleSide }),
-  alu: () => new THREE.MeshStandardMaterial({ color: 0xc9ced2, roughness: 0.32, metalness: 0.9 }),
-  pvc: () => new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: 0.55, metalness: 0.1 }),
-  copper: () => new THREE.MeshStandardMaterial({ color: 0xc27a4e, roughness: 0.3, metalness: 1 }),
-  brass: () => new THREE.MeshStandardMaterial({ color: 0xc9a046, roughness: 0.32, metalness: 1 }),
-  steel: () => new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.35, metalness: 0.9 }),
-  shell: () => new THREE.MeshStandardMaterial({ color: 0x26282b, roughness: 0.45, metalness: 0.35 }),
-  motor: () => new THREE.MeshStandardMaterial({ color: 0x3b3f44, roughness: 0.5, metalness: 0.45 }),
-  plastic: (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0 }),
-  rubber: () => new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9, metalness: 0 })
-};
-
-// ---------- parts ----------
-const root = new THREE.Group(); root.name = 'Lennox EL16XC1-048';
-scene.add(root);
-const parts = [];
-function part(name, { glass = false } = {}) {
-  const g = new THREE.Group(); g.name = name; g.userData = { part: true, glass, mats: [], op: 1 };
+// build every factory part that has a drawing, in sheet order
+for (const e of SHEET.parts) {
+  if (e.status !== 'factory' || !e.draw) continue;
+  const g = new THREE.Group(); g.name = e.name;
+  g.userData = { part: true, sheet: e, glass: !!e.glass, see: e.see ?? 0.12, seeTap: !!e.seeTap, small: !!e.small, mats: [], op: 1 };
+  BUILD[e.draw](g, e);
   parts.push(g); root.add(g);
-  return g;
 }
-function add(p, geom, m, name) {
-  const mesh = new THREE.Mesh(geom, m); mesh.name = name || p.name;
-  mesh.castShadow = true; mesh.receiveShadow = true;
-  if (!p.userData.mats.includes(m)) p.userData.mats.push(m);
-  p.add(mesh); return mesh;
-}
+const partById = id => parts.find(p => p.userData.sheet.id === id);
 
-// Base pan: zinc-coated tray on four HDPE support feet (large base layout from the table)
-{
-  const p = part('Base pan');
-  const pan = new THREE.ExtrudeGeometry(shapeOf(offset(outline, BODY_INSET + 0.1)), { depth: PAN_TOP - FOOT_H - 0.15, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.15, bevelSegments: 1, curveSegments: 1 });
-  pan.rotateX(-Math.PI / 2); pan.translate(0, FOOT_H, 0);
-  add(p, pan, mat.zinc(), 'Base pan');
-  // foot centres measured from the base's left / bottom reference lines (top view frame), then into world
-  const left = BODY_INSET, bottom = B - BODY_INSET;
-  const fx0 = left + BASE.F, fx1 = fx0 + BASE.G;
-  const feet = [[fx0, bottom - BASE.E, 0], [fx0, bottom - BASE.E - BASE.D, 0], [fx1, bottom - BASE.J, 1], [fx1, bottom - BASE.J - BASE.K, 1]];
-  const footGeoms = [];
-  for (const [x, y] of feet) {
-    const c = toWorld([x, y]), dir = V2(centroid.x - c.x, centroid.y - c.y).normalize();   // the bone runs in toward the middle
-    const far = V2(c.x + dir.x * 6.2, c.y + dir.y * 6.2), ang = Math.atan2(dir.y, dir.x);
-    footGeoms.push(placed(new THREE.CylinderGeometry(1.05, 1.05, FOOT_H, 20), at(c.x, FOOT_H / 2, c.y)));
-    footGeoms.push(placed(new THREE.CylinderGeometry(1.45, 1.45, FOOT_H, 24), at(far.x, FOOT_H / 2, far.y)));
-    const web = new THREE.BoxGeometry(6.2, FOOT_H * 0.9, 1.3);
-    web.rotateY(-ang); web.translate((c.x + far.x) / 2, FOOT_H * 0.45, (c.y + far.y) / 2);
-    footGeoms.push(web);
-  }
-  add(p, merge(footGeoms), mat.hdpe(), 'Support feet');
-}
-
-// Cabinet panels with the louvered coil guard; the service corner is a plain panel with the valve opening
-{
-  const p = part('Cabinet panels with louvered coil guard', { glass: true });
-  const lo = PAN_TOP + 1.2, hi = A - CAP_T - 1.0;
-  const len = runLength(body, coilRun), cols = Math.round(len / 5.2);
-  // columns run around the coil side; the bands above and below the louvers are plain
-  add(p, strip(body, coilRun, lo, hi, { uPer: cols / len, vPer: 1 / 5.2, vOff: lo }), mat.louver(), 'Louvered coil guard');
-  const plain = mat.paint(); plain.side = THREE.DoubleSide;
-  add(p, merge([strip(body, coilRun, PAN_TOP - 0.3, lo), strip(body, coilRun, hi, A - CAP_T + 0.05)]), plain, 'Panel bands');
-  // service corner: full height above the opening, sides beside it
-  const n = svcRun.length, w0 = Math.round(n * 0.22), w1 = Math.round(n * 0.78), OPEN_TOP = 10.5;
-  add(p, merge([
-    strip(body, svcRun, OPEN_TOP, A - CAP_T + 0.05),
-    strip(body, svcRun.slice(0, w0 + 1), PAN_TOP - 0.3, OPEN_TOP),
-    strip(body, svcRun.slice(w1), PAN_TOP - 0.3, OPEN_TOP)
-  ]), plain, 'Service corner panel');
-  p.userData.window = { w0, w1, OPEN_TOP };
-}
-
-// Coil wrap: two-row aluminum coil around the louvered sides, with tube sheets and hairpin ends
-{
-  const p = part('Coil wrap', { glass: true });
-  const outer = offset(body, COIL_OUT), inner = offset(body, COIL_IN), len = runLength(outer, coilRun);
-  const fm = mat.fins();
-  add(p, strip(outer, coilRun, COIL_Y0, COIL_Y1, { uPer: 1, vPer: 1 }), fm, 'Coil fins');
-  add(p, strip(inner, coilRun, COIL_Y0, COIL_Y1, { uPer: 1, vPer: 1, inward: true }), fm, 'Coil fins (inside face)');
-  add(p, merge([band(outer, inner, coilRun, COIL_Y1, true), band(outer, inner, coilRun, COIL_Y0, false)]), mat.alu(), 'Coil edges');
-  // tube sheets and hairpin bends at both ends
-  const sheets = [], ends = [coilRun[0], coilRun[coilRun.length - 1]];
-  const bend = new THREE.TorusGeometry(0.5, TUBE_OD / 2, 6, 10, Math.PI);
-  const tubes = Math.floor((COIL_Y1 - COIL_Y0 - 1) / 1.0);
-  const pins = new THREE.InstancedMesh(bend, mat.alu(), ends.length * COIL_ROWS * Math.ceil(tubes / 2));
-  pins.name = 'Hairpin bends'; pins.castShadow = true;
-  let n = 0;
-  ends.forEach((k, e) => {
-    const nb = e === 0 ? coilRun[1] : coilRun[coilRun.length - 2];
-    const t3 = new THREE.Vector3(outer[k].x - outer[nb].x, 0, outer[k].y - outer[nb].y).normalize();  // pointing out of the coil end
-    const mid = V2((outer[k].x + inner[k].x) / 2, (outer[k].y + inner[k].y) / 2);
-    const across = V2(inner[k].x - outer[k].x, inner[k].y - outer[k].y);
-    const th = across.length();
-    const sh = new THREE.BoxGeometry(0.12, COIL_Y1 - COIL_Y0 + 0.6, th + 0.5);
-    sh.rotateY(-Math.atan2(across.y, across.x) + Math.PI / 2);
-    sh.translate(mid.x + t3.x * 0.1, (COIL_Y0 + COIL_Y1) / 2, mid.y + t3.z * 0.1);
-    sheets.push(sh);
-    for (let r = 0; r < COIL_ROWS; r++) {
-      const f = (r + 0.5) / COIL_ROWS, rx = outer[k].x + across.x * f, rz = outer[k].y + across.y * f;
-      for (let i = e; i + 1 < tubes; i += 2) {
-        const y = COIL_Y0 + 1 + i + 0.5;
-        const up = new THREE.Vector3(0, 1, 0), z = new THREE.Vector3().crossVectors(up, t3);
-        const m = new THREE.Matrix4().makeBasis(up, t3, z).setPosition(rx + t3.x * 0.2, y, rz + t3.z * 0.2);
-        pins.setMatrixAt(n++, m);
-      }
-    }
-  });
-  pins.count = n;
-  p.add(pins); p.userData.mats.push(pins.material);
-  add(p, merge(sheets), mat.zinc(), 'Tube sheets');
-  p.userData.ends = ends.map(k => ({ out: outer[k], inn: inner[k] }));
-}
-
-// Top grille: painted top panel with the round opening, PVC-coated wire guard (rings + 6 spokes) and centre plate
-const gc = toWorld(GRILLE_C);
-{
-  const p = part('Top grille', { glass: true });
-  const sh = shapeOf(outline);
-  const hole = new THREE.Path(); hole.absarc(gc.x, -gc.y, GRILLE_R + 0.3, 0, Math.PI * 2, true);
-  sh.holes.push(hole);
-  const cap = new THREE.ExtrudeGeometry(sh, { depth: CAP_T - 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 2, curveSegments: 48 });
-  cap.rotateX(-Math.PI / 2); cap.translate(0, A - CAP_T + 0.25, 0);
-  add(p, cap, mat.paint(), 'Top panel');
-  const yg = A - 0.35, wires = [];
-  for (let r = GRILLE_HUB + 0.5; r <= GRILLE_R + 0.01; r += (GRILLE_R - GRILLE_HUB - 0.5) / 13) {
-    const t = new THREE.TorusGeometry(r, 0.085, 5, Math.max(24, Math.round(r * 7))); t.rotateX(Math.PI / 2); t.translate(gc.x, yg, gc.y); wires.push(t);
-  }
-  for (let i = 0; i < 6; i++) {
-    const a = Math.PI / 6 + i * Math.PI / 3, s = new THREE.CylinderGeometry(0.11, 0.11, GRILLE_R + 0.4 - GRILLE_HUB, 6);
-    s.rotateZ(Math.PI / 2); s.translate((GRILLE_HUB + GRILLE_R + 0.4) / 2, 0, 0); s.rotateY(-a); s.translate(gc.x, yg - 0.16, gc.y); wires.push(s);
-  }
-  wires.push(placed(new THREE.CylinderGeometry(GRILLE_HUB, GRILLE_HUB, 0.12, 40), at(gc.x, yg - 0.1, gc.y)));
-  add(p, merge(wires), mat.pvc(), 'Wire fan guard');
-}
-
-// Fan motor: hangs from the guard's centre plate, shaft down (size from the top view's centre plate and the cutaway)
-const MOTOR_TOP = A + 0.6, MOTOR_H = 7.1, MOTOR_R = 2.75;
-{
-  const p = part('Fan motor');
-  const yb = MOTOR_TOP - MOTOR_H;
-  const shell = new THREE.CylinderGeometry(MOTOR_R, MOTOR_R, MOTOR_H - 1.6, 32); shell.translate(gc.x, yb + 0.8 + (MOTOR_H - 1.6) / 2, gc.y);
-  const bellTop = new THREE.CylinderGeometry(MOTOR_R - 0.5, MOTOR_R, 0.8, 32); bellTop.translate(gc.x, MOTOR_TOP - 0.4, gc.y);
-  const bellBot = new THREE.CylinderGeometry(MOTOR_R, MOTOR_R - 0.6, 0.8, 32); bellBot.translate(gc.x, yb + 0.4, gc.y);
-  add(p, merge([shell, bellTop, bellBot]), mat.motor(), 'Motor body');
-  const ribs = [];
-  for (let i = 0; i < 4; i++) { const r = new THREE.TorusGeometry(MOTOR_R + 0.03, 0.06, 4, 32); r.rotateX(Math.PI / 2); r.translate(gc.x, yb + 1.8 + i * 1.2, gc.y); ribs.push(r); }
-  ribs.push(placed(new THREE.CylinderGeometry(0.25, 0.25, 2.2, 12), at(gc.x, yb - 1.0, gc.y)));
-  add(p, merge(ribs), mat.steel(), 'Shaft and bands');
-}
-
-// Fan blade: 22 in, 4 swept, pitched aluminum blades on a steel hub
-const FAN_Y = MOTOR_TOP - MOTOR_H - 1.6;
-let fan;
-{
-  const p = part('Fan blade');
-  fan = new THREE.Group(); fan.position.set(gc.x, FAN_Y, gc.y); p.add(fan);
-  const R = FAN_D / 2, r0 = 2.0, NI = 14, NJ = 6, P = [], U = [], I = [];
-  for (let i = 0; i <= NI; i++) {
-    const s = i / NI, r = r0 + (R - r0) * s;
-    const lead = 0.42 + 0.22 * s * s, trail = -0.38 + 0.12 * s;        // swept forward toward the tip
-    const tipRound = s > 0.86 ? Math.sqrt(1 - ((s - 0.86) / 0.14) ** 2) : 1;
-    const mid = (lead + trail) / 2, half = (lead - trail) / 2 * tipRound;
-    const pitch = THREE.MathUtils.degToRad(30 - 12 * s);
-    for (let j = 0; j <= NJ; j++) {
-      const a = mid - half + (2 * half) * j / NJ, tang = (a - mid) * r;
-      P.push(Math.cos(a) * r, -tang * Math.tan(pitch) * 0.6 + 0.4 * s * s, Math.sin(a) * r);   // pitch, plus a little cup toward the tip
-      U.push(s, j / NJ);
-      if (i && j) { const q = i * (NJ + 1) + j; I.push(q - NJ - 2, q - 1, q - NJ - 1, q - NJ - 1, q - 1, q); }
-    }
-  }
-  const one = new THREE.BufferGeometry();
-  one.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  one.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-  one.setIndex(I); one.computeVertexNormals();
-  const blades = [];
-  for (let b = 0; b < FAN_BLADES; b++) blades.push(one.clone().rotateY(b * Math.PI * 2 / FAN_BLADES));
-  const bm = mat.alu(); bm.side = THREE.DoubleSide; bm.roughness = 0.38;
-  const m = new THREE.Mesh(merge(blades), bm); m.name = 'Blades'; m.castShadow = true; m.receiveShadow = true;
-  fan.add(m); p.userData.mats.push(bm);
-  const hub = new THREE.Mesh(merge([new THREE.CylinderGeometry(2.1, 2.1, 0.7, 32), placed(new THREE.CylinderGeometry(0.7, 0.7, 1.6, 16), at(0, 0.8, 0))]), mat.steel());
-  hub.name = 'Hub'; hub.castShadow = true; fan.add(hub); p.userData.mats.push(hub.material);
-}
-
-// Compressor: scroll, black shell with domed ends on rubber-grommeted mounting feet (size scaled from the cutaway)
-const COMP = { c: toWorld([21.5, 17.5]), r: 4.55, y0: PAN_TOP + 0.9, h: 15.3 };
-{
-  const p = part('Compressor');
-  const { r, y0, h } = COMP, dome = 2.4, prof = [];
-  prof.push(V2(0, 0));
-  for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; prof.push(V2(Math.sin(a) * r * 0.98, dome * 0.55 * (1 - Math.cos(a)))); }
-  prof.push(V2(r, dome * 0.55 + 0.2), V2(r, h - dome - 0.3), V2(r + 0.08, h - dome - 0.2), V2(r + 0.08, h - dome), V2(r, h - dome + 0.05));
-  for (let i = 1; i <= 10; i++) { const a = (i / 10) * Math.PI / 2; prof.push(V2(Math.cos(a) * r, h - dome + Math.sin(a) * dome)); }
-  const shell = new THREE.LatheGeometry(prof, 40); shell.translate(COMP.c.x, y0, COMP.c.y);
-  add(p, shell, mat.shell(), 'Compressor shell');
-  // mounting plate with three feet and grommets
-  const feetG = [], grom = [];
-  feetG.push(placed(new THREE.CylinderGeometry(r * 0.95, r * 0.95, 0.25, 3), at(COMP.c.x, y0 - 0.1, COMP.c.y)));
-  for (let i = 0; i < 3; i++) {
-    const a = i * Math.PI * 2 / 3 + Math.PI / 6, x = COMP.c.x + Math.cos(a) * r * 1.02, z = COMP.c.y + Math.sin(a) * r * 1.02;
-    grom.push(placed(new THREE.CylinderGeometry(0.6, 0.7, 0.8, 14), at(x, PAN_TOP + 0.4, z)));
-  }
-  add(p, merge(feetG), mat.steel(), 'Mounting plate');
-  add(p, merge(grom), mat.rubber(), 'Rubber grommets');
-  // terminal cover on the side, discharge stub on top, suction stub on the side
-  const toSvc = V2(centroid.x - COMP.c.x, centroid.y - COMP.c.y).normalize().negate();
-  const tb = new THREE.BoxGeometry(2.6, 2.2, 1.4); tb.rotateY(-Math.atan2(toSvc.y, toSvc.x) + Math.PI / 2);
-  tb.translate(COMP.c.x + toSvc.x * (r + 0.4), y0 + h * 0.62, COMP.c.y + toSvc.y * (r + 0.4));
-  add(p, tb, mat.plastic(0x2f3134), 'Terminal cover');
-  p.userData.toSvc = toSvc;
-}
-
-// Control box (cover off so the parts inside show), contactor and run capacitor, in the service corner
-const svcMid = svcRun[Math.round(svcRun.length / 2)];
-const svcN = outwardAt(body, svcMid), svcT = V2(-svcN.y, svcN.x);
-const svcP = (along, inn, y) => new THREE.Vector3(body[svcMid].x + svcT.x * along - svcN.x * inn, y, body[svcMid].y + svcT.y * along - svcN.y * inn);
-const svcRot = -Math.atan2(svcN.y, svcN.x) + Math.PI / 2;   // turns a box so its +Z faces out of the corner
-const BOX = { w: 7, h: 18, d: 3.5, y0: 12.5, inset: 2.6 };
-{
-  const p = part('Control box');
-  const g = [], c = svcP(0, BOX.inset + BOX.d / 2, BOX.y0 + BOX.h / 2), t = 0.06;
-  const sides = [[BOX.w, BOX.h, t, 0, 0, -BOX.d / 2], [t, BOX.h, BOX.d, -BOX.w / 2, 0, 0], [t, BOX.h, BOX.d, BOX.w / 2, 0, 0], [BOX.w, t, BOX.d, 0, BOX.h / 2, 0], [BOX.w, t, BOX.d, 0, -BOX.h / 2, 0]];
-  for (const [w, h, d, x, y, z] of sides) g.push(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
-  const m = new THREE.Matrix4().makeRotationY(svcRot).setPosition(c);
-  add(p, merge(g).applyMatrix4(m), mat.zinc(), 'Control box');
-}
-const inBox = (x, y, z) => new THREE.Matrix4().makeRotationY(svcRot).setPosition(svcP(x, BOX.inset + BOX.d - z, BOX.y0 + y));
-{
-  // Contactor: single-pole style, light grey body, black coil housing, brass lug screws (scaled from the cutaway)
-  const p = part('Contactor');
-  const m = inBox(-1.2, 13.5, 0);
-  add(p, new THREE.BoxGeometry(2.6, 2.1, 1.2).translate(0, 0, 0.6).applyMatrix4(m), mat.plastic(0xd9d7d0), 'Contactor body');
-  add(p, new THREE.BoxGeometry(1.5, 1.2, 0.9).translate(0, 0, 1.55).applyMatrix4(m), mat.plastic(0x222222), 'Coil housing');
-  const lugs = [];
-  for (const x of [-0.85, 0.85]) for (const y of [-0.8, 0.8]) lugs.push(new THREE.CylinderGeometry(0.2, 0.2, 0.25, 12).rotateX(Math.PI / 2).translate(x, y, 1.3));
-  add(p, merge(lugs).applyMatrix4(m), mat.brass(), 'Lug screws');
-}
-{
-  // Run capacitor: round aluminum can, three terminals on top (scaled from the cutaway)
-  const p = part('Run capacitor');
-  const m = inBox(1.6, 6.5, 0);
-  add(p, new THREE.CylinderGeometry(1.25, 1.25, 3.3, 32).translate(0, 0, 0).translate(0, 0, 1.45).applyMatrix4(m), mat.alu(), 'Capacitor can');
-  add(p, new THREE.CylinderGeometry(1.1, 1.1, 0.25, 32).translate(0, 1.78, 1.45).applyMatrix4(m), mat.plastic(0x2a2a2a), 'Terminal top');
-  const tm = [];
-  for (let i = 0; i < 3; i++) tm.push(new THREE.BoxGeometry(0.3, 0.45, 0.06).translate((i - 1) * 0.6, 2.1, 1.45));
-  add(p, merge(tm).applyMatrix4(m), mat.steel(), 'Terminals');
-  add(p, new THREE.BoxGeometry(2.8, 0.5, 0.08).translate(0, -0.6, 0.06).applyMatrix4(m), mat.steel(), 'Mounting strap');
-}
-
-// Service valves: brass liquid (3/8) and suction (7/8) valves in the corner opening, with the copper lines inside
-{
-  const p = part('Service valves');
-  const sizes = [{ y: SUC_Y, along: 1.6, od: SUC_OD, body: [1.7, 1.9, 1.7], key: 'suction' }, { y: LIQ_Y, along: -1.6, od: LIQ_OD, body: [1.2, 1.5, 1.2], key: 'liquid' }];
-  const brass = [], caps = [], stubs = [];
-  const ends = {};
-  for (const v of sizes) {
-    const c = svcP(v.along, 1.8, v.y), m = new THREE.Matrix4().makeRotationY(svcRot).setPosition(c);
-    brass.push(new THREE.BoxGeometry(...v.body).applyMatrix4(m));
-    brass.push(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 6).translate(0, v.body[1] / 2 + 0.35, 0).applyMatrix4(m));   // stem cap (hex)
-    caps.push(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 12).rotateZ(Math.PI / 2).translate(v.body[0] / 2 + 0.25, 0.2, 0).applyMatrix4(m)); // service port cap
-    // sweat stub pointing out of the corner
-    stubs.push(new THREE.CylinderGeometry(v.od / 2, v.od / 2, 2.2, 16).rotateX(Math.PI / 2).translate(0, 0, v.body[2] / 2 + 1.1).applyMatrix4(m));
-    ends[v.key] = new THREE.Vector3(0, 0, -v.body[2] / 2).applyMatrix4(m);
-  }
-  brass.push(new THREE.BoxGeometry(5.6, 0.12, 2.2).applyMatrix4(new THREE.Matrix4().makeRotationY(svcRot).setPosition(svcP(0, 1.8, 3.2))));
-  add(p, merge(brass), mat.brass(), 'Valve bodies');
-  add(p, merge(caps), mat.plastic(0x2a2a2a), 'Port caps');
-  // copper: suction valve to compressor, liquid valve to the coil, compressor discharge to the coil
-  const coil = parts.find(q => q.name === 'Coil wrap').userData.ends;
-  const cE = (e, y) => new THREE.Vector3((e.out.x + e.inn.x) / 2, y, (e.out.y + e.inn.y) / 2);
-  const ts = parts.find(q => q.name === 'Compressor').userData.toSvc;
-  const sucPort = new THREE.Vector3(COMP.c.x + ts.x * COMP.r * 0.7 + ts.y * COMP.r * 0.7, COMP.y0 + 6.5, COMP.c.y + ts.y * COMP.r * 0.7 - ts.x * COMP.r * 0.7);
-  const top = new THREE.Vector3(COMP.c.x, COMP.y0 + COMP.h + 0.6, COMP.c.y);
-  const tube = (pts, od) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 48, od / 2, 10);
-  const nearEnd = (q) => coil.reduce((b, e) => (cE(e, 0).distanceTo(q) < cE(b, 0).distanceTo(q) ? e : b), coil[0]);
-  const eS = ends.suction, eL = ends.liquid;
-  const coilA = nearEnd(eL), coilB = coil.find(e => e !== coilA);
-  stubs.push(tube([eS, eS.clone().lerp(sucPort, 0.35).setY(SUC_Y + 0.4), sucPort.clone().lerp(eS, 0.25).setY(sucPort.y - 1), sucPort], SUC_OD));
-  const liqIn = cE(coilA, COIL_Y0 + 1.5);
-  stubs.push(tube([eL, eL.clone().lerp(liqIn, 0.4).setY(LIQ_Y), liqIn.clone().setY(LIQ_Y + 0.8), liqIn], LIQ_OD));
-  const disIn = cE(coilB, COIL_Y1 - 6);   // kept below the fan blade
-  stubs.push(tube([top, top.clone().setY(top.y + 2), top.clone().lerp(disIn, 0.5).setY(disIn.y + 0.5), disIn], 0.5));
-  add(p, merge(stubs), mat.copper(), 'Copper lines');
-}
-
-// ground and its soft shadow
-{
-  const g = new THREE.Mesh(new THREE.CircleGeometry(400, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9ccce, roughness: 1, metalness: 0 }));
-  g.name = 'Ground'; g.receiveShadow = false; scene.add(g);
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: SHADOW, transparent: true, opacity: 0.85, depthWrite: false }));
-  s.position.y = 0.02; s.name = 'Ground shadow'; scene.add(s);
-}
+// ground, and its two soft shadows (basic materials: cheap shaders, no lighting needed)
+const ground = new THREE.Mesh(new THREE.CircleGeometry(400, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd9dbdd }));
+ground.name = 'Ground'; scene.add(ground);
+const shadowPlane = (t, y) => {
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 1, depthWrite: false }));
+  s.position.y = y; s.renderOrder = -1; scene.add(s); return s;
+};
+const wideShadow = shadowPlane(shadowTex(outline, 26, 1.02, 0.75), 0.02);                       // under the closed cabinet
+const contactShadow = shadowPlane(shadowTex(offset(outline, K.bodyInset + 0.4), 7, 1.0, 0.6), 0.03);   // just under the base pan
 // each part keeps its own materials, so it can fade on its own
-for (const p of parts) p.userData.mats.forEach(m => { m.userData.base = { side: m.side }; });
+if (COLD) {   // test only: a comment unique to this load in every shader, so the driver can't reuse a compiled one
+  const nonce = Math.random().toString(36).slice(2);
+  scene.traverse(o => { if (o.material) { o.material.onBeforeCompile = s => { s.vertexShader = '// ' + nonce + '\n' + s.vertexShader; }; o.material.customProgramCacheKey = () => nonce; } });
+}
+const T_BUILT = performance.now();
 
-// ---------- controls: one finger spins, two fingers pinch to zoom ----------
+// =====================================================================================================
+// controls: one finger spins, two fingers pinch to zoom
+// =====================================================================================================
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, A * 0.45, 0);
 controls.enableDamping = true; controls.dampingFactor = 0.12;
@@ -551,19 +806,30 @@ controls.maxPolarAngle = Math.PI * 0.495;
 controls.update();
 controls.saveState();
 
-// ---------- fading: see-through and tap-a-part ----------
+// =====================================================================================================
+// fading: see-through and tap-a-part
+// =====================================================================================================
 let seeThrough = false, picked = null;
-const nameEl = document.getElementById('name'), DEFAULT_NAME = 'Lennox EL16XC1-048';
-const targetOp = p => (picked ? (p === picked ? 1 : 0.1) : seeThrough && p.userData.glass ? 0.16 : 1);
+const nameEl = document.getElementById('name'), DEFAULT_NAME = SHEET.model;
+const targetOp = p => (picked ? (p === picked ? 1 : 0.1) : seeThrough && p.userData.glass ? p.userData.see : 1);
 let fading = false;
 function applyOp(p, o) {
   p.userData.op = o;
   for (const m of p.userData.mats) {
     const tr = o < 0.999;
-    if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }   // solid and see-through draw with different shaders
+    // a cut-out (alpha-tested) material scales its cut-off with the fade, or a fade below one half would cut it away entirely
+    if (m.userData.cut0 === undefined) m.userData.cut0 = m.alphaTest;
+    if (m.userData.cut0 > 0) m.alphaTest = Math.max(0.01, m.userData.cut0 * o);
+    if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }   // the see-through shader was compiled ahead (warmUp)
     m.opacity = o; m.depthWrite = !tr;
   }
-  p.traverse(o2 => { if (o2.isMesh) o2.castShadow = p.userData.op > 0.5; });
+  p.traverse(o2 => { if (o2.isMesh) o2.castShadow = o > 0.5; });
+}
+// the ground shadows follow what is solid: the wide one with the closed cabinet, the contact one with the base pan
+function stepShadows() {
+  const cab = partById('louvers').userData.op, pan = partById('basePan').userData.op;
+  wideShadow.material.opacity = 0.85 * THREE.MathUtils.clamp((cab - 0.2) / 0.8, 0, 1);
+  contactShadow.material.opacity = 0.55 * THREE.MathUtils.clamp((pan - 0.1) / 0.9, 0, 1);
 }
 function stepFades(dt) {
   let moving = false;
@@ -573,7 +839,8 @@ function stepFades(dt) {
     applyOp(p, o + (t - o) * Math.min(1, dt / 70));
     moving = true;
   }
-  if (fading && !moving) renderer.shadowMap.needsUpdate = true;   // shadows follow what is solid now
+  stepShadows();
+  if (fading && !moving) renderer.shadowMap.needsUpdate = true;   // the shadow map follows what is solid now
   fading = moving;
   return moving;
 }
@@ -586,8 +853,58 @@ const seeBtn = document.getElementById('see');
 seeBtn.addEventListener('click', () => { seeThrough = !seeThrough; seeBtn.setAttribute('aria-pressed', seeThrough); setPicked(null); });
 document.getElementById('reset').addEventListener('click', () => { controls.reset(); camera.position.copy(homePos()); controls.update(); request(); });
 
+// finger-sized tap areas for small parts: a few points on each, checked on screen
+for (const p of parts) if (p.userData.small) {
+  p.updateMatrixWorld(true);
+  const pts = [];
+  p.traverse(o => {
+    if (!o.isMesh) return;
+    const a = o.geometry.attributes.position, step = Math.max(1, Math.floor(a.count / 48));
+    for (let i = 0; i < a.count; i += step) pts.push(V3(a.getX(i), a.getY(i), a.getZ(i)).applyMatrix4(o.matrixWorld));
+  });
+  p.userData.tapPts = pts;
+}
+const TAP_R = 24;   // CSS pixels: about a fingertip's half-width
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tmp = new THREE.Vector3();
+const partOf = o => { while (o && !o.userData.part) o = o.parent; return o; };
+function pickAt(cx, cy) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(parts, true);
+  let hit = null, hitD = Infinity, coilHit = null;
+  for (const h of hits) {
+    const p = partOf(h.object);
+    if (!p) continue;
+    if (!picked && seeThrough && p.userData.glass) {
+      if (p.userData.seeTap && !coilHit) coilHit = { p, d: h.distance };   // the faded coil: taken if nothing solid is behind it
+      continue;
+    }
+    if (picked && p !== picked && p.userData.op < 0.5 && hits.some(h2 => partOf(h2.object) === picked)) continue;
+    hit = p; hitD = h.distance; break;
+  }
+  if (!hit && coilHit) ({ p: hit, d: hitD } = coilHit);
+  if (!hit && seeThrough && !picked && hits.length) { hit = partOf(hits[0].object); hitD = hits[0].distance; }
+  // a small part within a fingertip of the tap wins, unless something solid is clearly in front of it;
+  // the nearest one on screen that is not hidden that way
+  const near = [];
+  for (const p of parts) {
+    if (!p.userData.small || p === hit) continue;
+    let bd = TAP_R, bz = 0;
+    for (const w of p.userData.tapPts) {
+      tmp.copy(w).project(camera);
+      if (tmp.z > 1 || tmp.z < -1) continue;
+      const d = Math.hypot((tmp.x + 1) / 2 * r.width + r.left - cx, (1 - tmp.y) / 2 * r.height + r.top - cy);
+      if (d < bd) { bd = d; bz = w.distanceTo(camera.position); }
+    }
+    if (bd < TAP_R) near.push({ p, d: bd, z: bz });
+  }
+  const solidInFront = z => hit && !hit.userData.small && hit.userData.op >= 0.5 && !(seeThrough && hit.userData.glass) && hitD < z - 2;
+  const best = near.sort((a, b) => a.d - b.d).find(c => !solidInFront(c.z));
+  if (best && (!hit || !hit.userData.small)) hit = best.p;   // a direct hit on a small part stands
+  return hit;
+}
 // a tap (not a drag) picks the part under the finger
-const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 let down = null, touches = 0;
 renderer.domElement.addEventListener('pointerdown', e => { touches++; down = touches === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
 renderer.domElement.addEventListener('pointercancel', () => { touches = Math.max(0, touches - 1); down = null; });
@@ -595,26 +912,19 @@ renderer.domElement.addEventListener('pointerup', e => {
   touches = Math.max(0, touches - 1);
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 || performance.now() - down.t > 500) { down = null; return; }
   down = null;
-  const r = renderer.domElement.getBoundingClientRect();
-  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-  ray.setFromCamera(ptr, camera);
-  const hits = ray.intersectObjects(parts, true);
-  const partOf = o => { while (o && !o.userData.part) o = o.parent; return o; };
-  let hit = null;
-  for (const h of hits) {
-    const p = partOf(h.object);
-    if (!p) continue;
-    if (!picked && seeThrough && p.userData.glass) continue;     // see through the glass to what is inside
-    if (picked && p !== picked && p.userData.op < 0.5 && hits.some(h2 => partOf(h2.object) === picked)) continue;
-    hit = p; break;
-  }
-  if (!hit && seeThrough && !picked && hits.length) hit = partOf(hits[0].object);
+  const hit = pickAt(e.clientX, e.clientY);
   setPicked(hit && hit !== picked ? hit : null);
 });
 
-// ---------- drawing only when something moves ----------
+// =====================================================================================================
+// drawing only when something moves; the corner readout shows where the load time went
+// =====================================================================================================
 const hud = document.getElementById('hud');
-let loadMs = 0, scheduled = false, last = 0, frames = [], idleTimer = 0;
+const sec = ms => (ms / 1000).toFixed(2);
+let spinUntil = 0, scheduled = false, last = 0, frames = [], idleTimer = 0, firstShown = 0, compileMs = 0;
+let tris = 0;
+scene.traverse(o => { if (o.isMesh && o.geometry.index) tris += o.geometry.index.count / 3; });
+const loadText = () => `Load ${sec(firstShown)} s\ndownload ${sec(T_MODULE)} · build ${sec(T_BUILT - T_MODULE)} · first draw ${sec(firstShown - T_BUILT)}`;
 function request() { if (!scheduled) { scheduled = true; requestAnimationFrame(frame); } }
 controls.addEventListener('change', request);
 function frame(now) {
@@ -624,22 +934,56 @@ function frame(now) {
   controls.update();
   const fadingNow = stepFades(dt);
   renderer.render(scene, camera);
-  if (!loadMs) { loadMs = performance.now(); document.getElementById('msg').remove(); }
   frames.push(now); while (frames.length && now - frames[0] > 1000) frames.shift();
-  hud.textContent = `Load ${(loadMs / 1000).toFixed(2)} s · ${frames.length > 2 ? frames.length + ' fps' : '…'}`;
+  if (firstShown) hud.textContent = `${loadText()}\n${frames.length > 2 ? frames.length + ' fps' : '…'} · ${Math.round(tris / 100) / 10}k triangles`;
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { frames = []; last = 0; hud.textContent = `Load ${(loadMs / 1000).toFixed(2)} s · idle, not drawing`; }, 400);
-  if (fadingNow) request();
+  idleTimer = setTimeout(() => { frames = []; last = 0; if (firstShown) hud.textContent = `${loadText()}\nidle, not drawing · ${Math.round(tris / 100) / 10}k triangles`; }, 400);
+  if (fadingNow || spinUntil > now) { if (spinUntil > now) { spinAz(dt); } request(); }
 }
 new ResizeObserver(() => {
   renderer.setSize(host.clientWidth, host.clientHeight);
   camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix();
   request();
 }).observe(host);
-renderer.shadowMap.needsUpdate = true;
-request();
 
-// for the test report: how heavy the model is
-let tris = 0;
-scene.traverse(o => { if (o.isMesh && o.geometry.index) tris += (o.geometry.index.count / 3) * (o.isInstancedMesh ? o.count : 1); });
-window.__model = { parts: parts.map(p => p.name), objects: parts, triangles: Math.round(tris), builtMs: Math.round(performance.now() - t0), rpm: FAN_RPM };
+// first draw: compile every shader first (in parallel where the browser can), draw, and stop the clock
+// when that frame is on screen
+renderer.shadowMap.needsUpdate = true;
+stepShadows();
+const tc = performance.now();
+await renderer.compileAsync(scene, camera);
+compileMs = performance.now() - tc;
+renderer.render(scene, camera);
+requestAnimationFrame(() => {
+  firstShown = performance.now();
+  document.getElementById('msg')?.remove();
+  hud.textContent = `${loadText()}\nidle, not drawing · ${Math.round(tris / 100) / 10}k triangles`;
+  setTimeout(warmUp, 300);
+});
+
+// after the first draw, quietly compile the see-through versions of the shaders, so the first fade doesn't stutter
+async function warmUp() {
+  const all = [...new Set(parts.flatMap(p => p.userData.mats))];
+  const was = all.map(m => m.transparent);
+  all.forEach(m => { m.transparent = true; m.needsUpdate = true; });
+  const t = performance.now();
+  await renderer.compileAsync(scene, camera);
+  all.forEach((m, i) => { if (m.transparent !== was[i]) { m.transparent = was[i]; m.needsUpdate = true; } });
+  window.__model.warmUpMs = Math.round(performance.now() - t);
+}
+
+// test hook: spin the camera for a while, to read the frame rate
+const spinAz = dt => { const off = camera.position.clone().sub(controls.target); off.applyAxisAngle(V3(0, 1, 0), dt * 0.0012); camera.position.copy(controls.target).add(off); };
+
+// for the test report
+const res = performance.getEntriesByType('resource').filter(r => r.name.endsWith('.js'));
+window.__model = {
+  sheet: SHEET, parts: parts.map(p => p.name), objects: parts, triangles: Math.round(tris),
+  timing: {
+    downloadMs: Math.round(T_MODULE), lastScriptMs: Math.round(Math.max(...res.map(r => r.responseEnd))),
+    envMs: Math.round(T_ENV - T_MODULE), buildMs: Math.round(T_BUILT - T_MODULE), compileMs: Math.round(compileMs),
+    get firstDrawMs() { return Math.round(firstShown - T_BUILT); }, get totalMs() { return Math.round(firstShown); }
+  },
+  get programs() { return renderer.info.programs.length; }, renderer, pickAt, layout: L, body, camera, controls,
+  spin(ms) { return new Promise(done => { frames = []; spinUntil = performance.now() + ms; request(); setTimeout(() => done(frames.length), ms); }); }
+};
