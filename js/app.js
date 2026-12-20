@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v193 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v194 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -561,7 +561,7 @@
 const $=id=>document.getElementById(id);
 const S={cfm:100,mat:'flex',dia:6,rw:8,rh:8,len:25,stretch:1,sag:0,cut:0,kinks:0,collar:'plenum',path:'plenum',wyes:1,wyeLeg:'branch',tdia:12,tlen:20,tcfm:0,tcond:1,zdamp:0,down:2,damper:0.03,bend1:0,bend2:0,bend45:0,boot:'ceil',fr:0.08,avail:0.16,kink:40,boardf:1.2,reg:0.03,cfmTon:350,
          sup:0.10,ret:0.25,fdrop:0,cdrop:0,rated:0.50,tons:3,bcfm:0,zones:1,bypass:'baro',zcall:'all',bset:0.40,satemp:0,
-         refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0,gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65,bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:0,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc',bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bPlenStock:'',bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bFiltD:5,bCabSize:'20x25',bPos:{},bSize:{},bRetD:0,bFlexR:'8',bEff:'80',bSec:'pan',bMeter:'txv',bDrainValve:0,bVent:'gap',bStand:9,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bPsSrc:'est',bAttic:{head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'},bLoc:'attic',bRetChase:0,bChaseHook:'butt',bChase:'10x24',bChaseMat:'metal',bRetAt:{},bLockDucts:0,uName:'',uBrand:'',uBrandX:'',uBrandO:'',uModelI:'',uSerialI:'',uYearI:0,uModelO:'',uSerialO:'',uYearO:0,uBrandC:'',uModelC:'',uSerialC:'',uYearC:0,uFinish:'',brandFin:{lennox:'lgray',goodman:'ggray',carrier:'cgray',trane:'tgray',amana:'agray',rheem:'charcoal',ruud:'rgray'},bOut:{fin:'',pad:'concrete',wall:12,gut:1,cov:'foam',run:'wall',disc:'pull',surge:'none',hs:'none',wind:0,tie:0,comp:'scroll',side:'louver',cH:'',cF:'',cTol:6,cV:440,rH:'',rF:'',cM:0,aH:'',vH:'',aF:'',vF:'',cAuto:'',q:{}},bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1},units:null,unitIx:0,bTopN:0,bTopS:6,bNearN:0,bNearS:7,bFarN:0,bFarS:7,bEndN:0,bEndS:8,bUid:'',hid:''};
+         refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0,gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65,bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:0,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc',bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bPlenStock:'',bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bFiltD:5,bCabSize:'20x25',bPos:{},bSize:{},bRetD:0,bFlexR:'8',bEff:'80',bSec:'pan',bMeter:'txv',bDrainValve:0,bVent:'gap',bStand:9,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bPsSrc:'est',bAttic:{head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'},bLoc:'attic',bRetChase:0,bChaseHook:'butt',bChase:'10x24',bChaseMat:'metal',bRetAt:{},bLockDucts:0,uName:'',uBrand:'',uBrandX:'',uBrandO:'',uModelI:'',uSerialI:'',uYearI:0,uModelO:'',uSerialO:'',uYearO:0,uBrandC:'',uModelC:'',uSerialC:'',uYearC:0,uFinish:'',brandFin:{lennox:'lgray',goodman:'ggray',carrier:'cgray',trane:'tgray',amana:'agray',rheem:'charcoal',ruud:'rgray'},bOut:{fin:'',pad:'concrete',wall:12,gut:1,cov:'foam',run:'wall',disc:'pull',surge:'none',hs:'none',wind:0,tie:0,comp:'scroll',side:'louver',cH:'',cF:'',cTol:6,cV:440,rH:'',rF:'',cM:0,aH:'',vH:'',aF:'',vF:'',cAuto:'',q:{}},bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1},units:null,unitIx:0,bTopN:0,bTopS:6,bNearN:0,bNearS:7,bFarN:0,bFarS:7,bEndN:0,bEndS:8,bUid:'',hid:'',jobName:''};
 /* what belongs to one system (its drawing, readings and labels), as opposed to the Runout screen's single duct */
 const S_INIT=JSON.parse(JSON.stringify(S));
 const UNITKEYS=['avail','sup','ret','fdrop','cdrop','rated','tons','bcfm','cfmTon','zones','bypass','zcall','bset','satemp','refr','sysType','stages','meter','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','mode','cRated','cMeas','cAmps','cVolts','gIn','gDial','gSec','gHv','gAfue','gRise','gRiseLo','gRiseHi'].concat(Object.keys(S_INIT).filter(k=>/^[bu][A-Z]/.test(k)&&k!=='bLockDucts'));
@@ -639,14 +639,19 @@ if((S.brandFinV||0)<5){const bf={...(S.brandFin||{})};if(!bf.lennox||bf.lennox==
 if((S.brandFinV||0)<6){const bf={...(S.brandFin||{})};[['goodman','dblue','ggray'],['carrier','taupe','cgray'],['trane','green2','tgray'],['amana','dblue','agray'],['ruud','charcoal','rgray']].forEach(([b,o0,n])=>{if(!bf[b]||bf[b]===o0)bf[b]=n});S.brandFin=bf;S.brandFinV=6}// (v164) each maker's own colors, from their photos
 {const feet=u=>{if(u&&u.bStand!=null&&![0,6,9].includes(Number(u.bStand)))u.bStand=9};feet(S);if(Array.isArray(S.units))S.units.forEach(feet)}// heater feet come 6" or 9"
 {const noDown=u=>{if(u&&u.bOrient==='down'){u.bOrient='up';u.bLoc='closet'}};noDown(S);if(Array.isArray(S.units))S.units.forEach(noDown)}// no downflows: a saved one comes back as an upflow in the closet
-if(Array.isArray(S.units))S.units=S.units.filter(isObj).slice(0,6);if(!Array.isArray(S.units)||!S.units.length){S.units=[unitSnap()];S.unitIx=0}S.unitIx=Math.max(0,Math.min(S.units.length-1,S.unitIx|0));}
+if(Array.isArray(S.units))S.units=S.units.filter(isObj).slice(0,6);if(!Array.isArray(S.units)||!S.units.length){S.units=[unitSnap()];S.unitIx=0}S.unitIx=Math.max(0,Math.min(S.units.length-1,S.unitIx|0));
+S.jobName=jobNameClean(S.jobName);}// (v194) the job's own name, typed by the tech
+// (v194) a job name: plain words on one line, no markup, at most 60 characters
+function jobNameClean(v){return typeof v==='string'?v.replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,60):''}
 loadSaved(saved);
 // v149: the house has its own id (hid) and each system its own (bUid), so a photo stays with its house and its system even when another
 // system is removed or put back. An older save gets them here, before the history starts, so every state it holds has them; the first
 // render's save writes them down
 const freshId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-{if(!S.hid)S.hid=freshId('h');if(!S.bUid)S.bUid=freshId('u');const seen=new Set([S.bUid]);
+// (v194) a function, so a job opened from a file goes through the same steps
+function houseIds(){if(!S.hid)S.hid=freshId('h');if(!S.bUid)S.bUid=freshId('u');const seen=new Set([S.bUid]);
   if(Array.isArray(S.units))S.units.forEach((u,i)=>{if(!u)return;if(i===S.unitIx)u.bUid=S.bUid;else{if(!u.bUid||seen.has(u.bUid))u.bUid=freshId('u');seen.add(u.bUid)}})}
+houseIds();
 // v154: a purifier's line still in the old words says what it does for the plenum too (words he's changed stay his)
 {const OLD='Cleaner air in every room, and a cleaner coil and ducts that keep working the way they should.',NEW='Cleaner air in every room, and it helps keep mold off the coil and out of the plenum, where the air is cool and damp.';
   const fix=u=>{try{if(u&&u.bOpt&&Array.isArray(u.bOpt.o))for(const o of u.bOpt.o)for(const it of (o&&o.it||[]))if(it&&it.k==='a:purifier'&&it.t2===OLD)it.t2=NEW}catch(e){}};fix(S);if(Array.isArray(S.units))S.units.forEach(fix)}
@@ -9605,10 +9610,10 @@ document.addEventListener('keydown',e=>{const k=e.key;if((k!=='+'&&k!=='='&&k!==
   if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(VIEW!=='out'&&VIEW!=='sys')return;e.preventDefault();zoomBy(k==='+'||k==='='?1.6:1/1.6)});// a glide still running (a fling) stops, so the fit stays put
 $('bPanel').addEventListener('click',e=>{const ps=e.target.closest('.chips[data-plenstock] button');if(ps){const v=ps.dataset.v;tick();S.bPlenStock=v==='auto'?'':v;render();return}const ra=e.target.closest('.chips[data-retat] button');if(ra){const c=ra.closest('.chips'),g=c.dataset.retat,o={...(S.bRetAt||{})};o[g]={...(o[g]||{}),[c.dataset.fld]:ra.dataset.v};if(o[g].f==='auto'&&c.dataset.fld==='f')delete o[g].p;S.bRetAt=o;tick();render();return}const cf=e.target.closest('[data-cfg] button');if(cf){setCfg(cf.closest('[data-cfg]').dataset.cfg,cf.dataset.v);return}const b=e.target.closest('.chips[data-key] button');if(!b)return;const k=b.closest('.chips').dataset.key;if(!(k in S))return;if(k==='bFlow'){flipFlow(b.dataset.v);return}if(COLF.includes(k)){tick();setCollars({[k]:Number(b.dataset.v)});render();return}tick();S[k]=isNaN(b.dataset.v)?b.dataset.v:Number(b.dataset.v);if(k==='bPlenH')S.bPlenStock='custom';if(k==='bCoil'&&S.bCoil==='slab'&&S.bHeat==='gas')S.bTrans=1;if(k==='bMeter')S.meter=S.bMeter==='piston'?'piston':'txv';if(['bOrient','bFlow','bHeat'].includes(k))bZ.scale=0;render()});
 $('bFlowSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)flipFlow(b.dataset.v)});
-function applyPreset(k,keep){Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),bPos:{},bSize:{},bRetD:0,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bRetAt:{},bOut:JSON.parse(JSON.stringify(S_INIT.bOut)),bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1}});DUCTOK=false;if(!keep)buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;if(keep)_sysRefit=true;tick();render()}
+function applyPreset(k,keep){const h0=S.hid;Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),bPos:{},bSize:{},bRetD:0,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bRetAt:{},bOut:JSON.parse(JSON.stringify(S_INIT.bOut)),bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1}});if(S.hid!==h0)S.jobName='';DUCTOK=false;if(!keep)buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;if(keep)_sysRefit=true;tick();render()}
 document.querySelector('[data-presets-b]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;applyPreset(b.dataset.b)});
 $('bToRunout').addEventListener('click',()=>{const b=buildBudget();S.avail=Math.round(Math.max(0.05,b.avail)*100)/100;activeScreen='runout';location.hash='#runout';render();window.scrollTo({top:0,behavior:'smooth'})});
-$('bReset').addEventListener('click',()=>{Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()});
+$('bReset').addEventListener('click',()=>{const h0=S.hid;Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});if(S.hid!==h0)S.jobName='';HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()});
 if(window.__rc){window.__rc.S=S;window.__rc.sheet=buildSheet;window.__rc.fx=()=>(bDrawSVG.fx||null)&&bDrawSVG.fx.map(f=>({key:f.key,k:f.k,say:f.say,n:(f.bbs||f.segs||[]).length,at:f.at,bb:f.bb||null}));window.__rc.fxAir=()=>SIM.fxAir||'';window.__rc.fxFrames=()=>fxPaint.n||0;window.__rc.fxSay=fxSayFor;window.__rc.outAlert=outAlert;window.__rc.ouCase=ouCase;window.__rc.ouWhole=()=>octlOn()&&OCTL.whole&&CDEMO?ouWhole():null;window.__rc.ouGauge=ouGauge;window.__rc.ouWatch=ouWatch;window.__rc.cdemoAt=s=>{if(CDEMO){CDEMO.t0=performance.now()-s*1000;renderOut()}};window.__rc.wkFind=wkFind;window.__rc.select=id=>{buildSel=id;renderBuild()};window.__rc.bZ=bZ;window.__rc.applyView=applyView;window.__rc.box=drawBox;window.__rc.pic=PIC;window.__rc.picNow=picBuild;window.__rc.picValid=picValid;window.__rc.draw=bDrawSVG;window.__rc.pick=(id,sub)=>selectTarget(id,sub);window.__rc.show=v=>setShow(v);window.__rc.issues=issues;window.__rc.spot=()=>_spot;window.__rc.duct={rec:ductRec,bad:ductBad,set:(ids,f,v)=>setDuct(ids,f,v),ok:v=>setDuctOK(v),isOk:()=>!!AppCore&&AppCore.scenario==='after'};window.__rc.flows=ductFlows;window.__rc.flowAt=flowAt;window.__rc.pieces=ductPieces;window.__rc.budget=buildBudget;window.__rc.comp={asmComps,cstat,canMiss,partList,order:ASM_ORDER,sel:()=>[buildSel,buildSub],sheet:buildSheet};window.__rc.attic={load:atticLoad,temp:atticTemp,view:()=>VIEW};window.__rc.out={view:()=>VIEW,set:setView,stat:ostat,issues:outIssues,rec:outRec,fin:outFin,dims:outDims,comps:outComps,svg:(w,h,o)=>outBigSVG(w,h,o||{})};window.__rc.units={add:addUnit,use:useUnit,del:delUnit,fresh:newHouse,info:modelInfo,serial:serialDate,label:applyLabel,apply:applyInfo,collars:setCollars,step:ductStep,how:setHow,list:()=>S.units,ix:()=>S.unitIx,uph:()=>UPH,img:()=>lblOn(),lb:()=>LB,lp:()=>LP}}
 if(window.__rc&&window.__rc.out)window.__rc.out.zoom=()=>({k:OZ.k,px:OZ.px,py:OZ.py,ms:outTagsPlace.ms||0});
 if(window.__rc)window.__rc.tags={scale:()=>_tgS,F:labF,size:()=>_tgF,fit:()=>_fitS,occ:()=>({ms:OCC.ms,ok:!!OCC.m,key:OCC.key,now:occKey()}),mask:()=>OCC.m,frac:occFrac,raster:occRaster,idle:()=>!_vAnim&&!OCC.t&&!OCC.job&&!!bZ.scale&&Math.abs(_tgS-bZ.scale)<1e-9,build:()=>occBuildSys($('bDraw').querySelector('svg')),solve:()=>tagsSolve($('bDraw').querySelector('svg'))};
@@ -9753,7 +9758,7 @@ function unitSwitched(){DUCTOK=false;if(buildSel!=='sys')buildSel='';buildSub=''
 function useUnit(i){if(i===S.unitIx||!S.units[i])return;abortReads();S.units[S.unitIx]=unitSnap();S.unitIx=i;unitLoad(S.units[i]);unitSwitched()}
 function addUnit(){if(S.units.length>=6)return;abortReads();S.units[S.unitIx]=unitSnap();S.units.push(freshUnit(S.bAttic));S.unitIx=S.units.length-1;unitLoad(S.units[S.unitIx]);unitSwitched()}
 function delUnit(){if(S.units.length<2)return;abortReads();S.units.splice(S.unitIx,1);S.unitIx=Math.max(0,S.unitIx-1);unitLoad(S.units[S.unitIx]);unitSwitched()}
-function newHouse(){abortReads();S.units=[freshUnit(null)];S.unitIx=0;unitLoad(S.units[0]);S.bLockDucts=0;S.hid=phNewHid();unitSwitched()}// a new house: its photos start from none
+function newHouse(){abortReads();S.units=[freshUnit(null)];S.unitIx=0;unitLoad(S.units[0]);S.bLockDucts=0;S.hid=phNewHid();S.jobName='';unitSwitched()}// a new house: its photos start from none, and no job name (v194)
 /* tap once to arm, again within 4 s to do it */
 function armU(kind){const del=kind==='del',sel=del?'[data-udel]':'[data-unew]';if(del?_uDel:_uNew){_uDel=_uNew=0;clearTimeout(_uT);if(del)delUnit();else newHouse();return}
   _uDel=del?1:0;_uNew=del?0:1;clearTimeout(_uT);const b=$('bPanel').querySelector(sel);if(b){b.classList.add('arm');b.textContent=del?'Tap again to remove '+unitName(S.unitIx):'Tap again to clear every system'}
@@ -10037,7 +10042,7 @@ async function lsExport(){if(LS.busy)return;LS.busy=true;LS.msg='';LS.exp=null;l
     const day=new Date().toISOString().slice(0,10),name='runout-lessons-'+day+'-'+all.length+'.json',f=new File([JSON.stringify({kind:'runout-lessons',v:1,made:new Date().toISOString(),lessons:items})],name,{type:'application/json'});
     ids=all.map(r=>r.id);
     if(navigator.maxTouchPoints>0&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});ok=true;say=`Exported ${name}.`}catch(e){LS.msg=e&&e.name==='AbortError'?'Export cancelled. Nothing was cleared.':'The export didn’t finish. Nothing was cleared.'}}
-    else{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60e3);ok=true;say=`Exported ${name} to your downloads.`}}
+    else{fileDownload(f);ok=true;say=`Exported ${name} to your downloads.`}}
   catch(e){if(!LS.msg)LS.msg='The export didn’t finish. Nothing was cleared.'}
   LS.busy=false;if(ok)LS.exp={ids,say};lsPaint()}
 async function lsDelete(ids){const set=ids?new Set(ids):null;try{await lsTx('readwrite',st=>{if(set)set.forEach(id=>st.delete(id));else st.clear()});LS.L=set?LS.L.filter(r=>!set.has(r.id)):[];LS.msg=set?'Cleared the exported lessons.':'All lessons deleted.'}catch(e){LS.msg='They couldn’t be deleted. Try again.'}LS.exp=null;lsPaint()}
@@ -10047,6 +10052,183 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
     else if(a==='clear'&&LS.exp)lsDelete(LS.exp.ids);else if(a==='keep'){LS.exp=null;LS.msg='';lsPaint()}});
   $('lsBox').addEventListener('change',e=>{const i=e.target;if(!i.matches('input[data-ls="on"]'))return;try{if(i.checked)localStorage.removeItem(LSON);else localStorage.setItem(LSON,'0')}catch(err){}LS.msg='';lsPaint()});
   lsStart()}
+/* ==================== (v194) Send and Open: the job on screen as one file ====================
+   From the user: he gathers on his Android phone and finishes on his iPad. Send packs the job on screen into one file and hands it to the
+   share menu (or, where the share menu won't take it, saves it to Downloads and says so); Open reads such a file, checks it, shows what is
+   in it and changes nothing until he taps.
+   In the file (runout-job-<name>-<day>-<time>.json): {kind:'runout-job', v:1, made, app, name, house:{before, after, design:{auto, from}},
+   photos:[{id, kind, sel, sub, h, u, at, w, ht, type, full, thumb}]}. before / after: Your System and Our Design as stored ('runout-check',
+   'runout-check-after'), the Runout screen's single duct with them; brand colours stay on each device (never in the file, never changed by
+   Open). photos: this house's photos kept on this device, each JPEG as base64; today only the outside unit's nameplate photo (kind
+   'nameplate'), the list made to carry other kinds later. v says how it's laid out: a file from a newer layout is turned away with a line
+   saying so, an older one is read the way it was written.
+   Everything read from a file is checked as a save is (loadSaved, through AppCore.checkHouse); a photo must be a JPEG that decodes, with
+   its house's id. Nothing on the device is ever removed by Open: photos are added by their id (one already here is left as it is), so a
+   file opened twice doubles nothing. Settings for this device and the library (lessons, manuals, saved runs, price list, scanned
+   families) are never in the file and never touched.
+   Open's choices: Replace the job on screen (after a warning; the job it replaces is kept for Put back, one level, and Put back swaps them,
+   so a Put back can itself be put back), or Add photos only (the file's photos, the house on screen untouched; only for the same house:
+   a photo is tied to its house's id and would never show on another one). 'runout-putback' holds the job kept for Put back until the
+   next Replace or Put back takes its place */
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v194',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null};
+const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const jobPl=(n,w)=>n+' '+w+(n===1?'':'s');
+/* the name to show: the one typed, else each system's name, brand and model */
+function jobLabel(o){if(!isObj(o))return 'A job with no name';const n=jobNameClean(o.jobName);if(n)return n;
+  const U=Array.isArray(o.units)&&o.units.length?o.units:[o];
+  const t=U.map((u,i)=>{if(!isObj(u))return '';const b=u.uBrand==='other'?String(u.uBrandX||''):(BRANDS.find(x=>x[0]===u.uBrand)||[])[1]||'';
+    return [String(u.uName||'').trim()||'System '+(i+1),b,u.uModelO||u.uModelI||u.uModelC||''].map(x=>String(x).replace(/[<>]/g,'').trim()).filter(Boolean).join(' ')}).filter(Boolean).join(' · ');
+  return t.slice(0,120)||'A job with no name'}
+const jobLabelJ=j=>{try{return jobLabel(JSON.parse(j))}catch(e){return 'A job with no name'}};
+/* what the summary counts: systems, readings entered (a reading not at its starting value, and the outdoor unit's capacitor, amps and
+   volts as read), and the model and serial numbers on the cards */
+const JOB_RD=['sup','ret','fdrop','cdrop','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','cRated','cMeas','cAmps','cVolts','gIn','gSec','gRise'],
+  JOB_RDO=['rH','rF','aH','aF','vH','vF'],JOB_SC=['uModelI','uSerialI','uModelO','uSerialO','uModelC','uSerialC'];
+function jobCount(o){const U=isObj(o)&&Array.isArray(o.units)&&o.units.length?o.units:[o];let rd=0,sc=0;
+  U.forEach(u=>{if(!isObj(u))return;JOB_RD.forEach(k=>{if(k in u&&u[k]!==S_INIT[k])rd++});if(isObj(u.bOut))JOB_RDO.forEach(k=>{if(u.bOut[k]!==''&&u.bOut[k]!=null)rd++});
+    JOB_SC.forEach(k=>{if(typeof u[k]==='string'&&u[k].trim())sc++})});return {sys:U.length,rd,sc}}
+/* brand colours are this device's own: the house that comes in takes them from the one on screen */
+function jobBrand(j){if(!j)return j;const o=JSON.parse(j);o.brandFin=JSON.parse(JSON.stringify(S.brandFin||{}));o.brandFinV=S.brandFinV;return JSON.stringify(o)}
+const jobSafe=n=>String(n||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9 _-]+/g,'').trim().replace(/[\s_]+/g,'-').replace(/-+/g,'-').slice(0,40).replace(/^-+|-+$/g,'');
+function jobFileName(name){const d=new Date(),p=n=>String(n).padStart(2,'0'),day=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),s=jobSafe(name);
+  return 'runout-job-'+(s?s+'-':'')+day+'-'+p(d.getHours())+p(d.getMinutes())+'.json'}
+/* one file out: a download (the lesson export uses it too) */
+function fileDownload(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60e3)}
+const jobCanShare=f=>{try{return navigator.maxTouchPoints>0&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[f]})}catch(e){return false}};
+/* ---- Send: pack ---- */
+async function jobPhotosOf(hid){try{const cut=Date.now()-PH_DAYS*864e5;return ((await lpTx('readonly',st=>st.getAll()))||[]).filter(r=>r&&r.h===hid&&r.at>=cut&&r.full instanceof Blob&&r.thumb instanceof Blob).sort((a,b)=>a.at-b.at)}catch(e){return []}}
+async function jobPack(){const J=AppCore.jobGet(),b=JSON.parse(J.before),a=J.after?JSON.parse(J.after):null;[b,a].forEach(o=>{if(o){delete o.brandFin;delete o.brandFinV}});
+  const photos=[];for(const r of await jobPhotosOf(b.hid))photos.push({id:r.id,kind:'nameplate',sel:'out',sub:'oplate',h:r.h,u:r.u,at:r.at,w:r.w|0,ht:r.ht|0,type:'image/jpeg',full:await lsB64(r.full),thumb:await lsB64(r.thumb)});
+  const name=jobNameClean(b.jobName),doc={kind:JOB_KIND,v:JOB_V,made:new Date().toISOString(),app:JOB_APP,name,house:{before:b,after:a,design:{auto:!!J.auto,from:String(J.from||'')}},photos};
+  return {file:new File([JSON.stringify(doc)],jobFileName(name),{type:'application/json'}),n:photos.length,label:jobLabel(b)}}
+async function jobSendStart(){const k=++JV.packing;JV.file=null;JV.err='';JV.msg='';jobPaint();
+  try{const r=await jobPack();if(k!==JV.packing)return;JV.file=r}catch(e){if(k!==JV.packing)return;JV.err='The job couldn’t be packed. Nothing was sent.'}
+  if(k===JV.packing){JV.packing=0;jobPaint()}}
+async function jobShare(){const r=JV.file;if(!r||JV.busy)return;const f=r.file,where=`Open the Files app, then Downloads, to send it.`;JV.busy=true;JV.msg='';jobPaint();
+  try{if(jobCanShare(f)){try{await navigator.share({files:[f],title:f.name});JV.msg=`Handed ${f.name} to the share menu.`}
+      catch(e){if(e&&e.name==='AbortError')JV.msg='Share cancelled. Nothing was sent.';else{fileDownload(f);JV.msg=`The share menu wouldn’t take the file, so it was saved to this device’s Downloads folder as ${f.name}. ${where}`}}}
+    else{fileDownload(f);JV.msg=navigator.maxTouchPoints>0?`This device’s share menu won’t take this file, so it was saved to the Downloads folder as ${f.name}. ${where}`:`Saved ${f.name} to your downloads.`}}
+  catch(e){JV.msg='The file couldn’t be sent or saved. Try again.'}
+  JV.busy=false;jobPaint()}
+/* ---- Open: read and check, changing nothing ---- */
+const b64Bytes=s=>{if(typeof s!=='string'||!s||s.length>16e6||!/^[A-Za-z0-9+/]+={0,2}$/.test(s))return null;try{const t=atob(s),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a}catch(e){return null}};
+const isJpeg=a=>!!a&&a.length>3&&a[0]===0xFF&&a[1]===0xD8&&a[2]===0xFF;
+async function jpegSize(b){try{if(window.createImageBitmap){const bm=await createImageBitmap(b),w=bm.width,h=bm.height;if(bm.close)bm.close();return w>0&&h>0?{w,h}:null}
+  const u=URL.createObjectURL(b),img=new Image();try{img.src=u;await img.decode();return img.naturalWidth?{w:img.naturalWidth,h:img.naturalHeight}:null}finally{URL.revokeObjectURL(u)}}catch(e){return null}}
+const JOB_ERR={big:'This file is too large to open here.',notjob:'This isn’t a Runout Check job file. Nothing was changed.',damaged:'This file is damaged or incomplete. Nothing was changed.',
+  newer:'This job was made by a newer version of Runout Check. Update the app, then open it again.',read:'The file couldn’t be read. Nothing was changed.'};
+async function jobRead(file){if(!file)throw 'read';if(file.size>JOB_MAX)throw 'big';let txt='';try{txt=await file.text()}catch(e){throw 'read'}
+  let doc=null;try{doc=JSON.parse(txt)}catch(e){throw /"kind"\s*:\s*"runout-job"/.test(txt.slice(0,200))?'damaged':'notjob'}txt='';
+  if(!isObj(doc)||doc.kind!==JOB_KIND)throw 'notjob';if(!Number.isInteger(doc.v)||doc.v<1)throw 'damaged';if(doc.v>JOB_V)throw 'newer';
+  const H=doc.house;if(!isObj(H)||!isObj(H.before))throw 'damaged';const hid=H.before.hid;if(typeof hid!=='string'||!/^h[a-z0-9]{4,40}$/.test(hid))throw 'damaged';
+  const bj=AppCore.checkHouse(H.before);if(!bj)throw 'damaged';const bo=JSON.parse(bj);if(bo.hid!==hid)throw 'damaged';
+  let aj=null;if(isObj(H.after)){const o={...H.after,hid};aj=AppCore.checkHouse(o)}
+  const D=isObj(H.design)?H.design:{},auto=D.auto===true,from=typeof D.from==='string'?D.from.slice(0,40):'';
+  const L=Array.isArray(doc.photos)?doc.photos.slice(0,400):[],cut=Date.now()-PH_DAYS*864e5,now=Date.now(),photos=[],seen=new Set();let other=0,bad=0,old=0;
+  for(const p of L){if(!isObj(p)){bad++;continue}if(p.kind!=='nameplate'){other++;continue}
+    if(typeof p.id!=='string'||!/^l[a-z0-9]{6,40}$/.test(p.id)||seen.has(p.id)||p.h!==hid||typeof p.u!=='string'||!/^u[a-z0-9]{4,40}$/.test(p.u)||!Number.isFinite(p.at)||p.at<=0||p.at>now+864e5){bad++;continue}
+    if(p.at<cut){old++;continue}
+    const fa=b64Bytes(p.full),ta=b64Bytes(p.thumb);if(!isJpeg(fa)||!isJpeg(ta)||fa.length>12*1048576||ta.length>2*1048576){bad++;continue}
+    const full=new Blob([fa],{type:'image/jpeg'}),thumb=new Blob([ta],{type:'image/jpeg'}),sz=await jpegSize(full);if(!sz||!(await jpegSize(thumb))){bad++;continue}
+    seen.add(p.id);photos.push({id:p.id,h:hid,u:p.u,at:p.at,full,thumb,w:sz.w,ht:sz.h})}
+  const have=new Set(await jobHave(photos.map(p=>p.id))),made=typeof doc.made==='string'&&!isNaN(new Date(doc.made))?doc.made:'';
+  const app=typeof doc.app==='string'&&/^v\d{1,4}$/.test(doc.app)?doc.app:'';
+  return {bj,aj,auto,from,hid,name:jobLabel(bo),named:!!jobNameClean(bo.jobName),made,app,photos,have,other,bad,old,count:jobCount(bo),size:file.size}}
+async function jobHave(ids){if(!ids.length)return [];try{const all=(await lpTx('readonly',st=>st.getAllKeys()))||[],s=new Set(all.map(String));return ids.filter(id=>s.has(id))}catch(e){return []}}
+/* photos in, by their id: one already here is left as it is. One transaction: all of them, or none. Returns the ids added */
+async function jobPhotosIn(L){const add=[];if(!L.length)return add;
+  await lpTx('readwrite',st=>{for(const r of L){const q=st.count(r.id);q.onsuccess=()=>{if(!q.result){st.put({id:r.id,h:r.h,u:r.u,at:r.at,full:r.full,thumb:r.thumb,w:r.w,ht:r.ht});add.push(r.id)}}}});
+  const set=new Set(add);L.forEach(r=>{if(set.has(r.id)&&!LP.L.some(x=>x.id===r.id))LP.L.push({id:r.id,h:r.h,u:r.u,at:r.at,full:r.full,thumb:r.thumb,w:r.w,ht:r.ht})});LP.L.sort((a,b)=>a.at-b.at);return add}
+async function jobPhotosOut(ids){if(!ids.length)return;try{await lpTx('readwrite',st=>{ids.forEach(id=>st.delete(id))})}catch(e){}const s=new Set(ids);LP.L=LP.L.filter(r=>!s.has(r.id))}
+/* ---- Put back: the job a Replace took off the screen ---- */
+function pbGet(){try{const o=JSON.parse(localStorage.getItem(PB_KEY)||'null');return isObj(o)&&typeof o.before==='string'?o:null}catch(e){return null}}
+const pbName=o=>o?jobLabelJ(o.before):'';
+/* the screen after a job comes in: nothing picked, the view fitted afresh, the label reader closed */
+function jobShown(){if(LB.mode)lblClose();PLOOK=null;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;DUCTOK=false;for(const k of Object.keys(UPH))delete UPH[k];render();if(AMV)ampPaint(true)}
+/* swap the job on screen for J ({before, after, auto, from}), keeping the one on screen for Put back. Storage full: nothing changes */
+async function jobSwap(J,photos){const cur=AppCore.jobGet(),prev=(()=>{try{return localStorage.getItem(PB_KEY)}catch(e){return null}})();
+  const keep={v:1,at:Date.now(),before:cur.before,after:cur.after,auto:!!cur.auto,from:String(cur.from||'')};let added=[];
+  try{added=await jobPhotosIn(photos||[])}catch(e){throw 'full'}
+  try{localStorage.setItem(PB_KEY,JSON.stringify(keep))}catch(e){await jobPhotosOut(added);throw 'full'}
+  try{AppCore.jobPut(jobBrand(J.before),J.after?jobBrand(J.after):null,J.auto,J.from)}
+  catch(e){try{if(prev==null)localStorage.removeItem(PB_KEY);else localStorage.setItem(PB_KEY,prev)}catch(e2){}await jobPhotosOut(added);throw 'full'}
+  jobShown();return added}
+const JOB_FULL='There isn’t room on this device. Nothing was changed.';
+async function jobReplace(){const P=JV.P;if(!P||JV.busy)return;JV.busy=true;const was=jobLabelJ(AppCore.jobGet().before);
+  try{const add=await jobSwap({before:P.bj,after:P.aj,auto:P.auto,from:P.from},P.photos);JV.P=null;JV.mode='done';
+    JV.msg=`Opened ${P.name}.`+(add.length?` Added ${jobPl(add.length,'photo')}.`:'')+` ${was} is kept for Put back.`}
+  catch(e){JV.mode='open';JV.err=e==='full'?JOB_FULL:'The job couldn’t be opened. Nothing was changed.'}
+  JV.busy=false;jobPaint()}
+async function jobAddPhotos(){const P=JV.P;if(!P||JV.busy||P.hid!==S.hid)return;JV.busy=true;
+  try{const add=await jobPhotosIn(P.photos),n=P.photos.length-add.length;JV.P=null;JV.mode='done';
+    JV.msg=add.length?`Added ${jobPl(add.length,'photo')} to ${jobLabelJ(AppCore.jobGet().before)}.`+(n?` ${n} ${n===1?'was':'were'} already here.`:'')+' Nothing else changed.':'Those photos were already here. Nothing changed.';render();if(AMV)ampPaint(true)}
+  catch(e){JV.err=JOB_FULL}
+  JV.busy=false;jobPaint()}
+async function jobPutBack(){const o=pbGet();if(!o||JV.busy)return;JV.busy=true;JV.err='';
+  let bj=null,aj=null;try{bj=AppCore.checkHouse(JSON.parse(o.before));if(bj&&typeof o.after==='string')aj=AppCore.checkHouse({...JSON.parse(o.after),hid:JSON.parse(bj).hid})}catch(e){bj=null}
+  if(!bj){try{localStorage.removeItem(PB_KEY)}catch(e){}JV.busy=false;JV.err='The job kept for Put back couldn’t be read, so it was let go. Nothing on screen changed.';jobPaint();return}
+  const name=jobLabelJ(bj),was=jobLabelJ(AppCore.jobGet().before);
+  try{await jobSwap({before:bj,after:aj,auto:!!o.auto,from:String(o.from||'')},[]);JV.P=null;JV.mode='done';JV.msg=`Put back ${name}. ${was} is kept for Put back now, so one tap switches back.`}
+  catch(e){JV.err=e==='full'?JOB_FULL:'Put back didn’t work. Nothing was changed.'}
+  JV.busy=false;jobPaint()}
+async function jobOpenFile(file){if(!file)return;JV.mode='open';JV.P=null;JV.err='';JV.msg='';JV.busy=true;jobShow();jobPaint();
+  try{JV.P=await jobRead(file)}catch(e){JV.err=JOB_ERR[typeof e==='string'&&JOB_ERR[e]?e:'damaged']}
+  JV.busy=false;jobPaint()}
+/* ---- the panel ---- */
+function jobShow(mode){const v=$('jobView');if(mode)JV.mode=mode;if(v.hidden){JV.back=document.activeElement;v.hidden=false}}
+function jobClose(){JV.packing=0;JV.file=null;JV.P=null;JV.mode='';JV.msg='';JV.err='';const v=$('jobView');v.hidden=true;v.innerHTML='';const b=JV.back;JV.back=null;if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
+function jobPick(){const i=$('jobFile');i.value='';i.click()}
+const jobPbBox=()=>{const o=pbGet();if(!o)return '';const n=pbName(o);
+  return `<div class="phmeter jobpb"><p><b>Put back</b> brings back <b>${esc(n)}</b>, the job replaced ${esc(jobDay(o.at))}. The job on screen, ${esc(jobLabelJ(AppCore.jobGet().before))}, takes its place, so you can switch back. Undo is cleared.</p><button type="button" class="cta jobsec" data-job="putback"${JV.busy?' disabled':''}>Put back ${esc(n)}</button></div>`};
+function jobNameBox(){const cur=AppCore.jobGet(),n=AppCore.jobName(),fb=(()=>{try{const o=JSON.parse(cur.before);o.jobName='';return jobLabel(o)}catch(e){return ''}})();
+  return `<label class="jobnm"><span>Job name</span><input id="jobNm" type="text" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(n)}" placeholder="${esc(fb)}"></label><p class="note jobnote">Saved with this house and used in the file’s name.${n?'':' Empty: the systems’ names, brands and models are used.'}</p>`}
+function jobPaint(){const v=$('jobView');if(v.hidden)return;const m=JV.mode;let b='';
+  const say=JV.err?`<p class="jobmsg bad" role="alert">${esc(JV.err)}</p>`:JV.msg?`<p class="jobmsg" role="status">${esc(JV.msg)}</p>`:'';
+  if(m==='menu')b=jobNameBox()+say+`<div class="jobrow"><button type="button" class="cta" data-job="send">Send</button><button type="button" class="cta jobsec" data-job="pick">Open</button></div><p class="note">Send packs this job into one file for the share menu. Open reads a job file and shows what is in it before anything changes.</p>`+jobPbBox();
+  else if(m==='send'){const r=JV.file;b=jobNameBox();
+    if(JV.packing)b+=`<p class="jobmsg" role="status">Packing the job…</p>`;
+    else if(r){const sz=r.file.size,sh=jobCanShare(r.file);b+=`<div class="phmeter"><p><b>${esc(r.file.name)}</b></p><p class="note">${esc(r.label)} · ${jobPl(r.n,'photo')} · ${jobMB(sz)}</p>${sz>JOB_EMAIL?`<p class="note">This file is ${jobMB(sz)}, which may be too big to email.</p>`:''}</div>`
+      +say+`<button type="button" class="cta" data-job="share"${JV.busy?' disabled':''}>${sh?'Share':'Save to Downloads'} (${jobMB(sz)})</button>`
+      +(!sh&&navigator.maxTouchPoints>0?`<p class="note">This device’s share menu won’t take this file. It will be saved to the Downloads folder instead.</p>`:'')}
+    else b+=say}
+  else if(m==='open'){const P=JV.P;
+    if(JV.busy&&!P)b=`<p class="jobmsg" role="status">Reading the file…</p>`;
+    else if(!P)b=say+`<div class="jobrow"><button type="button" class="cta jobsec" data-job="pick">Choose another file</button></div>`+jobPbBox();
+    else{const same=P.hid===S.hid,cur=AppCore.jobGet(),ident=same&&jobBrand(P.bj)===jobBrand(cur.before)&&(P.aj?!!cur.after&&jobBrand(P.aj)===jobBrand(cur.after):!cur.after),nw=P.photos.filter(p=>!P.have.has(p.id)).length,c=P.count;
+      const notes=[];if(P.old)notes.push(`${jobPl(P.old,'photo')} over 30 days old ${P.old===1?'was':'were'} left out (photos are kept 30 days).`);
+      if(P.bad)notes.push(`${jobPl(P.bad,'photo')} couldn’t be read and ${P.bad===1?'was':'were'} left out.`);if(P.other)notes.push(`${jobPl(P.other,'photo')} of a kind this version can’t show ${P.other===1?'was':'were'} left out.`);
+      b=`<div class="phmeter"><p><b>${esc(P.name)}</b>${P.named?'':' <span class="note">(no job name)</span>'}</p><p class="note">Made ${esc(jobDay(P.made)||'at an unknown time')}${P.app?' · app '+esc(P.app):''} · ${jobMB(P.size)}</p>
+        <ul class="jobsum"><li>${jobPl(c.sys,'system')}</li><li>${jobPl(c.rd,'reading')} entered</li><li>${jobPl(c.sc,'model and serial number')}</li><li>${jobPl(P.photos.length,'photo')}${P.photos.length?` (${P.photos.length-nw} already on this device)`:''}</li><li>Our Design: ${P.aj?'included':'not made yet'}</li></ul>${notes.map(t=>`<p class="note">${esc(t)}</p>`).join('')}</div>`+say;
+      if(JV.mode==='open'&&JV.warn){const pb=pbGet(),cn=jobLabelJ(cur.before);
+        b+=`<div class="phmeter jobwarn" role="alert"><p><b>Replace ${esc(cn)} with ${esc(P.name)}?</b></p><ul class="jobsum"><li>${esc(cn)} is kept for Put back: one tap brings it back.</li>${pb?`<li>The job kept for Put back now, ${esc(pbName(pb))}, will be let go.</li>`:''}<li>Undo is cleared. Put back is the way back.</li><li>No photo on this device is removed.</li></ul>
+          <button type="button" class="cta jobdanger" data-job="replace"${JV.busy?' disabled':''}>Replace</button><div class="jobrow"><button type="button" class="cta jobsec" data-job="sendfirst">Send ${esc(cn)} first</button><button type="button" class="cta jobsec" data-job="nowarn">Cancel</button></div></div>`}
+      else{if(ident)b+=`<p class="jobmsg" role="status">This file matches the job on screen. There is nothing to change.</p>`;
+        b+=`<button type="button" class="cta" data-job="warn"${JV.busy||ident?' disabled':''}>Replace the job on screen</button>`
+          +`<button type="button" class="cta jobsec" data-job="addph"${!same||!nw||JV.busy?' disabled':''}>Add photos only${same&&nw?` (${nw} new)`:''}</button>`
+          +(!same?`<p class="note">Add photos only works when the file is the same house as the job on screen. This file is a different house.</p>`:!nw?`<p class="note">${P.photos.length?'All of this file’s photos are already on this device.':'This file has no photos.'}</p>`:`<p class="note">Adds the file’s new photos. The house on screen isn’t touched.</p>`)
+          +`<div class="jobrow"><button type="button" class="cta jobsec" data-job="close">Cancel</button></div>`}}}
+  else if(m==='done')b=say+`<div class="jobrow"><button type="button" class="cta" data-job="close">Done</button></div>`+jobPbBox();
+  v.innerHTML=`<div class="phmhd"><h2>${m==='send'?'Send this job':m==='open'||m==='done'?'Open a job':'Job file'}</h2><button type="button" data-job="close" aria-label="Close">✕</button></div><div class="phmb">${b}</div>`}
+function jobNameSet(){const i=$('jobNm');if(!i)return;const ch=AppCore.setJobName(i.value);if(ch&&JV.mode==='send'){jobSendStart();return}
+  // otherwise only the note changes: the panel isn't drawn again, so a tap on Send that took the focus from the field still lands
+  const nt=$('jobView').querySelector('.jobnote');if(ch&&nt)nt.textContent='Saved with this house and used in the file’s name.'+(AppCore.jobName()?'':' Empty: the systems’ names, brands and models are used.')}
+if($('jobView')){
+  $('jobView').addEventListener('click',e=>{const b=e.target.closest('[data-job]');if(!b||b.disabled)return;const a=b.dataset.job;
+    if(a==='close')jobClose();else if(a==='send'){JV.mode='send';jobSendStart()}else if(a==='pick')jobPick();else if(a==='share')jobShare();
+    else if(a==='warn'){JV.warn=true;jobPaint()}else if(a==='nowarn'){JV.warn=false;jobPaint()}else if(a==='replace'){JV.warn=false;jobReplace()}
+    else if(a==='sendfirst'){JV.warn=false;JV.P=null;JV.mode='send';jobSendStart()}else if(a==='addph')jobAddPhotos();else if(a==='putback')jobPutBack()});
+  $('jobView').addEventListener('change',e=>{if(e.target.id==='jobNm')jobNameSet()});
+  $('jobView').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jobNm'){e.preventDefault();e.target.blur()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('jobView').hidden){e.preventDefault();e.stopImmediatePropagation();jobClose()}},true);
+  $('jobFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f){JV.warn=false;jobOpenFile(f)}});
+  // the phone's button in the top bar: the sheet; the iPad's pair in the rail: Send opens the panel at its Send step (the job name at its
+  // top), Open goes straight to the file picker unless there's a job to put back, which the panel offers
+  $('hJob').addEventListener('click',()=>{JV.warn=false;JV.P=null;JV.msg='';JV.err='';jobShow('menu');jobPaint()});
+  document.querySelectorAll('[data-jobr]').forEach(b=>b.addEventListener('click',()=>{JV.warn=false;JV.P=null;JV.msg='';JV.err='';
+    if(b.dataset.jobr==='send'){jobShow('send');jobSendStart()}else if(pbGet()){jobShow('menu');jobPaint()}else jobPick()}))}
+if(window.__rc)window.__rc.job={pack:jobPack,read:jobRead,open:jobOpenFile,pb:pbGet};
 /* ---- the screen: the photo with the box to drag; the reading, with Stop; what was read beside the cropped photo, with Use and Fix; and
    the kept photo, opened from the card ---- */
 function lblFree(rep){const z=c=>{if(c&&c.getContext)c.width=c.height=0};if(rep){z(rep.view);['model','serial','rla','lra','refr'].forEach(k=>{if(rep[k])z(rep[k].strip)});if(rep.near)['model','serial'].forEach(k=>{if(rep.near[k])z(rep.near[k].strip)})}}
@@ -10811,7 +10993,7 @@ AppCore=(()=>{
   const K_AFTER='runout-check-after',K_UI='runout-check-ui',MAX=200,MERGE_MS=1100,QUIET=new Set(['unitIx','bLockDucts']),UK=new Set(UNITKEYS);
   const LABELS=[[/bOpt$/,'Option sheet'],[/bPos$/,'Move a duct'],[/bDuct$/,'Duct condition'],[/bSize$/,'Duct size'],[/bLen$/,'Duct length'],[/bCfm$/,'Room airflow'],[/bWye$/,'Wye'],
     [/b(Top|Near|Far|End)[NS]$/,'Plenum collars'],[/bPlenC$/,'Plenum condition'],[/bStat$/,'Mark a part'],[/bNote$/,'Note'],[/bAttic$/,'Attic'],[/b(Ret|Chase)/,'Return'],[/bFilt/,'Filter'],
-    [/bPlen/,'Supply plenum'],[/:u[A-Z]/,'Equipment label'],[/^units#$/,'Add or remove a system'],[/^brandFin/,'Brand color'],[/bOut$/,'Outdoor unit'],[/:b[A-Z]/,'System setup'],[/^\d+:/,'Readings'],[/./,'Runout']];
+    [/bPlen/,'Supply plenum'],[/^jobName$/,'Job name'],[/:u[A-Z]/,'Equipment label'],[/^units#$/,'Add or remove a system'],[/^brandFin/,'Brand color'],[/bOut$/,'Outdoor unit'],[/:b[A-Z]/,'System setup'],[/^\d+:/,'Readings'],[/./,'Runout']];
   let scn='before',other=null,undo=[],redo=[],base=null,baseJ='',lastT=0,lastSig='',busy=0,fcheck=null,pend='',sim=false;
   /* isDragging: true from the moment a finger lands on the drawing or a parts card until it lifts. While it's true nothing synchronous runs
      on the house: no save, no history, no persistence, no airflow solve (ductFlows hands back its last answer), no design warm-up; the
@@ -10895,6 +11077,23 @@ AppCore=(()=>{
   function resetAfter(){commit();const bj=scn==='before'?json():other&&other.name==='before'?other.j:null;if(!bj)return false;const prev=scn==='after'?json():other&&other.name==='after'?other.j:null,aj=deriveAfter(bj);
     if(prev){undo.push({scn:'after',j:prev,label:'Start Our Design over'});if(undo.length>MAX)undo.shift();redo.length=0}
     if(scn==='after'){busy++;try{load(aj);fixSel()}finally{busy--}store(K_AFTER,aj)}else{other={name:'after',j:aj};store(K_AFTER,aj)}aAuto=true;aFrom=hashJ(bj);persistUI();emit('history',{did:'reset'});return true}
+  /* (v194) the whole job, for Send and Open (and Put back): both scenarios as they stand, whichever is on screen, and whether Our Design
+     still follows Your System. A house from outside (a file, or the one kept for Put back) goes through loadSaved, as a save does, and
+     comes back as the house it would open as, or null; S is left exactly as it was */
+  function jobGet(){commit();const cur=json();return {before:scn==='before'?cur:other&&other.name==='before'?other.j:cur,after:scn==='after'?cur:other&&other.name==='after'?other.j:null,auto:aAuto,from:aFrom}}
+  function checkHouse(o){if(!isObj(o))return null;const keep=json();let out=null;busy++;try{loadSaved(o);houseIds();out=json()}catch(e){out=null}finally{for(const k of Object.keys(S))delete S[k];load(keep);busy--}return out}
+  /* a job put on screen in place of this one: both scenarios stored first (if storage says no, everything is put back as it was and the
+     error goes to the caller), then Your System on screen. History starts over: undo can't reach into another job */
+  function jobPut(bj,aj,auto,from){const ks=['runout-check',K_AFTER,K_UI],old=ks.map(k=>{try{return localStorage.getItem(k)}catch(e){return null}});
+    try{localStorage.setItem('runout-check',bj);if(aj)localStorage.setItem(K_AFTER,aj);else localStorage.removeItem(K_AFTER)}
+    catch(e){ks.forEach((k,i)=>{try{if(old[i]==null)localStorage.removeItem(k);else localStorage.setItem(k,old[i])}catch(e2){}});throw e}
+    clearTimeout(warmT);warm={from:'',j:''};ib={j:'',v:{issues:[],ducts:[],size:{},ret:null,q:{}}};
+    busy++;try{for(const k of Object.keys(S))delete S[k];load(bj);scn='before';other=aj?{name:'after',j:aj}:null;aAuto=aj?!!auto:true;aFrom=aj?String(from||''):'';undo.length=0;redo.length=0;pend='';fixSel()}finally{busy--}
+    document.body.dataset.scn=scn;rebase();persistUI();prewarm();emit('scenario',scn);emit('history',{did:'reset'})}
+  // the job's name lives in the house record, in both scenarios; Your System's is the one that counts
+  function jobName(){if(scn==='before')return S.jobName||'';try{return other&&other.name==='before'?JSON.parse(other.j).jobName||'':S.jobName||''}catch(e){return S.jobName||''}}
+  function setJobName(v){v=jobNameClean(v);if(v===jobName()&&v===(S.jobName||''))return false;
+    named('Job name',()=>{S.jobName=v;if(other){try{const o=JSON.parse(other.j);o.jobName=v;other.j=JSON.stringify(o);store(keyOf(other.name),other.j)}catch(e){}}});return true}
   function init(){let ui={};try{ui=JSON.parse(localStorage.getItem(K_UI)||'{}')||{}}catch(e){ui={}}
     let aj=null;try{const raw=localStorage.getItem(K_AFTER);if(raw){const sv=JSON.parse(raw);if(isObj(sv)){const keep=json();busy++;try{loadSaved(sv);aj=json()}finally{load(keep);busy--}}}}catch(e){aj=null}
     if(aj){other={name:'after',j:aj};if(ui.dv===DV){aAuto=!!ui.auto;aFrom=String(ui.from||'')}else{aAuto=true;aFrom=''}}
@@ -10908,7 +11107,7 @@ AppCore=(()=>{
     hasAfter:()=>scn==='after'||!!(other&&other.name==='after'),
     // true while Our Design still follows Your System (rebuilt on every switch), false once it's been changed by hand
     get designFollows(){return aAuto},
-    snapshot:json,commit,quiet,setScenario,resetAfter,init,issuesBefore,beforeInfo,
+    snapshot:json,commit,quiet,setScenario,resetAfter,init,issuesBefore,beforeInfo,jobGet,checkHouse,jobPut,jobName,setJobName,
     undo:()=>step(undo,redo,'undo'),redo:()=>step(redo,undo,'redo'),
     on:(ev,f)=>{if(!subs.has(ev))subs.set(ev,[]);subs.get(ev).push(f);return ()=>{const a=subs.get(ev),i=a.indexOf(f);if(i>=0)a.splice(i,1)}},
     get formulaCheck(){return fcheck},formulas:FORMULAS,checkFormulas,formulaCases,named,

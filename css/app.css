@@ -2643,3 +2643,25 @@ summary:active{opacity:.6;transition-duration:var(--t1)}
 .cta.lsdel{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bad) 55%,transparent)}.cta.lsdel.arm{background:var(--bad);color:#fff}
 .lsoffer{margin:8px 0;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r-ctl)}
 .lson{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;font-weight:600}
+
+/* (v194) Send and Open. iPad: a pair under Scan in the rail, on every screen. Phone (and a phone on its side, where the rail has no room):
+   one button in the top bar beside Undo, a full thumb's width, its touch area reaching the bar's full height; it opens the Job sheet.
+   Neither is in the customer's view (the rail and the history bar aren't there) */
+.jobr{display:flex;flex-direction:column;gap:2px;margin-top:5px;padding-top:6px;border-top:1px solid var(--hair2)}
+.jobr button{border:0;background:transparent;padding:0}
+.histbar .hjob{display:none}
+@media (max-width:600px),(max-height:560px){.rail .jobr{display:none}
+  .histbar button.hjob{display:inline-flex;position:relative;width:44px;color:var(--ink);border-right:1px solid var(--hair2);border-radius:10px 4px 4px 10px;margin-right:2px}
+  .histbar button.hjob::before{content:'';position:absolute;inset:-6px -2px}}
+.jobv .jobnm{display:block}
+.jobv .jobnm span{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.jobv .jobnm input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border-radius:var(--r-ctl);border:1px solid var(--line2);background:var(--panel2);color:var(--ink)}
+.jobv .jobnote{margin:6px 0 14px}
+.jobv .jobrow{display:flex;gap:8px}.jobv .jobrow .cta{flex:1 1 0}
+.jobv .cta.jobsec{background:var(--chip);color:var(--ink)}
+.jobv .cta.jobdanger{background:var(--bad);color:#fff}
+.jobv .phmeter{margin-top:14px}
+.jobv .jobsum{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
+.jobv .jobmsg{margin:14px 0 0;font-size:14px;line-height:1.45}.jobv .jobmsg.bad{color:var(--bad)}
+.jobv .jobwarn{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.jobv .note{overflow-wrap:anywhere}
