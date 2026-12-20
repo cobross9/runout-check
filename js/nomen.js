@@ -27,6 +27,20 @@ const SRC={// id: [brand, family, document as MAN_LIB names it, page]
   G96:['Goodman / Amana','GM9S92 / GM9S96 / AM9S96','Service manual, RS6612022R3',3],
   GR96:['Goodman / Amana','GR9S92 / GR9S96 / AR9S96','Service manual, RS6612301R2',3],
   G97:['Goodman / Amana','GMVM97 / AMVM97 (BA revision and later)','Service manual, RS6612015R9',5],
+  R61:['Ruud','RA14 (older)','Installation, 92-104921-01-00',5],
+  R62:['Ruud','RA16 (older)','Installation, 92-104921-03-01',5],
+  R64:['Ruud','RA17 / RA20','Installation, 92-104921-07-01',5],
+  R66:['Ruud','RA13NZ / RA14AZ (SEER2)','Installation, 92-104921-22-02',6],
+  R67:['Ruud','RP14 / RP15','Installation, 92-105074-04-17',6],
+  R68:['Ruud','RP13 / RP14 / RP15 (older)','Installation, 92-105074-04-13',6],
+  R70:['Ruud','RP14AZ','Installation',6],
+  R71:['Ruud','RP14AY / RP15AY','Installation, 92-104921-51-03',8],
+  R84:['Ruud','RH1P / RH1Q / RH1T / RH2T','Installation, 92-20521-110-06',7],
+  R85:['Ruud','RH1T / RH2T (older)','Installation, 92-20521-66-09',7],
+  R86:['Ruud','RH1P (older)','Installation, 92-20521-64-00',7],
+  R87:['Ruud','RH1V / RH2V','Installation, 92-20521-65-06',6],
+  R88:['Ruud','RHMV','Installation, 92-20521-102-11',7],
+  R89:['Ruud','RF1P / RF1T','Installation, 92-20521-99-00',7],
   // pages where a manual lists its own models (not a chart): a code seen only there is real, so it is not flagged
   L58m:['Lennox','CBX32MV','Installation, 506274-01',27],
   L59m:['Lennox','CBX40UHV','Installation, 506275-01',5],
@@ -173,6 +187,73 @@ L.push({id:'goodman-furn',b:'goodman',bp:[0,{A:'amana'}],t:'Goodman / Amana gas 
   P('Cabinet width','[A-Z]',{A:['14 in',F4],B:['17.5 in',F5],C:['21 in',F5],D:['24.5 in',F5]}),
   P('NOx','[A-Z]',{N:['over 40 ng/J (the 90 %+ charts call N low NOx)',F5],X:['low NOx, under 40 ng/J',F4],U:['ultra-low NOx, under 14 ng/J',['G80S','G96','GR96']]}),
   P('Major revision','(?:[0-9A-Z](?=[0-9A-Z]?$))?',{},rv(F5)),P('Minor revision','[0-9A-Z]?',{},rv(F5))]});
+
+/* ---------------- Ruud / Rheem (v182) ----------------
+   R is Rheem or Ruud on the makers' charts (the draft said Rheem only: the chart wins). U for Ruud is the draft's alone. */
+const RBR=['R70','R71'],RB=(x)=>P('Brand','[RU]',{R:['Rheem / Ruud',x||RBR],U:['Ruud',D]},{k:1}),
+  CAPR=src=>({18:['18,000 BTU/h',src],24:['24,000 BTU/h',src],30:['30,000 BTU/h',src],36:['36,000 BTU/h',src],42:['42,000 BTU/h',src],48:['48,000 BTU/h',src],60:['60,000 BTU/h',src]});
+const RAO=['R61','R62','R64'],RPO=['R67','R68'];
+L.push({id:'ruud-ac-old',b:'rheem',bp:[0,{U:'ruud'}],t:'Rheem / Ruud air conditioner',fam:3,kind:[1,{A:'ac'}],parts:[RB(),
+  P('Product','A',{A:['air conditioner (condenser)',['R62','R64']]},{k:1}),
+  P('SEER','\\d{2}',{14:['14 SEER','R61'],16:['16 SEER','R62'],17:['17 SEER','R64']},{any:[c=>+c>=13&&+c<=20?c+' SEER':'',D]}),
+  P('Capacity','[0-9A-Z]{2}',Object.assign(CAPR(['R61','R62']),{24:['24,000 BTU/h',RAO],36:['36,000 BTU/h',RAO],48:['48,000 BTU/h',RAO],60:['60,000 BTU/h',RAO]}),{cap:1,k:0}),
+  P('Major series','[A-Z]',{},{any:[c=>/^[A-Z]$/.test(c)?'major series letter':'',RAO],k:0}),
+  P('Voltage','[A-Z]',{J:['208/230 V, 1 phase, 60 Hz',RAO],C:['208/230 V, 3 phase, 60 Hz',['R61','R62']],D:['460 V, 3 phase, 60 Hz','R61'],Y:['575 V, 3 phase, 60 Hz','R61']}),
+  P('Type','[0-9A-Z]',{1:['single stage',['R61','R62']],2:['two stage',['R61','R64']],V:['inverter','R61'],P:['piston','R61']}),
+  P('Controls','[A-Z]',{C:['communicating',RAO],N:['non-communicating',['R61','R62']]}),
+  P('Minor series','[0-9A-Z]?',{},{any:[c=>/^[A-Z]$/.test(c)?'minor series letter':'',RAO],h:1})]});
+L.push({id:'ruud-hp-old',b:'rheem',bp:[0,{U:'ruud'}],t:'Rheem / Ruud heat pump',fam:3,kind:[1,{P:'hp'}],parts:[RB(),
+  P('Product','P',{P:['heat pump',RPO]},{k:1}),
+  P('SEER','\\d{2}',{14:['14 SEER',RPO],15:['15 SEER',RPO]},{any:[c=>+c>=13&&+c<=20?c+' SEER':'',D]}),
+  P('Capacity','[0-9A-Z]{2}',CAPR(RPO),{cap:1}),
+  P('Design','[A-Z]',{A:['national heat pump, first design',RPO],B:['national heat pump, second design',RPO],C:['national heat pump, third design','R67'],
+    F:['dual fuel heat pump',RPO],G:['dual fuel heat pump, second design','R67']}),
+  P('Voltage','[A-Z]',{J:['208/230 V, 1 phase, 60 Hz',RPO],C:['208/230 V, 3 phase, 60 Hz',RPO],D:['460 V, 3 phase, 60 Hz',RPO]}),
+  P('Type','[0-9A-Z]',{1:['single stage with TXV',RPO],P:['single stage with piston',RPO]}),
+  P('Controls','[A-Z]',{N:['non-communicating',RPO]}),
+  P('Minor series','[0-9A-Z]?',{},{any:[c=>/^[A-Z]$/.test(c)?'minor series letter':'',RPO],h:1})]});
+const RN=(id,t,cat,kd,src,seer,reg,ref,volt,typ)=>L.push({id,b:'rheem',bp:[0,{U:'ruud'}],t,fam:5,kind:[1,{[cat]:kd}],parts:[RB(),
+  P('Product',cat,{[cat]:[kd==='ac'?'air conditioner':'heat pump',src]},{k:1}),
+  P('SEER2','\\d{2}',seer),P('Region','[A-Z]',reg,{k:1}),P('Refrigerant','[A-Z]',ref,{k:1}),
+  P('Capacity','[0-9A-Z]{2}',CAPR(src),{cap:1}),P('Major series','[0-9A-Z]',{A:['first design series',src]}),
+  P('Voltage','[0-9A-Z]',volt),P('Type','[0-9A-Z]',typ),P('Controls','[0-9A-Z]',{N:['non-communicating',src]}),
+  P('Minor series','[0-9A-Z]?',{A:['first design series',src]},{h:1}),
+  P('Option','(?:[0-9A-Z]{3})?',kd==='ac'?{LHP:['with high and low pressure controls','R66']}:{},{h:1})]});
+RN('ruud-ac-s2','Rheem / Ruud air conditioner','A','ac',['R66'],{14:['14.3 or 13.8 SEER2','R66'],13:['13.4 SEER2','R66']},
+  {A:['all regions','R66'],N:['north','R66']},{Z:['R-410A','R66'],Y:['R-454B','R66']},{J:['208/230 V, 1 phase, 60 Hz','R66']},{1:['single stage','R66']});
+RN('ruud-hp-s2','Rheem / Ruud heat pump','P','hp',['R70','R71'],{14:['14.3 SEER2',['R70','R71']],15:['15.2 SEER2',['R70','R71']]},
+  {A:['all regions',['R70','R71']]},{Z:['R-410A','R70'],Y:['R-454B',['R70','R71']]},
+  {J:['208/230 V, 1 phase, 60 Hz',['R70','R71']],C:['208/230 V, 3 phase, 60 Hz',['R70','R71']],D:['460 V, 3 phase, 60 Hz',['R70','R71']],Y:['575 V, 3 phase, 60 Hz','R71']},
+  {1:['single stage',['R70','R71']],2:['two stage',['R70','R71']]});
+const RH=['R84','R85','R86','R87','R88'],RH4=['R84','R85','R86','R87'];
+L.push({id:'ruud-ah',b:'rheem',bp:[0,{U:'ruud'}],t:'Rheem / Ruud air handler',fam:4,kind:[1,{H:'ah'}],parts:[RB(RBR.concat('R89')),
+  P('Product','H',{H:['air handler',RH]},{k:1}),
+  P('Airflow stages','[0-9A-Z]',{1:['single stage',RH4],2:['two stage',['R84','R85','R87','R88']],M:['modulating','R88']},{k:1}),
+  P('Motor','[A-Z]',{P:['PSC',['R84','R86']],T:['constant torque',['R84','R85','R88']],Q:['constant torque','R84'],V:['ECM (variable speed)',['R87','R88']]},{k:1}),
+  P('Capacity','[0-9A-Z]{2}',{18:['18,000 BTU/h',['R84','R86']],24:['24,000 BTU/h (18,000 to 24,000 on the T, V and M models)',RH],30:['30,000 BTU/h',['R84','R86']],
+    36:['36,000 BTU/h (30,000 to 36,000 on the T, V and M models)',RH],42:['42,000 BTU/h',['R84','R86']],48:['48,000 BTU/h (42,000 to 48,000 on the T, V and M models)',RH],60:['60,000 BTU/h',RH]},{cap:1}),
+  P('Width','[0-9A-Z]{2}',{17:['17.5 in, 600 to 1,200 CFM',RH],21:['21 in, 800 to 1,600 CFM',RH],24:['24.5 in, 1,400 to 1,800 CFM',RH]}),
+  P('Coil efficiency','[A-Z]',{S:['standard',RH],M:['medium',RH],H:['high',RH],U:['ultra','R88']}),
+  P('Metering device','[A-Z]',{T:['TXV',RH],P:['piston',RH4],E:['EEV',['R85','R86','R87','R88']]}),
+  P('Major series','[0-9A-Z]',{A:['first design',RH],B:['second design','R84']}),
+  P('Controls','[A-Z]',{N:['non-communicating',RH4],C:['communicating',['R85','R86','R87','R88']]}),
+  P('Voltage','[0-9A-Z]',{A:['115 V, 1 phase, 60 Hz',RH4],D:['480 V, 3 phase, 60 Hz',RH4],J:['208/240 V, 1 phase, 60 Hz',RH],T:['220/240 V, 1 phase, 50 Hz','R87']}),
+  P('Minor series','[0-9A-Z]?',{},{any:[c=>/^[A-Z]$/.test(c)?'minor series letter':'',RH],h:1}),
+  P('Option code','(?:[0-9A-Z]{1,3})?',{},{any:[c=>c?'option code':'',RH],h:1})]});
+L.push({id:'ruud-ahf',b:'rheem',bp:[0,{U:'ruud',D:'other',TZ:'other',S:'other',W:'other',T:'other'}],t:'Rheem front-return air handler',fam:4,kind:[1,{F:'ah'}],parts:[
+  P('Trade brand','TZ|[RDSWTU]',{R:['Rheem','R89'],D:['Duroguard','R89'],TZ:['ThermalZone','R89'],S:['Sure Comfort','R89'],W:['Weatherking','R89'],T:['Tradebrand','R89'],U:['Ruud',D]},{k:1}),
+  P('Product','F',{F:['front-return air handler','R89']},{k:1}),
+  P('Airflow stages','[0-9A-Z]',{1:['single stage','R89'],2:['two stage (RF1T)','R89']},{k:1}),
+  P('Motor','[A-Z]',{P:['PSC','R89'],T:['constant torque','R89']},{k:1}),
+  P('Capacity','[0-9A-Z]{2}',{18:['18,000 BTU/h','R89'],24:['24,000 BTU/h','R89'],30:['30,000 BTU/h','R89'],36:['36,000 BTU/h','R89']},{cap:1}),
+  P('Width','[0-9A-Z]{2}',{21:['21.5 in on RF1P, 20.5 in on RF1T','R89'],24:['24 in','R89']}),
+  P('Efficiency','[A-Z]',{S:['standard','R89'],M:['medium','R89'],H:['high','R89']}),
+  P('Metering device','[A-Z]',{T:['TXV','R89'],P:['piston','R89']}),
+  P('Major series','[0-9A-Z]',{A:['first','R89']}),P('Controls','[0-9A-Z]',{N:['non-communicating','R89']}),
+  P('Voltage','[0-9A-Z]',{J:['208/240 V, 1 phase, 60 Hz','R89']}),P('Minor series','[0-9A-Z]',{A:['first','R89']}),
+  P('Disconnect','[0-9A-Z]?',{B:['breaker','R89'],N:['none','R89']},{h:1}),
+  P('Factory heat','(?:[0-9A-Z]{2})?',{'00':['no heat','R89'],'03':['3 kW','R89'],'05':['5 kW','R89'],'08':['8 kW','R89'],10:['10 kW','R89']},{h:1}),
+  P('Option code','(?:[0-9A-Z]{1,3})?',{},{any:[c=>c?'option code':'','R89'],h:1})]});
 
 /* ---------------- the decoder ---------------- */
 L.forEach(l=>{l.rx=new RegExp('^'+l.parts.map(p=>'('+p.re+')').join(''))});
