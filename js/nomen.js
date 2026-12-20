@@ -120,8 +120,7 @@ L.push({id:'trane-out',b:'trane',bp:[1,{A:'amstd'}],t:'Trane / American Standard
   P('Voltage','[0-9]?',{1:['208/230 V, 1 phase',D],3:['208/230 V, 3 phase',D],4:['460 V, 3 phase',D]},{h:1})]});
 
 /* (v184) Trane S9V2 gas furnaces, from a second draft (December 2026), family by family: all unverified, no chart. All 26 full S9V2
-   models in the manuals fit it; the other S-series families (S8X1, S8B1, S8V2, S9X1, S9X2, S9B1, S9VM) share its shape but not its codes,
-   and stay undecoded. */
+   models in the manuals fit it. (v185) A third draft adds blower sizes 4 and 5. */
 L.push({id:'trane-s9v2',b:'trane',t:'Trane gas furnace',fam:3,kind:[0,{S:'furnace'}],parts:[
   P('Product line','S',{S:['S-series gas furnace',D]},{k:1}),
   P('Efficiency family','9',{9:['90 %+ AFUE, condensing',D]},{k:1}),
@@ -129,9 +128,43 @@ L.push({id:'trane-s9v2',b:'trane',t:'Trane gas furnace',fam:3,kind:[0,{S:'furnac
   P('Cabinet width','[A-Z]',{A:['14.5 in',D],B:['17.5 in',D],C:['21 in',D],D:['24.5 in',D]}),
   P('Heating input','\\d{3}',{},{any:[c=>(+c)+',000 BTU/h input',D]}),
   P('Airflow orientation','[A-Z]',{U:['upflow / horizontal',D],D:['downflow',D]}),
-  P('Blower size','\\d',{3:['up to 3 tons (1,200 CFM) of cooling airflow',D]}),
+  P('Blower size','\\d',{3:['up to 3 tons (1,200 CFM) of cooling airflow',D],4:['up to 4 tons (1,600 CFM) of cooling airflow',D],
+    5:['up to 5 tons (2,000 CFM) of cooling airflow',D]}),
   P('Configuration','(?:[A-Z]{2})?',{PS:['two-speed draft inducer',D],VS:['variable-speed draft inducer',D]},{h:1}),
   P('Revision','(?:[A-Z]{2})?',{},{any:[c=>/^[A-Z]{2}$/.test(c)?'engineering revision':'',D],h:1})]});
+
+/* (v185) the other Trane S-series gas furnaces, from a third draft: it gives positions 1-4, 9 and 10 for the whole series. The S8X1, S8X2,
+   S8B1, S9X1, S9X2, S9B1 and S9VM models in the manuals fit it. The width, input, configuration and revision meanings came from an S9V2
+   entry only, so here they show as not in the draft. S8V2 (…PC, …PCB, …PD) doesn't fit and is left undecoded. */
+L.push({id:'trane-s',b:'trane',t:'Trane gas furnace',fam:3,kind:[0,{S:'furnace'}],parts:[
+  P('Product line','S',{S:['S-series gas furnace',D]},{k:1}),
+  P('Efficiency family','[89]',{8:['80 % AFUE, non-condensing',D],9:['90 %+ AFUE, condensing',D]},{k:1}),
+  P('Blower and gas valve','X1|X2|B1|VM',{X1:['constant-torque ECM blower, single-stage gas valve',D],X2:['constant-torque ECM blower, two-stage gas valve',D],
+    B1:['basic constant-torque ECM blower, single-stage gas valve',D],VM:['variable-speed ECM blower, modulating gas valve',D]},{k:1}),
+  P('Cabinet width','[A-Z]',{}),
+  P('Heating input','\\d{3}',{}),
+  P('Airflow orientation','[A-Z]',{U:['upflow / horizontal, not downflow',D],D:['downflow only',D],M:['4-way multi-poise',D]}),
+  P('Blower size','\\d',{3:['up to 3 tons (1,200 CFM) of cooling airflow',D],4:['up to 4 tons (1,600 CFM) of cooling airflow',D],
+    5:['up to 5 tons (2,000 CFM) of cooling airflow',D]}),
+  P('Configuration','(?:[A-Z]{2})?',{},{h:1}),
+  P('Revision','(?:[A-Z]{2})?',{},{h:1})]});
+
+/* (v185) Trane TEM and TAM air handlers, from a draft: all unverified, no chart. The TEM4, TEM6, TAM4 and TAM9 models in the manuals fit
+   it. The draft's U (TXV on TAM4) is left out: every TAM4 in the manuals has S there. Its leading A for American Standard, its 8, 7 and X
+   tiers and its R-454B 5TEM6 form have no models in the manuals to check, so they aren't loaded. */
+L.push({id:'trane-ah',b:'trane',t:'Trane air handler',fam:3,kind:[1,{EM:'ah',AM:'ah'}],kindD:1,parts:[
+  P('Brand','T',{T:['Trane',D]},{k:1}),
+  P('Cabinet','EM|AM',{EM:['convertible steel cabinet, 4-way multi-position',D],AM:['Hyperion double-wall composite cabinet',D]},{k:1}),
+  P('Blower tier','[0-9X]',{4:['constant-torque multi-speed ECM blower',D],6:['variable-speed ECM blower',D],9:['top-tier variable-speed blower, communicating or 24 V',D]},{k:1}),
+  P('Design series','[A-Z]',{A:['design series A',D],B:['design series B',D]}),
+  P('Factory electric heat','\\d',{0:['none (0 kW); heat strips are added in the field',D]}),
+  P('Cabinet width','[A-Z]',{A:['17.5 in',D],B:['18.5–21.5 in',D],C:['23.5 in',D],D:['26.5 in',D]}),
+  P('Nominal capacity','\\d{2}',{18:['1.5 tons',D],24:['2 tons',D],30:['2.5 tons',D],36:['3 tons',D],42:['3.5 tons',D],48:['4 tons',D],60:['5 tons',D]},{cap:1}),
+  P('Metering device','[A-Z]',{H:['TXV, heat pump or AC',D],M:['orifice (flowrator)',D],V:['electronic expansion valve (EEV)',D]}),
+  P('Blower drive','\\d',{2:['1.5–2.5 tons of airflow',D],3:['3 tons of airflow',D],4:['3.5–4 tons of airflow',D],5:['5 tons of airflow',D]}),
+  P('Power supply','\\d',{1:['208–230 V, 1 phase, 60 Hz',D],3:['208–230 V, 3 phase',D]}),
+  P('Controls','(?:[A-Z])?',{S:['24 V, non-communicating',D],D:['dual: communicating or 24 V',D]},{h:1}),
+  P('Revision','(?:[A-Z])?',{},{any:[c=>/^[A-Z]$/.test(c)?'minor engineering revision':'',D],h:1})]});
 
 /* ---------------- Goodman / Amana / Daikin (v181) ----------------
    The charts give A (Amana) for the outdoor units and air handlers; G (Goodman) there is the draft's. */
@@ -297,7 +330,9 @@ function part(p,s){const r={s,n:p.n};let e=p.c[s];
   r.m=charted?'not on the maker’s chart: possible misread':'not in the draft';r.lv=charted?'bad':'un';r.src=[];return r}
 /* (v181) a model a maker's manual lists that fits none of its brand's charts (SL28UH070V36A, in the SL280UHV manual p. 4, reads like a
    misprint of SL280UH070V36A): not flagged as a misread, so it is left undecoded */
-const NOFIT=new Set(['SL28UH070V36A']);
+/* (v185) three S8X2 models in the S8X2 manual end in three letters (…PSAAA, …PSAAB, …PTAAA), which the S-series draft doesn't
+   allow: left undecoded */
+const NOFIT=new Set(['SL28UH070V36A','S8X2B060M4PSAAA','S8X2B060M4PSAAB','S8X2B060M4PTAAA']);
 function decode(raw){const q=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(q.length<5)return null;if(NOFIT.has(q))return null;
   for(const l of L){const m=q.match(l.rx);if(!m)continue;if(l.parts.some((p,i)=>p.k&&!p.c[m[i+1]]))continue;
     let at=0;const parts=l.parts.map((p,i)=>{const s=m[i+1],r=part(p,s);r.pi=i;r.i0=at;at+=s.length;r.i1=at;r.hide=!s&&!!p.h;return r}).filter(r=>!r.hide);
