@@ -1920,6 +1920,10 @@ html.lbv-on .space,html.lbv-on #hud,html.lbv-on #rail,html.lbv-on .tabbar,html.l
 /* (v187) the five kinds: as many across as fit, the narrowest two on a phone; Something else quieter */
 .lbvwb.lbvt5{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
 .lbvwb .lbvmore{font-weight:600;border-style:dashed;color:var(--muted)}
+/* (v190) the same-unit question, under the model */
+.lbvsame:empty{display:none}
+.lbvsame{margin:2px 0 10px}
+.lbvsame .lbvwb{margin:8px 0 0}
 .lbvrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:0 10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
 .lbvrow[hidden]{display:none}
 .lbvrow.sm{padding:8px 0;align-items:center}

@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v189 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v190 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9972,10 +9972,10 @@ function lpAm(L,chip){const r=L[L.length-1];return `<div class="amph"><button ty
    the kept photo, opened from the card ---- */
 function lblFree(rep){const z=c=>{if(c&&c.getContext)c.width=c.height=0};if(rep){z(rep.view);['model','serial','rla','lra','refr'].forEach(k=>{if(rep[k])z(rep[k].strip)})}}
 function lblClose(){lvStop(true);const c=LB.ctl;LB.ctl=null;if(c)c.abort();lblFree(LB.rep);if(LB.src)LB.src.width=LB.src.height=0;const v=$('lblView');v.hidden=true;v.innerHTML='';window.removeEventListener('resize',lblFit);document.documentElement.classList.remove('lbv-on');
-  const b=LB.back;Object.assign(LB,{mode:'',w:'',ask:false,t:'',more:false,src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
+  const b=LB.back;Object.assign(LB,{mode:'',w:'',ask:false,t:'',more:false,same:'',src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
 /* (v176) ask: the photo came from the Scan button, not from a card's own button. w is then '' (no card was tapped), or the card that
    Scan the other unit asked for */
-async function lblPick(file,w,ask,msg){w=w||'';if(!file||!lblOn()||LB.mode||(ask&&SHOW))return;Object.assign(LB,{mode:'load',w,ask:!!ask,t:'',more:false,file,src:null,rep:null,v:null,plan:null,fix:false,msg:msg||'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});if(w)delete UPH[w];scanSay();lblPaint();
+async function lblPick(file,w,ask,msg){w=w||'';if(!file||!lblOn()||LB.mode||(ask&&SHOW))return;Object.assign(LB,{mode:'load',w,ask:!!ask,t:'',more:false,same:'',file,src:null,rep:null,v:null,plan:null,fix:false,msg:msg||'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});if(w)delete UPH[w];scanSay();lblPaint();
   try{const c=await RCLabel.load(file);if(LB.mode!=='load'||LB.file!==file){c.width=c.height=0;return}LB.src=c;LB.mode='crop';lblPaint()}
   catch(e){if(LB.file!==file)return;lblClose();const m='That photo type can\'t be opened here. Try a JPEG, or a screenshot of it.';if(ask)scanSay({html:esc(m)});else{UPH[w]={err:1,msg:m};render()}}}
 /* the photo fitted to the stage, and the box over it (kept as fractions of the photo, so a turned iPad keeps it) */
@@ -10017,7 +10017,7 @@ function lblR(){const v=LB.v,rep=LB.rep,md=lblTxt(v.model),kn=md?RCLabel.know(md
   const bk=kn&&kn.brand?kn.brand:'',asRead=!!rep&&!!rep.model&&!rep.model.fixed&&lblTxt(rep.model.v)===md,
     cb=rep&&rep.brand?rep.brand:bk&&asRead&&!(kn.how==='prefix'&&(kn.plen||0)<4)?brandName(bk):'',
     bn=v.nobrand?'':w==='C'?cb:bk?brandName(bk):(rep&&rep.brand)||'';
-  return {r:{unit,brand:bn,model:md,modelRead:rep&&rep.model?lblTxt(rep.model.v):'',serial:lblTxt(v.serial).replace(/\s/g,'').slice(0,24),mfgDate:'',tons:null,btuIn:null,afue:null,refrigerant:out?v.refr:'',rla:out?v.rla:null,lra:out?v.lra:null,note:''},
+  return {r:{unit,brand:bn,model:md,modelRead:rep&&rep.model?lblTxt(rep.model.v):'',diff:lbSame(md)==='diff',serial:lblTxt(v.serial).replace(/\s/g,'').slice(0,24),mfgDate:'',tons:null,btuIn:null,afue:null,refrigerant:out?v.refr:'',rla:out?v.rla:null,lra:out?v.lra:null,note:''},
     kn,kind,T,out,w,from:w==='C'?(rep&&rep.brand?'plate':'model'):bk?'model':'plate'}}
 /* applyLabel run and taken straight back: exactly what Use would fill in, with nothing filled in. What changed is named, so the
    screen can say it before the tech taps Use. bk, bn: the brand the card will then have (its date code is what dates the serial) */
@@ -10031,7 +10031,7 @@ function lblDry(r,w0,w){const snap={...S},o0=_lblOut,rp=lbReplaces(r,w);let D=nu
 function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=(P.w&&lblDry(r,LB.w,P.w))||{will:[]},N={},card=lblCard,pl=n=>n===1?'1 look-alike character was':n+' look-alike characters were';
   /* (v187) what the unit is: the five choices always show (N.set: the ones offered first), and Use stays off until there is a kind */
   const T=P.T,k=P.kind,has=!!(r.model||r.serial),wl=us=>[...new Set(us.map(u=>LBWORD[u.k]||u.k))].join(', '),orl=a=>a.length>1?a.slice(0,-1).map(x=>LBTA[x]).join(', ')+' or '+LBTA[a[a.length-1]]:a.length?LBTA[a[0]]:'';
-  LB.plan=P;N.use=!!k&&has&&!!P.w;
+  LB.plan=P;N.same=!!k&&!!P.w&&lbSameAsk(r,P.w);N.use=!!k&&has&&!!P.w&&(!N.same||!!lbSame(r.model));// (v190) N.same: the same-unit question shows
   const SAID={model:'the model',families:'the model’s Brand families prefix',breakdown:'the model’s checked breakdown',words:'the plate’s words',unverified:'the model’s unverified breakdown',pick:'your earlier pick',card:'the card you tapped'};
   let why='';
   if(LB.t)why=`You picked <b>${LBTN[LB.t]}</b>`+(T.k&&T.k!==LB.t?` (${SAID[T.src]} said ${LBTN[T.k].toLowerCase()})`:'')+'.';
@@ -10087,11 +10087,14 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
     if(rep.rla)N.rla=!String(v.rla||'').trim()||ra?'':'Not an RLA between 1 and 80: it won’t be filled in.';
     if(rep.lra)N.lra=!String(v.lra||'').trim()||(la&&la>(ra||S.rla))?'':'Not an LRA between 5 and 400 and above the RLA: it won’t be filled in.';
     if(rep.refr)N.refr=!String(v.refr||'').trim()||refrKey(v.refr)?'':'Not a refrigerant the app knows: it won’t be filled in.'}
-  N.will=has&&!k?'Pick what this unit is above to turn Use on.':!N.use?'':N.repl+(D.will.length?'<b>Use fills in:</b> '+esc(D.will.join(', '))+'.'+(D.year&&!r.serial?` The year (${D.year}) comes from the serial already on the card.`:''):'All of this is already on the card.')+(D.clr&&D.clr.length?' <b>It clears</b> '+esc(lbAnd(D.clr))+': they came from the unit that was on the card.':'');
+  N.will=has&&!k?'Pick what this unit is above to turn Use on.':N.same&&!lbSame(r.model)?'Pick <b>Same unit, corrected</b> or <b>A different unit</b> above to turn Use on.':!N.use?'':N.repl+(D.will.length?'<b>Use fills in:</b> '+esc(D.will.join(', '))+'.'+(D.year&&!r.serial?` The year (${D.year}) comes from the serial already on the card.`:''):'All of this is already on the card.')+(D.clr&&D.clr.length?' <b>It clears</b> '+esc(lbAnd(D.clr))+': they came from the unit that was on the card.':'');
   return N}
 /* (v187) the kinds: the ones offered first, and Something else for the rest; all five once one outside them is picked */
 function lblTypeBtns(){const P=LB.plan;if(!P)return '';const T=P.T,all=LB.more||T.set.length>=LBT.length||(!!LB.t&&!T.set.includes(LB.t)),L=all?LBT:LBT.filter(x=>T.set.includes(x[0]));
   return L.map(([v,t])=>`<button type="button" data-lbv="t:${v}" aria-pressed="${P.kind===v}">${t}</button>`).join('')+(all?'':'<button type="button" class="lbvmore" data-lbv="tmore">Something else</button>')}
+/* (v190) the model was changed under Fix and isn't the one on the card: same unit, or another? */
+function lblSameHTML(N){const P=LB.plan;if(!N.same||!P)return '';const cur=S['uModel'+P.w]||'';
+  return `<p class="lbvwhy">${lblCard(P.w,P.kind).replace(/^./,c=>c.toUpperCase())} has model <b>${esc(cur)}</b>, and you changed this one under Fix. Is it the same unit?</p><div class="lbvwb" role="group" aria-label="Same unit or another"><button type="button" data-lbv="same:same" aria-pressed="${lbSame(P.r.model)==='same'}">Same unit, corrected</button><button type="button" data-lbv="same:diff" aria-pressed="${lbSame(P.r.model)==='diff'}">A different unit</button></div>`}
 const lblNomHTML=N=>N.nom?(N.nomline?`<p class="nmline">${esc(N.nomline)}</p>`:'')+N.nom:'';
 /* (v179) the model as shown, underlined where no maker's chart checked it (by the breakdown, which counts only letters and digits) */
 function nomMark(val,d){const ok=new Array(d.q.length).fill(false);d.parts.forEach(r=>{if(r.lv==='ok')for(let i=r.i0;i<r.i1;i++)ok[i]=true});
@@ -10108,7 +10111,7 @@ function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,
   if(none)h+=`<p class="lbvnone">Couldn’t find a model or a serial in this photo. Try a new box closer around the label, or another photo: in focus, straight on, without glare. Or type them on the card.</p>`;
   else{h+=`<p class="lbvdest" data-lbdest>${N.dest}</p>`
       +`<div class="lbvwb lbvt5" data-lbwb role="group" aria-label="What this unit is">${lblTypeBtns()}</div>`// (v187) the five kinds, always
-      +row('model','Model','as printed on the plate')+`<div class="lbvnom" data-lbnom>${lblNomHTML(N)}</div>`+row('serial','Serial','as printed on the plate')
+      +row('model','Model','as printed on the plate')+`<div class="lbvsame" data-lbsame>${lblSameHTML(N)}</div>`+`<div class="lbvnom" data-lbnom>${lblNomHTML(N)}</div>`+row('serial','Serial','as printed on the plate')
       +(P.out&&rep.rla?row('rla','RLA','amps',1,1):'')+(P.out&&rep.lra?row('lra','LRA','amps',1,1):'')+(P.out&&rep.refr?row('refr','Refrigerant','R-410A',1):'')
       +`<div class="lbvrow lbvbr" data-lbbr${N.brand||N.brandOff?'':' hidden'}><span class="lbvk">Brand</span><div class="lbvc"><p class="lbvwhy" data-lbwhy="brand">${N.brand}</p>${fix?`<label class="lbvchk"><input type="checkbox" data-lbbrand${N.brandOff?'':' checked'}> Set the brand</label>`:''}</div></div>`
       +(fix?`<p class="lbvhint">${rep.model||rep.serial?'Change what’s wrong, then tap Use.':'Type them as printed on the plate, then tap Use.'} A box left empty isn’t filled in.</p>`:'')}
@@ -10118,7 +10121,8 @@ function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,
 /* a value changed under Fix: the words beside it follow, and the boxes keep the finger's place */
 function lblLive(){const v=$('lblView'),N=lblNotes();{const nb=v.querySelector('[data-lbnom]');if(nb)nb.innerHTML=lblNomHTML(N)}v.querySelectorAll('[data-lbwhy]').forEach(el=>{el.innerHTML=N[el.dataset.lbwhy]||''});const d=v.querySelector('[data-lbdest]');if(d)d.innerHTML=N.dest;
   const br=v.querySelector('[data-lbbr]');if(br)br.hidden=!(N.brand||N.brandOff);const u=v.querySelector('[data-lbv="use"]');if(u)u.disabled=!N.use;
-  const wb=v.querySelector('[data-lbwb]'),tb=lblTypeBtns();if(wb&&wb.innerHTML!==tb)wb.innerHTML=tb}// (v187) a model typed under Fix that says what the unit is: the choices follow
+  const wb=v.querySelector('[data-lbwb]'),tb=lblTypeBtns();if(wb&&wb.innerHTML!==tb)wb.innerHTML=tb;
+  const sq=v.querySelector('[data-lbsame]'),sh=lblSameHTML(N);if(sq&&sq.innerHTML!==sh)sq.innerHTML=sh}// (v190) the same-unit question follows the model typed// (v187) a model typed under Fix that says what the unit is: the choices follow
 function lblPaint(){const v=$('lblView'),m=LB.mode;if(!m){v.hidden=true;LB.pk='';return}
   {const k=m+(LB.fix?'|fix':'')+(LB.arm?'|arm':'');if(k!==LB.pk){LB.pk=k;LB.at=performance.now()}}
   const top=(t,s)=>`<div class="lbvtop"><span class="lbvt"><b>${t}</b><span data-lbsub role="status">${s}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`;let h='';
@@ -10153,9 +10157,14 @@ async function lblRead(){if(LB.mode!=='crop'||!LB.src)return;const ctl=LB.ctl=ne
   catch(e){clearInterval(tm);if(LB.ctl!==ctl)return;LB.ctl=null;LB.mode='crop';LB.msg=ctl.signal.aborted||(e&&e.code==='cancelled')?'Stopped. Nothing was filled in.':'The reader couldn’t start on this device. Nothing was filled in: type the model and serial on the card.';lblPaint()}}
 /* Use: the values on the screen go through applyLabel; an outside unit's photo is kept (with the job's photos where they exist, else on this device) */
 /* (v176) what Use filled in, in one short line: the card, then the model, serial and year when they are among it, then the rest */
-/* (v189) Use replaces the unit on card w: the card has a model, and this label's, exactly as this scan read it, is another. A model
-   changed under Fix on this scan is a correction, not another unit: nothing is replaced */
-function lbReplaces(r,w){const nz=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),old=nz(S['uModel'+w]),md=nz(r&&r.model);return !!old&&!!md&&md!==old&&nz(r.modelRead)===md}
+/* (v190) does Use put another unit on card w? The model going onto the card against the one already on it:
+     the same (after Fix, if any)                         no: nothing is cleared
+     another, as this scan read it (the model not changed under Fix)   yes: a new unit
+     another, and the model was changed under Fix        the tech says which (lbSameAsk; Use waits): only "A different unit" clears */
+const lbNz=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const lbSame=md=>LB.same&&LB.sameFor===lbNz(md)?LB.same:'';// the answer counts only for the model it was given for
+function lbSameAsk(r,w){const old=lbNz(S['uModel'+w]),md=lbNz(r&&r.model);return !!old&&!!md&&md!==old&&lbNz(r.modelRead)!==md}
+function lbReplaces(r,w){const old=lbNz(S['uModel'+w]),md=lbNz(r&&r.model);return !!old&&!!md&&md!==old&&(lbNz(r.modelRead)===md||r.diff===true)}
 const lbAnd=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');
 function lblSaid(D,w,k){const L=(D&&D.will)||[],pri=['the model','the serial','the year'],a=pri.filter(n=>L.includes(n)).concat(L.filter(n=>!pri.includes(n))),nm=(S.units||[]).length>1?' for '+esc(unitName(S.unitIx)):'';
   const cl=D&&D.clr&&D.clr.length?` Cleared ${esc(lbAnd(D.clr))}.`:'';// (v188)
@@ -10190,7 +10199,7 @@ const LVK=['model','serial','rla','lra','refr'];
 /* why the live camera can't run here ('' when it can) */
 function lvCan(){if(!window.isSecureContext)return 'https';if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return 'none';return LV.no||''}
 function lvOpen(w){if(!lblOn()||LB.mode||SHOW)return;
-  Object.assign(LB,{mode:'live',w:w||'',ask:true,t:'',more:false,file:null,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:null,back:document.activeElement});if(w)delete UPH[w];scanSay();
+  Object.assign(LB,{mode:'live',w:w||'',ask:true,t:'',more:false,same:'',file:null,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:null,back:document.activeElement});if(w)delete UPH[w];scanSay();
   Object.assign(LV,{cand:Object.fromEntries(LVK.concat('brand').map(k=>[k,new Map()])),found:{},wf:{},wp:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0,pk:[]});
   lblPaint();lvStart()}
 async function lvStart(){const g=++LV.gen;let s=null;lvUi();
@@ -10291,7 +10300,8 @@ function lblAct(a){const v=$('lblView');
   if(a==='fix'&&LB.mode==='result'){LB.fix=true;lblPaint();return}
   if(a.startsWith('t:')&&LB.mode==='result'&&isKind(a.slice(2))){LB.t=a.slice(2);lblPaint();return}// (v187) what the unit is: its card, and what Use then fills
   if(a==='tmore'&&LB.mode==='result'){LB.more=true;lblPaint();return}
-  if(a==='rebox'&&LB.mode==='result'){lblFree(LB.rep);LB.rep=null;LB.v=null;LB.plan=null;LB.fix=false;LB.t='';LB.more=false;LB.msg='';LB.mode='crop';lblPaint();return}
+  if((a==='same:same'||a==='same:diff')&&LB.mode==='result'){LB.same=a.slice(5);LB.sameFor=lbNz(LB.plan&&LB.plan.r.model);lblLive();return}// (v190) same unit, or another: Use, and what it clears, follow
+  if(a==='rebox'&&LB.mode==='result'){lblFree(LB.rep);LB.rep=null;LB.v=null;LB.plan=null;LB.fix=false;LB.t='';LB.more=false;LB.same='';LB.msg='';LB.mode='crop';lblPaint();return}
   if(LB.mode!=='photo')return;const L=lpFor(),r=L[LB.ph.i];
   if(a==='prev'||a==='next'){LB.ph.i+=a==='next'?1:-1;LB.arm=false;lblPaint();return}
   if(a==='del'&&r&&!SHOW){if(!LB.arm){LB.arm=true;lblPaint();clearTimeout(LB.armT);LB.armT=setTimeout(()=>{if(LB.mode==='photo'&&LB.arm){LB.arm=false;lblPaint()}},4000);return}
