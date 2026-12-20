@@ -24,6 +24,8 @@ Options:
   --cache DIR         keep finished readings in DIR so the next run with the same pictures is quicker
   --json FILE         also save everything that was read to FILE
   --debug             with --log: every row of text the reader saw
+  --types            also count what the plate's words say the unit is, against the kind the app knows for the answer's model (counts
+                      and photo numbers only)
   --dump DIR          save the cleaned crop and the close-ups of each photo to DIR (they show the plates: keep DIR private)
 """
 import argparse, http.server, json, os, re, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.parse
@@ -169,6 +171,44 @@ def close_browser(proc, prof):
         time.sleep(0.5)
 
 
+def print_types(rs):
+    """(v187) the plate's words, counts only: for each word, on how many photos two readings agreed on it, and how many of those it
+    pointed the right way, the wrong way, or to a kind that couldn't be checked (the answer's model isn't one the app knows)"""
+    NAME = {'furnace': 'Furnace', 'ah': 'Air handler', 'coil': 'Evaporator coil', 'ac': 'AC condenser', 'hp': 'Heat pump'}
+    num = lambda n: os.path.splitext(n or '')[0]
+    print('-' * 100)
+    print('Plate words (a word counts on a photo when two readings agree on it)')
+    kinds = {}
+    for r in rs:
+        kinds[r.get('truth') or '?'] = kinds.get(r.get('truth') or '?', 0) + 1
+    print('  Kind known from the answer\'s model: ' + ', '.join('%s %d' % (NAME.get(k, 'not known'), n) for k, n in sorted(kinds.items())))
+    keys = sorted({k for r in rs for k, n in (r.get('words') or {}).items() if n >= 2})
+    for k in keys:
+        on = [r for r in rs if (r.get('words') or {}).get(k, 0) >= 2]
+        print('  %-11s on %2d photos (%s)' % (k, len(on), ' '.join(num(r['name']) + ':' + (NAME.get(r.get('truth'), '?')) for r in on)))
+    print('  Readings made per photo: ' + ' '.join('%s:%d' % (num(r['name']), r.get('wn') or 0) for r in rs))
+    right = wrong = narrow = none = unk = 0
+    bad = []
+    for r in rs:
+        st, t = r.get('ptype') or [], r.get('truth') or ''
+        if r.get('pkg') or not st:
+            none += 1
+        elif not t:
+            unk += 1
+        elif len(st) == 1:
+            if st[0] == t:
+                right += 1
+            else:
+                wrong += 1
+                bad.append(num(r['name']))
+        elif t in st:
+            narrow += 1
+        else:
+            wrong += 1
+            bad.append(num(r['name']))
+    print('  The words decided: %d right, %d wrong%s, %d narrowed it rightly, %d said nothing, %d not checkable' % (right, wrong, (' (' + ' '.join(bad) + ')') if bad else '', narrow, none, unk))
+
+
 def main():
     ap = argparse.ArgumentParser(description='Score the label reader on the photos in label-tests/.')
     ap.add_argument('--only', default='')
@@ -180,6 +220,7 @@ def main():
     ap.add_argument('--json', default='')
     ap.add_argument('--debug', action='store_true')
     ap.add_argument('--dump', default='')
+    ap.add_argument('--types', action='store_true')
     ap.add_argument('--browser', default='')
     ap.add_argument('--timeout', type=int, default=3600)
     a = ap.parse_args()
@@ -302,6 +343,8 @@ def main():
         print('Time on this PC: about %.0f s a photo (%.0f s in all). An iPad or a phone will be slower.' % (sum(secs) / len(secs), time.time() - t0))
     if STATE['err']:
         print('\nThe run did not finish cleanly: ' + STATE['err'])
+    if a.types:
+        print_types(STATE['rows'])
     if a.json:
         with open(a.json, 'w', encoding='utf-8') as f:
             json.dump({'settings': STATE['settings'], 'rows': STATE['rows']}, f, indent=1)

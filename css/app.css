@@ -1917,6 +1917,9 @@ html.lbv-on .space,html.lbv-on #hud,html.lbv-on #rail,html.lbv-on .tabbar,html.l
 .lbvwb[hidden]{display:none}
 .lbvwb button{font:inherit;font-size:16px;font-weight:700;min-height:56px;padding:8px 10px;border-radius:12px;border:2px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer}
 .lbvwb button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}
+/* (v187) the five kinds: as many across as fit, the narrowest two on a phone; Something else quieter */
+.lbvwb.lbvt5{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+.lbvwb .lbvmore{font-weight:600;border-style:dashed;color:var(--muted)}
 .lbvrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:0 10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
 .lbvrow[hidden]{display:none}
 .lbvrow.sm{padding:8px 0;align-items:center}

@@ -12,7 +12,7 @@
   try{
     const txt=async p=>{const r=await fetch(p,{cache:'no-store'});if(!r.ok)throw new Error('could not open '+p);return r.text()};
     const rows=t=>t.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>l.split(',').map(s=>s.trim()));
-    let names=rows(await txt('../label-tests/answers.txt')).map(r=>r[0]);
+    const AR=rows(await txt('../label-tests/answers.txt')),ansM=new Map(AR.map(r=>[r[0],r[1]||''])),ansS=new Map(AR.map(r=>[r[0],r[2]||'']));let names=AR.map(r=>r[0]);
     const only=(q.get('only')||'').split(',').map(s=>s.trim()).filter(Boolean);if(only.length)names=names.filter(n=>only.some(o=>n===o||n.replace(/\.[^.]+$/,'')===o));
     const bf=q.get('boxes')||'boxes.txt',boxes=new Map();if(bf!=='none')try{rows(await txt('../label-tests/'+bf)).forEach(r=>boxes.set(r[0],r.slice(1,5).map(Number)))}catch(e){say('No '+bf+': reading each whole photo.')}
     /* the app itself, in a frame: the reader is the one the photo button uses, with the app's own model patterns and brand prefixes */
@@ -36,8 +36,12 @@
         if(q.get('dump')){const put=(what,cv)=>cv&&cv.width?post('/_dump',{name,what,data:cv.toDataURL('image/jpeg',0.85)}):null;await put('view',r.view);await put('model',r.model&&r.model.strip);await put('serial',r.serial&&r.serial.strip)}}
       catch(e){err=String(e&&(e.code||e.message)||e)}
       const f=k=>r&&r[k]?r[k].v:'';
+      /* (v187) what kind of unit the photo is, by its answer's model as the app knows it (a pattern, Brand families, a breakdown whose
+         kind is checked); and what the plate's words say. Only counts are printed */
+      const W=fr.contentWindow,am=ansM.get(name)||'',kn=am&&am!=='?'?L.know(am):null,nm=am&&am!=='?'?W.eval('(m=>{try{return typeof NOM==="object"?NOM.decode(m):null}catch(e){return null}})')(am):null,
+        tk=kn&&kn.kind?kn.kind:nm&&nm.kindOk?nm.kind:'',wh=r&&r.words?r.words.hits:{},pt=L.plateType(wh,2);
       say(name+'  '+(err?'failed: '+err:'done'));
-      await post('/_row',{name,model:f('model'),serial:f('serial'),known:r&&r.model?r.model.known:'',fixedM:r&&r.model?r.model.fixed:0,fixedS:r&&r.serial?r.serial.fixed:0,by:r&&r.serial?r.serial.by||'':'',from:r&&r.serial?r.serial.from||'':'',rla:f('rla'),lra:f('lra'),refr:f('refr'),turn:r?r.turn:0,ms:Math.round(performance.now()-t0),err,log:r?r.log:[]})}
+      await post('/_row',{name,truth:tk,words:wh,wn:r&&r.words?r.words.n:0,ptype:pt.set,pkg:!!pt.pkg,model:f('model'),serial:f('serial'),known:r&&r.model?r.model.known:'',fixedM:r&&r.model?r.model.fixed:0,fixedS:r&&r.serial?r.serial.fixed:0,by:r&&r.serial?r.serial.by||'':'',from:r&&r.serial?r.serial.from||'':'',rla:f('rla'),lra:f('lra'),refr:f('refr'),turn:r?r.turn:0,ms:Math.round(performance.now()-t0),err,log:r?r.log:[]})}
     await post('/_done',{});say('Finished.');
   }catch(e){say('Stopped: '+(e&&e.message||e));await post('/_done',{err:String(e&&e.message||e)})}
 })();

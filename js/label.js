@@ -344,6 +344,43 @@ function extras(TK,band){const num=w=>{if(!w||w.c<80)return 0;const m=w.t.replac
   const refr=found.size===1?{v:'R-'+[...found.keys()][0],ws:[...found.values()][0]}:null;
   return {rla,lra,refr}}
 
+/* ---------------- (v187) what kind of unit the plate says it is, from its own words. Each rule is a phrase looked for along one row of
+   print; plateWords counts how many readings saw each. plateType turns the ones two readings agree on into the kinds that fit:
+   furnace, ah (air handler), coil (evaporator coil), ac (AC condenser), hp (heat pump). Measured on the test photos before it was
+   relied on (tools/label-score.py --types) */
+const WR=[// key, phrase, what it says
+  ['FURNACE',/\bFURNACE\b/,'furnace'],['GASFIRED',/\bGAS ?-? ?FIRED\b/,'furnace'],['MANIFOLD',/\bMANIFOLD\b/,'furnace'],['GASINPUT',/\bINPUT\b.*\bBTU|\bBTU.*\bINPUT\b/,'furnace'],
+  ['AIRHANDLER',/\bAIR ?-? ?HANDL(ER|ING)\b/,'ah'],['FANCOIL',/\b(FAN|BLOWER) ?-? ?COIL\b/,'ah'],
+  ['EVAPORATOR',/\bEVAP(ORATOR)?\b/,'coil'],['INDOORCOIL',/\b(INDOOR|CASED|UNCASED|A) ?-? ?COIL\b/,'coil'],['COIL',{test:l=>/(^|[^A-Z])COILS?\b/.test(l.replace(/\b(FAN|BLOWER|OUTDOOR|CONDENSER|CONDENSING|HEATER|INDOOR|CASED|UNCASED|A) ?-? ?COILS?\b/g,''))},'coil'],// COIL on its own: not a fan coil's, an outdoor coil's, a heater's
+  ['INDOOR',/\bINDOOR (SECTION|UNIT)\b/,'indoor'],
+  ['CONDENSING',/\bCONDENSING UNIT\b/,'ac'],['AIRCOND',/\bAIR ?-? ?CONDITIONER\b/,'aircond'],['HEATPUMP',/\bHEAT ?-? ?PUMP\b/,'hp'],['OUTDOOR',/\bOUTDOOR UNIT\b/,'out'],
+  ['RLA',/\b(RLA|LRA)\b/,'amps'],
+  ['ELEC',/\b(MOTOR|FLA|KW|HEATERS?|VOLTS?|VOLTAGE|AMPS?|AMPERES)\b/,'elec']];
+function plateWords(passes){const hits={};
+  for(const tk of passes){const rs=[];tk.filter(w=>w.c>=40).sort((a,b)=>a.cy-b.cy).forEach(w=>{const r=rs[rs.length-1];if(r&&Math.abs(w.cy-r.cy)<Math.max(w.h,r.h)*0.55){r.ws.push(w);r.cy=(r.cy*(r.ws.length-1)+w.cy)/r.ws.length;r.h=Math.max(r.h,w.h)}else rs.push({cy:w.cy,h:w.h,ws:[w]})});
+    const L=rs.map(r=>r.ws.sort((a,b)=>a.x0-b.x0).map(w=>w.t.replace(/[^A-Z0-9\- ]/g,'')).join(' ').replace(/\s+/g,' ').trim()),seen=new Set();
+    for(const [k,re] of WR)if(L.some(l=>re.test(l)))seen.add(k);seen.forEach(k=>{hits[k]=(hits[k]||0)+1})}
+  return {hits,n:passes.length}}
+const ALLK=['furnace','ah','coil','ac','hp'];
+/* hits: how many readings (or frames) saw each word; agree: how many make it count. Returns the kinds that fit, the words that said so
+   (each with what it said), and package when the plate has a gas input and compressor amps both */
+function plateType(hits,agree){agree=agree||2;const on=k=>(hits&&hits[k]||0)>=agree,used=[],sets=[];const say=(k,set,why)=>{used.push({k,set,why});sets.push(set)};
+  const gas=['FURNACE','GASFIRED','MANIFOLD','GASINPUT'].filter(on),amps=on('RLA'),indoorW=['AIRHANDLER','FANCOIL','EVAPORATOR','INDOORCOIL','COIL','INDOOR'].filter(on);
+  if(gas.length&&amps)return {set:ALLK.slice(),used:[{k:gas[0],set:['furnace'],why:'a gas furnace’s'},{k:'RLA',set:['ac','hp'],why:'a compressor’s'}],pkg:true};
+  for(const [k,,what] of WR){if(!on(k))continue;
+    if(what==='furnace'||what==='ah'||what==='coil')say(k,[what]);
+    else if(what==='indoor')say(k,['ah','coil']);
+    else if(what==='ac')say(k,['ac']);
+    else if(what==='hp'){if(!indoorW.length&&!gas.length)say(k,['hp'])}
+    else if(what==='aircond'){if(amps){say(k,['ac']);used.push({k:'RLA',set:['ac']})}}
+    else if(what==='out'||(what==='amps'&&!on('AIRCOND')))say(k,['ac','hp'])}
+  if(!sets.length)return {set:[],used:[]};
+  let set=sets.reduce((a,b)=>a.filter(x=>b.includes(x)));if(!set.length)set=ALLK.filter(x=>sets.some(s=>s.includes(x)));
+  /* volts, amps, a motor or a heater kit on an indoor plate point to an air handler, since a coil has none. Not one test photo was an
+     indoor plate, so this was never measured: it is only said (hint), and decides nothing */
+  const hint=on('ELEC')&&set.length===2&&set.includes('ah')&&set.includes('coil')?'ah':'';
+  return {set,used,hint}}
+
 /* ---------------- one photo, read */
 const BRW=[['LENNOX','Lennox'],['CARRIER','Carrier'],['TRANE','Trane'],['GOODMAN','Goodman'],['AMANA','Amana'],['RHEEM','Rheem'],['RUUD','Ruud'],['BRYANT','Bryant'],['PAYNE','Payne'],['YORK','York'],['DAIKIN','Daikin'],['HEIL','Heil'],['TEMPSTAR','Tempstar']];
 function plateBrand(TK){for(let i=0;i<TK.length;i++){const w=TK[i];if(w.a==='AMERICAN'&&w.c>=70&&TK.some(v=>v.a==='STANDARD'&&Math.abs(v.cy-w.cy)<w.h&&v.x0>w.x1&&v.x0-w.x1<w.h*2))return 'American Standard'}
@@ -370,9 +407,9 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
       const bands=S?S.bands.map(b=>q>=180?{y:Hq-b.y,m:b.m,q:b.q}:b).sort((a,b)=>a.y-b.y):[],fit=P.fan?fanFit(bands):null,ang=P.fan&&S?(fit?Math.atan(fit.a+fit.b*Hq/2):S.q>=P.slopeQ?Math.atan(S.m):0):0;
       const s=fitS(q,rw,rh,sc||(lh?P.textH/(lh*P.lhK/k0):2200/Math.max(rw,rh))),T=view(src,box,q,ang,s),rr=s/k0;let fw=null;
       if(fit){fw=[0,0.25,0.5,0.75,1].map(t=>{const y=t*Hq;return [T.oh/2+(y-Hq/2)*rr*Math.cos(ang),Math.tan(Math.atan(fit.a+fit.b*y)-ang)]});if(Math.max(...fw.map(v=>Math.abs(v[1])))<0.012)fw=null}
-      const cv=clean(draw(T),P.textH,fw),tk=toks(await ocr(cv,P.psm,'',sig));chk();const A={q,T,cv,tk,g:goodness(tk),ang,s,rw,rh};
+      const cv=clean(draw(T),P.textH,fw),tk=toks(await ocr(cv,P.psm,'',sig));chk();const A={q,T,cv,tk,g:goodness(tk),ang,s,rw,rh};AT.push(A);
       log.push('turn '+q+' ×'+s.toFixed(2)+': '+Math.round(A.g)+', slope '+(ang*180/Math.PI).toFixed(1)+'°'+(fw?', lines fan out '+(Math.atan(fw[0][1])*180/Math.PI).toFixed(1)+'° to '+(Math.atan(fw[4][1])*180/Math.PI).toFixed(1)+'°: leveled':''));return A};
-    const drop=A=>{A.cv.width=A.cv.height=0};
+    const AT=[],drop=A=>{A.cv.width=A.cv.height=0};// AT: every whole-plate reading made, for the plate's words (v187)
     /* which way up: the way the lines run says which two to try; the first that reads well is it */
     step('Reading the print…');
     let L=null;for(const q of order){const A=await attempt(q);if(!L||A.g>L.g){if(L)drop(L);L=A}else drop(A);if(L.g>=P.quickGood&&L.g>=1.2*L.tk.filter(w=>w.a.length>=3).length)break}
@@ -502,10 +539,18 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
       const F3=fields(TK3);TK3.forEach(w=>{w.src='bold'});F3.M.concat(F3.S).forEach(c=>{c.src='bold'});
       rows(TK3,'thickened row');log.push('read again with the print thickened: words '+TK3.length);RD.push({src:'bold',tk:TK3,F:F3});E=await evaluate(RD)}
     const model=E.model,serial=E.serial,pb=E.pb,wh=serial?E.whose(serial.g.q):null;
+    /* (v187) the plate's own words, from every whole-plate reading made at the way up that was kept (the other ways up read nonsense),
+       the large-print one and the thickened one. A word counts when two of them agree on it. Only one reading made, and the model
+       doesn't say what the unit is: the print is read once more, thickened, for its words alone (it touches nothing found above). The
+       live scanner skips that: its frames agree with each other instead */
+    const WP=AT.filter(A=>A.q===L.q).map(A=>A.tk);if(TK2.length)WP.push(TK2);{const b=RD.find(r=>r.src==='bold');if(b)WP.push(b.tk)}
+    if(o.words!=='live'&&P.bold&&WP.length<2&&!(model&&model.g.kn&&model.g.kn.kind)){step('Reading the plate’s words once more…');
+      const bc=bolded(cv),TW=toks(await ocr(bc,P.psm,'',sig));chk();bc.width=bc.height=0;WP.push(TW)}
+    const words=plateWords(WP);log.push('plate words: '+(Object.entries(words.hits).map(([k,n])=>k+'×'+n).join(' ')||'none')+' in '+WP.length+' readings');
     /* the rest, and the report */
     const X=extras(TK,F.band),cut=(ws)=>{if(!ws||!ws.length)return null;const x0=Math.min(...ws.map(w=>w.x0)),y0=Math.min(...ws.map(w=>w.y0)),x1=Math.max(...ws.map(w=>w.x1)),y1=Math.max(...ws.map(w=>w.y1)),h=median(ws.map(w=>w.h)),r={x:Math.max(0,x0-h),y:Math.max(0,y0-h*0.5)};r.w=Math.min(T.ow,x1+h)-r.x;r.h=Math.min(T.oh,y1+h*0.5)-r.y;return crop(cv,r,Math.max(0.6,Math.min(3,P.stripH/Math.max(8,h))))};
     const stripOf=c=>c.cv||(c.cv=stripCv(c,P.stripH).sc),fixed=g=>{const a=an(g.d);let n=0;for(let i=0;i<a.length;i++)if(a[i]!==g.q[i])n++;return n};
-    const out={ms:Math.round(performance.now()-t0),turn:L.q,slope:ang*180/Math.PI,view:cv,brand:pb,log,
+    const out={ms:Math.round(performance.now()-t0),turn:L.q,slope:ang*180/Math.PI,view:cv,brand:pb,log,words,
       model:model?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),known:g.kn?g.kn.how:'',brand:g.kn?g.kn.brand:'',kind:g.kn?g.kn.kind:'',txt:g.kn?g.kn.txt:'',conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(model.c)}))(model.g):null,
       serial:serial?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),year:wh?wh.y:0,by:wh?wh.b:'',from:wh?wh.from:'',conf:Math.round(g.conf),seen:g.src.size,how:serial.c.anc?'label':g.f?'date code':'under the model',strip:stripOf(serial.c)}))(serial.g):null,
       rla:X.rla?{v:X.rla.v,strip:cut([X.rla.A,X.rla.w])}:null,lra:X.lra?{v:X.lra.v,strip:cut([X.lra.A,X.lra.w])}:null,refr:X.refr?{v:X.refr.v,strip:cut(X.refr.ws)}:null};
@@ -515,6 +560,6 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
 /* a model exactly as it stands (typed by the tech, say): what the app knows of it, with no look-alike swap */
 function know(q){q=an(q);return K&&okModel(q)?(kExact(q)||kPattern(q)||kPrefix(q)):null}
 function setup(k){K=k||null;API.ready=!!K}
-const API={P,setup,load,read,stop,know,ready:false,hook:f=>{HOOK=f||null},_:{view,draw,clean,toks,fields,judge,fixBy,ocr,goodness,slopes,fanFit}};
+const API={P,setup,load,read,stop,know,plateType,WR,ready:false,hook:f=>{HOOK=f||null},_:{view,draw,clean,toks,fields,judge,fixBy,ocr,goodness,slopes,fanFit}};
 window.RCLabel=API;
 })();
