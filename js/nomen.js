@@ -134,20 +134,20 @@ L.push({id:'trane-s9v2',b:'trane',t:'Trane gas furnace',fam:3,kind:[0,{S:'furnac
   P('Revision','(?:[A-Z]{2})?',{},{any:[c=>/^[A-Z]{2}$/.test(c)?'engineering revision':'',D],h:1})]});
 
 /* (v185) the other Trane S-series gas furnaces, from a third draft: it gives positions 1-4, 9 and 10 for the whole series. The S8X1, S8X2,
-   S8B1, S9X1, S9X2, S9B1 and S9VM models in the manuals fit it. The width, input, configuration and revision meanings came from an S9V2
-   entry only, so here they show as not in the draft. S8V2 (…PC, …PCB, …PD) doesn't fit and is left undecoded. */
+   S8B1, S9X1, S9X2, S9B1 and S9VM models in the manuals fit it. (v186) At the user's word the S9V2 entry's width, input, revision and
+   its two configuration codes (PS, VS) apply here too; any other configuration code shows as not in the draft. S8V2 (…PC, …PCB, …PD) doesn't fit and is left undecoded. */
 L.push({id:'trane-s',b:'trane',t:'Trane gas furnace',fam:3,kind:[0,{S:'furnace'}],parts:[
   P('Product line','S',{S:['S-series gas furnace',D]},{k:1}),
   P('Efficiency family','[89]',{8:['80 % AFUE, non-condensing',D],9:['90 %+ AFUE, condensing',D]},{k:1}),
   P('Blower and gas valve','X1|X2|B1|VM',{X1:['constant-torque ECM blower, single-stage gas valve',D],X2:['constant-torque ECM blower, two-stage gas valve',D],
     B1:['basic constant-torque ECM blower, single-stage gas valve',D],VM:['variable-speed ECM blower, modulating gas valve',D]},{k:1}),
-  P('Cabinet width','[A-Z]',{}),
-  P('Heating input','\\d{3}',{}),
+  P('Cabinet width','[A-Z]',{A:['14.5 in',D],B:['17.5 in',D],C:['21 in',D],D:['24.5 in',D]}),
+  P('Heating input','\\d{3}',{},{any:[c=>(+c)+',000 BTU/h input',D]}),
   P('Airflow orientation','[A-Z]',{U:['upflow / horizontal, not downflow',D],D:['downflow only',D],M:['4-way multi-poise',D]}),
   P('Blower size','\\d',{3:['up to 3 tons (1,200 CFM) of cooling airflow',D],4:['up to 4 tons (1,600 CFM) of cooling airflow',D],
     5:['up to 5 tons (2,000 CFM) of cooling airflow',D]}),
-  P('Configuration','(?:[A-Z]{2})?',{},{h:1}),
-  P('Revision','(?:[A-Z]{2})?',{},{h:1})]});
+  P('Configuration','(?:[A-Z]{2})?',{PS:['two-speed draft inducer',D],VS:['variable-speed draft inducer',D]},{h:1}),
+  P('Revision','(?:[A-Z]{2})?',{},{any:[c=>/^[A-Z]{2}$/.test(c)?'engineering revision':'',D],h:1})]});
 
 /* (v185) Trane TEM and TAM air handlers, from a draft: all unverified, no chart. The TEM4, TEM6, TAM4 and TAM9 models in the manuals fit
    it. The draft's U (TXV on TAM4) is left out: every TAM4 in the manuals has S there. Its leading A for American Standard, its 8, 7 and X
