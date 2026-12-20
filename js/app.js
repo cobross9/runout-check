@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v190 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v191 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9968,14 +9968,68 @@ async function lpAdd(file){const h=S.hid||'',u=S.bUid||'';// whose label it is: 
   try{const s=await phShrink(file,1),r={id:freshId('l'),h,u,at:Date.now(),full:s.full,thumb:s.thumb,w:s.w,ht:s.h};await lpTx('readwrite',st=>{st.put(r)});LP.L.push(r);return true}catch(e){return false}}
 async function lpDel(id){const i=LP.L.findIndex(r=>r.id===id);if(i<0)return;LP.L.splice(i,1);['a','t'].forEach(k=>{const u=LP.url[id+k];if(u){try{URL.revokeObjectURL(u)}catch(e){}delete LP.url[id+k]}});try{await lpTx('readwrite',st=>{st.delete(id)})}catch(e){}}
 function lpAm(L,chip){const r=L[L.length-1];return `<div class="amph"><button type="button" class="amphb" data-lpopen="${r.id}" aria-label="The nameplate, open the photo" style="background-image:url('${lpSrc(r,false)}')"><img src="${lpSrc(r,true)}" alt="" decoding="async"></button>`+(chip?`<span class="amchip">${esc(chip)}</span>`:'')+(L.length>1?`<span class="amphn">${L.length} photos</span>`:'')+'</div>'}
+/* ---- (v191) lessons, for training the reader on the tech's own plates. One for the model and one for the serial each time Use (or
+   Save lesson in a practice scan) is tapped: the close-up strip the reader read for it (js/label.js: rep.model.strip, with rep.model.cut
+   saying where its value sits in it and what that strip read), the text the tech confirmed, what the reader had reported, and whether
+   it was changed under Fix. A value with no strip that was read has no lesson. Kept in this browser's own storage ('runout-lessons'),
+   apart from the job and from the kept label photo: no whole photo, no place, nothing sent anywhere, and no time limit: they stay until
+   the tech exports or deletes them (Equipment screen, Label lessons). Saving runs after Use is done and never holds it up; if it fails,
+   one line says so. localStorage runout-lessons-on: '0' when saving is switched off ---- */
+const LS={db:null,L:[],arm:false,armT:0,exp:null,msg:'',busy:false},LSON='runout-lessons-on';
+const lsOn=()=>{try{return localStorage.getItem(LSON)!=='0'}catch(e){return true}};
+function lsDb(){return LS.db||(LS.db=new Promise((res,rej)=>{let q;try{q=indexedDB.open('runout-lessons',1)}catch(e){rej(e);return}q.onupgradeneeded=()=>{q.result.createObjectStore('l',{keyPath:'id'})};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(0)}).catch(e=>{LS.db=null;throw e}))}
+async function lsTx(mode,fn){const db=await lsDb();return new Promise((res,rej)=>{let rq=null;const t=db.transaction('l',mode);t.oncomplete=()=>res(rq?rq.result:undefined);t.onerror=t.onabort=()=>rej(t.error);rq=fn(t.objectStore('l'))||null})}
+/* which values on the result screen would make a lesson: a strip that was read, and text on the screen for it */
+const lsWho=(rep,v)=>rep&&v?['model','serial'].filter(k=>rep[k]&&rep[k].strip&&rep[k].cut&&rep[k].strip.width&&lblTxt(v[k])):[];
+/* taken at the tap, before the screen (and its strips) goes: a copy of each strip, which is quick */
+function lsTake(rep,v,fix,prac){if(!lsOn())return [];return lsWho(rep,v).map(k=>{const f=rep[k],s=f.strip,c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);
+  const text=lblTxt(v[k]),read=lblTxt(f.v);return {field:k,text,read,saw:lblTxt(f.cut.read),changed:!!fix&&text!==read,prac:!!prac,cv:c,a:f.cut.a,b:f.cut.b}})}
+const lsBlob=c=>new Promise((res,rej)=>{try{c.toBlob(b=>b?res(b):rej(0),'image/png')}catch(e){rej(e)}});
+const lsId=()=>'ls-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+/* saved: the strip as it was read, and the line cut from it where the value's words start and end (the label left of it, read only as
+   context, cut off), so the line picture and the text match */
+async function lsSave(T){if(!T.length)return true;const rows=[];
+  try{for(const t of T){const c=t.cv,pad=Math.round(c.height*0.25),x0=Math.max(0,Math.floor(t.a-pad)),x1=Math.min(c.width,Math.ceil(t.b+pad)),lc=document.createElement('canvas');lc.width=Math.max(4,x1-x0);lc.height=c.height;
+      lc.getContext('2d').drawImage(c,x0,0,lc.width,c.height,0,0,lc.width,c.height);const img=await lsBlob(lc),strip=await lsBlob(c);lc.width=lc.height=0;
+      rows.push({id:lsId(),at:Date.now(),field:t.field,text:t.text,read:t.read,saw:t.saw,changed:t.changed,prac:t.prac,img,strip})}
+    await lsTx('readwrite',st=>{rows.forEach(r=>st.put(r))});rows.forEach(r=>LS.L.push({id:r.id,field:r.field,prac:r.prac,changed:r.changed}));LS.msg='';lsPaint();return true}
+  catch(e){return false}finally{T.forEach(t=>{t.cv.width=t.cv.height=0})}}
+/* the one line when a lesson from a job scan wasn't kept: under the line Use left, or on its own */
+function lsFail(){const b=$('scanMsg'),m='The lesson from this scan wasn’t kept.';const p=b&&!b.hidden&&b.querySelector('.emw');if(p)p.insertAdjacentHTML('afterend',`<p class="emw lsfail">${m}</p>`);else scanSay({html:m})}
+async function lsStart(){try{const all=(await lsTx('readonly',st=>st.getAll()))||[];LS.L=all.map(r=>({id:r.id,field:r.field,prac:!!r.prac,changed:!!r.changed}))}catch(e){LS.L=[]}lsPaint()}
+/* the place: Equipment screen, under Models you've scanned. How many, Export, Delete all (two taps), saving on or off */
+function lsPaint(){const el=$('lsBox');if(!el)return;const L=LS.L,n=L.length,nm=L.filter(r=>r.field==='model').length,np=L.filter(r=>r.prac).length,nc=L.filter(r=>r.changed).length,on=lsOn(),pl=(k,w)=>k+' '+w+(k===1?'':'s');
+  const ex=LS.exp&&LS.exp.ids.length?`<div class="lsoffer"><p class="note" style="margin:0">${esc(LS.exp.say)} Clear the ${pl(LS.exp.ids.length,'lesson')} that went into it from this device?</p><div class="lsrow"><button type="button" class="cta" data-ls="clear" style="margin:0">Clear them</button><button type="button" class="cta" data-ls="keep" style="margin:0;background:var(--chip);color:var(--ink)">Keep them</button></div></div>`:'';
+  el.innerHTML=`<p class="lscount"><b>${n?pl(n,'lesson')+' saved':'No lessons saved'}</b>${n?` · ${nm} model${nm===1?'':'s'}, ${n-nm} serial${n-nm===1?'':'s'}${nc?` · ${nc} changed under Fix`:''}${np?` · ${np} from practice scans`:''}`:''}</p>`
+    +ex+`<div class="lsrow"><button type="button" class="cta" data-ls="export" style="margin:0"${n&&!LS.busy?'':' disabled'}>${LS.busy?'Exporting…':'Export'}</button><button type="button" class="cta lsdel${LS.arm?' arm':''}" data-ls="del" style="margin:0"${n?'':' disabled'}>${LS.arm?'Tap again to delete all':'Delete all'}</button></div>`
+    +`<label class="lbvchk lson"><input type="checkbox" data-ls="on"${on?' checked':''}> Save lessons</label>`+(on?'':'<p class="note" style="margin:4px 0 0">Saving is off: Use and Save lesson keep nothing.</p>')+(LS.msg?`<p class="note lsmsg" role="status">${esc(LS.msg)}</p>`:'')}
+const lsB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+/* Export: every lesson in one file, runout-lessons-<day>.json, to move to the PC (tools/lesson-unpack.py). On an iPad or a phone it goes
+   to the share sheet (Save to Files, AirDrop); elsewhere it downloads. Then the tech is offered to clear the lessons that went into it */
+async function lsExport(){if(LS.busy)return;LS.busy=true;LS.msg='';LS.exp=null;lsPaint();let ok=false,ids=[],say='';
+  try{const all=((await lsTx('readonly',st=>st.getAll()))||[]).sort((a,b)=>a.at-b.at);if(!all.length)throw 0;const items=[];
+    for(const r of all)items.push({id:r.id,at:new Date(r.at).toISOString(),field:r.field,text:r.text,read:r.read,saw:r.saw||'',changed:!!r.changed,practice:!!r.prac,line:await lsB64(r.img),strip:await lsB64(r.strip)});
+    const day=new Date().toISOString().slice(0,10),name='runout-lessons-'+day+'-'+all.length+'.json',f=new File([JSON.stringify({kind:'runout-lessons',v:1,made:new Date().toISOString(),lessons:items})],name,{type:'application/json'});
+    ids=all.map(r=>r.id);
+    if(navigator.maxTouchPoints>0&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});ok=true;say=`Exported ${name}.`}catch(e){LS.msg=e&&e.name==='AbortError'?'Export cancelled. Nothing was cleared.':'The export didn’t finish. Nothing was cleared.'}}
+    else{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60e3);ok=true;say=`Exported ${name} to your downloads.`}}
+  catch(e){if(!LS.msg)LS.msg='The export didn’t finish. Nothing was cleared.'}
+  LS.busy=false;if(ok)LS.exp={ids,say};lsPaint()}
+async function lsDelete(ids){const set=ids?new Set(ids):null;try{await lsTx('readwrite',st=>{if(set)set.forEach(id=>st.delete(id));else st.clear()});LS.L=set?LS.L.filter(r=>!set.has(r.id)):[];LS.msg=set?'Cleared the exported lessons.':'All lessons deleted.'}catch(e){LS.msg='They couldn’t be deleted. Try again.'}LS.exp=null;lsPaint()}
+if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest('button[data-ls]');if(!b||b.disabled)return;const a=b.dataset.ls;
+    if(a==='export'){LS.arm=false;lsExport()}
+    else if(a==='del'){if(!LS.arm){LS.arm=true;LS.msg='';lsPaint();clearTimeout(LS.armT);LS.armT=setTimeout(()=>{if(LS.arm){LS.arm=false;lsPaint()}},4000);return}LS.arm=false;clearTimeout(LS.armT);lsDelete(null)}
+    else if(a==='clear'&&LS.exp)lsDelete(LS.exp.ids);else if(a==='keep'){LS.exp=null;LS.msg='';lsPaint()}});
+  $('lsBox').addEventListener('change',e=>{const i=e.target;if(!i.matches('input[data-ls="on"]'))return;try{if(i.checked)localStorage.removeItem(LSON);else localStorage.setItem(LSON,'0')}catch(err){}LS.msg='';lsPaint()});
+  lsStart()}
 /* ---- the screen: the photo with the box to drag; the reading, with Stop; what was read beside the cropped photo, with Use and Fix; and
    the kept photo, opened from the card ---- */
 function lblFree(rep){const z=c=>{if(c&&c.getContext)c.width=c.height=0};if(rep){z(rep.view);['model','serial','rla','lra','refr'].forEach(k=>{if(rep[k])z(rep[k].strip)})}}
 function lblClose(){lvStop(true);const c=LB.ctl;LB.ctl=null;if(c)c.abort();lblFree(LB.rep);if(LB.src)LB.src.width=LB.src.height=0;const v=$('lblView');v.hidden=true;v.innerHTML='';window.removeEventListener('resize',lblFit);document.documentElement.classList.remove('lbv-on');
-  const b=LB.back;Object.assign(LB,{mode:'',w:'',ask:false,t:'',more:false,same:'',src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
+  const b=LB.back;Object.assign(LB,{mode:'',w:'',ask:false,t:'',more:false,same:'',src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false,practice:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
 /* (v176) ask: the photo came from the Scan button, not from a card's own button. w is then '' (no card was tapped), or the card that
    Scan the other unit asked for */
-async function lblPick(file,w,ask,msg){w=w||'';if(!file||!lblOn()||LB.mode||(ask&&SHOW))return;Object.assign(LB,{mode:'load',w,ask:!!ask,t:'',more:false,same:'',file,src:null,rep:null,v:null,plan:null,fix:false,msg:msg||'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});if(w)delete UPH[w];scanSay();lblPaint();
+async function lblPick(file,w,ask,msg){w=w||'';if(!file||!lblOn()||LB.mode||(ask&&SHOW))return;Object.assign(LB,{mode:'load',w,ask:!!ask,practice:false,t:'',more:false,same:'',file,src:null,rep:null,v:null,plan:null,fix:false,msg:msg||'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});if(w)delete UPH[w];scanSay();lblPaint();
   try{const c=await RCLabel.load(file);if(LB.mode!=='load'||LB.file!==file){c.width=c.height=0;return}LB.src=c;LB.mode='crop';lblPaint()}
   catch(e){if(LB.file!==file)return;lblClose();const m='That photo type can\'t be opened here. Try a JPEG, or a screenshot of it.';if(ask)scanSay({html:esc(m)});else{UPH[w]={err:1,msg:m};render()}}}
 /* the photo fitted to the stage, and the box over it (kept as fractions of the photo, so a turned iPad keeps it) */
@@ -10119,29 +10173,29 @@ function lblResHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,N=lblNotes(),P=LB.plan,
     :`<button type="button" class="go" data-lbv="use"${N.use?'':' disabled'}>Use</button>${fix?'':'<button type="button" data-lbv="fix">Fix</button>'}<button type="button" data-lbv="rebox">New box</button>`)+`</div></div></div></div>`;
   return h}
 /* a value changed under Fix: the words beside it follow, and the boxes keep the finger's place */
-function lblLive(){const v=$('lblView'),N=lblNotes();{const nb=v.querySelector('[data-lbnom]');if(nb)nb.innerHTML=lblNomHTML(N)}v.querySelectorAll('[data-lbwhy]').forEach(el=>{el.innerHTML=N[el.dataset.lbwhy]||''});const d=v.querySelector('[data-lbdest]');if(d)d.innerHTML=N.dest;
+function lblLive(){if(LB.practice){lblPracLive();return}const v=$('lblView'),N=lblNotes();{const nb=v.querySelector('[data-lbnom]');if(nb)nb.innerHTML=lblNomHTML(N)}v.querySelectorAll('[data-lbwhy]').forEach(el=>{el.innerHTML=N[el.dataset.lbwhy]||''});const d=v.querySelector('[data-lbdest]');if(d)d.innerHTML=N.dest;
   const br=v.querySelector('[data-lbbr]');if(br)br.hidden=!(N.brand||N.brandOff);const u=v.querySelector('[data-lbv="use"]');if(u)u.disabled=!N.use;
   const wb=v.querySelector('[data-lbwb]'),tb=lblTypeBtns();if(wb&&wb.innerHTML!==tb)wb.innerHTML=tb;
   const sq=v.querySelector('[data-lbsame]'),sh=lblSameHTML(N);if(sq&&sq.innerHTML!==sh)sq.innerHTML=sh}// (v190) the same-unit question follows the model typed// (v187) a model typed under Fix that says what the unit is: the choices follow
 function lblPaint(){const v=$('lblView'),m=LB.mode;if(!m){v.hidden=true;LB.pk='';return}
   {const k=m+(LB.fix?'|fix':'')+(LB.arm?'|arm':'');if(k!==LB.pk){LB.pk=k;LB.at=performance.now()}}
-  const top=(t,s)=>`<div class="lbvtop"><span class="lbvt"><b>${t}</b><span data-lbsub role="status">${s}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`;let h='';
+  const top=(t,s)=>`<div class="lbvtop"><span class="lbvt"><b>${t}</b><span data-lbsub role="status">${s}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`+lblPracBan();let h='';
   if(m==='load')h=top('Opening the photo…','')+'<div class="lbvstage"></div><div class="lbvbar"></div>';
   else if(m==='crop'||m==='busy')h=top(m==='busy'?'Reading the label…':'Drag a box around the label',m==='busy'?esc(LB.step):'Drag across the photo to draw the box, or pull a corner. Only what’s inside it is read.')
     +`<div class="lbvstage" data-lbstage><div class="lbvfit" data-lbfit><canvas></canvas><div class="lbvbox" data-lbbox><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>`
     +(LB.msg&&m==='crop'?`<p class="lbvmsg" role="status">${esc(LB.msg)}</p>`:'')
     +(m==='busy'?`<div class="lbvprog" aria-hidden="true"><i data-lbbar style="width:${LB.pct||6}%"></i></div>`:'')
-    +`<div class="lbvbar">${m==='busy'?'<button type="button" data-lbv="stop">Stop</button>':'<button type="button" data-lbv="whole">Whole photo</button><button type="button" class="go" data-lbv="read">Read it</button>'}</div>`;
-  else if(m==='result')h=lblResHTML();
-  else if(m==='live')h=top('Scan the label','Nothing is filled in until you tap Use.')// (v178) the live camera, the guide box, what is found so far
+    +`<div class="lbvbar">${m==='busy'?'<button type="button" data-lbv="stop">Stop</button>':(LB.practice?'<button type="button" data-lbv="again">Back to camera</button>':'')+'<button type="button" data-lbv="whole">Whole photo</button><button type="button" class="go" data-lbv="read">Read it</button>'}</div>`;
+  else if(m==='result')h=LB.practice?lblPracHTML():lblResHTML();
+  else if(m==='live')h=top(LB.practice?LVPR.t:'Scan the label',LB.practice?LVPR.s:'Nothing is filled in until you tap Use.')// (v178) the live camera, the guide box, what is found so far
     +`<div class="lbvstage lvstage"><video playsinline muted autoplay disablepictureinpicture></video><div class="lvwrap"><p class="lvhint" data-lvhint role="status"></p><div class="lvbox" data-lvbox></div>`
-    +`<div class="lvfound">${['model','serial'].map(k=>`<p data-lvk="${k}"><span>${k==='model'?'Model':'Serial'}</span><b>looking…</b><i aria-hidden="true"></i></p>`).join('')}</div></div></div>`
-    +`<div class="lbvbar"><button type="button" data-lbv="light" aria-pressed="false" hidden>Light</button><button type="button" class="go" data-lbv="done">Done</button></div>`;
+    +`<div class="lvfound">${['model','serial'].map(k=>`<p data-lvk="${k}"><span>${k==='model'?'Model':'Serial'}</span><b>looking…</b><i aria-hidden="true"></i></p>`).join('')}</div><p class="lvsaved" data-lvsaved role="status"${LV.said?'':' hidden'}>${esc(LV.said||'')}</p></div></div>`
+    +`<div class="lbvbar"><button type="button" class="lvprac" data-lbv="prac" aria-pressed="${!!LB.practice}">Practice scan</button><button type="button" data-lbv="light" aria-pressed="false" hidden>Light</button><button type="button" class="go" data-lbv="done">Done</button></div>`;
   else if(m==='photo'){const L=lpFor();if(!L.length){lblClose();return}LB.ph.i=Math.max(0,Math.min(L.length-1,LB.ph.i));const r=L[LB.ph.i],n=L.length,d=new Date(r.at);
     h=top('The label’s photo',esc('Kept on this device since '+d.toLocaleDateString([],{month:'short',day:'numeric'})+(n>1?` · ${LB.ph.i+1} of ${n}`:'')+` · deleted on its own after ${PH_DAYS} days`))
       +`<div class="lbvstage"><img class="lbvph" src="${lpSrc(r,true)}" alt="The label’s photo">${n>1?`<button type="button" class="phvnav prev" data-lbv="prev" aria-label="Previous photo"${LB.ph.i?'':' disabled'}>‹</button><button type="button" class="phvnav next" data-lbv="next" aria-label="Next photo"${LB.ph.i<n-1?'':' disabled'}>›</button>`:''}</div>`
       +`<div class="lbvbar">${SHOW?'':`<button type="button" class="del${LB.arm?' arm':''}" data-lbv="del">${LB.arm?'Tap again to delete it for good':'Delete'}</button>`}</div>`}
-  v.className='lbv '+m;v.innerHTML=h;v.hidden=false;
+  v.className='lbv '+m+(LB.practice&&m!=='photo'?' prac':'');v.innerHTML=h;v.hidden=false;
   /* while a label is being read the app behind is not drawn: its moving drawing was measured taking the processor from the read
      (about 10 s a label with it, about 2 s without, on the same PC) */
   document.documentElement.classList.toggle('lbv-on',m!=='photo');
@@ -10171,7 +10225,8 @@ function lblSaid(D,w,k){const L=(D&&D.will)||[],pri=['the model','the serial','t
   if(!a.length)return `Nothing new: all of it was already on <b>${lblCard(w,k)}</b>${nm}.`+cl;
   const show=a.length>4?a.slice(0,3):a,more=a.length-show.length,list=more?show.join(', ')+' and '+more+' more':show.length>1?show.slice(0,-1).join(', ')+' and '+show[show.length-1]:show[0];
   return `Filled in on <b>${lblCard(w,k)}</b>${nm}: ${esc(list)}.`+cl}
-async function lblUse(){const P=LB.plan;if(LB.mode!=='result'||!P||!P.kind||!P.w||!(P.r.model||P.r.serial))return;const file=LB.file,w0=LB.w,ix=S.unitIx,D=lblDry(P.r,w0,P.w);let msg='',bad=false;
+async function lblUse(){const P=LB.plan;if(LB.mode!=='result'||LB.practice||!P||!P.kind||!P.w||!(P.r.model||P.r.serial))return;const file=LB.file,w0=LB.w,ix=S.unitIx,D=lblDry(P.r,w0,P.w);let msg='',bad=false;
+  const LL=lsTake(LB.rep,LB.v,LB.fix,false);// (v191) the lessons, copied now: the screen and its strips go below
   const gone=P.w==='O'&&lbReplaces(P.r,'O')&&!PH.on?lpFor().map(r=>r.id):[];// (v189) the old outside unit's photo, kept on this device
   try{msg=applyLabel(P.r,w0)}catch(e){bad=true;msg='Couldn’t fill that in. Type the model and serial instead.'}
   if(!bad&&gone.length){for(const id of gone)await lpDel(id);render();if(AMV)ampPaint(true)}
@@ -10179,6 +10234,7 @@ async function lblUse(){const P=LB.plan;if(LB.mode!=='result'||!P||!P.kind||!P.w
   const keep=_lblOut&&!phAft()&&!!file;lblClose();delete UPH.I;delete UPH.C;delete UPH.O;UPH[P.w]={msg};tick();render();
   {const c=$('bPanel').querySelector('.xuc [data-ucard="'+P.w+'"]'),rw=c&&c.closest('.orw'),tg=rw&&rw.querySelector(':scope>.ortog');if(tg&&tg.getAttribute('aria-expanded')==='false')tg.click()}// the card it went on is the one left open
   scanSay({w:P.w,html:bad?esc(msg):lblSaid(D,P.w,P.kind)});// (v176) back where the tech was, with one line: what was filled in and on which card
+  if(bad)LL.forEach(t=>{t.cv.width=t.cv.height=0});else if(LL.length)lsSave(LL).then(ok=>{if(!ok)lsFail()});// (v191) after Use is done, never before it
   if(!keep)return;if(PH.on){phAdd([file],'out','oplate');return}
   const ok=await lpAdd(file);if(!ok&&S.unitIx===ix&&UPH[P.w]&&UPH[P.w].msg===msg)UPH[P.w]={msg:msg+' The photo couldn’t be kept on this device.'};render();if(AMV)ampPaint(true)}
 /* ---- (v178) the live scanner. Scan opens the back camera inside the app, at the largest picture it offers, with a guide box sized for
@@ -10198,9 +10254,9 @@ const LVWHY={https:'The live camera only runs on the app’s https address, so S
 const LVK=['model','serial','rla','lra','refr'];
 /* why the live camera can't run here ('' when it can) */
 function lvCan(){if(!window.isSecureContext)return 'https';if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return 'none';return LV.no||''}
-function lvOpen(w){if(!lblOn()||LB.mode||SHOW)return;
-  Object.assign(LB,{mode:'live',w:w||'',ask:true,t:'',more:false,same:'',file:null,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:null,back:document.activeElement});if(w)delete UPH[w];scanSay();
-  Object.assign(LV,{cand:Object.fromEntries(LVK.concat('brand').map(k=>[k,new Map()])),found:{},wf:{},wp:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0,pk:[]});
+function lvOpen(w,prac){if(!lblOn()||LB.mode||SHOW)return;
+  Object.assign(LB,{mode:'live',w:w||'',ask:true,practice:!!prac,t:'',more:false,same:'',file:null,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:null,back:document.activeElement});if(w)delete UPH[w];scanSay();
+  Object.assign(LV,{said:'',cand:Object.fromEntries(LVK.concat('brand').map(k=>[k,new Map()])),found:{},wf:{},wp:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0,pk:[]});
   lblPaint();lvStart()}
 async function lvStart(){const g=++LV.gen;let s=null;lvUi();
   try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:2160}}})}
@@ -10244,13 +10300,14 @@ function lvTick(){if(LB.mode!=='live'||document.hidden)return;const vd=$('lblVie
   const now=performance.now();LV.pk=(LV.pk||[]).filter(q=>now-q[0]<2000);LV.pk.push([now,L.sharp]);L.ok=L.sharp>=Math.max(LVP.sharp,0.8*Math.max(...LV.pk.map(q=>q[1])));
   const ok=LV.n>=LVP.steadyN&&L.ok&&L.range>=LVP.range;
   if(ok&&!LV.busy&&LV.fail<3)lvRead(vd,g);else lvUi()}
-function lvBrands(){return [...new Set((LB.w?[brandFor(LB.w)]:[]).concat(brandFor('I'),brandFor('O'),brandFor('C')).filter(Boolean))]}// the job's brands, the tapped card's first
+function lvBrands(){if(LB.practice)return [];return [...new Set((LB.w?[brandFor(LB.w)]:[]).concat(brandFor('I'),brandFor('O'),brandFor('C')).filter(Boolean))]}// the job's brands, the tapped card's first
 /* that frame, read: the whole frame is taken (it becomes the label's photo if this read is used), and only the box is read */
-async function lvRead(vd,g){LV.busy=true;const gen=LV.gen,ctl=LV.ctl=new AbortController(),F=document.createElement('canvas');F.width=g.vw;F.height=g.vh;
+async function lvRead(vd,g){LV.busy=true;const pm=!!LB.practice,gen=LV.gen,ctl=LV.ctl=new AbortController(),F=document.createElement('canvas');F.width=g.vw;F.height=g.vh;
   const box=[g.x/g.vw,g.y/g.vh,(g.x+g.w)/g.vw,(g.y+g.h)/g.vh];let rep=null;
   try{F.getContext('2d').drawImage(vd,0,0,g.vw,g.vh);lvUi();rep=await RCLabel.read(F,box,{signal:ctl.signal,brands:lvBrands(),words:'live'})}catch(e){if(gen===LV.gen&&!(e&&e.code==='cancelled'))LV.fail++}
   if(LV.ctl===ctl)LV.ctl=null;if(gen!==LV.gen||LB.mode!=='live'){lblFree(rep);F.width=F.height=0;return}
-  LV.busy=false;if(!rep){F.width=F.height=0;lvUi();return}LV.fail=0;LV.reads++;
+  LV.busy=false;if(rep&&pm!==!!LB.practice){lblFree(rep);rep=null}// (v191) read before the practice switch was tapped: it doesn't count
+  if(!rep){F.width=F.height=0;lvUi();return}LV.fail=0;LV.reads++;
   /* (v187) the plate's words: a word counts when two frames saw it (or two readings of one frame) */
   if(rep.words)for(const [k,n] of Object.entries(rep.words.hits||{})){LV.wf[k]=(LV.wf[k]||0)+1;LV.wp[k]=Math.max(LV.wp[k]||0,n)}
   /* a value is found when a second read agrees with an earlier one; this read is then the one it is shown from */
@@ -10273,6 +10330,41 @@ function lvDone(){if(LB.mode!=='live')return;const fd=LV.found,main=LVK.map(k=>f
   LB.v={model:rep.model?rep.model.v:'',serial:rep.serial?rep.serial.v:'',rla:rep.rla?String(rep.rla.v):'',lra:rep.lra?String(rep.lra.v):'',refr:rep.refr?rep.refr.v:'',nobrand:false};LB.mode='result';lblPaint();
   const src=LB.src;try{src.toBlob(b=>{if(b&&LB.src===src)LB.file=new File([b],'label.jpg',{type:'image/jpeg'})},'image/jpeg',0.92)}catch(e){}}// the frame, as the photo Use keeps for an outside unit
 async function lvLight(){const t=LV.track;if(!t||!LV.canTorch)return;const on=!LV.torch;try{await t.applyConstraints({advanced:[{torch:on}]});LV.torch=on}catch(e){}lvUi()}
+/* ---- (v191) the practice scan: for training only. Switched on in the live scanner (Practice scan); the same reads, but no card is
+   filled: the result screen has no unit-type choices, no same-unit question and no Use, only Save lesson (after Fix, if needed), which
+   keeps the lessons and goes straight back to the camera for the next plate. The job's brands are not handed to the reader. A violet
+   band and title say which mode it is on every screen of it. It is off each time the scanner opens ---- */
+const LVPR={t:'Practice scan',s:'Lessons only. Nothing goes on any job.'};
+function lblPracBan(){return LB.practice&&LB.mode!=='photo'?'<p class="lbvprac" data-lbprac>Practice scan · saves lessons only · fills in nothing</p>':''}
+function lblPracNote(){const W=lsWho(LB.rep,LB.v),n=W.length;
+  return !lsOn()?'Saving lessons is switched off (Equipment screen, Label lessons), so Save lesson can’t keep anything.':n?`Save lesson keeps ${n===2?'2 lessons, the model and the serial,':'1 lesson, the '+W[0]+','} then goes back to the camera.`:'Nothing here can be kept: a lesson needs the close-up the reader read and text for it.'}
+function lblPracWhy(k){const f=LB.rep[k],val=LB.v[k]||'';if(!f)return LB.fix?'Type it here, or leave it empty. It wasn’t read, so no lesson is kept for it.':'Not found in this scan: no lesson for it.';
+  if(!f.cut)return 'No close-up of it was read, so no lesson is kept for it.';if(!lblTxt(val))return 'Left empty: no lesson for it.';
+  return lblTxt(val)!==lblTxt(f.v)?`Read as <b>${esc(f.v)}</b>: it is kept as changed under Fix.`:''}
+function lblPracHTML(){const rep=LB.rep,v=LB.v,fix=LB.fix,none=!rep.model&&!rep.serial&&!fix,can=lsOn()&&lsWho(rep,v).length>0;
+  const row=(k,lab)=>{const f=rep[k],val=v[k]||'',st=f&&f.strip?`<div class="lbvstrip" data-lbstrip="${k}"></div>`:'',
+      box=fix?`<input class="lbvin" data-lbin="${k}" value="${esc(val)}" placeholder="as printed on the plate" aria-label="${lab}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="${k==='serial'?24:32}">`:val?`<b class="lbvv">${esc(val)}</b>`:'';
+    return `<div class="lbvrow${val||fix?'':' none'}"><span class="lbvk">${lab}</span><div class="lbvc">${st}${box}<p class="lbvwhy" data-lbpw="${k}">${lblPracWhy(k)}</p></div></div>`};
+  let h=`<div class="lbvtop"><span class="lbvt"><b>${none?'Practice scan: nothing found':'Practice scan: check what it read'}</b><span>${LVPR.s}</span></span><button type="button" class="lbvx" data-lbv="x" aria-label="Close">✕</button></div>`+lblPracBan()
+    +`<div class="lbvres"><figure class="lbvpic"><div data-lbpic></div><figcaption>The label as it was read: cut to the box, straightened, contrast raised${rep.turn?', turned upright':''}.</figcaption></figure><div class="lbvpan">`;
+  if(none)h+='<p class="lbvnone">Couldn’t find a model or a serial. Go back to the camera for another try, or draw a new box on this frame.</p>';
+  else h+=row('model','Model')+row('serial','Serial')+(fix?'<p class="lbvhint">Change what’s wrong to match the plate, then tap Save lesson.</p>':'');
+  h+=`<div class="lbvfoot">${none?'':`<p class="lbvwill" data-lbpwill>${lblPracNote()}</p>`}<div class="lbvacts">`+(none?'<button type="button" class="go" data-lbv="again">Back to camera</button><button type="button" data-lbv="rebox">New box</button>'
+    :`<button type="button" class="go" data-lbv="save"${can?'':' disabled'}>Save lesson</button>${fix?'':'<button type="button" data-lbv="fix">Fix</button>'}<button type="button" data-lbv="rebox">New box</button><button type="button" data-lbv="again">Skip</button>`)+'</div></div></div></div>';
+  return h}
+function lblPracLive(){const v=$('lblView');['model','serial'].forEach(k=>{const el=v.querySelector(`[data-lbpw="${k}"]`);if(el)el.innerHTML=lblPracWhy(k)});const w=v.querySelector('[data-lbpwill]');if(w)w.innerHTML=lblPracNote();
+  const b=v.querySelector('[data-lbv="save"]');if(b)b.disabled=!(lsOn()&&lsWho(LB.rep,LB.v).length)}
+/* Save lesson: the lessons copied now, the camera back at once, and the line over it says when they are kept (or that they weren't) */
+function lblPracSave(){const T=lsTake(LB.rep,LB.v,LB.fix,true);if(!T.length)return;lvAgain(LB.w,'Saving…');
+  lsSave(T).then(ok=>lvSaid(ok?(T.length===2?'2 lessons saved: the model and the serial.':'1 lesson saved: the '+T[0].field+'.'):'The lesson wasn’t kept.'))}
+function lvAgain(w,said){lblClose();lvOpen(w||'',true);lvSaid(said||'')}
+function lvSaid(t){LV.said=t;const el=LB.mode==='live'&&$('lblView').querySelector('[data-lvsaved]');if(el){el.textContent=t;el.hidden=!t}}
+/* the switch, written in place (painting the view again would drop the camera). What was found so far goes: reads count only in the
+   mode they were made in */
+function lvPrac(){const on=LB.practice=!LB.practice,v=$('lblView');v.classList.toggle('prac',on);const t=v.querySelector('.lbvt b'),sb=v.querySelector('[data-lbsub]');if(t)t.textContent=on?LVPR.t:'Scan the label';if(sb)sb.textContent=on?LVPR.s:'Nothing is filled in until you tap Use.';
+  const bn=v.querySelector('[data-lbprac]');if(on&&!bn){const tp=v.querySelector('.lbvtop');if(tp)tp.insertAdjacentHTML('afterend',lblPracBan())}else if(!on&&bn)bn.remove();
+  const b=v.querySelector('[data-lbv="prac"]');if(b)b.setAttribute('aria-pressed',String(on));
+  LV.keep.concat(LV.last||[]).forEach(lvDrop);LV.keep=[];LV.last=null;Object.assign(LV,{cand:Object.fromEntries(LVK.concat('brand').map(k=>[k,new Map()])),found:{},wf:{},wp:{},reads:0});lvSaid('');lvUi()}
 /* the line over the box, what is found, the light: written in place, never by painting the view again (that would drop the camera) */
 function lvUi(){if(LB.mode!=='live')return;const v=$('lblView'),h=v.querySelector('[data-lvhint]'),L=LV.look,fd=LV.found;if(!h)return;
   const t=!LV.stream?'Starting the camera…':LV.fail>=3?'The reader couldn’t start on this device. Close this and type the model and serial.':LV.busy?'Reading…':!L?'Fit the model and serial lines in the box.'
@@ -10297,6 +10389,9 @@ function lblAct(a){const v=$('lblView');
   if(a==='light'&&LB.mode==='live'){lvLight();return}
   if(a==='stop'){if(LB.ctl)LB.ctl.abort();return}
   if(a==='use'){lblUse();return}
+  if(a==='prac'&&LB.mode==='live'){lvPrac();return}// (v191) practice scan: lessons only
+  if(a==='save'&&LB.mode==='result'&&LB.practice){lblPracSave();return}
+  if(a==='again'&&LB.practice&&(LB.mode==='result'||LB.mode==='crop')){lvAgain('');return}
   if(a==='fix'&&LB.mode==='result'){LB.fix=true;lblPaint();return}
   if(a.startsWith('t:')&&LB.mode==='result'&&isKind(a.slice(2))){LB.t=a.slice(2);lblPaint();return}// (v187) what the unit is: its card, and what Use then fills
   if(a==='tmore'&&LB.mode==='result'){LB.more=true;lblPaint();return}

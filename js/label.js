@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK · the label reader (v177)
+   RUNOUT CHECK · the label reader (v177; v191: each model and serial strip says where its value sits, for a lesson)
 
    Reads a unit's nameplate from a photo, on the device itself. The reading is done by the Tesseract kept in vendor/ (the same one
    that reads scanned manuals), so it is free, it works with no signal, and the photo never leaves the iPad or the phone.
@@ -455,13 +455,14 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
       const k=Math.max(0.5,Math.min(3.5,H/Math.max(8,ln.h))),sc=crop(cv,r,k),x=sc.getContext('2d');
       x.fillStyle='#fff';const top=Math.max(0,(ln.y-r.y)*k-3),bot=(ln.y+ln.h-r.y)*k+3;x.fillRect(0,0,sc.width,top);x.fillRect(0,bot,sc.width,Math.max(0,sc.height-bot));return {sc,r,k,from}};
     /* a closer reading of a spot (a, and b a size smaller): what that cut reads is one more reading of the spot */
-    const SC=new Map();
-    const closer=async(c,v)=>{const key=v+':'+Math.round(c.box.x/3)+':'+Math.round(c.box.y/3)+':'+Math.round(c.box.w/3);if(SC.has(key)){const rd=SC.get(key);if(rd&&!c.rd.some(x=>x.src===v&&x.q===rd.q))c.rd.push(rd);return}
+    const SC=new Map(),SM=new Map(),skey=(c,v)=>v+':'+Math.round(c.box.x/3)+':'+Math.round(c.box.y/3)+':'+Math.round(c.box.w/3);// SM (v191): where the value sits in each strip read
+    const closer=async(c,v)=>{const key=skey(c,v);if(SC.has(key)){const rd=SC.get(key);if(rd&&!c.rd.some(x=>x.src===v&&x.q===rd.q))c.rd.push(rd);return}
       const {sc,r,k,from}=stripCv(c,v==='a'?P.stripH:P.stripH2),R2=await ocr(sc,P.stripPsm,'',sig);chk();
       const g=toks(R2).map(w=>{w.x0=r.x+w.x0/k;w.x1=r.x+w.x1/k;return w}).filter(w=>(w.x0+w.x1)/2>=from).sort((a,b)=>a.x0-b.x0).slice(0,6),h=c.h;
-      if(v==='a'&&!c.cv)c.cv=sc;else sc.width=sc.height=0;
       let d='';g.forEach((w,n)=>{const t=w.t.replace(/[^A-Z0-9\-\/]/g,'');if(n)d+=w.x0-g[n-1].x1>h*0.45?' ':'';d+=t});
-      d=d.replace(/-{2,}/g,'-').replace(/\s+/g,' ').replace(/^[\-\/ ]+|[\-\/ ]+$/g,'');const q=an(d),cf=g.length?g.reduce((a,w)=>a+w.c,0)/g.length:0;
+      d=d.replace(/-{2,}/g,'-').replace(/\s+/g,' ').replace(/^[\-\/ ]+|[\-\/ ]+$/g,'');
+      /* (v191) for a lesson: in the strip's own pixels, where the words read past the label start and end, and what they read */
+      if(v==='a'){const m={a:Math.max(0,((g.length?g[0].x0:from)-r.x)*k),b:Math.min(sc.width,g.length?(g[g.length-1].x1-r.x)*k:sc.width),d};SM.set(key,m);if(!c.cv){c.cv=sc;c.cvm=m}else sc.width=sc.height=0}else sc.width=sc.height=0;const q=an(d),cf=g.length?g.reduce((a,w)=>a+w.c,0)/g.length:0;
       log.push('  closer look ('+v+') at "'+(c.g?c.g.d:'?')+'": '+(q?'"'+d+'" ('+Math.round(cf)+')':'nothing'));const rd=q?{d,q,conf:cf,src:v}:null;SC.set(key,rd);if(rd&&!c.rd.some(x=>x.src===v&&x.q===q))c.rd.push(rd)};
     /* the readings of one spot, settled: the one the app knows (a known model, a serial that fits its brand's date code) first; then the
        one more readings agree on; then, of three or more that all differ, the one nearest the others; then the reading trusted most */
@@ -549,10 +550,10 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
     const words=plateWords(WP);log.push('plate words: '+(Object.entries(words.hits).map(([k,n])=>k+'×'+n).join(' ')||'none')+' in '+WP.length+' readings');
     /* the rest, and the report */
     const X=extras(TK,F.band),cut=(ws)=>{if(!ws||!ws.length)return null;const x0=Math.min(...ws.map(w=>w.x0)),y0=Math.min(...ws.map(w=>w.y0)),x1=Math.max(...ws.map(w=>w.x1)),y1=Math.max(...ws.map(w=>w.y1)),h=median(ws.map(w=>w.h)),r={x:Math.max(0,x0-h),y:Math.max(0,y0-h*0.5)};r.w=Math.min(T.ow,x1+h)-r.x;r.h=Math.min(T.oh,y1+h*0.5)-r.y;return crop(cv,r,Math.max(0.6,Math.min(3,P.stripH/Math.max(8,h))))};
-    const stripOf=c=>c.cv||(c.cv=stripCv(c,P.stripH).sc),fixed=g=>{const a=an(g.d);let n=0;for(let i=0;i<a.length;i++)if(a[i]!==g.q[i])n++;return n};
+    const stripOf=c=>c.cv||(c.cvm=SM.get(skey(c,'a'))||null,c.cv=stripCv(c,P.stripH).sc),cutOf=c=>c.cvm?{a:Math.round(c.cvm.a),b:Math.round(c.cvm.b),read:c.cvm.d}:null,fixed=g=>{const a=an(g.d);let n=0;for(let i=0;i<a.length;i++)if(a[i]!==g.q[i])n++;return n};
     const out={ms:Math.round(performance.now()-t0),turn:L.q,slope:ang*180/Math.PI,view:cv,brand:pb,log,words,
-      model:model?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),known:g.kn?g.kn.how:'',brand:g.kn?g.kn.brand:'',kind:g.kn?g.kn.kind:'',txt:g.kn?g.kn.txt:'',conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(model.c)}))(model.g):null,
-      serial:serial?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),year:wh?wh.y:0,by:wh?wh.b:'',from:wh?wh.from:'',conf:Math.round(g.conf),seen:g.src.size,how:serial.c.anc?'label':g.f?'date code':'under the model',strip:stripOf(serial.c)}))(serial.g):null,
+      model:model?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),known:g.kn?g.kn.how:'',brand:g.kn?g.kn.brand:'',kind:g.kn?g.kn.kind:'',txt:g.kn?g.kn.txt:'',conf:Math.round(g.conf),seen:g.src.size,strip:stripOf(model.c),cut:cutOf(model.c)}))(model.g):null,
+      serial:serial?(g=>({v:putFix(g.d,g.q),read:g.d,fixed:fixed(g),year:wh?wh.y:0,by:wh?wh.b:'',from:wh?wh.from:'',conf:Math.round(g.conf),seen:g.src.size,how:serial.c.anc?'label':g.f?'date code':'under the model',strip:stripOf(serial.c),cut:cutOf(serial.c)}))(serial.g):null,
       rla:X.rla?{v:X.rla.v,strip:cut([X.rla.A,X.rla.w])}:null,lra:X.lra?{v:X.lra.v,strip:cut([X.lra.A,X.lra.w])}:null,refr:X.refr?{v:X.refr.v,strip:cut(X.refr.ws)}:null};
     log.push('model: '+(out.model?out.model.v+(out.model.fixed?' (read as '+out.model.read+')':'')+' '+(out.model.known||'not known'):'none')+' · serial: '+(out.serial?out.serial.v+(out.serial.fixed?' (read as '+out.serial.read+')':'')+' by '+out.serial.how+(out.serial.by?', date code of '+out.serial.by+' (a brand from the '+({plate:'plate’s brand word',model:'model',job:'job’s card'}[out.serial.from])+')':''):'none')+' · '+out.ms+' ms');
     return out}
