@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v187 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v188 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9252,6 +9252,8 @@ function condRow(id,label='Condition'){const st=(S.bStat||{})[id]==='attn'?'attn
 const xTxt=b=>[...b.childNodes].filter(n=>n.nodeType===3||!/^(SMALL|I|SVG|svg)$/.test(n.nodeName)).map(n=>n.textContent).join('').replace(/\s+/g,' ').trim();
 const xOn=c=>[...c.querySelectorAll('button[aria-pressed="true"]')].map(xTxt).filter(Boolean).join(' · ');
 function xSum(g){
+  // (v188) a unit's card: what's on it (model, serial, year)
+  if(g.classList.contains('ucard'))return {t:[...g.querySelectorAll('input[data-ufld]')].map(i=>i.value.trim()).filter(Boolean).join(' · ')};
   // a duct's condition: what isn't the first (good) choice, or all good
   if(g.classList.contains('dcond')){const bad=[];g.querySelectorAll('.chips').forEach(c=>{const bs=[...c.querySelectorAll('button')],on=bs.find(b=>b.getAttribute('aria-pressed')==='true');if(on&&bs.indexOf(on)>0)bad.push(xTxt(on))});return {t:bad.length?bad.join(' · '):'All good',st:bad.length?'attn':'ok'}}
   if(g.classList.contains('dwye')){const l=g.querySelector(':scope>label').textContent,m=l.split(' · ');return {t:m[1]?m.slice(1).join(' · '):'None'}}
@@ -10021,8 +10023,8 @@ function lblR(){const v=LB.v,rep=LB.rep,md=lblTxt(v.model),kn=md?RCLabel.know(md
    screen can say it before the tech taps Use. bk, bn: the brand the card will then have (its date code is what dates the serial) */
 const LBK=[['the brand',['uBrand','uBrandX']],['the outside unit’s brand',['uBrandO']],['the coil’s brand',['uBrandC']],['the model',['uModelI','uModelC','uModelO']],['the serial',['uSerialI','uSerialC','uSerialO']],['the year',['uYearI','uYearC','uYearO']],['the outside unit’s type',['sysType']],['the inside unit’s type',['bHeat']],['the size',['tons']],['the refrigerant',['refr']],['the compressor’s staging',['stages']],['the furnace’s efficiency',['bEff','gAfue']],['the furnace’s input',['gIn']],['the cabinet width',['bCabW']],['the blower type',['bBlower']],['the RLA',['rla']],['the LRA',['lra']]];
 function lblDry(r,w0,w){const snap={...S},o0=_lblOut;let D=null;
-  try{applyLabel(r,w0);const sd=r.serial?serialDate(brandFor(w),S['uSerial'+w]):null,ch=new Set(Object.keys(S).concat(Object.keys(snap)).filter(k=>S[k]!==snap[k])),will=LBK.filter(([n,ks])=>ks.some(k=>ch.delete(k))).map(x=>x[0]);if(ch.size)will.push('other settings the model sets');
-    D={will,sdy:sd?sd.y:0,year:S['uYear'+w]!==snap['uYear'+w]?S['uYear'+w]:0,tons:S.tons!==snap.tons?S.tons:0,bn:brandName(brandFor(w)),bk:brandFor(w)||'',bch:S.uBrand!==snap.uBrand||S.uBrandO!==snap.uBrandO||S.uBrandC!==snap.uBrandC||(S.uBrandX||'')!==(snap.uBrandX||'')}}
+  try{applyLabel(r,w0);const sd=r.serial?serialDate(brandFor(w),S['uSerial'+w]):null,ch=new Set(Object.keys(S).concat(Object.keys(snap)).filter(k=>S[k]!==snap[k])),will=[],clr=[];LBK.forEach(([n,ks])=>{const c=ks.filter(k=>ch.delete(k));if(!c.length)return;(c.every(k=>!S[k])?clr:will).push(n.replace(/^the /,'the old '))});will.forEach((n,i)=>{will[i]=n.replace(/^the old /,'the ')});if(ch.size)will.push('other settings the model sets');// (v188) clr: what goes, left empty (the old unit's)
+    D={will,clr,sdy:sd?sd.y:0,year:S['uYear'+w]!==snap['uYear'+w]?S['uYear'+w]:0,tons:S.tons!==snap.tons?S.tons:0,bn:brandName(brandFor(w)),bk:brandFor(w)||'',bch:S.uBrand!==snap.uBrand||S.uBrandO!==snap.uBrandO||S.uBrandC!==snap.uBrandC||(S.uBrandX||'')!==(snap.uBrandX||'')}}
   catch(e){}finally{for(const k of Object.keys(S))if(!(k in snap))delete S[k];Object.assign(S,snap);_lblOut=o0}return D}
 /* the words beside each value: where it was read, what the app knows of it, what was changed, what Use will do with it */
 function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=(P.w&&lblDry(r,LB.w,P.w))||{will:[]},N={},card=lblCard,pl=n=>n===1?'1 look-alike character was':n+' look-alike characters were';
@@ -10084,7 +10086,7 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
     if(rep.rla)N.rla=!String(v.rla||'').trim()||ra?'':'Not an RLA between 1 and 80: it won’t be filled in.';
     if(rep.lra)N.lra=!String(v.lra||'').trim()||(la&&la>(ra||S.rla))?'':'Not an LRA between 5 and 400 and above the RLA: it won’t be filled in.';
     if(rep.refr)N.refr=!String(v.refr||'').trim()||refrKey(v.refr)?'':'Not a refrigerant the app knows: it won’t be filled in.'}
-  N.will=has&&!k?'Pick what this unit is above to turn Use on.':!N.use?'':N.repl+(D.will.length?'<b>Use fills in:</b> '+esc(D.will.join(', '))+'.'+(D.year&&!r.serial?` The year (${D.year}) comes from the serial already on the card.`:''):'All of this is already on the card.');
+  N.will=has&&!k?'Pick what this unit is above to turn Use on.':!N.use?'':N.repl+(D.will.length?'<b>Use fills in:</b> '+esc(D.will.join(', '))+'.'+(D.year&&!r.serial?` The year (${D.year}) comes from the serial already on the card.`:''):'All of this is already on the card.')+(D.clr&&D.clr.length?' <b>It clears</b> '+esc(lbAnd(D.clr))+': they came from the unit that was on the card.':'');
   return N}
 /* (v187) the kinds: the ones offered first, and Something else for the rest; all five once one outside them is picked */
 function lblTypeBtns(){const P=LB.plan;if(!P)return '';const T=P.T,all=LB.more||T.set.length>=LBT.length||(!!LB.t&&!T.set.includes(LB.t)),L=all?LBT:LBT.filter(x=>T.set.includes(x[0]));
@@ -10150,10 +10152,12 @@ async function lblRead(){if(LB.mode!=='crop'||!LB.src)return;const ctl=LB.ctl=ne
   catch(e){clearInterval(tm);if(LB.ctl!==ctl)return;LB.ctl=null;LB.mode='crop';LB.msg=ctl.signal.aborted||(e&&e.code==='cancelled')?'Stopped. Nothing was filled in.':'The reader couldn’t start on this device. Nothing was filled in: type the model and serial on the card.';lblPaint()}}
 /* Use: the values on the screen go through applyLabel; an outside unit's photo is kept (with the job's photos where they exist, else on this device) */
 /* (v176) what Use filled in, in one short line: the card, then the model, serial and year when they are among it, then the rest */
+const lbAnd=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');
 function lblSaid(D,w,k){const L=(D&&D.will)||[],pri=['the model','the serial','the year'],a=pri.filter(n=>L.includes(n)).concat(L.filter(n=>!pri.includes(n))),nm=(S.units||[]).length>1?' for '+esc(unitName(S.unitIx)):'';
-  if(!a.length)return `Nothing new: all of it was already on <b>${lblCard(w,k)}</b>${nm}.`;
+  const cl=D&&D.clr&&D.clr.length?` Cleared ${esc(lbAnd(D.clr))}.`:'';// (v188)
+  if(!a.length)return `Nothing new: all of it was already on <b>${lblCard(w,k)}</b>${nm}.`+cl;
   const show=a.length>4?a.slice(0,3):a,more=a.length-show.length,list=more?show.join(', ')+' and '+more+' more':show.length>1?show.slice(0,-1).join(', ')+' and '+show[show.length-1]:show[0];
-  return `Filled in on <b>${lblCard(w,k)}</b>${nm}: ${esc(list)}.`}
+  return `Filled in on <b>${lblCard(w,k)}</b>${nm}: ${esc(list)}.`+cl}
 async function lblUse(){const P=LB.plan;if(LB.mode!=='result'||!P||!P.kind||!P.w||!(P.r.model||P.r.serial))return;const file=LB.file,w0=LB.w,ix=S.unitIx,D=lblDry(P.r,w0,P.w);let msg='',bad=false;
   try{msg=applyLabel(P.r,w0)}catch(e){bad=true;msg='Couldn’t fill that in. Type the model and serial instead.'}
   if(!bad&&LB.t&&P.r.model&&!['model','families','breakdown'].includes(P.T.src))lbPickSave(P.r.model,LB.t);// (v187) the tech's own pick, for a model the app doesn't know
@@ -10330,6 +10334,9 @@ function applyLabel(r,w0){_lblOut=false;if(!r||typeof r!=='object'||Array.isArra
   const out=/condenser|heat pump|outdoor/.test(unit),ind=/furnace|air handler|fan coil/.test(unit),coil=!ind&&/coil/.test(unit),w=out?'O':ind?'I':coil?'C':w0;// (v187) a coil's label: the coil's card
   const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9\-\/ ]/g,'').trim().slice(0,32),model=clean(r.model),serial=clean(r.serial).replace(/\s/g,'').slice(0,24);
   if(!model&&!serial)return 'Couldn\'t find a model or serial in that photo. Try again closer to the label, in focus, without glare.'+(r.note?' ('+String(r.note).slice(0,120)+')':'');
+  /* (v188) a different model on the card: the old unit's serial, year and (coil, outside) own brand go, so the card never shows what
+     came from another unit. What this label gives is put back below */
+  {const nz=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),old=S['uModel'+w];if(model&&old&&nz(old)!==nz(model)){S['uSerial'+w]='';S['uYear'+w]=0;if(w==='C')S.uBrandC='';if(w==='O')S.uBrandO=''}}
   const mb=matchBrand(r.brand);if(mb){if(w==='C'){if(mb.k!=='other')S.uBrandC=mb.k===S.uBrand?'':mb.k}else if(w==='I'||!S.uBrand){S.uBrand=mb.k;if(mb.k==='other')S.uBrandX=mb.x}else if(mb.k!=='other'&&famOf(mb.k)!==famOf(S.uBrand))S.uBrandO=mb.k}
   if(model)S['uModel'+w]=model;if(serial)S['uSerial'+w]=serial;
   let y=0;const md=String(r.mfgDate||''),m4=md.match(/(19[5-9]\d|20\d\d)/);if(m4)y=+m4[1];else{const m2=md.match(/\b\d{1,2}[\/\-.](\d{2})\b/);if(m2){const n=+m2[1];y=n<=(YEAR_NOW%100)+1?2000+n:1900+n}}
