@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v188 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v189 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -10017,13 +10017,14 @@ function lblR(){const v=LB.v,rep=LB.rep,md=lblTxt(v.model),kn=md?RCLabel.know(md
   const bk=kn&&kn.brand?kn.brand:'',asRead=!!rep&&!!rep.model&&!rep.model.fixed&&lblTxt(rep.model.v)===md,
     cb=rep&&rep.brand?rep.brand:bk&&asRead&&!(kn.how==='prefix'&&(kn.plen||0)<4)?brandName(bk):'',
     bn=v.nobrand?'':w==='C'?cb:bk?brandName(bk):(rep&&rep.brand)||'';
-  return {r:{unit,brand:bn,model:md,serial:lblTxt(v.serial).replace(/\s/g,'').slice(0,24),mfgDate:'',tons:null,btuIn:null,afue:null,refrigerant:out?v.refr:'',rla:out?v.rla:null,lra:out?v.lra:null,note:''},
+  return {r:{unit,brand:bn,model:md,modelRead:rep&&rep.model?lblTxt(rep.model.v):'',serial:lblTxt(v.serial).replace(/\s/g,'').slice(0,24),mfgDate:'',tons:null,btuIn:null,afue:null,refrigerant:out?v.refr:'',rla:out?v.rla:null,lra:out?v.lra:null,note:''},
     kn,kind,T,out,w,from:w==='C'?(rep&&rep.brand?'plate':'model'):bk?'model':'plate'}}
 /* applyLabel run and taken straight back: exactly what Use would fill in, with nothing filled in. What changed is named, so the
    screen can say it before the tech taps Use. bk, bn: the brand the card will then have (its date code is what dates the serial) */
 const LBK=[['the brand',['uBrand','uBrandX']],['the outside unit’s brand',['uBrandO']],['the coil’s brand',['uBrandC']],['the model',['uModelI','uModelC','uModelO']],['the serial',['uSerialI','uSerialC','uSerialO']],['the year',['uYearI','uYearC','uYearO']],['the outside unit’s type',['sysType']],['the inside unit’s type',['bHeat']],['the size',['tons']],['the refrigerant',['refr']],['the compressor’s staging',['stages']],['the furnace’s efficiency',['bEff','gAfue']],['the furnace’s input',['gIn']],['the cabinet width',['bCabW']],['the blower type',['bBlower']],['the RLA',['rla']],['the LRA',['lra']]];
-function lblDry(r,w0,w){const snap={...S},o0=_lblOut;let D=null;
+function lblDry(r,w0,w){const snap={...S},o0=_lblOut,rp=lbReplaces(r,w);let D=null;
   try{applyLabel(r,w0);const sd=r.serial?serialDate(brandFor(w),S['uSerial'+w]):null,ch=new Set(Object.keys(S).concat(Object.keys(snap)).filter(k=>S[k]!==snap[k])),will=[],clr=[];LBK.forEach(([n,ks])=>{const c=ks.filter(k=>ch.delete(k));if(!c.length)return;(c.every(k=>!S[k])?clr:will).push(n.replace(/^the /,'the old '))});will.forEach((n,i)=>{will[i]=n.replace(/^the old /,'the ')});if(ch.size)will.push('other settings the model sets');// (v188) clr: what goes, left empty (the old unit's)
+    if(w==='O'&&rp&&!PH.on&&lpFor().length)clr.push(lpFor().length>1?'the old nameplate photos':'the old nameplate photo');// (v189) the photo kept on this device for the unit that was there
     D={will,clr,sdy:sd?sd.y:0,year:S['uYear'+w]!==snap['uYear'+w]?S['uYear'+w]:0,tons:S.tons!==snap.tons?S.tons:0,bn:brandName(brandFor(w)),bk:brandFor(w)||'',bch:S.uBrand!==snap.uBrand||S.uBrandO!==snap.uBrandO||S.uBrandC!==snap.uBrandC||(S.uBrandX||'')!==(snap.uBrandX||'')}}
   catch(e){}finally{for(const k of Object.keys(S))if(!(k in snap))delete S[k];Object.assign(S,snap);_lblOut=o0}return D}
 /* the words beside each value: where it was read, what the app knows of it, what was changed, what Use will do with it */
@@ -10152,6 +10153,9 @@ async function lblRead(){if(LB.mode!=='crop'||!LB.src)return;const ctl=LB.ctl=ne
   catch(e){clearInterval(tm);if(LB.ctl!==ctl)return;LB.ctl=null;LB.mode='crop';LB.msg=ctl.signal.aborted||(e&&e.code==='cancelled')?'Stopped. Nothing was filled in.':'The reader couldn’t start on this device. Nothing was filled in: type the model and serial on the card.';lblPaint()}}
 /* Use: the values on the screen go through applyLabel; an outside unit's photo is kept (with the job's photos where they exist, else on this device) */
 /* (v176) what Use filled in, in one short line: the card, then the model, serial and year when they are among it, then the rest */
+/* (v189) Use replaces the unit on card w: the card has a model, and this label's, exactly as this scan read it, is another. A model
+   changed under Fix on this scan is a correction, not another unit: nothing is replaced */
+function lbReplaces(r,w){const nz=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),old=nz(S['uModel'+w]),md=nz(r&&r.model);return !!old&&!!md&&md!==old&&nz(r.modelRead)===md}
 const lbAnd=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');
 function lblSaid(D,w,k){const L=(D&&D.will)||[],pri=['the model','the serial','the year'],a=pri.filter(n=>L.includes(n)).concat(L.filter(n=>!pri.includes(n))),nm=(S.units||[]).length>1?' for '+esc(unitName(S.unitIx)):'';
   const cl=D&&D.clr&&D.clr.length?` Cleared ${esc(lbAnd(D.clr))}.`:'';// (v188)
@@ -10159,7 +10163,9 @@ function lblSaid(D,w,k){const L=(D&&D.will)||[],pri=['the model','the serial','t
   const show=a.length>4?a.slice(0,3):a,more=a.length-show.length,list=more?show.join(', ')+' and '+more+' more':show.length>1?show.slice(0,-1).join(', ')+' and '+show[show.length-1]:show[0];
   return `Filled in on <b>${lblCard(w,k)}</b>${nm}: ${esc(list)}.`+cl}
 async function lblUse(){const P=LB.plan;if(LB.mode!=='result'||!P||!P.kind||!P.w||!(P.r.model||P.r.serial))return;const file=LB.file,w0=LB.w,ix=S.unitIx,D=lblDry(P.r,w0,P.w);let msg='',bad=false;
+  const gone=P.w==='O'&&lbReplaces(P.r,'O')&&!PH.on?lpFor().map(r=>r.id):[];// (v189) the old outside unit's photo, kept on this device
   try{msg=applyLabel(P.r,w0)}catch(e){bad=true;msg='Couldn’t fill that in. Type the model and serial instead.'}
+  if(!bad&&gone.length){for(const id of gone)await lpDel(id);render();if(AMV)ampPaint(true)}
   if(!bad&&LB.t&&P.r.model&&!['model','families','breakdown'].includes(P.T.src))lbPickSave(P.r.model,LB.t);// (v187) the tech's own pick, for a model the app doesn't know
   const keep=_lblOut&&!phAft()&&!!file;lblClose();delete UPH.I;delete UPH.C;delete UPH.O;UPH[P.w]={msg};tick();render();
   {const c=$('bPanel').querySelector('.xuc [data-ucard="'+P.w+'"]'),rw=c&&c.closest('.orw'),tg=rw&&rw.querySelector(':scope>.ortog');if(tg&&tg.getAttribute('aria-expanded')==='false')tg.click()}// the card it went on is the one left open
@@ -10335,8 +10341,8 @@ function applyLabel(r,w0){_lblOut=false;if(!r||typeof r!=='object'||Array.isArra
   const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9\-\/ ]/g,'').trim().slice(0,32),model=clean(r.model),serial=clean(r.serial).replace(/\s/g,'').slice(0,24);
   if(!model&&!serial)return 'Couldn\'t find a model or serial in that photo. Try again closer to the label, in focus, without glare.'+(r.note?' ('+String(r.note).slice(0,120)+')':'');
   /* (v188) a different model on the card: the old unit's serial, year and (coil, outside) own brand go, so the card never shows what
-     came from another unit. What this label gives is put back below */
-  {const nz=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),old=S['uModel'+w];if(model&&old&&nz(old)!==nz(model)){S['uSerial'+w]='';S['uYear'+w]=0;if(w==='C')S.uBrandC='';if(w==='O')S.uBrandO=''}}
+     came from another unit; (v189) on the outside card its RLA and LRA too. What this label gives is put back below */
+  if(lbReplaces(r,w)){S['uSerial'+w]='';S['uYear'+w]=0;if(w==='C')S.uBrandC='';if(w==='O'){S.uBrandO='';S.rla=0;S.lra=0}}// (v189) the outside unit's amps go with it; its kept photo, in lblUse
   const mb=matchBrand(r.brand);if(mb){if(w==='C'){if(mb.k!=='other')S.uBrandC=mb.k===S.uBrand?'':mb.k}else if(w==='I'||!S.uBrand){S.uBrand=mb.k;if(mb.k==='other')S.uBrandX=mb.x}else if(mb.k!=='other'&&famOf(mb.k)!==famOf(S.uBrand))S.uBrandO=mb.k}
   if(model)S['uModel'+w]=model;if(serial)S['uSerial'+w]=serial;
   let y=0;const md=String(r.mfgDate||''),m4=md.match(/(19[5-9]\d|20\d\d)/);if(m4)y=+m4[1];else{const m2=md.match(/\b\d{1,2}[\/\-.](\d{2})\b/);if(m2){const n=+m2[1];y=n<=(YEAR_NOW%100)+1?2000+n:1900+n}}
