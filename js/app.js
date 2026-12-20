@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v196 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v197 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9611,9 +9611,13 @@ document.addEventListener('keydown',e=>{const k=e.key;if((k!=='+'&&k!=='='&&k!==
 $('bPanel').addEventListener('click',e=>{const ps=e.target.closest('.chips[data-plenstock] button');if(ps){const v=ps.dataset.v;tick();S.bPlenStock=v==='auto'?'':v;render();return}const ra=e.target.closest('.chips[data-retat] button');if(ra){const c=ra.closest('.chips'),g=c.dataset.retat,o={...(S.bRetAt||{})};o[g]={...(o[g]||{}),[c.dataset.fld]:ra.dataset.v};if(o[g].f==='auto'&&c.dataset.fld==='f')delete o[g].p;S.bRetAt=o;tick();render();return}const cf=e.target.closest('[data-cfg] button');if(cf){setCfg(cf.closest('[data-cfg]').dataset.cfg,cf.dataset.v);return}const b=e.target.closest('.chips[data-key] button');if(!b)return;const k=b.closest('.chips').dataset.key;if(!(k in S))return;if(k==='bFlow'){flipFlow(b.dataset.v);return}if(COLF.includes(k)){tick();setCollars({[k]:Number(b.dataset.v)});render();return}tick();S[k]=isNaN(b.dataset.v)?b.dataset.v:Number(b.dataset.v);if(k==='bPlenH')S.bPlenStock='custom';if(k==='bCoil'&&S.bCoil==='slab'&&S.bHeat==='gas')S.bTrans=1;if(k==='bMeter')S.meter=S.bMeter==='piston'?'piston':'txv';if(['bOrient','bFlow','bHeat'].includes(k))bZ.scale=0;render()});
 $('bFlowSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)flipFlow(b.dataset.v)});
 function applyPreset(k,keep){const h0=S.hid;Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),bPos:{},bSize:{},bRetD:0,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bRetAt:{},bOut:JSON.parse(JSON.stringify(S_INIT.bOut)),bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1}});if(S.hid!==h0)S.jobName='';DUCTOK=false;if(!keep)buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;if(keep)_sysRefit=true;tick();render()}
-document.querySelector('[data-presets-b]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;applyPreset(b.dataset.b)});
+/* (v197) on a house of one system a sample is the next house, so the last house's photos are offered first */
+const sameHouse=()=>(S.units||[]).length>1&&!!S.hid;
+function presetGo(k,keep){if(sameHouse())applyPreset(k,keep);else houseLeave('sample',()=>applyPreset(k,keep))}
+document.querySelector('[data-presets-b]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;presetGo(b.dataset.b)});
 $('bToRunout').addEventListener('click',()=>{const b=buildBudget();S.avail=Math.round(Math.max(0.05,b.avail)*100)/100;activeScreen='runout';location.hash='#runout';render();window.scrollTo({top:0,behavior:'smooth'})});
-$('bReset').addEventListener('click',()=>{const h0=S.hid;Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});if(S.hid!==h0)S.jobName='';HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()});
+function resetLayout(){const h0=S.hid;Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});if(S.hid!==h0)S.jobName='';HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()}
+$('bReset').addEventListener('click',()=>{if(sameHouse())resetLayout();else houseLeave('reset',resetLayout)});// (v197) on a house of one system: a new house, so the offer first
 if(window.__rc){window.__rc.S=S;window.__rc.sheet=buildSheet;window.__rc.fx=()=>(bDrawSVG.fx||null)&&bDrawSVG.fx.map(f=>({key:f.key,k:f.k,say:f.say,n:(f.bbs||f.segs||[]).length,at:f.at,bb:f.bb||null}));window.__rc.fxAir=()=>SIM.fxAir||'';window.__rc.fxFrames=()=>fxPaint.n||0;window.__rc.fxSay=fxSayFor;window.__rc.outAlert=outAlert;window.__rc.ouCase=ouCase;window.__rc.ouWhole=()=>octlOn()&&OCTL.whole&&CDEMO?ouWhole():null;window.__rc.ouGauge=ouGauge;window.__rc.ouWatch=ouWatch;window.__rc.cdemoAt=s=>{if(CDEMO){CDEMO.t0=performance.now()-s*1000;renderOut()}};window.__rc.wkFind=wkFind;window.__rc.select=id=>{buildSel=id;renderBuild()};window.__rc.bZ=bZ;window.__rc.applyView=applyView;window.__rc.box=drawBox;window.__rc.pic=PIC;window.__rc.picNow=picBuild;window.__rc.picValid=picValid;window.__rc.draw=bDrawSVG;window.__rc.pick=(id,sub)=>selectTarget(id,sub);window.__rc.show=v=>setShow(v);window.__rc.issues=issues;window.__rc.spot=()=>_spot;window.__rc.duct={rec:ductRec,bad:ductBad,set:(ids,f,v)=>setDuct(ids,f,v),ok:v=>setDuctOK(v),isOk:()=>!!AppCore&&AppCore.scenario==='after'};window.__rc.flows=ductFlows;window.__rc.flowAt=flowAt;window.__rc.pieces=ductPieces;window.__rc.budget=buildBudget;window.__rc.comp={asmComps,cstat,canMiss,partList,order:ASM_ORDER,sel:()=>[buildSel,buildSub],sheet:buildSheet};window.__rc.attic={load:atticLoad,temp:atticTemp,view:()=>VIEW};window.__rc.out={view:()=>VIEW,set:setView,stat:ostat,issues:outIssues,rec:outRec,fin:outFin,dims:outDims,comps:outComps,svg:(w,h,o)=>outBigSVG(w,h,o||{})};window.__rc.units={add:addUnit,use:useUnit,del:delUnit,fresh:newHouse,info:modelInfo,serial:serialDate,label:applyLabel,apply:applyInfo,collars:setCollars,step:ductStep,how:setHow,list:()=>S.units,ix:()=>S.unitIx,uph:()=>UPH,img:()=>lblOn(),lb:()=>LB,lp:()=>LP}}
 if(window.__rc&&window.__rc.out)window.__rc.out.zoom=()=>({k:OZ.k,px:OZ.px,py:OZ.py,ms:outTagsPlace.ms||0});
 if(window.__rc)window.__rc.tags={scale:()=>_tgS,F:labF,size:()=>_tgF,fit:()=>_fitS,occ:()=>({ms:OCC.ms,ok:!!OCC.m,key:OCC.key,now:occKey()}),mask:()=>OCC.m,frac:occFrac,raster:occRaster,idle:()=>!_vAnim&&!OCC.t&&!OCC.job&&!!bZ.scale&&Math.abs(_tgS-bZ.scale)<1e-9,build:()=>occBuildSys($('bDraw').querySelector('svg')),solve:()=>tagsSolve($('bDraw').querySelector('svg'))};
@@ -9760,7 +9764,7 @@ function addUnit(){if(S.units.length>=6)return;abortReads();S.units[S.unitIx]=un
 function delUnit(){if(S.units.length<2)return;abortReads();S.units.splice(S.unitIx,1);S.unitIx=Math.max(0,S.unitIx-1);unitLoad(S.units[S.unitIx]);unitSwitched()}
 function newHouse(){abortReads();S.units=[freshUnit(null)];S.unitIx=0;unitLoad(S.units[0]);S.bLockDucts=0;S.hid=phNewHid();S.jobName='';unitSwitched()}// a new house: its photos start from none, and no job name (v194)
 /* tap once to arm, again within 4 s to do it */
-function armU(kind){const del=kind==='del',sel=del?'[data-udel]':'[data-unew]';if(del?_uDel:_uNew){_uDel=_uNew=0;clearTimeout(_uT);if(del)delUnit();else newHouse();return}
+function armU(kind){const del=kind==='del',sel=del?'[data-udel]':'[data-unew]';if(del?_uDel:_uNew){_uDel=_uNew=0;clearTimeout(_uT);if(del)delUnit();else houseLeave('new',newHouse);return}// (v197) the last house's photos offered first
   _uDel=del?1:0;_uNew=del?0:1;clearTimeout(_uT);const b=$('bPanel').querySelector(sel);if(b){b.classList.add('arm');b.textContent=del?'Tap again to remove '+unitName(S.unitIx):'Tap again to clear every system'}
   _uT=setTimeout(()=>{_uDel=_uNew=0;const x=$('bPanel').querySelector(sel);if(x){x.classList.remove('arm');x.textContent=del?'Remove this system':'Start a new house'}},4000)}
 /* the collars, face by face. Each run's own marks (its size, spot, length, condition, wye, note) are keyed by its place in the list, so when
@@ -9986,12 +9990,14 @@ function lbAltTap(a){const [w,k,i]=a.split(':'),f=lbF(LB.rep,k);if(!f||!LB.v)ret
 const LBU={ac:'condenser',hp:'heat pump',furnace:'furnace',ah:'air handler',coil:'coil'},LBA={ac:'an air conditioner',hp:'a heat pump',furnace:'a furnace',ah:'an air handler',coil:'a coil'};
 /* ---- the outside unit's label photo, kept on this device. The job's photo store lives in Claude; where it isn't there, the photo a label
    was read from stays in this browser's own storage: shrunk (which drops where it was taken), never sent anywhere, shown on the outside
-   unit's card and as the nameplate in Starting amps, kept until the tech deletes it (v195; until then, 30 days) ---- */
+   unit's card and as the nameplate in Starting amps. Since v197 (call photos) it is one of the house's photos: offered for deletion with
+   them when a new house starts, and deleted on its own 7 days after a sent house leaves the screen (v195-v196: until he deleted it) ---- */
 function lpDb(){return LP.db||(LP.db=new Promise((res,rej)=>{let q;try{q=indexedDB.open('runout-label',1)}catch(e){rej(e);return}q.onupgradeneeded=()=>{q.result.createObjectStore('p',{keyPath:'id'})};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(0)}).catch(e=>{LP.db=null;throw e}))}
 async function lpTx(mode,fn){const db=await lpDb();return new Promise((res,rej)=>{let rq=null;const t=db.transaction('p',mode);t.oncomplete=()=>res(rq?rq.result:undefined);t.onerror=t.onabort=()=>rej(t.error);rq=fn(t.objectStore('p'))||null})}
-async function lpStart(){try{const all=(await lpTx('readonly',st=>st.getAll()))||[];// (v195) kept until he deletes them, as the job photos are: no longer 30 days
+let _lpReady;const LP_READY=new Promise(r=>{_lpReady=r});// (v197) the call-photos clean-up waits for both photo stores
+async function lpStart(){try{const all=(await lpTx('readonly',st=>st.getAll()))||[];// (v197) cleared with the house's job photos (call photos), as they are
     LP.L=all.filter(r=>r&&r.full&&r.thumb&&Number.isFinite(r.at)).sort((a,b)=>a.at-b.at)}catch(e){LP.L=[]}
-  if(LP.L.length){render();if(AMV)ampPaint(true)}}
+  _lpReady();if(LP.L.length){render();if(AMV)ampPaint(true)}}
 function lpFor(){const h=S.hid||'',u=S.bUid||'';return LP.L.filter(r=>r.h===h&&r.u===u)}
 function lpSrc(r,big){const k=r.id+(big?'a':'t');if(LP.url[k])return LP.url[k];try{return LP.url[k]=URL.createObjectURL(big?r.full:r.thumb)}catch(e){return ''}}
 async function lpAdd(file){const h=S.hid||'',u=S.bUid||'';// whose label it is: the unit on screen when Use was tapped, not the one there once the photo is shrunk
@@ -10056,8 +10062,9 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
 /* ==================== (v194) Send and Open: the job on screen as one file ====================
    From the user: he gathers on his Android phone and finishes on his iPad. Send packs the job on screen into one file and hands it to the
    share menu (or, where the share menu won't take it, saves it to Downloads and says so); Open reads such a file, checks it, shows what is
-   in it and changes nothing until he taps. (v195: photos are kept until he deletes them, so none is left out for its age; the job photos
-   travel as 2048 px copies with their tags, and one already here keeps the tag it has here.)
+   in it and changes nothing until he taps. (v195: no photo is left out for its age; the job photos travel as 2048 px copies with their
+   tags, and one already here keeps the tag it has here. v197: a file handed to the share menu or saved marks the house as sent, with the
+   photos in it; photos that come in by Open count as sent too, for the call-photos clean-up.)
    In the file (runout-job-<name>-<day>-<time>.json): {kind:'runout-job', v:1, made, app, name, house:{before, after, design:{auto, from}},
    photos:[{id, kind, sel, sub, h, u, at, w, ht, type, full, thumb}]} (v195: a job photo, kind 'job', with tn, its part's name, too). before / after: Your System and Our Design as stored ('runout-check',
    'runout-check-after'), the Runout screen's single duct with them; brand colours stay on each device (never in the file, never changed by
@@ -10072,7 +10079,7 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
    so a Put back can itself be put back), or Add photos only (the file's photos, the house on screen untouched; only for the same house:
    a photo is tied to its house's id and would never show on another one). 'runout-putback' holds the job kept for Put back until the
    next Replace or Put back takes its place */
-const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v196',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v197',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
 const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null};
 const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -10127,13 +10134,14 @@ async function jobPack(){const J=AppCore.jobGet(),b=JSON.parse(J.before),a=J.aft
   const photos=[];for(const r of await jobPhotosOf(b.hid))photos.push({id:r.id,kind:'nameplate',sel:'out',sub:'oplate',h:r.h,u:r.u,at:r.at,w:r.w|0,ht:r.ht|0,type:'image/jpeg',full:await lsB64(r.full),thumb:await lsB64(r.thumb)});
   const nj=JP.L.filter(r=>r.h===b.hid).length;photos.push(...await jpPackOf(b.hid));// (v195) the job photos, each a 2048 px copy with its tag
   const name=jobNameClean(b.jobName),doc={kind:JOB_KIND,v:JOB_V,made:new Date().toISOString(),app:JOB_APP,name,house:{before:b,after:a,design:{auto:!!J.auto,from:String(J.from||'')}},photos};
-  return {file:new File([JSON.stringify(doc)],jobFileName(name),{type:'application/json'}),n:photos.length,nj,label:jobLabel(b)}}
+  return {file:new File([JSON.stringify(doc)],jobFileName(name),{type:'application/json'}),n:photos.length,nj,label:jobLabel(b),hid:b.hid,ids:photos.map(p=>p.id)}}// (v197) hid, ids: what this file sends
 async function jobSendStart(){const k=++JV.packing;JV.file=null;JV.err='';JV.msg='';jobPaint();
   try{const r=await jobPack();if(k!==JV.packing)return;JV.file=r}catch(e){if(k!==JV.packing)return;JV.err='The job couldn’t be packed. Nothing was sent.'}
   if(k===JV.packing){JV.packing=0;jobPaint()}}
 async function jobShare(){const r=JV.file;if(!r||JV.busy||r.saved)return;const f=r.file;JV.busy=true;JV.msg='';jobPaint();
   try{const o=await fileOut(f);if(o.how==='shared')JV.msg=`Handed ${o.name} to the share menu.`;else if(o.how==='cancel')JV.msg='Share cancelled. Nothing was sent.';
-    else{r.saved=true;JV.msg=fileOutSay(o,f)}}// (v196) saved: the button says so, not Share
+    else{r.saved=true;JV.msg=fileOutSay(o,f)}// (v196) saved: the button says so, not Share
+    if(o.how!=='cancel'){r.out=true;await jpMarkSent(r.hid,r.ids,o.how==='shared'?'share':'dl')}}// (v197) handed to the share menu or saved: this house's photos in the file count as sent
   catch(e){JV.msg='The file couldn’t be sent or saved. Try again.'}
   JV.busy=false;jobPaint()}
 /* ---- Open: read and check, changing nothing ---- */
@@ -10176,22 +10184,22 @@ const pbName=o=>o?jobLabelJ(o.before):'';
 /* the screen after a job comes in: nothing picked, the view fitted afresh, the label reader closed */
 function jobShown(){if(LB.mode)lblClose();PLOOK=null;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;DUCTOK=false;for(const k of Object.keys(UPH))delete UPH[k];render();if(AMV)ampPaint(true)}
 /* swap the job on screen for J ({before, after, auto, from}), keeping the one on screen for Put back. Storage full: nothing changes */
-async function jobSwap(J,photos){const cur=AppCore.jobGet(),prev=(()=>{try{return localStorage.getItem(PB_KEY)}catch(e){return null}})();
+async function jobSwap(J,photos){clearTimeout(JP.labT);await jpLabSave();const cur=AppCore.jobGet(),prev=(()=>{try{return localStorage.getItem(PB_KEY)}catch(e){return null}})();
   const keep={v:1,at:Date.now(),before:cur.before,after:cur.after,auto:!!cur.auto,from:String(cur.from||'')};let added=[];
   try{added=await jobPhotosIn(photos||[])}catch(e){throw 'full'}
   try{localStorage.setItem(PB_KEY,JSON.stringify(keep))}catch(e){await jobPhotosOut(added);throw 'full'}
   try{AppCore.jobPut(jobBrand(J.before),J.after?jobBrand(J.after):null,J.auto,J.from)}
   catch(e){try{if(prev==null)localStorage.removeItem(PB_KEY);else localStorage.setItem(PB_KEY,prev)}catch(e2){}await jobPhotosOut(added);throw 'full'}
-  jobShown();return added}
+  jobShown();jpTrack();return added}// (v197) the house let go from Put back starts its 7 days now
 const JOB_FULL='There isn’t room on this device. Nothing was changed.';
 const jobDiffSay=P=>P&&P.diff?` ${jobPl(P.diff,'photo')} ${P.diff===1?'has':'have'} a different tag on this device; this device’s ${P.diff===1?'tag was':'tags were'} kept.`:'';
 async function jobReplace(){const P=JV.P;if(!P||JV.busy)return;JV.busy=true;JV.err='';JV.msg='';const was=jobLabelJ(AppCore.jobGet().before);
-  try{const add=await jobSwap({before:P.bj,after:P.aj,auto:P.auto,from:P.from},P.photos);JV.P=null;JV.mode='done';
+  try{const add=await jobSwap({before:P.bj,after:P.aj,auto:P.auto,from:P.from},P.photos);JV.P=null;JV.mode='done';await jpMarkOpened(P.hid,P.photos.map(p=>p.id));
     JV.msg=`Opened ${P.name}.`+(add.length?` Added ${jobPl(add.length,'photo')}.`:'')+jobDiffSay(P)+` ${was} is kept for Put back.`}
   catch(e){JV.mode='open';JV.err=e==='full'?JOB_FULL:'The job couldn’t be opened. Nothing was changed.'}
   JV.busy=false;jobPaint()}
 async function jobAddPhotos(){const P=JV.P;if(!P||JV.busy||P.hid!==S.hid)return;JV.busy=true;JV.err='';JV.msg='';
-  try{const add=await jobPhotosIn(P.photos),n=P.photos.length-add.length;JV.P=null;JV.mode='done';
+  try{const add=await jobPhotosIn(P.photos),n=P.photos.length-add.length;JV.P=null;JV.mode='done';await jpMarkOpened(P.hid,P.photos.map(p=>p.id));
     JV.msg=add.length?`Added ${jobPl(add.length,'photo')} to ${jobLabelJ(AppCore.jobGet().before)}.`+(n?` ${n} ${n===1?'was':'were'} already here.`:'')+jobDiffSay(P)+' Nothing else changed.':'Those photos were already here. Nothing changed.'+jobDiffSay(P);render();if(AMV)ampPaint(true)}
   catch(e){JV.err=JOB_FULL}
   JV.busy=false;jobPaint()}
@@ -10205,9 +10213,28 @@ async function jobPutBack(){const o=pbGet();if(!o||JV.busy)return;JV.busy=true;J
 async function jobOpenFile(file){if(!file)return;JV.mode='open';JV.P=null;JV.err='';JV.msg='';JV.busy=true;jobShow();jobPaint();
   try{JV.P=await jobRead(file)}catch(e){JV.err=JOB_ERR[typeof e==='string'&&JOB_ERR[e]?e:'damaged']}
   JV.busy=false;jobPaint()}
+/* ---- (v197) call photos: before a new house replaces the one on screen (Start a new house; Reset layout or a sample on a house of one
+   system), the house's photos are offered for deletion with one tap. Sent with nothing added since: Delete, Keep, Cancel. Never sent, or
+   photos added after the send: Send first, Delete anyway, Keep for now. A house with no photos goes straight on, as before ---- */
+const JOB_LVT={new:'Start a new house',reset:'Reset layout',sample:'Load a sample'};
+function houseLeave(why,go){const h=S.hid;if(!h||!jpState(h).n||!JP.ready){go();return}
+  clearTimeout(JP.labT);jpLabSave();// its label for the clean-up list, kept now while it's still on screen
+  JV.go=go;JV.why=why;JV.P=null;JV.warn=false;JV.file=null;JV.msg='';JV.err='';jobShow('leave');jobPaint()}
+function jobLeaveBox(say){const h=S.hid,st=jpState(h),nP=JP.L.filter(r=>r.h===h).length,nN=LP.L.filter(r=>r.h===h).length,ok=st.k==='sent',dis=JV.busy?' disabled':'';
+  let b=(JV.why&&JV.why!=='new'?`<p class="note">On a house of one system, ${JV.why==='reset'?'Reset layout':'a sample'} starts a new house.</p>`:'')
+    +`<div class="phmeter"><p><b>${esc(jpLab()||'The house on screen')}</b></p><p class="note">${jobPl(st.n,'photo')} · ${jobPl(nP,'job photo')}, ${jobPl(nN,'nameplate')} · ${jobMB(jpHouse(h).b)}</p>`
+    +`<p class="note${ok?'':' jpbad'}">${esc(jpSentSay(st))}</p><p class="note">Sent means handed to the share menu or saved. Check it opened on the other device before deleting.</p></div>`+say;
+  if(ok)b+=`<button type="button" class="cta" data-job="lvdel"${dis}>Delete ${jobPl(st.n,'photo')}, start the new house</button><button type="button" class="cta jobsec" data-job="lvkeep"${dis}>Keep photos, start the new house</button><button type="button" class="cta jobsec" data-job="close">Cancel</button>`;
+  else b+=`<button type="button" class="cta" data-job="lvsend"${dis}>Send first</button><button type="button" class="cta jobdanger" data-job="lvdel"${dis}>Delete anyway (${jobPl(st.n,'photo')})</button><button type="button" class="cta jobsec" data-job="lvkeep"${dis}>Keep for now</button>`
+    +`<p class="note">Keep for now: the photos stay, marked not sent in Job photos, under Other houses.</p>`;
+  return b+`<p class="note">Label lessons are not touched. Undo brings the house back, but not deleted photos.</p>`}
+async function jobLeaveGo(del){const go=JV.go;if(!go||JV.busy)return;
+  if(del){const h=S.hid,ids=JP.L.filter(r=>r.h===h).map(r=>r.id).concat(LP.L.filter(r=>r.h===h).map(r=>r.id));JV.busy=true;JV.err='';jobPaint();const ok=await jpDel(ids);JV.busy=false;
+    if(!ok){JV.err='Those photos couldn’t be deleted. Nothing changed.';jobPaint();return}}
+  jobClose();go()}
 /* ---- the panel ---- */
-function jobShow(mode){const v=$('jobView');if(mode)JV.mode=mode;if(v.hidden){JV.back=document.activeElement;v.hidden=false}}
-function jobClose(){JV.packing=0;JV.file=null;JV.P=null;JV.mode='';JV.msg='';JV.err='';const v=$('jobView');v.hidden=true;v.innerHTML='';const b=JV.back;JV.back=null;if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
+function jobShow(mode){const v=$('jobView');if(mode)JV.mode=mode;if(mode&&mode!=='leave'&&mode!=='send')JV.go=null;if(v.hidden){JV.back=document.activeElement;v.hidden=false}}
+function jobClose(){JV.packing=0;JV.file=null;JV.P=null;JV.go=null;JV.mode='';JV.msg='';JV.err='';const v=$('jobView');v.hidden=true;v.innerHTML='';const b=JV.back;JV.back=null;if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
 function jobPick(){const i=$('jobFile');i.value='';i.click()}
 const jobPbBox=()=>{const o=pbGet();if(!o)return '';const n=pbName(o);
   return `<div class="phmeter jobpb"><p><b>Put back</b> brings back <b>${esc(n)}</b>, the job replaced ${esc(jobDay(o.at))}. The job on screen, ${esc(jobLabelJ(AppCore.jobGet().before))}, takes its place, so you can switch back. Undo is cleared.</p><button type="button" class="cta jobsec" data-job="putback"${JV.busy?' disabled':''}>Put back ${esc(n)}</button></div>`};
@@ -10222,13 +10249,15 @@ function jobPaint(){const v=$('jobView');if(v.hidden)return;const m=JV.mode;let 
   else if(m==='send'){const r=JV.file;b=jobNameBox()+jobPhLine();
     if(JV.packing)b+=`<p class="jobmsg" role="status">Packing the job…</p>`;
     else if(r){const sz=r.file.size,sh=jobCanShare(r.file),big=sz>JOB_MAX,nm=sh&&!shareBig(r.file)&&!r.saved?shareForm(r.file).name:r.file.name;b+=`<div class="phmeter"><p><b>${esc(nm)}</b></p><p class="note">${esc(r.label)} · ${jobPl(r.n,'photo')} · ${jobMB(sz)}</p>`
-      +(r.nj?`<p class="note">Photos in the file are smaller copies, 2048 pixels on the long side. The full photos stay on this device.</p>`:'')
+      +(r.nj?`<p class="note">Photos in the file are 2048 pixels on the long side.</p>`:'')
       +(big?`<p class="note jpbad">This file is ${jobMB(sz)}. Runout Check opens job files up to ${jobMB(JOB_MAX)}, so another device won’t open it. Delete some of this job’s photos, then Send again.</p>`:sz>JOB_EMAIL?`<p class="note">This file is ${jobMB(sz)}, which may be too big to email.</p>`:'')+`</div>`
       +say+(r.saved?`<button type="button" class="cta" disabled>Saved to Downloads</button>`
         :`<button type="button" class="cta" data-job="share"${JV.busy||big?' disabled':''}>${sh&&!shareBig(r.file)?'Share':'Save to Downloads'} (${jobMB(sz)})</button>`
         +(sh&&shareBig(r.file)&&!big?`<p class="note">This file is more than the share menu takes (${jobMB(SHARE_MAX)}). It will be saved to the Downloads folder instead.</p>`
           :!sh&&navigator.maxTouchPoints>0?`<p class="note">This device’s share menu won’t take this file. It will be saved to the Downloads folder instead.</p>`:''))}
-    else b+=say}
+    else b+=say;
+    if(JV.go&&r&&r.out)b+=`<button type="button" class="cta" data-job="lvback">Start the new house</button>`}// (v197) Send first, from the new-house offer
+  else if(m==='leave')b=jobLeaveBox(say);
   else if(m==='open'){const P=JV.P;
     if(JV.busy&&!P)b=`<p class="jobmsg" role="status">Reading the file…</p>`;
     else if(!P)b=say+`<div class="jobrow"><button type="button" class="cta jobsec" data-job="pick">Choose another file</button></div>`+jobPbBox();
@@ -10246,7 +10275,7 @@ function jobPaint(){const v=$('jobView');if(v.hidden)return;const m=JV.mode;let 
           +(!same?`<p class="note">Add photos only works when the file is the same house as the job on screen. This file is a different house.</p>`:!nw?`<p class="note">${P.photos.length?'All of this file’s photos are already on this device.':'This file has no photos.'}</p>`:`<p class="note">Adds the file’s new photos. The house on screen isn’t touched.</p>`)
           +`<div class="jobrow"><button type="button" class="cta jobsec" data-job="close">Cancel</button></div>`}}}
   else if(m==='done')b=say+`<div class="jobrow"><button type="button" class="cta" data-job="close">Done</button></div>`+jobPbBox();
-  v.innerHTML=`<div class="phmhd"><h2>${m==='send'?'Send this job':m==='open'||m==='done'?'Open a job':'Job file'}</h2><button type="button" data-job="close" aria-label="Close">✕</button></div><div class="phmb">${b}</div>`}
+  v.innerHTML=`<div class="phmhd"><h2>${m==='leave'?JOB_LVT[JV.why]||JOB_LVT.new:m==='send'?'Send this job':m==='open'||m==='done'?'Open a job':'Job file'}</h2><button type="button" data-job="close" aria-label="Close">✕</button></div><div class="phmb">${b}</div>`}
 function jobNameSet(){const i=$('jobNm');if(!i)return;const ch=AppCore.setJobName(i.value);if(ch&&JV.mode==='send'){jobSendStart();return}
   // otherwise only the note changes: the panel isn't drawn again, so a tap on Send that took the focus from the field still lands
   const nt=$('jobView').querySelector('.jobnote');if(ch&&nt)nt.textContent='Saved with this house and used in the file’s name.'+(AppCore.jobName()?'':' Empty: the systems’ names, brands and models are used.')}
@@ -10254,7 +10283,8 @@ if($('jobView')){
   $('jobView').addEventListener('click',e=>{const b=e.target.closest('[data-job]');if(!b||b.disabled)return;const a=b.dataset.job;
     if(a==='close')jobClose();else if(a==='send'){JV.mode='send';jobSendStart()}else if(a==='pick')jobPick();else if(a==='share')jobShare();
     else if(a==='warn'){JV.warn=true;jobPaint()}else if(a==='nowarn'){JV.warn=false;jobPaint()}else if(a==='replace'){JV.warn=false;jobReplace()}
-    else if(a==='sendfirst'){JV.warn=false;JV.P=null;JV.mode='send';jobSendStart()}else if(a==='addph')jobAddPhotos();else if(a==='putback')jobPutBack();else if(a==='photos'){jobClose();jpOpen('job')}});
+    else if(a==='sendfirst'){JV.warn=false;JV.P=null;JV.mode='send';jobSendStart()}else if(a==='lvsend'){JV.msg='';JV.err='';JV.mode='send';jobSendStart()}
+    else if(a==='lvback'){JV.file=null;JV.msg='';JV.err='';JV.mode='leave';jobPaint()}else if(a==='lvkeep')jobLeaveGo(false);else if(a==='lvdel')jobLeaveGo(true);else if(a==='addph')jobAddPhotos();else if(a==='putback')jobPutBack();else if(a==='photos'){jobClose();jpOpen('job')}});
   $('jobView').addEventListener('change',e=>{if(e.target.id==='jobNm')jobNameSet()});
   $('jobView').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jobNm'){e.preventDefault();e.target.blur()}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('jobView').hidden){e.preventDefault();e.stopImmediatePropagation();jobClose()}},true);
@@ -10271,11 +10301,15 @@ if(window.__rc)window.__rc.job={pack:jobPack,read:jobRead,open:jobOpenFile,pb:pb
    where the browser has one, ImageCapture.takePhoto; else the video's own frame), saves it to the house on screen and leaves the camera
    open. A photo goes in untagged; a card over the picture offers a tag (which system, which part: the app's own parts in the order of
    its Point out list, the tags used most recently first), and stays until the next photo; the shutter is never under it.
-   Kept in this browser's own storage ('runout-jobph': 'p' what each photo is, 'b' its picture and its preview, 'h' each house's label,
-   so a tag never rewrites a picture), until he deletes them; never sent anywhere except in a job file he sends. The nameplate photos
-   (lpAdd) are kept the same way now, no longer 30 days. Job photos: the house's photos by tag, the untagged first, to tag, open or
-   delete; and every other house that still has photos, by its label, to delete with two taps. On his side only: never in Client view,
-   the walkthrough or the option sheet, and not in Our Design. In a job file a photo is a 2048 px copy (kind 'job'), the full one stays */
+   Kept in this browser's own storage ('runout-jobph': 'p' what each photo is, 'b' its picture and its preview, 'h' each house's record,
+   so a tag never rewrites a picture); never sent anywhere except in a job file he sends. (v197, call photos) From the user: this app is
+   not a customer record, ServiceTitan is. A photo is for the call he's on: showing the customer, and training his reader once the job
+   file reaches his laptop. So a photo is kept as a 2048 px copy (the camera's original isn't kept), and the house's photos (job photos
+   and nameplates) are offered for deletion with one tap when a new house starts; a sent house's photos go on their own 7 days after it
+   leaves the screen, and photos never sent stay until he deletes them. Job photos: the house's photos by tag, the untagged first, to
+   tag, open or delete; and every other house that still has photos, by its label, sent or never sent, to delete with two taps (not the
+   one waiting in Put back). On his side only: never in Client view, the walkthrough or the option sheet, and not in Our Design. In a
+   job file a photo is its 2048 px copy (kind 'job') */
 var JP=null;JP={db:null,L:[],H:{},url:{},q:0,busy:false,last:'',lastWH:'',cmsg:'',tag:null,more:false,sel:'',arm:'',view:null,back:null,est:null,estAt:0,labT:0,open:false,from:'',tfull:false,msg:''};
 const JP_T='Take photos',JP_S='Each tap saves a photo to the job on screen. Tagging is optional.',JP_LOW=500*1048576,JP_SM=400,JP_SEND=2048,JP_RT='runout-jp-tags',
   JP_FULL='There isn’t room on this device for this photo. It wasn’t saved. Delete some photos, then try again.';
@@ -10289,8 +10323,56 @@ async function jpTx(names,mode,fn){if(mode==='readwrite'&&JP.tfull)throw 'full';
 const jpGetAll=n=>jpTx([n],'readonly',s=>{const r=s[n].getAll();return {get result(){return r.result}}}).then(o=>o.result||[]);
 const jpOk=r=>isObj(r)&&typeof r.id==='string'&&/^j[a-z0-9]{6,40}$/.test(r.id)&&typeof r.h==='string'&&Number.isFinite(r.at);
 async function jpStart(){try{const [L,H]=await Promise.all([jpGetAll('p'),jpGetAll('h')]);JP.L=L.filter(jpOk).map(r=>({id:r.id,h:r.h,u:typeof r.u==='string'?r.u:'',sel:typeof r.sel==='string'?r.sel:'',sub:typeof r.sub==='string'?r.sub:'',tn:typeof r.tn==='string'?r.tn:'',at:r.at,w:r.w|0,ht:r.ht|0,b:+r.b||0})).sort((a,b)=>a.at-b.at);
-    JP.H={};H.forEach(o=>{if(isObj(o)&&typeof o.h==='string'&&typeof o.lab==='string')JP.H[o.h]={lab:o.lab,at:+o.at||0}})}catch(e){JP.L=[]}
-  if(JP.L.length)render();jpEst()}
+    JP.H={};H.forEach(o=>{if(isObj(o)&&typeof o.h==='string')JP.H[o.h]=jpHClean(o)})}catch(e){JP.L=[]}
+  if(JP.L.length)render();jpEst();try{await LP_READY}catch(e){}JP.ready=true;JP.lastHid=S.hid;jpTrack()}
+/* (v197) each house's record ('h'): its label; when its job was last handed to the share menu or saved (sent: {at, how 'share'|'dl'});
+   when photos last came in for it by Open (op); the photos that went out in a sent file or came in by Open (ids: these count as sent);
+   when it left the screen and wasn't waiting in Put back (off, 0 while it's on screen or in Put back) */
+function jpHClean(o){o=isObj(o)?o:{};const s=o.sent;return {lab:typeof o.lab==='string'?o.lab:'',at:+o.at||0,sent:isObj(s)&&+s.at>0?{at:+s.at,how:s.how==='dl'?'dl':'share'}:null,
+  op:+o.op>0?+o.op:0,ids:Array.isArray(o.ids)?o.ids.filter(x=>typeof x==='string').slice(0,5000):[],off:+o.off>0?+o.off:0}}
+/* change a house's record: kept in memory at once (so two changes in a row both land), then stored */
+async function jpHPut(h,patch){if(!h)return false;const o={...jpHClean(JP.H[h]),...patch};JP.H[h]=o;try{await jpTx(['h'],'readwrite',s=>{s.h.put({h,...o})});return true}catch(e){return false}}
+/* a house's photos, sent or not: k 'none' (no photos), 'sent' (every one went out in a sent file or came in by Open), 'part' (some were added
+   after that), 'never'; un: how many aren't sent */
+function jpState(h){const R=JP.H[h]||{},ids=new Set(R.ids||[]),all=JP.L.filter(r=>r.h===h).concat(LP.L.filter(r=>r.h===h)),un=all.filter(r=>!ids.has(r.id)).length,was=!!(R.sent||R.op);
+  return {k:!all.length?'none':!was?'never':un?'part':'sent',n:all.length,un,sent:R.sent||null,op:R.op||0,off:R.off||0}}
+/* the latest of a send and an Open: what to say about it */
+const jpLast=st=>st.sent&&(!st.op||st.sent.at>=st.op)?{t:st.sent.at,s:`Sent ${jobDay(st.sent.at)} (${st.sent.how==='dl'?'saved to Downloads':'share menu'})`}:st.op?{t:st.op,s:`Came in by Open ${jobDay(st.op)}`}:null;
+function jpSentSay(st){const L=jpLast(st);if(!L)return 'Never sent from this device.';
+  return st.un?`${L.s}, but ${jobPl(st.un,'photo')} ${st.un===1?'was':'were'} added after that.`:L.s+'. Nothing added since.'}
+/* the photos still here that count as sent, with more added */
+const jpIdsWith=(h,ids)=>{const have=new Set(JP.L.map(r=>r.id).concat(LP.L.map(r=>r.id))),s=new Set(((JP.H[h]||{}).ids||[]).filter(id=>have.has(id)));ids.forEach(id=>{if(have.has(id))s.add(id)});return [...s]};
+async function jpMarkSent(h,ids,how){if(h)await jpHPut(h,{sent:{at:Date.now(),how},ids:jpIdsWith(h,ids||[])})}
+async function jpMarkOpened(h,ids){if(h&&ids&&ids.length)await jpHPut(h,{op:Date.now(),ids:jpIdsWith(h,ids)})}
+/* (v197) the house waiting in Put back */
+const jpPbH=()=>{try{const o=pbGet();return o?String(JSON.parse(o.before).hid||''):''}catch(e){return ''}};
+/* each time the house on screen or the one in Put back changes, and at start: a house that is neither gets the time it left (its 7 days
+   start then; for the one let go from Put back, when it was let go), one that is either has it cleared; then the backstop runs */
+function jpTrack(){JP.trk=(JP.trk||Promise.resolve()).then(jpTrack1).catch(()=>{});return JP.trk}
+async function jpTrack1(){if(!JP.ready)return;const here=new Set([S.hid,jpPbH()].filter(Boolean)),now=Date.now(),hs=new Set(JP.L.map(r=>r.h).concat(LP.L.map(r=>r.h)));
+  for(const h of hs){const off=(JP.H[h]||{}).off||0;if(here.has(h)){if(off)await jpHPut(h,{off:0})}else if(!off)await jpHPut(h,{off:now})}
+  await jpSweep(here,now)}
+/* the backstop: a house not on screen and not in Put back, every photo of it sent, that left the screen more than 7 days ago: its photos
+   (job photos and nameplates) are deleted on their own, and Job photos says so once. A photo never sent is never deleted on its own */
+const JP_AWAY=7*864e5,JP_AUTO='runout-jp-auto';
+const jpAutoGet=()=>{try{const a=JSON.parse(localStorage.getItem(JP_AUTO)||'[]');return Array.isArray(a)?a.filter(isObj):[]}catch(e){return []}};
+async function jpSweep(here,now){const hs=new Set(JP.L.map(r=>r.h).concat(LP.L.map(r=>r.h))),done=[];
+  for(const h of hs){if(here.has(h))continue;const R=JP.H[h];if(!R||!R.off||now-R.off<=JP_AWAY)continue;const st=jpState(h);if(st.k!=='sent')continue;
+    const L=jpLast(st),lab=R.lab||'An earlier house',ids=JP.L.filter(r=>r.h===h).map(r=>r.id).concat(LP.L.filter(r=>r.h===h).map(r=>r.id));
+    if(await jpDel(ids))done.push({lab,n:ids.length,at:L?L.t:0,op:!!L&&!st.sent||!!L&&st.op>st.sent.at})}
+  if(done.length){try{localStorage.setItem(JP_AUTO,JSON.stringify(jpAutoGet().concat(done).slice(-20)))}catch(e){}if(JP.open){jpAutoTake();jpPaint()}}}
+/* the backstop's deletions, said once: taken when Job photos opens */
+function jpAutoTake(){const a=jpAutoGet();if(!a.length)return;try{localStorage.removeItem(JP_AUTO)}catch(e){}
+  JP.amsg='Deleted on their own, 7 days after they left the screen: '+a.map(o=>`${o.lab}, ${jobPl(o.n|0,'photo')}${o.at?(o.op?' (came in by Open ':' (sent ')+phDay(o.at)+')':''}`).join('; ')+'.'}
+/* (v197) photos kept full size before v197: one tap makes each a 2048 px copy, as photos are kept now. One at a time */
+const jpBigL=()=>JP.L.filter(r=>Math.max(r.w|0,r.ht|0)>JP_SEND);
+async function jpShrinkAll(){const L=jpBigL();if(!L.length||JP.shr)return;JP.shr={i:0,n:L.length};JP.msg='';let freed=0,done=0,fail=0;
+  for(const r of L){JP.shr.i++;if(JP.open)jpPaint();
+    try{const o=await jpBlob(r.id);if(!o||!(o.full instanceof Blob)||!(o.thumb instanceof Blob)){fail++;continue}const D=await jpDecode(o.full);let c;try{c=await jpJpeg(D,JP_SEND,0.82)}finally{D.done()}
+      const nb=c.b.size+o.thumb.size,m={id:r.id,h:r.h,u:r.u,sel:r.sel,sub:r.sub,tn:r.tn,at:r.at,w:c.w,ht:c.h,b:nb};
+      await jpTx(['p','b'],'readwrite',s=>{s.p.put(m);s.b.put({id:r.id,full:c.b,thumb:o.thumb})});freed+=Math.max(0,r.b-nb);Object.assign(r,{w:c.w,ht:c.h,b:nb});jpUrlFree(r.id);done++}catch(e){fail++}}
+  JP.shr=null;JP.msg=`Shrunk ${jobPl(done,'photo')} to 2048 px copies. Freed ${jobMB(freed)}.`+(fail?` ${jobPl(fail,'photo')} couldn’t be shrunk and ${fail===1?'was':'were'} left as before.`:'');
+  jpEst(true);render();if(JP.open)jpPaint()}
 /* the house on screen: its photos (job photos and nameplates), and its label (the job name, else each system's name, brand and model) */
 const jpMine=()=>JP.L.filter(r=>r.h===S.hid);
 const jpPlates=()=>LP.L.filter(r=>r.h===S.hid);
@@ -10298,9 +10380,9 @@ const lpBytes=r=>((r.full&&r.full.size)||0)+((r.thumb&&r.thumb.size)||0);
 function jpLab(){try{const U=(S.units||[]).map((u,i)=>i===S.unitIx?S:u);return jobLabel({jobName:S.jobName,units:U.length?U:[S]})}catch(e){return ''}}
 function jpHouse(h){const P=JP.L.filter(r=>r.h===h),N=LP.L.filter(r=>r.h===h),all=P.map(r=>r.at).concat(N.map(r=>r.at));return {n:P.length+N.length,b:P.reduce((a,r)=>a+r.b,0)+N.reduce((a,r)=>a+lpBytes(r),0),a0:Math.min(...all),a1:Math.max(...all)}}
 /* after each render: the house's label kept for the clean-up list (only a house that has photos), and the photos' previews filled in */
-function jpAfter(){if(!JP)return;jpFill(document);clearTimeout(JP.labT);JP.labT=setTimeout(jpLabSave,1500)}
+function jpAfter(){if(!JP)return;jpFill(document);clearTimeout(JP.labT);JP.labT=setTimeout(jpLabSave,1500);if(JP.ready&&S.hid!==JP.lastHid){JP.lastHid=S.hid;jpTrack()}}// (v197) a house left the screen (new house, Reset, a sample, Undo, Open)
 async function jpLabSave(){const h=S.hid;if(!h||(!JP.L.some(r=>r.h===h)&&!LP.L.some(r=>r.h===h)))return;const lab=jpLab();if(!lab||(JP.H[h]&&JP.H[h].lab===lab))return;
-  const o={h,lab,at:Date.now()};try{await jpTx(['h'],'readwrite',s=>{s.h.put(o)});JP.H[h]={lab,at:o.at}}catch(e){}}
+  await jpHPut(h,{lab,at:Date.now()})}
 /* how much room is left for this app (the browser's own estimate) */
 async function jpEst(force){if(!navigator.storage||!navigator.storage.estimate)return;if(!force&&Date.now()-JP.estAt<15000)return;JP.estAt=Date.now();
   try{const e=await navigator.storage.estimate();JP.est={free:Math.max(0,(+e.quota||0)-(+e.usage||0)),usage:+e.usage||0};if(LB.mode==='live')jpCamUi();if(JP.open)jpPaint()}catch(e){}}
@@ -10324,11 +10406,12 @@ async function jpDecode(b){if(window.createImageBitmap){try{const bm=await creat
   const u=URL.createObjectURL(b),img=new Image();try{img.src=u;await img.decode()}catch(e){URL.revokeObjectURL(u);throw 'cam'}return {src:img,w:img.naturalWidth,h:img.naturalHeight,done(){URL.revokeObjectURL(u);img.removeAttribute('src')}}}
 async function jpJpeg(D,max,q){const k=Math.min(1,max/Math.max(D.w,D.h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(D.w*k));c.height=Math.max(1,Math.round(D.h*k));
   try{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(D.src,0,0,c.width,c.height);const b=await new Promise((res,rej)=>c.toBlob(v=>v?res(v):rej('cam'),'image/jpeg',q));return {b,w:c.width,h:c.height}}finally{c.width=c.height=0}}
-/* saved to the house it was taken in: the picture as the camera gave it (a JPEG; anything else made one at high quality), its preview */
+/* saved to the house it was taken in (v197, call photos): a 2048 px copy, made as Send makes it (so Send carries it as it is), and its
+   preview. The camera's original isn't kept: photos are for the call he's on, and the copy is what Send and his reader use */
 async function jpSave(raw,h){const D=await jpDecode(raw);if(!D.w||!D.h){D.done();throw 'cam'}
-  try{const full=raw.type==='image/jpeg'?raw:(await jpJpeg(D,Math.max(D.w,D.h),0.92)).b,th=(await jpJpeg(D,JP_SM,0.72)).b;
-    const r={id:freshId('j'),h,u:'',sel:'',sub:'',tn:'',at:Date.now(),w:D.w,ht:D.h,b:full.size+th.size};
-    await jpTx(['p','b'],'readwrite',s=>{s.p.put(r);s.b.put({id:r.id,full,thumb:th})});JP.L.push(r);return r}finally{D.done()}}
+  try{const c=await jpJpeg(D,JP_SEND,0.82),th=(await jpJpeg(D,JP_SM,0.72)).b;
+    const r={id:freshId('j'),h,u:'',sel:'',sub:'',tn:'',at:Date.now(),w:c.w,ht:c.h,b:c.b.size+th.size};
+    await jpTx(['p','b'],'readwrite',s=>{s.p.put(r);s.b.put({id:r.id,full:c.b,thumb:th})});JP.L.push(r);return r}finally{D.done()}}
 /* ---- the camera on Photo ---- */
 function jpCamHTML(){return `<div class="jpcam"><p class="jpcnt" data-jpcnt role="status"></p><div class="jptag" data-jptag hidden></div></div></div>`
   +`<div class="lvseg" role="group" aria-label="Camera"><button type="button" data-lbv="mscan" aria-pressed="${!LB.pm}">Scan</button><button type="button" data-lbv="mphoto" aria-pressed="${!!LB.pm}">Photo</button></div>`}
@@ -10383,7 +10466,7 @@ function jpTagTap(a,T,after){if(a==='more'){JP.more=true;after();return}if(a==='
 $('lblView').addEventListener('click',e=>{const b=e.target.closest('[data-jpt]');if(!b||LB.mode!=='live')return;e.stopPropagation();const T=JP.tag;if(!T)return;jpTagTap(b.dataset.jpt,T,jpTagPaint)});
 /* ---- Job photos: this house's photos (the untagged first, then by system and part, then the nameplates), and every other house that
    still has photos, to delete. A tap on a photo picks it: its tag (the same chips), Open it, Delete (two taps) ---- */
-function jpOpen(from,id){JP.from=from||'';JP.sel=id||'';JP.arm='';JP.msg='';JP.view=null;JP.more=false;const v=$('jpView');if(v.hidden){JP.back=document.activeElement;v.hidden=false}JP.open=true;jpEst(true);jpPaint();
+function jpOpen(from,id){JP.from=from||'';JP.sel=id||'';JP.arm='';JP.msg='';JP.amsg='';JP.view=null;JP.more=false;jpAutoTake();const v=$('jpView');if(v.hidden){JP.back=document.activeElement;v.hidden=false}JP.open=true;jpEst(true);jpPaint();
   setTimeout(()=>{const b=v.querySelector('[data-jpv="x"]');if(b)try{b.focus({preventScroll:true})}catch(e){}},30)}
 function jpClose(){JP.open=false;JP.view=null;JP.sel='';JP.arm='';const v=$('jpView');v.hidden=true;v.innerHTML='';const b=JP.back;JP.back=null;if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}if(LB.mode==='live'){jpCamUi();jpTagPaint()}}
 const jpInst=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
@@ -10392,8 +10475,14 @@ function jpThumb(r,np){const on=JP.sel===r.id;return `<button type="button" clas
 function jpGroups(){const L=jpMine(),un=L.filter(r=>!r.sel),G=new Map(),multi=(S.units||[]).length>1;
   L.filter(r=>r.sel).forEach(r=>{const k=r.u+'|'+r.sel+'|'+r.sub;if(!G.has(k))G.set(k,{t:(multi?jpSysName(r.u)+' · ':'')+(r.tn||selName(r.sel,r.sub)||'A part'),L:[]});G.get(k).L.push(r)});
   return {un,G:[...G.values()],np:jpPlates()}}
-function jpOthers(){const pb=pbGet(),pbh=(()=>{try{return pb?JSON.parse(pb.before).hid:''}catch(e){return ''}})(),hs=new Set(JP.L.map(r=>r.h).concat(LP.L.map(r=>r.h)));hs.delete(S.hid);
-  return [...hs].map(h=>({h,...jpHouse(h),lab:JP.H[h]?JP.H[h].lab:'',pb:h===pbh})).sort((a,b)=>b.a1-a.a1)}
+function jpOthers(){const pbh=jpPbH(),hs=new Set(JP.L.map(r=>r.h).concat(LP.L.map(r=>r.h)));hs.delete(S.hid);
+  return [...hs].map(h=>({h,...jpHouse(h),lab:JP.H[h]?JP.H[h].lab:'',pb:h===pbh,st:jpState(h)})).sort((a,b)=>b.a1-a.a1)}
+/* (v197) a house in the clean-up list: sent or not, and when it goes on its own */
+function jpOtherSay(o){const st=o.st,L=jpLast(st);
+  if(o.pb)return {tag:'kept for Put back',c:'',more:' · not deleted while it waits in Put back'};
+  if(st.k==='sent')return {tag:L.s.startsWith('Sent')?'sent '+phDay(L.t):'came in by Open '+phDay(L.t),c:' ok',more:st.off?` · deleted on its own ${phDay(st.off+JP_AWAY)}`:''};
+  if(st.k==='part')return {tag:`${st.un} not sent`,c:' no',more:` · ${L.s.startsWith('Sent')?'sent':'came in by Open'} ${phDay(L.t)}, ${st.un} added after`};
+  return {tag:'never sent',c:' no',more:''}}
 const jpDays=(a,b)=>{const f=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric'});return f(a)===f(b)?f(a):f(a)+' – '+f(b)};
 function jpPick(r,np){if(!r)return '';const arm=JP.arm==='p:'+r.id;
   return `<div class="phmeter jppick"><p><b>${np?'The nameplate':r.sel?esc((S.units.length>1?jpSysName(r.u)+' · ':'')+(r.tn||selName(r.sel,r.sub))):'Not tagged'}</b> · ${esc(phDay(r.at))} · ${r.w} × ${r.ht}</p>`
@@ -10403,13 +10492,15 @@ function jpPaint(){const v=$('jpView');if(v.hidden)return;if(JP.view){jpViewPain
   const {un,G,np}=jpGroups(),L=jpMine(),n=L.length+np.length,b=L.reduce((a,r)=>a+r.b,0)+np.reduce((a,r)=>a+lpBytes(r),0),all=JP.L.reduce((a,r)=>a+r.b,0)+LP.L.reduce((a,r)=>a+lpBytes(r),0);
   const selR=JP.L.find(r=>r.id===JP.sel&&r.h===S.hid),selN=!selR&&np.find(r=>r.id===JP.sel);
   const grp=(t,list,nplate)=>`<div class="jpgrp"><h3>${esc(t)} · ${list.length}</h3><div class="jpgrid">${list.map(r=>jpThumb(r,nplate)).join('')}</div>${list.some(r=>r.id===JP.sel)?jpPick(selR||selN,!!nplate):''}</div>`;
-  let h=`<div class="phmeter"><p><b>${esc(jpLab()||'This job')}</b>: ${jobPl(n,'photo')} · ${jobMB(b)}</p><p class="note">Kept on this device until you delete them. All photos on this device: ${jobMB(all)}${JP.est?`. This app can use about ${jpGB(JP.est.free)} more`:''}.</p>`
+  let h=`<div class="phmeter"><p><b>${esc(jpLab()||'This job')}</b>: ${jobPl(n,'photo')} · ${jobMB(b)}</p>${n?`<p class="note${jpState(S.hid).k==='sent'?'':' jpbad'}">${esc(jpSentSay(jpState(S.hid)))}</p>`:''}<p class="note">Photos are for the call you’re on. A sent house’s photos are deleted on their own 7 days after it leaves the screen. Photos never sent stay until you delete them. All photos on this device: ${jobMB(all)}${JP.est?`. This app can use about ${jpGB(JP.est.free)} more`:''}.</p>`
     +(jpLow()?`<p class="note jpbad">${esc(jpLowLine())}</p>`:'')+(jpInst()?'':`<p class="note">This app is open in a browser tab. Photos are safer when the app is installed to the home screen.</p>`)+`</div>`;
+  if(JP.amsg)h+=`<p class="jobmsg" role="status">${esc(JP.amsg)}</p>`;
   if(JP.msg)h+=`<p class="jobmsg" role="status">${esc(JP.msg)}</p>`;
+  const B=jpBigL();if(B.length||JP.shr)h+=`<div class="phmeter">${JP.shr?`<p role="status">Shrinking ${JP.shr.i} of ${JP.shr.n}…</p>`:`<p><b>${jobPl(B.length,'photo')}</b> on this device ${B.length===1?'is':'are'} full size (${jobMB(B.reduce((a,r)=>a+r.b,0))}). New photos are kept as 2048 px copies.</p><button type="button" class="cta jobsec" data-jpv="shrink">Shrink to 2048 px copies</button>`}</div>`;// (v197)
   if(!n)h+=`<p class="note jpnone">No photos for this job yet. Open Scan and switch to Photo to take some.</p>`;
   if(un.length)h+=grp('Not tagged',un);G.forEach(g=>{h+=grp(g.t,g.L)});if(np.length)h+=grp('Nameplates',np,true);
-  const O=jpOthers();if(O.length){h+=`<div class="jpgrp jpold"><h3>Other houses · ${O.length}</h3><p class="note">Photos of houses that aren’t on screen. Nothing here is deleted unless you tap Delete twice.</p>`
-    +O.map(o=>{const arm=JP.arm==='h:'+o.h;return `<div class="jphouse"><div><b>${esc(o.lab||'An earlier house')}</b><span class="note">${jobPl(o.n,'photo')} · ${jobMB(o.b)} · ${esc(jpDays(o.a0,o.a1))}${o.pb?' · kept for Put back':''}</span></div><button type="button" class="cta lsdel${arm?' arm':''}" data-jph="${esc(o.h)}">${arm?`Tap again: delete ${jobPl(o.n,'photo')}`:'Delete'}</button></div>`}).join('')+`</div>`}
+  const O=jpOthers();if(O.length){h+=`<div class="jpgrp jpold"><h3>Other houses · ${O.length}</h3><p class="note">Photos of houses that aren’t on screen. A sent house’s photos go on their own 7 days after it left the screen. Photos never sent are deleted only when you tap Delete twice.</p>`
+    +O.map(o=>{const arm=JP.arm==='h:'+o.h,t=jpOtherSay(o);return `<div class="jphouse"><div><b>${esc(o.lab||'An earlier house')} <span class="jpst${t.c}">${esc(t.tag)}</span></b><span class="note">${jobPl(o.n,'photo')} · ${jobMB(o.b)} · ${esc(jpDays(o.a0,o.a1))}${esc(t.more)}</span></div>${o.pb?'':`<button type="button" class="cta lsdel${arm?' arm':''}" data-jph="${esc(o.h)}">${arm?`Tap again: delete ${jobPl(o.n,'photo')}`:'Delete'}</button>`}</div>`}).join('')+`</div>`}
   v.innerHTML=`<div class="phmhd"><h2>Job photos</h2><button type="button" data-jpv="x" aria-label="Close">✕</button></div><div class="phmb">${h}</div>`;jpFill(v)}
 /* one photo, big: its tag, when, its size in pixels; ‹ › through the list it was opened from */
 function jpViewPaint(){const v=$('jpView'),V=JP.view;const ok=id=>JP.L.some(r=>r.id===id)||LP.L.some(r=>r.id===id);V.ids=V.ids.filter(ok);if(!V.ids.length){JP.view=null;jpPaint();return}V.i=Math.max(0,Math.min(V.i,V.ids.length-1));
@@ -10430,10 +10521,11 @@ if($('jpView')){
       if(a==='more'){JP.more=true;jpPaint();return}if(a.startsWith('u:')){JP.tsys=a.slice(2);jpPaint();return}
       if(a.startsWith('p:')){const x=(JP.tl||[])[+a.slice(2)];if(!x)return;const su=JP.tsys||r.u||S.bUid,ok=await jpSetTag(r.id,su,x);JP.msg=ok?`Tagged: ${(S.units.length>1?jpSysName(su)+' · ':'')+x.n}.`:'The tag couldn’t be saved. Try again.';JP.sel='';JP.more=false;JP.tsys='';render();jpPaint()}return}
     const s=e.target.closest('[data-jpsel]');if(s){const id=s.dataset.jpsel;JP.sel=JP.sel===id?'':id;JP.arm='';JP.more=false;JP.msg='';JP.tsys='';jpPaint();return}
-    const hb=e.target.closest('[data-jph]');if(hb){const h=hb.dataset.jph;if(JP.arm!=='h:'+h){jpArm('h:'+h);return}JP.arm='';const o=jpHouse(h),lab=JP.H[h]?JP.H[h].lab:'An earlier house';
+    const hb=e.target.closest('[data-jph]');if(hb){const h=hb.dataset.jph;if(h===jpPbH())return;if(JP.arm!=='h:'+h){jpArm('h:'+h);return}JP.arm='';const o=jpHouse(h),lab=JP.H[h]?JP.H[h].lab:'An earlier house';
       const ok=await jpDel(JP.L.filter(r=>r.h===h).map(r=>r.id).concat(LP.L.filter(r=>r.h===h).map(r=>r.id)));JP.msg=ok?`Deleted ${jobPl(o.n,'photo')} of ${lab}.`:'Those photos couldn’t be deleted. Try again.';jpPaint();return}
     const b=e.target.closest('[data-jpv]');if(!b||b.disabled)return;const a=b.dataset.jpv;
     if(a==='x'){jpClose();return}
+    if(a==='shrink'){jpShrinkAll();return}
     if(a==='back'){if(JP.from==='part'){jpClose();return}JP.view=null;JP.arm='';jpPaint();return}// opened from a part's strip: back to the part
     if(a==='view'){const {un,G,np}=jpGroups(),grp=[un,...G.map(g=>g.L),np].find(L=>L.some(r=>r.id===JP.sel))||[];JP.view={ids:grp.map(r=>r.id),i:Math.max(0,grp.findIndex(r=>r.id===JP.sel))};JP.arm='';jpPaint();return}
     if(a==='prev'||a==='next'){if(JP.view){JP.view.i+=a==='prev'?-1:1;JP.arm='';jpPaint()}return}
@@ -10447,14 +10539,16 @@ function jpStrip(sel,sub){if(!JP||SHOW||phAft()||!sel)return '';sub=sub||'';cons
   return `<div class="phbox jpbox"><div class="phhd"><span class="olab">Your photos <i>· ${L.length}</i></span></div><div class="phstrip">${L.map(r=>`<button type="button" class="phth" data-jpopen="${esc(sel+'|'+sub)}" data-jpid="${r.id}" aria-label="${esc('Photo from '+phDay(r.at))}"><img data-jpimg="${r.id}" alt=""></button>`).join('')}</div></div>`}
 /* ---- in a job file: a 2048 px copy of each of the house's photos, with its tag ---- */
 async function jpPackOf(hid){const out=[];for(const r of JP.L.filter(x=>x.h===hid)){const o=await jpBlob(r.id);if(!o||!(o.full instanceof Blob)||!(o.thumb instanceof Blob))continue;
-    const D=await jpDecode(o.full);let c;try{c=await jpJpeg(D,JP_SEND,0.82)}finally{D.done()}
+    let c;if(r.w>0&&r.ht>0&&Math.max(r.w,r.ht)<=JP_SEND)c={b:o.full,w:r.w,h:r.ht};// (v197) kept as a 2048 px copy already: carried as it is, not made smaller again
+    else{const D=await jpDecode(o.full);try{c=await jpJpeg(D,JP_SEND,0.82)}finally{D.done()}}
     out.push({id:r.id,kind:'job',h:r.h,u:r.u,sel:r.sel,sub:r.sub,tn:r.tn,at:r.at,w:c.w,ht:c.h,type:'image/jpeg',full:await lsB64(c.b),thumb:await lsB64(o.thumb)})}return out}
 /* in from a file, by id: one already here is left as it is (its tag too). One transaction: all or none. Returns the ids added */
 async function jpIn(L){const add=[];if(!L.length)return add;const have=new Set(JP.L.map(r=>r.id));
   await jpTx(['p','b'],'readwrite',s=>{for(const r of L){if(have.has(r.id))continue;const m={id:r.id,h:r.h,u:r.u,sel:r.sel,sub:r.sub,tn:r.tn,at:r.at,w:r.w,ht:r.ht,b:r.full.size+r.thumb.size};s.p.put(m);s.b.put({id:r.id,full:r.full,thumb:r.thumb});add.push(m)}});
   add.forEach(m=>JP.L.push(m));JP.L.sort((a,b)=>a.at-b.at);return add.map(m=>m.id)}
 const jpTagDiff=L=>L.filter(p=>{const r=JP.L.find(x=>x.id===p.id);return !!r&&(r.u!==p.u||r.sel!==p.sel||r.sub!==p.sub)}).length;
-if(window.__rc)window.__rc.jp={J:()=>JP,full:on=>{JP.tfull=!!on},save:jpSave,del:jpDel,parts:jpParts,open:jpOpen,estimate:()=>JP.est};
+if(window.__rc)window.__rc.jp={J:()=>JP,full:on=>{JP.tfull=!!on},save:jpSave,del:jpDel,parts:jpParts,open:jpOpen,estimate:()=>JP.est,
+  state:jpState,hput:jpHPut,track:jpTrack,shrink:jpShrinkAll,leave:houseLeave};// (v197) for the checks
 jpStart();
 /* ---- the screen: the photo with the box to drag; the reading, with Stop; what was read beside the cropped photo, with Use and Fix; and
    the kept photo, opened from the card ---- */
@@ -10629,7 +10723,7 @@ function lblPaint(){const v=$('lblView'),m=LB.mode;if(!m){v.hidden=true;LB.pk=''
     +jpCamHTML()// (v195) Photo mode: the count line and the tag card over the picture, then the switch, and the shutter's bar
     +`<div class="lbvbar lvscan"><button type="button" class="lvprac" data-lbv="prac" aria-pressed="${!!LB.practice}">Practice scan</button><button type="button" data-lbv="light" aria-pressed="false" hidden>Light</button><button type="button" class="go" data-lbv="done">Done</button></div>`+jpBarHTML();
   else if(m==='photo'){const L=lpFor();if(!L.length){lblClose();return}LB.ph.i=Math.max(0,Math.min(L.length-1,LB.ph.i));const r=L[LB.ph.i],n=L.length,d=new Date(r.at);
-    h=top('The label’s photo',esc('Kept on this device since '+d.toLocaleDateString([],{month:'short',day:'numeric'})+(n>1?` · ${LB.ph.i+1} of ${n}`:'')+' · kept until you delete it'))
+    h=top('The label’s photo',esc('Kept on this device since '+d.toLocaleDateString([],{month:'short',day:'numeric'})+(n>1?` · ${LB.ph.i+1} of ${n}`:'')+' · cleared with this house’s photos'))
       +`<div class="lbvstage"><img class="lbvph" src="${lpSrc(r,true)}" alt="The label’s photo">${n>1?`<button type="button" class="phvnav prev" data-lbv="prev" aria-label="Previous photo"${LB.ph.i?'':' disabled'}>‹</button><button type="button" class="phvnav next" data-lbv="next" aria-label="Next photo"${LB.ph.i<n-1?'':' disabled'}>›</button>`:''}</div>`
       +`<div class="lbvbar">${SHOW?'':`<button type="button" class="del${LB.arm?' arm':''}" data-lbv="del">${LB.arm?'Tap again to delete it for good':'Delete'}</button>`}</div>`}
   v.className='lbv '+m+(LB.practice&&m!=='photo'?' prac':'')+(m==='live'&&LB.pm?' pm':'');v.innerHTML=h;v.hidden=false;
@@ -10937,7 +11031,7 @@ $('bPanel').addEventListener('click',e=>{if(e.target.closest('[data-opensys]')){
   const uk=t.closest('.chips[data-ukey] button');if(uk){setUkey(uk.closest('.chips').dataset.ukey,uk.dataset.v);return}
   const ds=t.closest('[data-dstep]');if(ds){if(!ds.disabled)ductStep(ds.dataset.dstep,Number(ds.dataset.d));return}
   if(t.closest('[data-udel]')){armU('del');return}if(t.closest('[data-unew]')){armU('new');return}
-  const sm=t.closest('[data-usample] button');if(sm){applyPreset(sm.dataset.b,true);return}
+  const sm=t.closest('[data-usample] button');if(sm){presetGo(sm.dataset.b,true);return}
   if(t.closest('[data-ubrandfin]')){const b=S.uBrand;if(!b||b==='other')return;const f=finNow(),o={...(S.brandFin||{})};if(f==='gray')delete o[b];else o[b]=f;S.brandFin=o;S.uFinish='';tick();render();return}});
 function ufldInput(el){const k=el.dataset.ufld,v=el.value;
   if(k==='uName'||k==='uBrandX')S[k]=v.replace(/[<>]/g,'').slice(0,24);
