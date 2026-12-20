@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v194 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v195 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -4874,7 +4874,7 @@ function runPanel(id){const p=pieceOf(id);if(!p)return '<h3>Supply duct</h3><p c
   h+=`<button class="cta ddel" data-delduct="${id}" type="button">${p.kind==='trunk'?'Remove this duct, its wye and both branches':p.kind==='branch'?'Remove this branch (the wye comes off)':'Remove this duct'}</button>`;
   return h}
 function bPanelHTML(){if(buildSel==='opt')return optPanel();if(buildSel==='sys')return sysPanel();if(buildSel==='out')return outPanel();const info=(bDrawSVG.key||[]).find(k=>k.id===buildSel);const sub=info?`<p class="note" style="margin:-2px 0 8px">${info.text}</p>`:'';const zb=`<button class="bzoom" id="bZoomPart" type="button">⌕ Zoom in on it</button>`;
-  let body=bPanelBody()||'';if(buildSel&&!buildSel.startsWith('asm:')){const id=buildSel.startsWith('run:')?buildSel.slice(4):buildSel;if(id!=='filter'&&id!=='plenum')body+=condRow(id,isDuctSel(buildSel)&&(buildSel!=='ret'||retFlex())||id==='attic'?'Anything else':'Condition');body+=showBtn()}
+  let body=bPanelBody()||'';if(buildSel&&!buildSel.startsWith('asm:')){const id=buildSel.startsWith('run:')?buildSel.slice(4):buildSel;if(id!=='filter'&&id!=='plenum')body+=condRow(id,isDuctSel(buildSel)&&(buildSel!=='ret'||retFlex())||id==='attic'?'Anything else':'Condition');if(buildSel!=='out')body+=jpStrip(buildSel,buildSel==='attic'?buildSub:'');body+=showBtn()}// (v195) his photos of this part
   return body.replace('</h3>','</h3>'+zb+sub)}
 /* where each return duct goes into the return plenum (horizontal) or the return box (vertical): Auto works it out from where the grille is */
 function retAtHTML(){const horiz=S.bOrient==='horiz',cl=closetRet(),noEnd=chaseOn()&&S.bChaseHook!=='duct',rows=[];
@@ -8057,7 +8057,7 @@ function orwBody(c){const o=outRec(),one=`<p class="oone">${esc(ORW_ONE[c]||ONE[
 function orw(c){const subs=ORW_SUBS[c]||c,open=buildSel==='out'&&subs.split(' ').includes(buildSub),st=orwStat(c),name=ORW_NAME[c];
   return `<div class="orw s-${st}${open?' open':''}" data-ogrp="${subs}"><button type="button" class="ortog" data-orow="${c}" aria-expanded="${open}" aria-controls="orb-${c}">`
     +`<span class="oico">${oSvg(ORW_IC[c])}</span><span class="ort"><span class="orname">${name}</span><span class="orsum">${esc(orwSum(c))}</span></span>${oSvg('<path d="M6 8l4 4 4-4"/>','ochev')}</button>`
-    +`<div class="orb" id="orb-${c}"${open?'':' hidden'}>${orwBody(c)}${open?phBox('out',subs.split(' ').includes(buildSub)?buildSub:c):''}</div></div>`}
+    +`<div class="orb" id="orb-${c}"${open?'':' hidden'}>${orwBody(c)}${open?phBox('out',subs.split(' ').includes(buildSub)?buildSub:c):''}${subs.split(' ').map(s=>jpStrip('out',s)).join('')}</div></div>`}
 // the unit itself: what it is (its kind, size, stages, nameplate and color), folded to one line until it's opened
 function odetRow(){const hp=outHP(S),b=outBrand(S),bf=brandFinOf(b),bn=brandName(b),f0=outFin(S),fc=(FINISHES.find(x=>x[0]===f0)||FINISHES[0])[2],yr=S.uYearO||0,mdl=S.uModelO||'';
   const kind=hp?'heat pump':'air conditioner',name=b&&b!=='other'?`${bn} ${kind}`:kind.charAt(0).toUpperCase()+kind.slice(1),stg={1:'single-stage',2:'two-stage',v:'variable-speed'}[String(S.stages)]||'single-stage';
@@ -9209,7 +9209,7 @@ const znote=(c,ph)=>`<input type="text" class="note-in" data-note="${c}" maxleng
 function statRow(c){const C=COMP[c],st=cstat(c),cm=canMiss(c),n=noteOf(c),says=[['ok',cm?'Installed':'Good'],['attn','Needs attention']].concat(cm?[['missing','Missing']]:[]);
   const sum=(st==='ok'?says[0][1]:st==='missing'?'Missing':'Needs attention')+(st!=='ok'&&n?' · '+n:'');
   return zrow({name:esc(C.n),sum,st,open:c===buildSub,tog:`data-zrow="${c}"`,attrs:`data-arow="${c}"`,tile:oSvg(ORW_GLYPH[st]),
-    body:`<p class="oone">${esc(ONE[c]||firstSent(C.w))}</p><div class="statrow orow" data-row="${c}">${zseg(c,says,st,C.n)}${st!=='ok'?znote(c):''}</div>`+omore('z:'+c,C.w,C.ref||'')+(c===buildSub?phBox(buildSel,c):'')})}
+    body:`<p class="oone">${esc(ONE[c]||firstSent(C.w))}</p><div class="statrow orow" data-row="${c}">${zseg(c,says,st,C.n)}${st!=='ok'?znote(c):''}</div>`+omore('z:'+c,C.w,C.ref||'')+(c===buildSub?phBox(buildSel,c)+jpStrip(buildSel,c):'')})}
 const secRow=()=>{const v=S.bSec||'line',st=v==='none'?'missing':'ok',T={line:'On the coil\'s secondary port',pan:'Clipped on the aux pan',none:'None (missing)'},C=COMP.float2||{w:''};
   return zrow({name:'Secondary safety switch',sum:T[v],st,open:buildSub==='float2',tog:'data-zrow="float2"',attrs:'data-arow="float2"',tile:oSvg(ORW_GLYPH[st]),
     body:(C.w?`<p class="oone">${esc(firstSent(C.w))}</p>`:'')+`<div class="statrow orow" data-row="float2"><span class="olab">Where it is</span><div class="chips oopt overt" data-key="bSec" style="--n:1"><button data-v="line">On the coil's secondary port</button><button data-v="pan">Clipped on the aux pan</button><button data-v="none">None (missing)</button></div></div>`+(C.w?omore('z:float2',C.w,C.ref||''):'')})};
@@ -9986,11 +9986,11 @@ function lbAltTap(a){const [w,k,i]=a.split(':'),f=lbF(LB.rep,k);if(!f||!LB.v)ret
 const LBU={ac:'condenser',hp:'heat pump',furnace:'furnace',ah:'air handler',coil:'coil'},LBA={ac:'an air conditioner',hp:'a heat pump',furnace:'a furnace',ah:'an air handler',coil:'a coil'};
 /* ---- the outside unit's label photo, kept on this device. The job's photo store lives in Claude; where it isn't there, the photo a label
    was read from stays in this browser's own storage: shrunk (which drops where it was taken), never sent anywhere, shown on the outside
-   unit's card and as the nameplate in Starting amps, deleted by the tech or on its own after the same 30 days ---- */
+   unit's card and as the nameplate in Starting amps, kept until the tech deletes it (v195; until then, 30 days) ---- */
 function lpDb(){return LP.db||(LP.db=new Promise((res,rej)=>{let q;try{q=indexedDB.open('runout-label',1)}catch(e){rej(e);return}q.onupgradeneeded=()=>{q.result.createObjectStore('p',{keyPath:'id'})};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(0)}).catch(e=>{LP.db=null;throw e}))}
 async function lpTx(mode,fn){const db=await lpDb();return new Promise((res,rej)=>{let rq=null;const t=db.transaction('p',mode);t.oncomplete=()=>res(rq?rq.result:undefined);t.onerror=t.onabort=()=>rej(t.error);rq=fn(t.objectStore('p'))||null})}
-async function lpStart(){try{const all=(await lpTx('readonly',st=>st.getAll()))||[],cut=Date.now()-PH_DAYS*864e5,old=all.filter(r=>!(r.at>=cut));
-    LP.L=all.filter(r=>r.at>=cut&&r.full&&r.thumb).sort((a,b)=>a.at-b.at);if(old.length)lpTx('readwrite',st=>{old.forEach(r=>st.delete(r.id))}).catch(()=>{})}catch(e){LP.L=[]}
+async function lpStart(){try{const all=(await lpTx('readonly',st=>st.getAll()))||[];// (v195) kept until he deletes them, as the job photos are: no longer 30 days
+    LP.L=all.filter(r=>r&&r.full&&r.thumb&&Number.isFinite(r.at)).sort((a,b)=>a.at-b.at)}catch(e){LP.L=[]}
   if(LP.L.length){render();if(AMV)ampPaint(true)}}
 function lpFor(){const h=S.hid||'',u=S.bUid||'';return LP.L.filter(r=>r.h===h&&r.u===u)}
 function lpSrc(r,big){const k=r.id+(big?'a':'t');if(LP.url[k])return LP.url[k];try{return LP.url[k]=URL.createObjectURL(big?r.full:r.thumb)}catch(e){return ''}}
@@ -10055,9 +10055,10 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
 /* ==================== (v194) Send and Open: the job on screen as one file ====================
    From the user: he gathers on his Android phone and finishes on his iPad. Send packs the job on screen into one file and hands it to the
    share menu (or, where the share menu won't take it, saves it to Downloads and says so); Open reads such a file, checks it, shows what is
-   in it and changes nothing until he taps.
+   in it and changes nothing until he taps. (v195: photos are kept until he deletes them, so none is left out for its age; the job photos
+   travel as 2048 px copies with their tags, and one already here keeps the tag it has here.)
    In the file (runout-job-<name>-<day>-<time>.json): {kind:'runout-job', v:1, made, app, name, house:{before, after, design:{auto, from}},
-   photos:[{id, kind, sel, sub, h, u, at, w, ht, type, full, thumb}]}. before / after: Your System and Our Design as stored ('runout-check',
+   photos:[{id, kind, sel, sub, h, u, at, w, ht, type, full, thumb}]} (v195: a job photo, kind 'job', with tn, its part's name, too). before / after: Your System and Our Design as stored ('runout-check',
    'runout-check-after'), the Runout screen's single duct with them; brand colours stay on each device (never in the file, never changed by
    Open). photos: this house's photos kept on this device, each JPEG as base64; today only the outside unit's nameplate photo (kind
    'nameplate'), the list made to carry other kinds later. v says how it's laid out: a file from a newer layout is turned away with a line
@@ -10070,7 +10071,7 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
    so a Put back can itself be put back), or Add photos only (the file's photos, the house on screen untouched; only for the same house:
    a photo is tied to its house's id and would never show on another one). 'runout-putback' holds the job kept for Put back until the
    next Replace or Put back takes its place */
-const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v194',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v195',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
 const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null};
 const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -10098,11 +10099,12 @@ function jobFileName(name){const d=new Date(),p=n=>String(n).padStart(2,'0'),day
 function fileDownload(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60e3)}
 const jobCanShare=f=>{try{return navigator.maxTouchPoints>0&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[f]})}catch(e){return false}};
 /* ---- Send: pack ---- */
-async function jobPhotosOf(hid){try{const cut=Date.now()-PH_DAYS*864e5;return ((await lpTx('readonly',st=>st.getAll()))||[]).filter(r=>r&&r.h===hid&&r.at>=cut&&r.full instanceof Blob&&r.thumb instanceof Blob).sort((a,b)=>a.at-b.at)}catch(e){return []}}
+async function jobPhotosOf(hid){try{return ((await lpTx('readonly',st=>st.getAll()))||[]).filter(r=>r&&r.h===hid&&Number.isFinite(r.at)&&r.full instanceof Blob&&r.thumb instanceof Blob).sort((a,b)=>a.at-b.at)}catch(e){return []}}
 async function jobPack(){const J=AppCore.jobGet(),b=JSON.parse(J.before),a=J.after?JSON.parse(J.after):null;[b,a].forEach(o=>{if(o){delete o.brandFin;delete o.brandFinV}});
   const photos=[];for(const r of await jobPhotosOf(b.hid))photos.push({id:r.id,kind:'nameplate',sel:'out',sub:'oplate',h:r.h,u:r.u,at:r.at,w:r.w|0,ht:r.ht|0,type:'image/jpeg',full:await lsB64(r.full),thumb:await lsB64(r.thumb)});
+  const nj=JP.L.filter(r=>r.h===b.hid).length;photos.push(...await jpPackOf(b.hid));// (v195) the job photos, each a 2048 px copy with its tag
   const name=jobNameClean(b.jobName),doc={kind:JOB_KIND,v:JOB_V,made:new Date().toISOString(),app:JOB_APP,name,house:{before:b,after:a,design:{auto:!!J.auto,from:String(J.from||'')}},photos};
-  return {file:new File([JSON.stringify(doc)],jobFileName(name),{type:'application/json'}),n:photos.length,label:jobLabel(b)}}
+  return {file:new File([JSON.stringify(doc)],jobFileName(name),{type:'application/json'}),n:photos.length,nj,label:jobLabel(b)}}
 async function jobSendStart(){const k=++JV.packing;JV.file=null;JV.err='';JV.msg='';jobPaint();
   try{const r=await jobPack();if(k!==JV.packing)return;JV.file=r}catch(e){if(k!==JV.packing)return;JV.err='The job couldn’t be packed. Nothing was sent.'}
   if(k===JV.packing){JV.packing=0;jobPaint()}}
@@ -10126,22 +10128,26 @@ async function jobRead(file){if(!file)throw 'read';if(file.size>JOB_MAX)throw 'b
   const bj=AppCore.checkHouse(H.before);if(!bj)throw 'damaged';const bo=JSON.parse(bj);if(bo.hid!==hid)throw 'damaged';
   let aj=null;if(isObj(H.after)){const o={...H.after,hid};aj=AppCore.checkHouse(o)}
   const D=isObj(H.design)?H.design:{},auto=D.auto===true,from=typeof D.from==='string'?D.from.slice(0,40):'';
-  const L=Array.isArray(doc.photos)?doc.photos.slice(0,400):[],cut=Date.now()-PH_DAYS*864e5,now=Date.now(),photos=[],seen=new Set();let other=0,bad=0,old=0;
-  for(const p of L){if(!isObj(p)){bad++;continue}if(p.kind!=='nameplate'){other++;continue}
-    if(typeof p.id!=='string'||!/^l[a-z0-9]{6,40}$/.test(p.id)||seen.has(p.id)||p.h!==hid||typeof p.u!=='string'||!/^u[a-z0-9]{4,40}$/.test(p.u)||!Number.isFinite(p.at)||p.at<=0||p.at>now+864e5){bad++;continue}
-    if(p.at<cut){old++;continue}
+  const L=Array.isArray(doc.photos)?doc.photos.slice(0,1000):[],now=Date.now(),photos=[],seen=new Set();let other=0,bad=0,old=0;
+  const tagOk=v=>typeof v==='string'&&v.length<=60&&/^[A-Za-z0-9:_-]*$/.test(v);// (v195) a job photo's tag: a system's id, a part's keys and its name
+  for(const p of L){if(!isObj(p)){bad++;continue}const job=p.kind==='job';if(p.kind!=='nameplate'&&!job){other++;continue}
+    if(typeof p.id!=='string'||!(job?/^j[a-z0-9]{6,40}$/:/^l[a-z0-9]{6,40}$/).test(p.id)||seen.has(p.id)||p.h!==hid||typeof p.u!=='string'||!(job&&p.u===''||/^u[a-z0-9]{4,40}$/.test(p.u))||!Number.isFinite(p.at)||p.at<=0||p.at>now+864e5){bad++;continue}
+    if(job&&(!tagOk(p.sel)||!tagOk(p.sub)||typeof p.tn!=='string'||p.tn.length>80||!p.sel&&(p.u||p.sub||p.tn))){bad++;continue}
     const fa=b64Bytes(p.full),ta=b64Bytes(p.thumb);if(!isJpeg(fa)||!isJpeg(ta)||fa.length>12*1048576||ta.length>2*1048576){bad++;continue}
     const full=new Blob([fa],{type:'image/jpeg'}),thumb=new Blob([ta],{type:'image/jpeg'}),sz=await jpegSize(full);if(!sz||!(await jpegSize(thumb))){bad++;continue}
-    seen.add(p.id);photos.push({id:p.id,h:hid,u:p.u,at:p.at,full,thumb,w:sz.w,ht:sz.h})}
+    seen.add(p.id);photos.push(job?{id:p.id,k:'job',h:hid,u:p.u,sel:p.sel,sub:p.sub,tn:p.tn.replace(/[<>\u0000-\u001f]/g,'').trim(),at:p.at,full,thumb,w:sz.w,ht:sz.h}:{id:p.id,h:hid,u:p.u,at:p.at,full,thumb,w:sz.w,ht:sz.h})}
   const have=new Set(await jobHave(photos.map(p=>p.id))),made=typeof doc.made==='string'&&!isNaN(new Date(doc.made))?doc.made:'';
   const app=typeof doc.app==='string'&&/^v\d{1,4}$/.test(doc.app)?doc.app:'';
-  return {bj,aj,auto,from,hid,name:jobLabel(bo),named:!!jobNameClean(bo.jobName),made,app,photos,have,other,bad,old,count:jobCount(bo),size:file.size}}
-async function jobHave(ids){if(!ids.length)return [];try{const all=(await lpTx('readonly',st=>st.getAllKeys()))||[],s=new Set(all.map(String));return ids.filter(id=>s.has(id))}catch(e){return []}}
+  return {bj,aj,auto,from,hid,name:jobLabel(bo),named:!!jobNameClean(bo.jobName),made,app,photos,have,other,bad,old,diff:jpTagDiff(photos.filter(p=>p.k==='job')),count:jobCount(bo),size:file.size}}
+async function jobHave(ids){if(!ids.length)return [];const j=new Set(JP.L.map(r=>r.id));try{const all=(await lpTx('readonly',st=>st.getAllKeys()))||[],s=new Set(all.map(String));return ids.filter(id=>s.has(id)||j.has(id))}catch(e){return ids.filter(id=>j.has(id))}}
 /* photos in, by their id: one already here is left as it is. One transaction: all of them, or none. Returns the ids added */
-async function jobPhotosIn(L){const add=[];if(!L.length)return add;
-  await lpTx('readwrite',st=>{for(const r of L){const q=st.count(r.id);q.onsuccess=()=>{if(!q.result){st.put({id:r.id,h:r.h,u:r.u,at:r.at,full:r.full,thumb:r.thumb,w:r.w,ht:r.ht});add.push(r.id)}}}});
-  const set=new Set(add);L.forEach(r=>{if(set.has(r.id)&&!LP.L.some(x=>x.id===r.id))LP.L.push({id:r.id,h:r.h,u:r.u,at:r.at,full:r.full,thumb:r.thumb,w:r.w,ht:r.ht})});LP.L.sort((a,b)=>a.at-b.at);return add}
-async function jobPhotosOut(ids){if(!ids.length)return;try{await lpTx('readwrite',st=>{ids.forEach(id=>st.delete(id))})}catch(e){}const s=new Set(ids);LP.L=LP.L.filter(r=>!s.has(r.id))}
+async function jobPhotosIn(A){const add=[];if(!A.length)return add;const L=A.filter(r=>r.k!=='job'),J=A.filter(r=>r.k==='job');
+  if(L.length)await lpTx('readwrite',st=>{for(const r of L){const q=st.count(r.id);q.onsuccess=()=>{if(!q.result){st.put({id:r.id,h:r.h,u:r.u,at:r.at,full:r.full,thumb:r.thumb,w:r.w,ht:r.ht});add.push(r.id)}}}});
+  const set=new Set(add);L.forEach(r=>{if(set.has(r.id)&&!LP.L.some(x=>x.id===r.id))LP.L.push({id:r.id,h:r.h,u:r.u,at:r.at,full:r.full,thumb:r.thumb,w:r.w,ht:r.ht})});LP.L.sort((a,b)=>a.at-b.at);
+  if(J.length){try{add.push(...await jpIn(J))}catch(e){await jobPhotosOut(add);throw e}}return add}// (v195) the job photos in their own store: both in, or neither
+async function jobPhotosOut(ids){if(!ids.length)return;const l=ids.filter(id=>id[0]!=='j'),j=ids.filter(id=>id[0]==='j');
+  if(l.length){try{await lpTx('readwrite',st=>{l.forEach(id=>st.delete(id))})}catch(e){}const s=new Set(l);LP.L=LP.L.filter(r=>!s.has(r.id))}
+  if(j.length){try{await jpTx(['p','b'],'readwrite',s=>{j.forEach(id=>{s.p.delete(id);s.b.delete(id)})})}catch(e){}const s=new Set(j);JP.L=JP.L.filter(r=>!s.has(r.id))}}
 /* ---- Put back: the job a Replace took off the screen ---- */
 function pbGet(){try{const o=JSON.parse(localStorage.getItem(PB_KEY)||'null');return isObj(o)&&typeof o.before==='string'?o:null}catch(e){return null}}
 const pbName=o=>o?jobLabelJ(o.before):'';
@@ -10156,14 +10162,15 @@ async function jobSwap(J,photos){const cur=AppCore.jobGet(),prev=(()=>{try{retur
   catch(e){try{if(prev==null)localStorage.removeItem(PB_KEY);else localStorage.setItem(PB_KEY,prev)}catch(e2){}await jobPhotosOut(added);throw 'full'}
   jobShown();return added}
 const JOB_FULL='There isn’t room on this device. Nothing was changed.';
-async function jobReplace(){const P=JV.P;if(!P||JV.busy)return;JV.busy=true;const was=jobLabelJ(AppCore.jobGet().before);
+const jobDiffSay=P=>P&&P.diff?` ${jobPl(P.diff,'photo')} ${P.diff===1?'has':'have'} a different tag on this device; this device’s ${P.diff===1?'tag was':'tags were'} kept.`:'';
+async function jobReplace(){const P=JV.P;if(!P||JV.busy)return;JV.busy=true;JV.err='';JV.msg='';const was=jobLabelJ(AppCore.jobGet().before);
   try{const add=await jobSwap({before:P.bj,after:P.aj,auto:P.auto,from:P.from},P.photos);JV.P=null;JV.mode='done';
-    JV.msg=`Opened ${P.name}.`+(add.length?` Added ${jobPl(add.length,'photo')}.`:'')+` ${was} is kept for Put back.`}
+    JV.msg=`Opened ${P.name}.`+(add.length?` Added ${jobPl(add.length,'photo')}.`:'')+jobDiffSay(P)+` ${was} is kept for Put back.`}
   catch(e){JV.mode='open';JV.err=e==='full'?JOB_FULL:'The job couldn’t be opened. Nothing was changed.'}
   JV.busy=false;jobPaint()}
-async function jobAddPhotos(){const P=JV.P;if(!P||JV.busy||P.hid!==S.hid)return;JV.busy=true;
+async function jobAddPhotos(){const P=JV.P;if(!P||JV.busy||P.hid!==S.hid)return;JV.busy=true;JV.err='';JV.msg='';
   try{const add=await jobPhotosIn(P.photos),n=P.photos.length-add.length;JV.P=null;JV.mode='done';
-    JV.msg=add.length?`Added ${jobPl(add.length,'photo')} to ${jobLabelJ(AppCore.jobGet().before)}.`+(n?` ${n} ${n===1?'was':'were'} already here.`:'')+' Nothing else changed.':'Those photos were already here. Nothing changed.';render();if(AMV)ampPaint(true)}
+    JV.msg=add.length?`Added ${jobPl(add.length,'photo')} to ${jobLabelJ(AppCore.jobGet().before)}.`+(n?` ${n} ${n===1?'was':'were'} already here.`:'')+jobDiffSay(P)+' Nothing else changed.':'Those photos were already here. Nothing changed.'+jobDiffSay(P);render();if(AMV)ampPaint(true)}
   catch(e){JV.err=JOB_FULL}
   JV.busy=false;jobPaint()}
 async function jobPutBack(){const o=pbGet();if(!o||JV.busy)return;JV.busy=true;JV.err='';
@@ -10184,20 +10191,25 @@ const jobPbBox=()=>{const o=pbGet();if(!o)return '';const n=pbName(o);
   return `<div class="phmeter jobpb"><p><b>Put back</b> brings back <b>${esc(n)}</b>, the job replaced ${esc(jobDay(o.at))}. The job on screen, ${esc(jobLabelJ(AppCore.jobGet().before))}, takes its place, so you can switch back. Undo is cleared.</p><button type="button" class="cta jobsec" data-job="putback"${JV.busy?' disabled':''}>Put back ${esc(n)}</button></div>`};
 function jobNameBox(){const cur=AppCore.jobGet(),n=AppCore.jobName(),fb=(()=>{try{const o=JSON.parse(cur.before);o.jobName='';return jobLabel(o)}catch(e){return ''}})();
   return `<label class="jobnm"><span>Job name</span><input id="jobNm" type="text" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(n)}" placeholder="${esc(fb)}"></label><p class="note jobnote">Saved with this house and used in the file’s name.${n?'':' Empty: the systems’ names, brands and models are used.'}</p>`}
+/* (v195) the line that opens Job photos */
+function jobPhLine(){const L=JP.L.filter(r=>r.h===S.hid),N=LP.L.filter(r=>r.h===S.hid),n=L.length+N.length,b=L.reduce((a,r)=>a+r.b,0)+N.reduce((a,r)=>a+lpBytes(r),0);
+  return `<button type="button" class="jobphl" data-job="photos"><span><b>Job photos</b> · ${n?jobPl(n,'photo')+' · '+jobMB(b):'none yet'}</span><i aria-hidden="true">›</i></button>`}
 function jobPaint(){const v=$('jobView');if(v.hidden)return;const m=JV.mode;let b='';
   const say=JV.err?`<p class="jobmsg bad" role="alert">${esc(JV.err)}</p>`:JV.msg?`<p class="jobmsg" role="status">${esc(JV.msg)}</p>`:'';
-  if(m==='menu')b=jobNameBox()+say+`<div class="jobrow"><button type="button" class="cta" data-job="send">Send</button><button type="button" class="cta jobsec" data-job="pick">Open</button></div><p class="note">Send packs this job into one file for the share menu. Open reads a job file and shows what is in it before anything changes.</p>`+jobPbBox();
-  else if(m==='send'){const r=JV.file;b=jobNameBox();
+  if(m==='menu')b=jobNameBox()+jobPhLine()+say+`<div class="jobrow"><button type="button" class="cta" data-job="send">Send</button><button type="button" class="cta jobsec" data-job="pick">Open</button></div><p class="note">Send packs this job into one file for the share menu. Open reads a job file and shows what is in it before anything changes.</p>`+jobPbBox();
+  else if(m==='send'){const r=JV.file;b=jobNameBox()+jobPhLine();
     if(JV.packing)b+=`<p class="jobmsg" role="status">Packing the job…</p>`;
-    else if(r){const sz=r.file.size,sh=jobCanShare(r.file);b+=`<div class="phmeter"><p><b>${esc(r.file.name)}</b></p><p class="note">${esc(r.label)} · ${jobPl(r.n,'photo')} · ${jobMB(sz)}</p>${sz>JOB_EMAIL?`<p class="note">This file is ${jobMB(sz)}, which may be too big to email.</p>`:''}</div>`
-      +say+`<button type="button" class="cta" data-job="share"${JV.busy?' disabled':''}>${sh?'Share':'Save to Downloads'} (${jobMB(sz)})</button>`
+    else if(r){const sz=r.file.size,sh=jobCanShare(r.file),big=sz>JOB_MAX;b+=`<div class="phmeter"><p><b>${esc(r.file.name)}</b></p><p class="note">${esc(r.label)} · ${jobPl(r.n,'photo')} · ${jobMB(sz)}</p>`
+      +(r.nj?`<p class="note">Photos in the file are smaller copies, 2048 pixels on the long side. The full photos stay on this device.</p>`:'')
+      +(big?`<p class="note jpbad">This file is ${jobMB(sz)}. Runout Check opens job files up to ${jobMB(JOB_MAX)}, so another device won’t open it. Delete some of this job’s photos, then Send again.</p>`:sz>JOB_EMAIL?`<p class="note">This file is ${jobMB(sz)}, which may be too big to email.</p>`:'')+`</div>`
+      +say+`<button type="button" class="cta" data-job="share"${JV.busy||big?' disabled':''}>${sh?'Share':'Save to Downloads'} (${jobMB(sz)})</button>`
       +(!sh&&navigator.maxTouchPoints>0?`<p class="note">This device’s share menu won’t take this file. It will be saved to the Downloads folder instead.</p>`:'')}
     else b+=say}
   else if(m==='open'){const P=JV.P;
     if(JV.busy&&!P)b=`<p class="jobmsg" role="status">Reading the file…</p>`;
     else if(!P)b=say+`<div class="jobrow"><button type="button" class="cta jobsec" data-job="pick">Choose another file</button></div>`+jobPbBox();
     else{const same=P.hid===S.hid,cur=AppCore.jobGet(),ident=same&&jobBrand(P.bj)===jobBrand(cur.before)&&(P.aj?!!cur.after&&jobBrand(P.aj)===jobBrand(cur.after):!cur.after),nw=P.photos.filter(p=>!P.have.has(p.id)).length,c=P.count;
-      const notes=[];if(P.old)notes.push(`${jobPl(P.old,'photo')} over 30 days old ${P.old===1?'was':'were'} left out (photos are kept 30 days).`);
+      const notes=[];if(P.diff)notes.push(`${jobPl(P.diff,'photo')} already here ${P.diff===1?'has':'have'} a different tag on this device. This device’s ${P.diff===1?'tag':'tags'} will be kept.`);
       if(P.bad)notes.push(`${jobPl(P.bad,'photo')} couldn’t be read and ${P.bad===1?'was':'were'} left out.`);if(P.other)notes.push(`${jobPl(P.other,'photo')} of a kind this version can’t show ${P.other===1?'was':'were'} left out.`);
       b=`<div class="phmeter"><p><b>${esc(P.name)}</b>${P.named?'':' <span class="note">(no job name)</span>'}</p><p class="note">Made ${esc(jobDay(P.made)||'at an unknown time')}${P.app?' · app '+esc(P.app):''} · ${jobMB(P.size)}</p>
         <ul class="jobsum"><li>${jobPl(c.sys,'system')}</li><li>${jobPl(c.rd,'reading')} entered</li><li>${jobPl(c.sc,'model and serial number')}</li><li>${jobPl(P.photos.length,'photo')}${P.photos.length?` (${P.photos.length-nw} already on this device)`:''}</li><li>Our Design: ${P.aj?'included':'not made yet'}</li></ul>${notes.map(t=>`<p class="note">${esc(t)}</p>`).join('')}</div>`+say;
@@ -10218,7 +10230,7 @@ if($('jobView')){
   $('jobView').addEventListener('click',e=>{const b=e.target.closest('[data-job]');if(!b||b.disabled)return;const a=b.dataset.job;
     if(a==='close')jobClose();else if(a==='send'){JV.mode='send';jobSendStart()}else if(a==='pick')jobPick();else if(a==='share')jobShare();
     else if(a==='warn'){JV.warn=true;jobPaint()}else if(a==='nowarn'){JV.warn=false;jobPaint()}else if(a==='replace'){JV.warn=false;jobReplace()}
-    else if(a==='sendfirst'){JV.warn=false;JV.P=null;JV.mode='send';jobSendStart()}else if(a==='addph')jobAddPhotos();else if(a==='putback')jobPutBack()});
+    else if(a==='sendfirst'){JV.warn=false;JV.P=null;JV.mode='send';jobSendStart()}else if(a==='addph')jobAddPhotos();else if(a==='putback')jobPutBack();else if(a==='photos'){jobClose();jpOpen('job')}});
   $('jobView').addEventListener('change',e=>{if(e.target.id==='jobNm')jobNameSet()});
   $('jobView').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jobNm'){e.preventDefault();e.target.blur()}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('jobView').hidden){e.preventDefault();e.stopImmediatePropagation();jobClose()}},true);
@@ -10229,11 +10241,202 @@ if($('jobView')){
   document.querySelectorAll('[data-jobr]').forEach(b=>b.addEventListener('click',()=>{JV.warn=false;JV.P=null;JV.msg='';JV.err='';
     if(b.dataset.jobr==='send'){jobShow('send');jobSendStart()}else if(pbGet()){jobShow('menu');jobPaint()}else jobPick()}))}
 if(window.__rc)window.__rc.job={pack:jobPack,read:jobRead,open:jobOpenFile,pb:pbGet};
+/* ==================== (v195) Photo mode: photos taken in the app, kept on this device, carried by Send ====================
+   From the user: his phone is his gathering tool and photos are most of what he gathers. The live camera (Scan) has a switch, Scan |
+   Photo. On Photo the guide box and the reader rest and a shutter shows: each tap takes the largest picture the camera gives (a still
+   where the browser has one, ImageCapture.takePhoto; else the video's own frame), saves it to the house on screen and leaves the camera
+   open. A photo goes in untagged; a card over the picture offers a tag (which system, which part: the app's own parts in the order of
+   its Point out list, the tags used most recently first), and stays until the next photo; the shutter is never under it.
+   Kept in this browser's own storage ('runout-jobph': 'p' what each photo is, 'b' its picture and its preview, 'h' each house's label,
+   so a tag never rewrites a picture), until he deletes them; never sent anywhere except in a job file he sends. The nameplate photos
+   (lpAdd) are kept the same way now, no longer 30 days. Job photos: the house's photos by tag, the untagged first, to tag, open or
+   delete; and every other house that still has photos, by its label, to delete with two taps. On his side only: never in Client view,
+   the walkthrough or the option sheet, and not in Our Design. In a job file a photo is a 2048 px copy (kind 'job'), the full one stays */
+var JP=null;JP={db:null,L:[],H:{},url:{},q:0,busy:false,last:'',lastWH:'',cmsg:'',tag:null,more:false,sel:'',arm:'',view:null,back:null,est:null,estAt:0,labT:0,open:false,from:'',tfull:false,msg:''};
+const JP_T='Take photos',JP_S='Each tap saves a photo to the job on screen. Tagging is optional.',JP_LOW=500*1048576,JP_SM=400,JP_SEND=2048,JP_RT='runout-jp-tags',
+  JP_FULL='There isn’t room on this device for this photo. It wasn’t saved. Delete some photos, then try again.';
+function jpDb(){return JP.db||(JP.db=new Promise((res,rej)=>{let q;try{q=indexedDB.open('runout-jobph',1)}catch(e){rej(e);return}
+  q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('p'))d.createObjectStore('p',{keyPath:'id'});if(!d.objectStoreNames.contains('b'))d.createObjectStore('b',{keyPath:'id'});if(!d.objectStoreNames.contains('h'))d.createObjectStore('h',{keyPath:'h'})};
+  q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(0)}).catch(e=>{JP.db=null;throw e}))}
+/* one transaction over the stores named; fn gets the stores by name. A write that finds the storage full rejects with 'full' */
+async function jpTx(names,mode,fn){if(mode==='readwrite'&&JP.tfull)throw 'full';const db=await jpDb();
+  return new Promise((res,rej)=>{let out;const t=db.transaction(names,mode),st={};names.forEach(n=>{st[n]=t.objectStore(n)});
+    t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>{const e=t.error;rej(e&&e.name==='QuotaExceededError'?'full':e||0)};try{out=fn(st)}catch(e){try{t.abort()}catch(e2){}}})}
+const jpGetAll=n=>jpTx([n],'readonly',s=>{const r=s[n].getAll();return {get result(){return r.result}}}).then(o=>o.result||[]);
+const jpOk=r=>isObj(r)&&typeof r.id==='string'&&/^j[a-z0-9]{6,40}$/.test(r.id)&&typeof r.h==='string'&&Number.isFinite(r.at);
+async function jpStart(){try{const [L,H]=await Promise.all([jpGetAll('p'),jpGetAll('h')]);JP.L=L.filter(jpOk).map(r=>({id:r.id,h:r.h,u:typeof r.u==='string'?r.u:'',sel:typeof r.sel==='string'?r.sel:'',sub:typeof r.sub==='string'?r.sub:'',tn:typeof r.tn==='string'?r.tn:'',at:r.at,w:r.w|0,ht:r.ht|0,b:+r.b||0})).sort((a,b)=>a.at-b.at);
+    JP.H={};H.forEach(o=>{if(isObj(o)&&typeof o.h==='string'&&typeof o.lab==='string')JP.H[o.h]={lab:o.lab,at:+o.at||0}})}catch(e){JP.L=[]}
+  if(JP.L.length)render();jpEst()}
+/* the house on screen: its photos (job photos and nameplates), and its label (the job name, else each system's name, brand and model) */
+const jpMine=()=>JP.L.filter(r=>r.h===S.hid);
+const jpPlates=()=>LP.L.filter(r=>r.h===S.hid);
+const lpBytes=r=>((r.full&&r.full.size)||0)+((r.thumb&&r.thumb.size)||0);
+function jpLab(){try{const U=(S.units||[]).map((u,i)=>i===S.unitIx?S:u);return jobLabel({jobName:S.jobName,units:U.length?U:[S]})}catch(e){return ''}}
+function jpHouse(h){const P=JP.L.filter(r=>r.h===h),N=LP.L.filter(r=>r.h===h),all=P.map(r=>r.at).concat(N.map(r=>r.at));return {n:P.length+N.length,b:P.reduce((a,r)=>a+r.b,0)+N.reduce((a,r)=>a+lpBytes(r),0),a0:Math.min(...all),a1:Math.max(...all)}}
+/* after each render: the house's label kept for the clean-up list (only a house that has photos), and the photos' previews filled in */
+function jpAfter(){if(!JP)return;jpFill(document);clearTimeout(JP.labT);JP.labT=setTimeout(jpLabSave,1500)}
+async function jpLabSave(){const h=S.hid;if(!h||(!JP.L.some(r=>r.h===h)&&!LP.L.some(r=>r.h===h)))return;const lab=jpLab();if(!lab||(JP.H[h]&&JP.H[h].lab===lab))return;
+  const o={h,lab,at:Date.now()};try{await jpTx(['h'],'readwrite',s=>{s.h.put(o)});JP.H[h]={lab,at:o.at}}catch(e){}}
+/* how much room is left for this app (the browser's own estimate) */
+async function jpEst(force){if(!navigator.storage||!navigator.storage.estimate)return;if(!force&&Date.now()-JP.estAt<15000)return;JP.estAt=Date.now();
+  try{const e=await navigator.storage.estimate();JP.est={free:Math.max(0,(+e.quota||0)-(+e.usage||0)),usage:+e.usage||0};if(LB.mode==='live')jpCamUi();if(JP.open)jpPaint()}catch(e){}}
+const jpGB=b=>b>=1073741824?(b/1073741824).toFixed(1)+' GB':jobMB(b);
+const jpLow=()=>!!JP.est&&JP.est.free<JP_LOW;
+const jpLowLine=()=>jpLow()?`Space on this device is getting low: about ${jpGB(JP.est.free)} left.`:'';
+/* ---- the pictures: a preview's address, made once; the full picture only for the one open */
+async function jpBlob(id){try{const o=await jpTx(['b'],'readonly',s=>{const r=s.b.get(id);return {get result(){return r.result}}});return o.result||null}catch(e){return null}}
+async function jpUrl(id,big){const k=id+(big?'a':'t');if(JP.url[k])return JP.url[k];const o=await jpBlob(id);const b=o&&(big?o.full:o.thumb);if(!(b instanceof Blob))return '';if(JP.url[k])return JP.url[k];return JP.url[k]=URL.createObjectURL(b)}
+function jpUrlFree(id){['a','t'].forEach(k=>{const u=JP.url[id+k];if(u){try{URL.revokeObjectURL(u)}catch(e){}delete JP.url[id+k]}})}
+function jpFill(root){if(!root||!root.querySelectorAll)return;root.querySelectorAll('img[data-jpimg]:not([src])').forEach(async img=>{const id=img.dataset.jpimg,u=await jpUrl(id,false);if(u&&img.isConnected&&!img.getAttribute('src'))img.src=u})}
+/* ---- taking one: the camera's still where there is one, else the video's frame; a preview made from it */
+async function jpGrab(){const t=LV.track,vd=$('lblView').querySelector('video');let b=null;
+  if(t&&t.readyState==='live'&&typeof window.ImageCapture==='function'){try{const ic=new ImageCapture(t);let o;
+      try{const c=await ic.getPhotoCapabilities();if(c&&c.imageWidth&&c.imageWidth.max>0&&c.imageHeight&&c.imageHeight.max>0)o={imageWidth:c.imageWidth.max,imageHeight:c.imageHeight.max}}catch(e){}
+      b=await ic.takePhoto(o)}catch(e){b=null}}
+  if(!(b instanceof Blob)||!b.size||!/^image\//.test(b.type||'image/')){b=null;if(!vd||!vd.videoWidth)throw 'cam';const c=document.createElement('canvas');c.width=vd.videoWidth;c.height=vd.videoHeight;
+    try{c.getContext('2d').drawImage(vd,0,0);b=await new Promise((res,rej)=>c.toBlob(v=>v?res(v):rej('cam'),'image/jpeg',0.92))}finally{c.width=c.height=0}}
+  return b}
+async function jpDecode(b){if(window.createImageBitmap){try{const bm=await createImageBitmap(b);return {src:bm,w:bm.width,h:bm.height,done(){if(bm.close)bm.close()}}}catch(e){}}
+  const u=URL.createObjectURL(b),img=new Image();try{img.src=u;await img.decode()}catch(e){URL.revokeObjectURL(u);throw 'cam'}return {src:img,w:img.naturalWidth,h:img.naturalHeight,done(){URL.revokeObjectURL(u);img.removeAttribute('src')}}}
+async function jpJpeg(D,max,q){const k=Math.min(1,max/Math.max(D.w,D.h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(D.w*k));c.height=Math.max(1,Math.round(D.h*k));
+  try{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(D.src,0,0,c.width,c.height);const b=await new Promise((res,rej)=>c.toBlob(v=>v?res(v):rej('cam'),'image/jpeg',q));return {b,w:c.width,h:c.height}}finally{c.width=c.height=0}}
+/* saved to the house it was taken in: the picture as the camera gave it (a JPEG; anything else made one at high quality), its preview */
+async function jpSave(raw,h){const D=await jpDecode(raw);if(!D.w||!D.h){D.done();throw 'cam'}
+  try{const full=raw.type==='image/jpeg'?raw:(await jpJpeg(D,Math.max(D.w,D.h),0.92)).b,th=(await jpJpeg(D,JP_SM,0.72)).b;
+    const r={id:freshId('j'),h,u:'',sel:'',sub:'',tn:'',at:Date.now(),w:D.w,ht:D.h,b:full.size+th.size};
+    await jpTx(['p','b'],'readwrite',s=>{s.p.put(r);s.b.put({id:r.id,full,thumb:th})});JP.L.push(r);return r}finally{D.done()}}
+/* ---- the camera on Photo ---- */
+function jpCamHTML(){return `<div class="jpcam"><p class="jpcnt" data-jpcnt role="status"></p><div class="jptag" data-jptag hidden></div></div></div>`
+  +`<div class="lvseg" role="group" aria-label="Camera"><button type="button" data-lbv="mscan" aria-pressed="${!LB.pm}">Scan</button><button type="button" data-lbv="mphoto" aria-pressed="${!!LB.pm}">Photo</button></div>`}
+function jpBarHTML(){return `<div class="jpbar"><button type="button" class="jplast" data-lbv="jplast" aria-label="Job photos" hidden><b data-jpn></b></button><button type="button" class="jpshut" data-lbv="shoot" aria-label="Take a photo"></button>`
+  +`<span class="jpr"><button type="button" data-lbv="plight" aria-pressed="false" hidden>Light</button><button type="button" class="go" data-lbv="pdone">Done</button></span></div>`}
+function jpMode(pm){const v=$('lblView');if(LB.mode!=='live'||LB.practice)return;LB.pm=!!pm;v.classList.toggle('pm',LB.pm);
+  const t=v.querySelector('.lbvt b'),sb=v.querySelector('[data-lbsub]');if(t)t.textContent=LB.pm?JP_T:'Scan the label';if(sb)sb.textContent=LB.pm?JP_S:'Nothing is filled in until you tap Use.';
+  v.querySelectorAll('[data-lbv="mscan"],[data-lbv="mphoto"]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.lbv==='mphoto')===LB.pm)));
+  if(LB.pm){JP.tag=null;jpEst();jpCamUi()}else{JP.tag=null;jpCamUi();lvUi();if((LV.found.model||LV.nf.model)&&(LV.found.serial||LV.nf.serial))lvDone()}}
+function jpCamAct(a){if(a==='mscan')jpMode(false);else if(a==='mphoto')jpMode(true);else if(a==='shoot'){if(LB.pm)jpShoot()}else if(a==='pdone')lblClose();else if(a==='plight'){lvLight().then(jpCamUi)}else if(a==='jplast')jpOpen('cam')}
+function jpShoot(){if(LB.mode!=='live'||!LB.pm||!LV.stream)return;JP.q++;jpCamUi();if(!JP.busy)jpPump()}
+async function jpPump(){JP.busy=true;
+  while(JP.q>0&&LB.mode==='live'){JP.q--;const h=S.hid;let r=null;
+    try{const raw=await jpGrab();if(LB.mode!=='live')break;r=await jpSave(raw,h)}catch(e){JP.cmsg=e==='full'?JP_FULL:'That photo couldn’t be taken. Try again.';JP.q=0}
+    if(r){JP.last=r.id;JP.lastWH=r.w+' × '+r.ht;JP.cmsg='';JP.tag={id:r.id,u:S.bUid};JP.more=false;jpEst()}
+    jpCamUi();jpTagPaint()}
+  JP.q=0;JP.busy=false;jpCamUi();render()}
+function jpCamUi(){if(LB.mode!=='live')return;const v=$('lblView'),c=v.querySelector('[data-jpcnt]'),L=jpMine(),n=L.length+jpPlates().length,b=L.reduce((a,r)=>a+r.b,0)+jpPlates().reduce((a,r)=>a+lpBytes(r),0);
+  if(c){const t=JP.cmsg||[`${jpLab()||'This job'} · ${jobPl(n,'photo')} · ${jobMB(b)}`,JP.lastWH?'Last photo '+JP.lastWH:'',JP.busy?'Saving…':'',jpLowLine()].filter(Boolean).join(' · ');
+    if(c.textContent!==t)c.textContent=t;c.classList.toggle('bad',!!JP.cmsg)}
+  const lb=v.querySelector('[data-lbv="jplast"]');if(lb){const r=JP.L.find(x=>x.id===JP.last&&x.h===S.hid)||L[L.length-1];lb.hidden=!n;const nb=lb.querySelector('[data-jpn]');if(nb)nb.textContent=n;lb.setAttribute('aria-label',`Job photos: ${jobPl(n,'photo')}. Open them`);
+    if(r&&lb.dataset.id!==r.id){lb.dataset.id=r.id;jpUrl(r.id,false).then(u=>{if(u&&lb.dataset.id===r.id)lb.style.backgroundImage=`url('${u}')`})}}
+  const sh=v.querySelector('[data-lbv="shoot"]');if(sh){sh.classList.toggle('busy',JP.busy);sh.disabled=!LV.stream}
+  const pl=v.querySelector('[data-lbv="plight"]');if(pl){pl.hidden=!LV.canTorch||!LV.stream;pl.setAttribute('aria-pressed',String(LV.torch));pl.textContent=LV.torch?'Light off':'Light'}}
+/* ---- tagging: the systems (only with more than one), then the parts: the ones tagged lately first, then the rest in the order of the
+   Point out list; eight at first, More… for all of them ---- */
+function jpPartsNow(){const L=[],add=(sel,sub,n)=>L.push({sel,sub,n:String(n||'')});
+  partList().forEach(p=>add(p,'',selName(p,'')));ASM_ORDER.forEach(a=>asmComps(a).forEach(c=>add('asm:'+a,c,COMP[c].n)));
+  ductPieces().forEach(t=>add('run:'+t.id,'','Duct '+t.n+' · '+t.size+'"'));
+  add('attic','','The whole attic');add('attic','ins','Insulation');add('attic','vent','Ventilation');add('attic','roof',roofName());if(tightAtt())add('attic','tight','Ducts in a tight attic');
+  outComps().forEach(c=>add('out',c,COMP[c].n));return L.filter(x=>x.n)}
+/* another system's parts: its own copy loaded for a moment, then the one on screen put back as it was */
+function jpParts(u){const ix=(S.units||[]).findIndex((x,i)=>(i===S.unitIx?S.bUid:x&&x.bUid)===u);if(ix<0||ix===S.unitIx)return jpPartsNow();
+  const keep={};UNITKEYS.forEach(k=>{keep[k]=S[k]});try{unitLoad(S.units[ix]);return jpPartsNow()}catch(e){return []}finally{UNITKEYS.forEach(k=>{S[k]=keep[k]})}}
+const jpRecent=()=>{try{const a=JSON.parse(localStorage.getItem(JP_RT)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,8):[]}catch(e){return []}};
+function jpRecentAdd(k){const a=[k,...jpRecent().filter(x=>x!==k)].slice(0,8);try{localStorage.setItem(JP_RT,JSON.stringify(a))}catch(e){}}
+function jpOrder(L){const R=jpRecent(),key=x=>x.sel+'|'+x.sub,first=R.map(k=>L.find(x=>key(x)===k)).filter(Boolean);return first.concat(L.filter(x=>!R.includes(key(x))))}
+const jpSysName=u=>{const i=(S.units||[]).findIndex((x,j)=>(j===S.unitIx?S.bUid:x&&x.bUid)===u);return i<0?'Another system':unitName(i)};
+/* the chips: sys (the system picked), cur (the photo's tag now), more (all of them). data-jpt: u:<uid> | p:<n> | more | skip */
+function jpChips(sys,cur,more,skip){const U=S.units||[],multi=U.length>1,L=jpOrder(jpParts(sys)),show=more?L:L.slice(0,8);JP.tl=L;
+  let h=multi?`<div class="jpchips" role="group" aria-label="Which system">${U.map((x,i)=>{const id=i===S.unitIx?S.bUid:x.bUid;return `<button type="button" data-jpt="u:${esc(id)}" aria-pressed="${id===sys}">${esc(unitName(i))}</button>`}).join('')}</div>`:'';
+  h+=`<div class="jpchips" role="group" aria-label="Which part">${show.map(x=>`<button type="button" data-jpt="p:${L.indexOf(x)}" aria-pressed="${!!cur&&cur.u===sys&&cur.sel===x.sel&&cur.sub===x.sub}">${esc(x.n)}</button>`).join('')}`
+    +(!more&&L.length>show.length?`<button type="button" data-jpt="more">More…</button>`:'')+(skip?`<button type="button" class="skip" data-jpt="skip">Skip</button>`:'')+`</div>`;return h}
+function jpTagPaint(){if(LB.mode!=='live')return;const el=$('lblView').querySelector('[data-jptag]');if(!el)return;const T=JP.tag,r=T&&JP.L.find(x=>x.id===T.id);
+  if(!T||!r||!LB.pm){el.hidden=true;el.innerHTML='';return}
+  el.innerHTML=`<p>Tag it? <span>optional · one tap</span></p>`+jpChips(T.u,r.sel?r:null,JP.more,true);el.hidden=false}
+async function jpSetTag(id,u,x){const r=JP.L.find(q=>q.id===id);if(!r)return false;const o={...r,u,sel:x.sel,sub:x.sub,tn:x.n};
+  try{await jpTx(['p'],'readwrite',s=>{s.p.put(o)})}catch(e){return false}Object.assign(r,{u,sel:x.sel,sub:x.sub,tn:x.n});jpRecentAdd(x.sel+'|'+x.sub);return true}
+function jpTagTap(a,T,after){if(a==='more'){JP.more=true;after();return}if(a==='skip'){JP.tag=null;after();return}
+  if(a.startsWith('u:')){T.u=a.slice(2);after();return}
+  if(a.startsWith('p:')){const x=(JP.tl||[])[+a.slice(2)];if(!x)return;jpSetTag(T.id,T.u,x).then(ok=>{if(LB.mode==='live'&&JP.tag===T){JP.tag=null;JP.cmsg=ok?'':'The tag couldn’t be saved. Try again.';jpCamUi();if(ok){const c=$('lblView').querySelector('[data-jpcnt]');if(c)c.textContent='Tagged: '+(S.units.length>1?jpSysName(T.u)+' · ':'')+x.n}}after();render()})}}
+$('lblView').addEventListener('click',e=>{const b=e.target.closest('[data-jpt]');if(!b||LB.mode!=='live')return;e.stopPropagation();const T=JP.tag;if(!T)return;jpTagTap(b.dataset.jpt,T,jpTagPaint)});
+/* ---- Job photos: this house's photos (the untagged first, then by system and part, then the nameplates), and every other house that
+   still has photos, to delete. A tap on a photo picks it: its tag (the same chips), Open it, Delete (two taps) ---- */
+function jpOpen(from,id){JP.from=from||'';JP.sel=id||'';JP.arm='';JP.msg='';JP.view=null;JP.more=false;const v=$('jpView');if(v.hidden){JP.back=document.activeElement;v.hidden=false}JP.open=true;jpEst(true);jpPaint();
+  setTimeout(()=>{const b=v.querySelector('[data-jpv="x"]');if(b)try{b.focus({preventScroll:true})}catch(e){}},30)}
+function jpClose(){JP.open=false;JP.view=null;JP.sel='';JP.arm='';const v=$('jpView');v.hidden=true;v.innerHTML='';const b=JP.back;JP.back=null;if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}if(LB.mode==='live'){jpCamUi();jpTagPaint()}}
+const jpInst=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+function jpThumb(r,np){const on=JP.sel===r.id;return `<button type="button" class="phth jpth${on?' on':''}" data-jpsel="${r.id}" aria-pressed="${on}" aria-label="${esc((np?'Nameplate':r.sel?r.tn||'Photo':'Untagged photo')+', '+phDay(r.at))}">`
+  +(np?`<img src="${lpSrc(r,false)}" alt="">`:`<img data-jpimg="${r.id}" alt="">`)+`</button>`}
+function jpGroups(){const L=jpMine(),un=L.filter(r=>!r.sel),G=new Map(),multi=(S.units||[]).length>1;
+  L.filter(r=>r.sel).forEach(r=>{const k=r.u+'|'+r.sel+'|'+r.sub;if(!G.has(k))G.set(k,{t:(multi?jpSysName(r.u)+' · ':'')+(r.tn||selName(r.sel,r.sub)||'A part'),L:[]});G.get(k).L.push(r)});
+  return {un,G:[...G.values()],np:jpPlates()}}
+function jpOthers(){const pb=pbGet(),pbh=(()=>{try{return pb?JSON.parse(pb.before).hid:''}catch(e){return ''}})(),hs=new Set(JP.L.map(r=>r.h).concat(LP.L.map(r=>r.h)));hs.delete(S.hid);
+  return [...hs].map(h=>({h,...jpHouse(h),lab:JP.H[h]?JP.H[h].lab:'',pb:h===pbh})).sort((a,b)=>b.a1-a.a1)}
+const jpDays=(a,b)=>{const f=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric'});return f(a)===f(b)?f(a):f(a)+' – '+f(b)};
+function jpPick(r,np){if(!r)return '';const arm=JP.arm==='p:'+r.id;
+  return `<div class="phmeter jppick"><p><b>${np?'The nameplate':r.sel?esc((S.units.length>1?jpSysName(r.u)+' · ':'')+(r.tn||selName(r.sel,r.sub))):'Not tagged'}</b> · ${esc(phDay(r.at))} · ${r.w} × ${r.ht}</p>`
+    +(np?'':`<p class="note">${r.sel?'Tap another part to change its tag.':'Tap a system and a part to tag it.'}</p>`+jpChips(JP.tsys||r.u||S.bUid,r.sel?r:null,JP.more,false))
+    +`<div class="jobrow"><button type="button" class="cta jobsec" data-jpv="view">Open it</button><button type="button" class="cta lsdel${arm?' arm':''}" data-jpv="del">${arm?'Tap again to delete it for good':'Delete'}</button></div></div>`}
+function jpPaint(){const v=$('jpView');if(v.hidden)return;if(JP.view){jpViewPaint();return}
+  const {un,G,np}=jpGroups(),L=jpMine(),n=L.length+np.length,b=L.reduce((a,r)=>a+r.b,0)+np.reduce((a,r)=>a+lpBytes(r),0),all=JP.L.reduce((a,r)=>a+r.b,0)+LP.L.reduce((a,r)=>a+lpBytes(r),0);
+  const selR=JP.L.find(r=>r.id===JP.sel&&r.h===S.hid),selN=!selR&&np.find(r=>r.id===JP.sel);
+  const grp=(t,list,nplate)=>`<div class="jpgrp"><h3>${esc(t)} · ${list.length}</h3><div class="jpgrid">${list.map(r=>jpThumb(r,nplate)).join('')}</div>${list.some(r=>r.id===JP.sel)?jpPick(selR||selN,!!nplate):''}</div>`;
+  let h=`<div class="phmeter"><p><b>${esc(jpLab()||'This job')}</b>: ${jobPl(n,'photo')} · ${jobMB(b)}</p><p class="note">Kept on this device until you delete them. All photos on this device: ${jobMB(all)}${JP.est?`. This app can use about ${jpGB(JP.est.free)} more`:''}.</p>`
+    +(jpLow()?`<p class="note jpbad">${esc(jpLowLine())}</p>`:'')+(jpInst()?'':`<p class="note">This app is open in a browser tab. Photos are safer when the app is installed to the home screen.</p>`)+`</div>`;
+  if(JP.msg)h+=`<p class="jobmsg" role="status">${esc(JP.msg)}</p>`;
+  if(!n)h+=`<p class="note jpnone">No photos for this job yet. Open Scan and switch to Photo to take some.</p>`;
+  if(un.length)h+=grp('Not tagged',un);G.forEach(g=>{h+=grp(g.t,g.L)});if(np.length)h+=grp('Nameplates',np,true);
+  const O=jpOthers();if(O.length){h+=`<div class="jpgrp jpold"><h3>Other houses · ${O.length}</h3><p class="note">Photos of houses that aren’t on screen. Nothing here is deleted unless you tap Delete twice.</p>`
+    +O.map(o=>{const arm=JP.arm==='h:'+o.h;return `<div class="jphouse"><div><b>${esc(o.lab||'An earlier house')}</b><span class="note">${jobPl(o.n,'photo')} · ${jobMB(o.b)} · ${esc(jpDays(o.a0,o.a1))}${o.pb?' · kept for Put back':''}</span></div><button type="button" class="cta lsdel${arm?' arm':''}" data-jph="${esc(o.h)}">${arm?`Tap again: delete ${jobPl(o.n,'photo')}`:'Delete'}</button></div>`}).join('')+`</div>`}
+  v.innerHTML=`<div class="phmhd"><h2>Job photos</h2><button type="button" data-jpv="x" aria-label="Close">✕</button></div><div class="phmb">${h}</div>`;jpFill(v)}
+/* one photo, big: its tag, when, its size in pixels; ‹ › through the list it was opened from */
+function jpViewPaint(){const v=$('jpView'),V=JP.view;const ok=id=>JP.L.some(r=>r.id===id)||LP.L.some(r=>r.id===id);V.ids=V.ids.filter(ok);if(!V.ids.length){JP.view=null;jpPaint();return}V.i=Math.max(0,Math.min(V.i,V.ids.length-1));
+  const id=V.ids[V.i],r=JP.L.find(x=>x.id===id),p=!r&&LP.L.find(x=>x.id===id),q=r||p,nm=p?'The nameplate':r.sel?(S.units.length>1?jpSysName(r.u)+' · ':'')+(r.tn||selName(r.sel,r.sub)):'Not tagged',n=V.ids.length,arm=JP.arm==='v:'+id;
+  v.innerHTML=`<div class="phmhd"><h2>${esc(nm)}</h2><button type="button" data-jpv="back" aria-label="${JP.from==='part'?'Close':'Back to Job photos'}">✕</button></div><div class="jpbig">${p?`<img src="${lpSrc(p,true)}" alt="${esc(nm)}">`:`<img data-jpbig="${id}" alt="${esc(nm)}">`}`
+    +(n>1?`<button type="button" class="phvnav prev" data-jpv="prev" aria-label="Previous photo"${V.i?'':' disabled'}>‹</button><button type="button" class="phvnav next" data-jpv="next" aria-label="Next photo"${V.i<n-1?'':' disabled'}>›</button>`:'')+`</div>`
+    +`<div class="phmb jpvb"><p class="note">${esc(phDay(q.at))} · ${q.w|0} × ${(q.ht|0)}${n>1?` · ${V.i+1} of ${n}`:''}</p><div class="jobrow"><button type="button" class="cta jobsec" data-jpv="back">Back</button><button type="button" class="cta lsdel${arm?' arm':''}" data-jpv="vdel">${arm?'Tap again to delete it for good':'Delete'}</button></div></div>`;
+  const im=v.querySelector('img[data-jpbig]');if(im)jpUrl(id,true).then(u=>{if(u&&im.isConnected)im.src=u})}
+function jpArm(k){JP.arm=k;jpPaint();clearTimeout(JP.armT);JP.armT=setTimeout(()=>{if(JP.arm===k){JP.arm='';if(JP.open)jpPaint()}},4000)}
+async function jpDel(ids){const j=ids.filter(id=>id[0]==='j'),l=ids.filter(id=>id[0]==='l');
+  if(j.length){try{await jpTx(['p','b'],'readwrite',s=>{j.forEach(id=>{s.p.delete(id);s.b.delete(id)})})}catch(e){return false}const s=new Set(j);JP.L=JP.L.filter(r=>!s.has(r.id));j.forEach(jpUrlFree)}
+  for(const id of l)await lpDel(id);
+  const left=new Set(JP.L.map(r=>r.h).concat(LP.L.map(r=>r.h)));const gone=Object.keys(JP.H).filter(h=>!left.has(h));if(gone.length){try{await jpTx(['h'],'readwrite',s=>{gone.forEach(h=>s.h.delete(h))})}catch(e){}gone.forEach(h=>{delete JP.H[h]})}
+  render();if(AMV)ampPaint(true);jpEst(true);return true}
+if($('jpView')){
+  $('jpView').addEventListener('click',async e=>{const v=$('jpView');
+    const t=e.target.closest('[data-jpt]');if(t){const r=JP.L.find(x=>x.id===JP.sel);if(!r)return;const a=t.dataset.jpt;
+      if(a==='more'){JP.more=true;jpPaint();return}if(a.startsWith('u:')){JP.tsys=a.slice(2);jpPaint();return}
+      if(a.startsWith('p:')){const x=(JP.tl||[])[+a.slice(2)];if(!x)return;const su=JP.tsys||r.u||S.bUid,ok=await jpSetTag(r.id,su,x);JP.msg=ok?`Tagged: ${(S.units.length>1?jpSysName(su)+' · ':'')+x.n}.`:'The tag couldn’t be saved. Try again.';JP.sel='';JP.more=false;JP.tsys='';render();jpPaint()}return}
+    const s=e.target.closest('[data-jpsel]');if(s){const id=s.dataset.jpsel;JP.sel=JP.sel===id?'':id;JP.arm='';JP.more=false;JP.msg='';JP.tsys='';jpPaint();return}
+    const hb=e.target.closest('[data-jph]');if(hb){const h=hb.dataset.jph;if(JP.arm!=='h:'+h){jpArm('h:'+h);return}JP.arm='';const o=jpHouse(h),lab=JP.H[h]?JP.H[h].lab:'An earlier house';
+      const ok=await jpDel(JP.L.filter(r=>r.h===h).map(r=>r.id).concat(LP.L.filter(r=>r.h===h).map(r=>r.id)));JP.msg=ok?`Deleted ${jobPl(o.n,'photo')} of ${lab}.`:'Those photos couldn’t be deleted. Try again.';jpPaint();return}
+    const b=e.target.closest('[data-jpv]');if(!b||b.disabled)return;const a=b.dataset.jpv;
+    if(a==='x'){jpClose();return}
+    if(a==='back'){if(JP.from==='part'){jpClose();return}JP.view=null;JP.arm='';jpPaint();return}// opened from a part's strip: back to the part
+    if(a==='view'){const {un,G,np}=jpGroups(),grp=[un,...G.map(g=>g.L),np].find(L=>L.some(r=>r.id===JP.sel))||[];JP.view={ids:grp.map(r=>r.id),i:Math.max(0,grp.findIndex(r=>r.id===JP.sel))};JP.arm='';jpPaint();return}
+    if(a==='prev'||a==='next'){if(JP.view){JP.view.i+=a==='prev'?-1:1;JP.arm='';jpPaint()}return}
+    if(a==='del'||a==='vdel'){const id=a==='del'?JP.sel:JP.view&&JP.view.ids[JP.view.i];if(!id)return;const k=(a==='del'?'p:':'v:')+id;if(JP.arm!==k){jpArm(k);return}JP.arm='';
+      const ok=await jpDel([id]);JP.msg=ok?'Photo deleted.':'The photo couldn’t be deleted. Try again.';if(a==='del')JP.sel='';jpPaint();return}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('jpView').hidden){e.preventDefault();e.stopImmediatePropagation();if(JP.view&&JP.from!=='part'){JP.view=null;jpPaint()}else jpClose()}},true);
+  document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('[data-jpopen]');if(!s)return;const [sel,sub]=s.dataset.jpopen.split('|'),L=JP.L.filter(r=>r.h===S.hid&&r.u===S.bUid&&r.sel===sel&&r.sub===(sub||''));
+    const i=L.findIndex(r=>r.id===s.dataset.jpid);jpOpen('part');JP.view={ids:L.map(r=>r.id),i:Math.max(0,i)};jpPaint()})}
+/* the part's own strip, on his side only: under the part's row, the photos tagged to it on the system on screen */
+function jpStrip(sel,sub){if(!JP||SHOW||phAft()||!sel)return '';sub=sub||'';const L=JP.L.filter(r=>r.h===S.hid&&r.u===S.bUid&&r.sel===sel&&r.sub===sub);if(!L.length)return '';clearTimeout(JP.fillT);JP.fillT=setTimeout(()=>jpFill(document),0);// the previews, once the strip is on the page
+  return `<div class="phbox jpbox"><div class="phhd"><span class="olab">Your photos <i>· ${L.length}</i></span></div><div class="phstrip">${L.map(r=>`<button type="button" class="phth" data-jpopen="${esc(sel+'|'+sub)}" data-jpid="${r.id}" aria-label="${esc('Photo from '+phDay(r.at))}"><img data-jpimg="${r.id}" alt=""></button>`).join('')}</div></div>`}
+/* ---- in a job file: a 2048 px copy of each of the house's photos, with its tag ---- */
+async function jpPackOf(hid){const out=[];for(const r of JP.L.filter(x=>x.h===hid)){const o=await jpBlob(r.id);if(!o||!(o.full instanceof Blob)||!(o.thumb instanceof Blob))continue;
+    const D=await jpDecode(o.full);let c;try{c=await jpJpeg(D,JP_SEND,0.82)}finally{D.done()}
+    out.push({id:r.id,kind:'job',h:r.h,u:r.u,sel:r.sel,sub:r.sub,tn:r.tn,at:r.at,w:c.w,ht:c.h,type:'image/jpeg',full:await lsB64(c.b),thumb:await lsB64(o.thumb)})}return out}
+/* in from a file, by id: one already here is left as it is (its tag too). One transaction: all or none. Returns the ids added */
+async function jpIn(L){const add=[];if(!L.length)return add;const have=new Set(JP.L.map(r=>r.id));
+  await jpTx(['p','b'],'readwrite',s=>{for(const r of L){if(have.has(r.id))continue;const m={id:r.id,h:r.h,u:r.u,sel:r.sel,sub:r.sub,tn:r.tn,at:r.at,w:r.w,ht:r.ht,b:r.full.size+r.thumb.size};s.p.put(m);s.b.put({id:r.id,full:r.full,thumb:r.thumb});add.push(m)}});
+  add.forEach(m=>JP.L.push(m));JP.L.sort((a,b)=>a.at-b.at);return add.map(m=>m.id)}
+const jpTagDiff=L=>L.filter(p=>{const r=JP.L.find(x=>x.id===p.id);return !!r&&(r.u!==p.u||r.sel!==p.sel||r.sub!==p.sub)}).length;
+if(window.__rc)window.__rc.jp={J:()=>JP,full:on=>{JP.tfull=!!on},save:jpSave,del:jpDel,parts:jpParts,open:jpOpen,estimate:()=>JP.est};
+jpStart();
 /* ---- the screen: the photo with the box to drag; the reading, with Stop; what was read beside the cropped photo, with Use and Fix; and
    the kept photo, opened from the card ---- */
 function lblFree(rep){const z=c=>{if(c&&c.getContext)c.width=c.height=0};if(rep){z(rep.view);['model','serial','rla','lra','refr'].forEach(k=>{if(rep[k])z(rep[k].strip)});if(rep.near)['model','serial'].forEach(k=>{if(rep.near[k])z(rep.near[k].strip)})}}
 function lblClose(){lvStop(true);const c=LB.ctl;LB.ctl=null;if(c)c.abort();lblFree(LB.rep);if(LB.src)LB.src.width=LB.src.height=0;const v=$('lblView');v.hidden=true;v.innerHTML='';window.removeEventListener('resize',lblFit);document.documentElement.classList.remove('lbv-on');
-  const b=LB.back;Object.assign(LB,{mode:'',w:'',ask:false,t:'',more:false,same:'',ok:{},src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false,practice:false});if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
+  const b=LB.back;Object.assign(LB,{mode:'',w:'',ask:false,t:'',more:false,same:'',ok:{},src:null,file:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',back:null,drag:null,ph:null,arm:false,practice:false,pm:false});JP.tag=null;JP.q=0;if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
 /* (v176) ask: the photo came from the Scan button, not from a card's own button. w is then '' (no card was tapped), or the card that
    Scan the other unit asked for */
 async function lblPick(file,w,ask,msg){w=w||'';if(!file||!lblOn()||LB.mode||(ask&&SHOW))return;Object.assign(LB,{mode:'load',w,ask:!!ask,practice:false,t:'',more:false,same:'',file,src:null,rep:null,v:null,plan:null,fix:false,msg:msg||'',step:'',box:[0.05,0.05,0.95,0.95],back:document.activeElement});if(w)delete UPH[w];scanSay();lblPaint();
@@ -10396,15 +10599,16 @@ function lblPaint(){const v=$('lblView'),m=LB.mode;if(!m){v.hidden=true;LB.pk=''
     +(m==='busy'?`<div class="lbvprog" aria-hidden="true"><i data-lbbar style="width:${LB.pct||6}%"></i></div>`:'')
     +`<div class="lbvbar">${m==='busy'?'<button type="button" data-lbv="stop">Stop</button>':(LB.practice?'<button type="button" data-lbv="again">Back to camera</button>':'')+'<button type="button" data-lbv="whole">Whole photo</button><button type="button" class="go" data-lbv="read">Read it</button>'}</div>`;
   else if(m==='result')h=LB.practice?lblPracHTML():lblResHTML();
-  else if(m==='live')h=top(LB.practice?LVPR.t:'Scan the label',LB.practice?LVPR.s:'Nothing is filled in until you tap Use.')// (v178) the live camera, the guide box, what is found so far
+  else if(m==='live')h=top(LB.practice?LVPR.t:LB.pm?JP_T:'Scan the label',LB.practice?LVPR.s:LB.pm?JP_S:'Nothing is filled in until you tap Use.')// (v178) the live camera, the guide box, what is found so far
     +`<div class="lbvstage lvstage"><video playsinline muted autoplay disablepictureinpicture></video><div class="lvwrap"><p class="lvhint" data-lvhint role="status"></p><div class="lvbox" data-lvbox></div>`
-    +`<div class="lvfound">${['model','serial'].map(k=>`<p data-lvk="${k}"><span>${k==='model'?'Model':'Serial'}</span><b>looking…</b><i aria-hidden="true"></i></p>`).join('')}</div><p class="lvsaved" data-lvsaved role="status"${LV.said?'':' hidden'}>${esc(LV.said||'')}</p></div></div>`
-    +`<div class="lbvbar"><button type="button" class="lvprac" data-lbv="prac" aria-pressed="${!!LB.practice}">Practice scan</button><button type="button" data-lbv="light" aria-pressed="false" hidden>Light</button><button type="button" class="go" data-lbv="done">Done</button></div>`;
+    +`<div class="lvfound">${['model','serial'].map(k=>`<p data-lvk="${k}"><span>${k==='model'?'Model':'Serial'}</span><b>looking…</b><i aria-hidden="true"></i></p>`).join('')}</div><p class="lvsaved" data-lvsaved role="status"${LV.said?'':' hidden'}>${esc(LV.said||'')}</p></div>`
+    +jpCamHTML()// (v195) Photo mode: the count line and the tag card over the picture, then the switch, and the shutter's bar
+    +`<div class="lbvbar lvscan"><button type="button" class="lvprac" data-lbv="prac" aria-pressed="${!!LB.practice}">Practice scan</button><button type="button" data-lbv="light" aria-pressed="false" hidden>Light</button><button type="button" class="go" data-lbv="done">Done</button></div>`+jpBarHTML();
   else if(m==='photo'){const L=lpFor();if(!L.length){lblClose();return}LB.ph.i=Math.max(0,Math.min(L.length-1,LB.ph.i));const r=L[LB.ph.i],n=L.length,d=new Date(r.at);
-    h=top('The label’s photo',esc('Kept on this device since '+d.toLocaleDateString([],{month:'short',day:'numeric'})+(n>1?` · ${LB.ph.i+1} of ${n}`:'')+` · deleted on its own after ${PH_DAYS} days`))
+    h=top('The label’s photo',esc('Kept on this device since '+d.toLocaleDateString([],{month:'short',day:'numeric'})+(n>1?` · ${LB.ph.i+1} of ${n}`:'')+' · kept until you delete it'))
       +`<div class="lbvstage"><img class="lbvph" src="${lpSrc(r,true)}" alt="The label’s photo">${n>1?`<button type="button" class="phvnav prev" data-lbv="prev" aria-label="Previous photo"${LB.ph.i?'':' disabled'}>‹</button><button type="button" class="phvnav next" data-lbv="next" aria-label="Next photo"${LB.ph.i<n-1?'':' disabled'}>›</button>`:''}</div>`
       +`<div class="lbvbar">${SHOW?'':`<button type="button" class="del${LB.arm?' arm':''}" data-lbv="del">${LB.arm?'Tap again to delete it for good':'Delete'}</button>`}</div>`}
-  v.className='lbv '+m+(LB.practice&&m!=='photo'?' prac':'');v.innerHTML=h;v.hidden=false;
+  v.className='lbv '+m+(LB.practice&&m!=='photo'?' prac':'')+(m==='live'&&LB.pm?' pm':'');v.innerHTML=h;v.hidden=false;
   /* while a label is being read the app behind is not drawn: its moving drawing was measured taking the processor from the read
      (about 10 s a label with it, about 2 s without, on the same PC) */
   document.documentElement.classList.toggle('lbv-on',m!=='photo');
@@ -10464,7 +10668,7 @@ const LVK=['model','serial','rla','lra','refr'];
 /* why the live camera can't run here ('' when it can) */
 function lvCan(){if(!window.isSecureContext)return 'https';if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return 'none';return LV.no||''}
 function lvOpen(w,prac){if(!lblOn()||LB.mode||SHOW)return;
-  Object.assign(LB,{mode:'live',w:w||'',ask:true,practice:!!prac,t:'',more:false,same:'',file:null,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:null,back:document.activeElement});if(w)delete UPH[w];scanSay();
+  Object.assign(JP,{q:0,tag:null,more:false,cmsg:''});Object.assign(LB,{mode:'live',pm:false,w:w||'',ask:true,practice:!!prac,t:'',more:false,same:'',file:null,src:null,rep:null,v:null,plan:null,fix:false,msg:'',step:'',box:null,back:document.activeElement});if(w)delete UPH[w];scanSay();
   Object.assign(LV,{said:'',cand:Object.fromEntries(LVK.concat('brand','nmodel','nserial').map(k=>[k,new Map()])),found:{},nf:{},mt:new Set(),wf:{},wp:{},last:null,keep:[],n:0,prev:null,busy:false,torch:false,canTorch:false,fail:0,look:null,reads:0,pk:[]});
   lblPaint();lvStart()}
 async function lvStart(){const g=++LV.gen;let s=null;lvUi();
@@ -10501,7 +10705,7 @@ function lvLook(vd,g){const sw=Math.max(32,Math.round(Math.min(LVP.sampleW,g.w))
   for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){let t=0;for(let y=by*B;y<(by+1)*B;y++){const o=y*sw;for(let xx=bx*B;xx<(bx+1)*B;xx++)t+=gy[o+xx]}bl[by*bw+bx]=t/(B*B)}
   const pv=LV.prev;let motion=1;if(pv&&pv.length===bl.length){let t=0;for(let i=0;i<bl.length;i++)t+=Math.abs(bl[i]-pv[i]);motion=t/bl.length/range}LV.prev=bl;
   return {range,sharp:p/range,motion}}
-function lvTick(){if(LB.mode!=='live'||document.hidden)return;const vd=$('lblView').querySelector('video');if(!vd||!vd.videoWidth)return;const g=lvRegion(vd);if(!g)return;
+function lvTick(){if(LB.mode!=='live'||LB.pm||document.hidden)return;const vd=$('lblView').querySelector('video');if(!vd||!vd.videoWidth)return;const g=lvRegion(vd);if(!g)return;
   let L=null;try{L=lvLook(vd,g)}catch(e){return}LV.look=L;LV.n=L.motion<LVP.motion?LV.n+1:0;
   /* sharp: past the floor, and near the sharpest of the last two seconds (a camera still finding its focus waits for the peak). On
      the test photos a real, steady camera picture measured 0.26 to 1.25, and the same pictures blurred by one pixel 0.18 to 0.5: no one
@@ -10533,7 +10737,7 @@ async function lvRead(vd,g){LV.busy=true;const pm=!!LB.practice,gen=LV.gen,ctl=L
   lvUi();if((LV.found.model||LV.nf.model)&&(LV.found.serial||LV.nf.serial))lvDone()}// (v192) a near-miss two reads agree on settles its line too: the result screen asks for it
 /* Done, or both found: today's result screen, from the reads that agreed. Nothing agreed: the result screen says nothing was found,
    with New box on the last frame read (or the frame now, when nothing was read yet) */
-function lvDone(){if(LB.mode!=='live')return;const fd=LV.found,nf=LV.nf||{},main=LVK.map(k=>fd[k]).concat(nf.model,nf.serial).find(Boolean),base=main?main.R:LV.last,vd=$('lblView').querySelector('video');
+function lvDone(){if(LB.mode!=='live'||LB.pm)return;// (v195) not while the switch is on Photo: what was found waits for Scanconst fd=LV.found,nf=LV.nf||{},main=LVK.map(k=>fd[k]).concat(nf.model,nf.serial).find(Boolean),base=main?main.R:LV.last,vd=$('lblView').querySelector('video');
   let F=null,box=null;if(!base&&vd&&vd.videoWidth){const g=lvRegion(vd);F=document.createElement('canvas');F.width=vd.videoWidth;F.height=vd.videoHeight;try{F.getContext('2d').drawImage(vd,0,0,F.width,F.height)}catch(e){F.width=F.height=0;F=null}box=g?[g.x/g.vw,g.y/g.vh,(g.x+g.w)/g.vw,(g.y+g.h)/g.vh]:[0.05,0.05,0.95,0.95]}
   const keep=LV.keep.concat(LV.last&&!LV.last.use?[LV.last]:[]);LV.keep=[];LV.last=null;lvStop(true);
   if(!base&&!F){lblClose();return}
@@ -10586,7 +10790,7 @@ function lvUi(){if(LB.mode!=='live')return;const v=$('lblView'),h=v.querySelecto
     :L.motion>=LVP.motion||LV.n<LVP.steadyN?'Hold still.':L.range<LVP.range?'Fit the model and serial lines in the box.':!L.ok?'Not sharp yet: hold still, or move back a little.':'Reading…';
   if(h.textContent!==t)h.textContent=t;
   for(const k of ['model','serial']){const el=v.querySelector(`[data-lvk="${k}"]`);if(!el)continue;const f=fd[k],n=!f&&LV.nf&&LV.nf[k],s=f?String(f.f.v):n?String(n.f.v):'looking…';el.classList.toggle('ok',!!f);el.classList.toggle('nc',!!n);const b=el.querySelector('b');if(b.textContent!==s)b.textContent=s;const i=el.querySelector('i');i.textContent=f?'✓':n?'not checked':''}// (v192) a near-miss: underlined, not checked
-  const lb=v.querySelector('[data-lbv="light"]');if(lb){lb.hidden=!LV.canTorch||!LV.stream;lb.setAttribute('aria-pressed',String(LV.torch));lb.textContent=LV.torch?'Light off':'Light'}}
+  const lb=v.querySelector('[data-lbv="light"]');if(lb){lb.hidden=!LV.canTorch||!LV.stream;lb.setAttribute('aria-pressed',String(LV.torch));lb.textContent=LV.torch?'Light off':'Light'}jpCamUi()}
 document.addEventListener('visibilitychange',()=>{if(LB.mode!=='live')return;if(document.hidden)lvStop(false);else if(!LV.stream)lvStart()});
 window.addEventListener('pagehide',()=>{if(LB.mode==='live')lblClose()});
 /* Scan (the rail, the tab bar, Scan the other unit) opens the live view; where it can't run, the tap goes on to the camera's photo as
@@ -10600,6 +10804,7 @@ function lblAct(a){const v=$('lblView');
   if(performance.now()-(LB.at||0)<350)return;
   if(a==='whole'&&LB.mode==='crop'){LB.box=[0,0,1,1];lblBox();return}
   if(a==='read'){lblRead();return}
+  if(LB.mode==='live'&&/^(mscan|mphoto|shoot|pdone|plight|jplast)$/.test(a)){jpCamAct(a);return}// (v195) Photo mode
   if(a==='done'&&LB.mode==='live'){lvDone();return}
   if(a==='light'&&LB.mode==='live'){lvLight();return}
   if(a==='stop'){if(LB.ctl)LB.ctl.abort();return}
@@ -10837,7 +11042,7 @@ function renderNow(){
 let _rendRec=false;
 function guarded(fn){try{fn()}catch(e){console.error('render failed',e);if(_rendRec)return;_rendRec=true;
   try{buildSel='';buildSub='';SHOW=false;VIEW='sys';_spot.key='';_spot.geo=null;_spot.back=null;_spot.prev=null;_spot.reframe=false;bZ.scale=0;stopView();fn()}catch(e2){console.error('render failed again',e2)}finally{_rendRec=false}}}
-function render(){guarded(renderNow)}
+function render(){guarded(renderNow);jpAfter()}
 let RECENT=[];try{RECENT=JSON.parse(localStorage.getItem('runout-recent')||'[]')||[]}catch(e){}if(!Array.isArray(RECENT))RECENT=[];RECENT=RECENT.filter(r=>typeof r==='string').slice(0,5);
 function renderRecent(){$('recentQ').innerHTML=RECENT.filter(r=>typeof r==='string').map(r=>`<button data-q="${esc(r)}" style="font-family:var(--mono)">${esc(r)}</button>`).join('')}
 let recentTimer=null;
