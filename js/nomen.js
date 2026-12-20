@@ -119,6 +119,20 @@ L.push({id:'trane-out',b:'trane',bp:[1,{A:'amstd'}],t:'Trane / American Standard
   P('Major design','[A-Z]?',{},{any:[()=>'major design letter',D],h:1}),
   P('Voltage','[0-9]?',{1:['208/230 V, 1 phase',D],3:['208/230 V, 3 phase',D],4:['460 V, 3 phase',D]},{h:1})]});
 
+/* (v184) Trane S9V2 gas furnaces, from a second draft (December 2026), family by family: all unverified, no chart. All 26 full S9V2
+   models in the manuals fit it; the other S-series families (S8X1, S8B1, S8V2, S9X1, S9X2, S9B1, S9VM) share its shape but not its codes,
+   and stay undecoded. */
+L.push({id:'trane-s9v2',b:'trane',t:'Trane gas furnace',fam:3,kind:[0,{S:'furnace'}],parts:[
+  P('Product line','S',{S:['S-series gas furnace',D]},{k:1}),
+  P('Efficiency family','9',{9:['90 %+ AFUE, condensing',D]},{k:1}),
+  P('Staging and blower','V2',{V2:['variable-speed ECM blower, two-stage gas valve',D]},{k:1}),
+  P('Cabinet width','[A-Z]',{A:['14.5 in',D],B:['17.5 in',D],C:['21 in',D],D:['24.5 in',D]}),
+  P('Heating input','\\d{3}',{},{any:[c=>(+c)+',000 BTU/h input',D]}),
+  P('Airflow orientation','[A-Z]',{U:['upflow / horizontal',D],D:['downflow',D]}),
+  P('Blower size','\\d',{3:['up to 3 tons (1,200 CFM) of cooling airflow',D]}),
+  P('Configuration','(?:[A-Z]{2})?',{PS:['two-speed draft inducer',D],VS:['variable-speed draft inducer',D]},{h:1}),
+  P('Revision','(?:[A-Z]{2})?',{},{any:[c=>/^[A-Z]{2}$/.test(c)?'engineering revision':'',D],h:1})]});
+
 /* ---------------- Goodman / Amana / Daikin (v181) ----------------
    The charts give A (Amana) for the outdoor units and air handlers; G (Goodman) there is the draft's. */
 const rv=(src)=>({any:[c=>/^[A-Z]$/.test(c)?'revision letter':'',src],h:1}),
