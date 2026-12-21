@@ -43,6 +43,7 @@ const P={
   flat:1,blockK:1.6,                 // evening out the light: on, and how wide a patch it judges the paper's brightness over
   rules:1,ruleLen:6,ruleThin:0.3,ruleRun:2.5,bin:0, // the plate's ruled lines and boxes taken out: a rule is this many print-heights long, this thin
   stripH:46,stripH2:32,strips:2,stripPsm:'7',ctx:1, // the closer readings of the likeliest spots: one line each, at two sizes, the label left in for context
+  shotGamma:2.2,                     // (v199) a screenshot's gray darkened this much before it's read (pale gray labels)
   bold:1,pgm:1                          // a weak result is read once more with every stroke this many pixels thicker (thin and dotted print)
                                      // pgm: Tesseract is handed the gray bytes themselves (see pgm() below), not the canvas
 };
@@ -627,9 +628,32 @@ async function read(src,box,o){o=o||{};const sig=o.signal,step=o.onStep||(()=>{}
     log.push('model: '+(out.model?out.model.v+(out.model.fixed?' (read as '+out.model.read+')':'')+' '+(out.model.known||'not known'):'none')+' · serial: '+(out.serial?out.serial.v+(out.serial.fixed?' (read as '+out.serial.read+')':'')+' by '+out.serial.how+(out.serial.by?', date code of '+out.serial.by+' (a brand from the '+({plate:'plate’s brand word',model:'model',job:'job’s card'}[out.serial.from])+')':''):'none')+' · '+out.ms+' ms');
     return out}
   finally{rest()}}
+/* ---------------- (v199) a screenshot's lines, for the call card. Not a nameplate: the whole picture is read once, as print on a screen
+   is (no box, no straightening, no plate clean-up, no second readings). Each line of print comes back with where it sits, split in two
+   where a wide gap shows two columns side by side. Nothing is kept: the picture's canvases are emptied before this returns, and the
+   app lets the reader go right after. Never a lesson, never a photo */
+async function lines(file,o){o=o||{};const sig=o.signal,t0=performance.now();let src=null,cv=null;
+  try{src=await load(file);const w0=src.width,h0=src.height,k=Math.max(1,Math.min(2,1400/Math.max(w0,h0)));// a small picture made larger, so its print is tall enough to read
+    cv=document.createElement('canvas');cv.width=Math.round(w0*k);cv.height=Math.round(h0*k);const x=cv.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(src,0,0,cv.width,cv.height);
+    src.width=src.height=0;src=null;
+    {const im=x.getImageData(0,0,cv.width,cv.height),d=im.data,G=new Uint8Array(256);for(let i=0;i<256;i++)G[i]=Math.round(255*Math.pow(i/255,P.shotGamma));// pale gray labels made dark: white stays white
+      for(let i=0;i<d.length;i+=4){const g=G[(d[i]*77+d[i+1]*150+d[i+2]*29)>>8];d[i]=d[i+1]=d[i+2]=g}x.putImageData(im,0,0)}
+    const run=async()=>{const w=await worker();await w.setParameters({tessedit_pageseg_mode:'3',tessedit_char_whitelist:''});
+      return (await w.recognize(P.pgm?pgm(cv):cv,{},{text:false,blocks:true,hocr:false,tsv:false})).data};
+    if(sig&&sig.aborted)throw {code:'cancelled'};
+    const data=!sig?await run():await new Promise((res,rej)=>{const ab=()=>{stop();rej({code:'cancelled'})};sig.addEventListener('abort',ab,{once:true});
+      run().then(v=>{sig.removeEventListener('abort',ab);res(v)},e=>{sig.removeEventListener('abort',ab);rej(e)})});
+    const out=[];
+    ((data&&data.blocks)||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>{
+      const ws=(l.words||[]).map(w=>({t:String(w.text||'').trim(),c:w.confidence||0,b:w.bbox||{}})).filter(w=>w.t).sort((a,b)=>a.b.x0-b.b.x0);if(!ws.length)return;
+      const hs=ws.map(w=>w.b.y1-w.b.y0).sort((a,b)=>a-b),h=Math.max(4,hs[hs.length>>1]);let seg=[];
+      const flush=()=>{if(!seg.length)return;const q={t:seg.map(w=>w.t).join(' '),x0:Math.min(...seg.map(w=>w.b.x0))/k,y0:Math.min(...seg.map(w=>w.b.y0))/k,x1:Math.max(...seg.map(w=>w.b.x1))/k,y1:Math.max(...seg.map(w=>w.b.y1))/k,c:Math.round(seg.reduce((a,w)=>a+w.c,0)/seg.length),ws:seg.map(w=>[w.b.x0/k,w.b.x1/k,w.t])};out.push(q);seg=[]};
+      ws.forEach((w,i)=>{if(i&&w.b.x0-ws[i-1].b.x1>Math.max(1.8*h,24*k))flush();seg.push(w)});flush()})));
+    return {lines:out,w:w0,h:h0,ms:Math.round(performance.now()-t0)}}
+  finally{if(src)src.width=src.height=0;if(cv)cv.width=cv.height=0}}
 /* a model exactly as it stands (typed by the tech, say): what the app knows of it, with no look-alike swap */
 function know(q){q=an(q);return K&&okModel(q)?(kExact(q)||kPattern(q)||kPrefix(q)):null}
 function setup(k){K=k||null;API.ready=!!K}
-const API={P,setup,load,read,stop,know,plateType,WR,LOOK2,ready:false,hook:f=>{HOOK=f||null},_:{view,draw,clean,toks,fields,judge,fixBy,ocr,goodness,slopes,fanFit,swaps,sugModel,sugSerial}};
+const API={P,setup,load,read,lines,stop,know,plateType,WR,LOOK2,ready:false,hook:f=>{HOOK=f||null},_:{view,draw,clean,toks,fields,judge,fixBy,ocr,goodness,slopes,fanFit,swaps,sugModel,sugSerial}};
 window.RCLabel=API;
 })();

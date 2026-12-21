@@ -2732,3 +2732,48 @@ summary:active{opacity:.6;transition-duration:var(--t1)}
 /* (v197) call photos: sent or not, in the clean-up list */
 .jpst{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;margin-left:6px;border-radius:6px;background:var(--chip);color:var(--ink2);vertical-align:1px}
 .jpst.ok{color:var(--after)}.jpst.no{color:var(--flow-warn)}
+/* (v199) the call card: its button at the top of the rail (the iPad; on a phone or a short screen, where the rail's job pair is the top
+   bar's Job button, a Call row at the top of the Job sheet), its panel
+   (wider while a paste is being checked: the fields beside the lines read), and the name and address, small, on the option sheet */
+.rail .callr{margin:0 0 5px;padding:0 0 6px;border-top:0;border-bottom:1px solid var(--hair2)}
+body[data-mode="client"] [data-callr]{display:none!important}
+.callv.wide{width:min(880px,100%)}
+.callv .cvhint{margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--ink2)}
+.callv .cvpaste{display:flex;gap:10px;align-items:stretch;margin:0 0 6px}
+.callv .cvpaste .cta{flex:0 0 auto;width:auto;margin:0;padding:0 22px}
+.callv .cvbox{flex:1 1 auto;min-height:54px;border:1.5px dashed var(--line2);border-radius:12px;background:var(--panel2);overflow:hidden;color:transparent;caret-color:transparent;cursor:text;-webkit-user-select:text;user-select:text}
+.callv .cvbox:empty::before{content:'Or long-press here and choose Paste';display:block;padding:16px 12px;font-size:13.5px;color:var(--muted)}
+.callv .cvbox:focus{outline:none;border-color:var(--accent)}
+.callv .cvc{display:block;margin:14px 0 0}
+.callv .cvc span,.callv .cvf label span{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.callv .cvc input,.callv .cvf input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border-radius:var(--r-ctl);border:1px solid var(--line2);background:var(--panel2);color:var(--ink)}
+.callv .note{margin:12px 0 0}
+.callv .cvread{margin:8px 0 0;font-size:17px;font-weight:600}
+.callv .cvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:12px}
+@media (max-width:720px){.callv .cvgrid{grid-template-columns:minmax(0,1fr)}}
+.callv .cvf{border:1px solid var(--line);border-radius:var(--r-card);padding:10px 12px;margin:0 0 10px;cursor:pointer}
+.callv .cvf.sel{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.callv .cvf label{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.callv .cvf label em{font-style:normal;font-size:12px;color:var(--muted);text-align:right}
+.callv .cvalt{margin:8px 0 0;font-size:13.5px;color:var(--ink2)}
+.callv .cvalt button{margin-left:6px;border:0;border-radius:8px;padding:5px 10px;background:var(--chip);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.callv .cvagain{margin:16px 0 8px;font-size:13.5px;color:var(--ink2)}
+.callv .cvlh{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.callv .cvlines{display:flex;flex-direction:column;gap:2px;max-height:min(62vh,560px);overflow:auto;border:1px solid var(--line);border-radius:var(--r-card);padding:5px;background:var(--panel2);overscroll-behavior:contain}
+.callv .cvl{display:flex;gap:8px;align-items:center;width:100%;min-height:36px;border:0;border-radius:8px;padding:5px 8px;background:transparent;color:var(--ink2);font:13.5px/1.3 var(--body);text-align:left;cursor:pointer}
+.callv .cvl.dim{color:var(--muted);opacity:.75}
+.callv .cvl .cvk{flex:none;min-width:58px;text-align:center;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 6px;border-radius:6px;background:var(--chip);color:var(--ink)}
+.callv .cvl.k-callN{background:color-mix(in srgb,var(--ret) 14%,transparent);color:var(--ink)}
+.callv .cvl.k-callA{background:var(--good-bg);color:var(--ink)}
+.callv .cvl.k-callR{background:var(--warn-bg);color:var(--ink)}
+.callv .cvl:active{transform:scale(.99)}
+.wkwho{margin:8px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.opch .opby{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.opch .opby svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.oby{display:flex;gap:8px;align-items:center}.oby .orec{flex:0 0 auto;width:auto}.oby .obyin{flex:1 1 auto;margin:6px 0 2px;min-width:0}
+.oby .orec svg{stroke-linecap:round;fill:none!important}
+.obynote{margin:4px 0 0}
+/* (v199) the Call button made the rail taller: on Build its top stays clear of the Parts button (var(--hud) + 12px, 42px tall), the rail
+   (about 548px) moving down only as far as that needs */
+body[data-screen="build"] .rail{top:max(50%,calc(var(--hud) + 62px + 274px))}
+@media (max-height:560px){body[data-screen="build"] .rail{top:50%}}

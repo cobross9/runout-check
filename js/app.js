@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v198 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v199 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -561,7 +561,7 @@
 const $=id=>document.getElementById(id);
 const S={cfm:100,mat:'flex',dia:6,rw:8,rh:8,len:25,stretch:1,sag:0,cut:0,kinks:0,collar:'plenum',path:'plenum',wyes:1,wyeLeg:'branch',tdia:12,tlen:20,tcfm:0,tcond:1,zdamp:0,down:2,damper:0.03,bend1:0,bend2:0,bend45:0,boot:'ceil',fr:0.08,avail:0.16,kink:40,boardf:1.2,reg:0.03,cfmTon:350,
          sup:0.10,ret:0.25,fdrop:0,cdrop:0,rated:0.50,tons:3,bcfm:0,zones:1,bypass:'baro',zcall:'all',bset:0.40,satemp:0,
-         refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0,gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65,bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:0,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc',bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bPlenStock:'',bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bFiltD:5,bCabSize:'20x25',bPos:{},bSize:{},bRetD:0,bFlexR:'8',bEff:'80',bSec:'pan',bMeter:'txv',bDrainValve:0,bVent:'gap',bStand:9,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bPsSrc:'est',bAttic:{head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'},bLoc:'attic',bRetChase:0,bChaseHook:'butt',bChase:'10x24',bChaseMat:'metal',bRetAt:{},bLockDucts:0,uName:'',uBrand:'',uBrandX:'',uBrandO:'',uModelI:'',uSerialI:'',uYearI:0,uModelO:'',uSerialO:'',uYearO:0,uBrandC:'',uModelC:'',uSerialC:'',uYearC:0,uFinish:'',brandFin:{lennox:'lgray',goodman:'ggray',carrier:'cgray',trane:'tgray',amana:'agray',rheem:'charcoal',ruud:'rgray'},bOut:{fin:'',pad:'concrete',wall:12,gut:1,cov:'foam',run:'wall',disc:'pull',surge:'none',hs:'none',wind:0,tie:0,comp:'scroll',side:'louver',cH:'',cF:'',cTol:6,cV:440,rH:'',rF:'',cM:0,aH:'',vH:'',aF:'',vF:'',cAuto:'',q:{}},bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1},units:null,unitIx:0,bTopN:0,bTopS:6,bNearN:0,bNearS:7,bFarN:0,bFarS:7,bEndN:0,bEndS:8,bUid:'',hid:'',jobName:''};
+         refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0,gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65,bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:0,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc',bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bPlenStock:'',bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bFiltD:5,bCabSize:'20x25',bPos:{},bSize:{},bRetD:0,bFlexR:'8',bEff:'80',bSec:'pan',bMeter:'txv',bDrainValve:0,bVent:'gap',bStand:9,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bPsSrc:'est',bAttic:{head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'},bLoc:'attic',bRetChase:0,bChaseHook:'butt',bChase:'10x24',bChaseMat:'metal',bRetAt:{},bLockDucts:0,uName:'',uBrand:'',uBrandX:'',uBrandO:'',uModelI:'',uSerialI:'',uYearI:0,uModelO:'',uSerialO:'',uYearO:0,uBrandC:'',uModelC:'',uSerialC:'',uYearC:0,uFinish:'',brandFin:{lennox:'lgray',goodman:'ggray',carrier:'cgray',trane:'tgray',amana:'agray',rheem:'charcoal',ruud:'rgray'},bOut:{fin:'',pad:'concrete',wall:12,gut:1,cov:'foam',run:'wall',disc:'pull',surge:'none',hs:'none',wind:0,tie:0,comp:'scroll',side:'louver',cH:'',cF:'',cTol:6,cV:440,rH:'',rF:'',cM:0,aH:'',vH:'',aF:'',vF:'',cAuto:'',q:{}},bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1},units:null,unitIx:0,bTopN:0,bTopS:6,bNearN:0,bNearS:7,bFarN:0,bFarS:7,bEndN:0,bEndS:8,bUid:'',hid:'',jobName:'',callN:'',callA:'',callR:''};
 /* what belongs to one system (its drawing, readings and labels), as opposed to the Runout screen's single duct */
 const S_INIT=JSON.parse(JSON.stringify(S));
 const UNITKEYS=['avail','sup','ret','fdrop','cdrop','rated','tons','bcfm','cfmTon','zones','bypass','zcall','bset','satemp','refr','sysType','stages','meter','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','mode','cRated','cMeas','cAmps','cVolts','gIn','gDial','gSec','gHv','gAfue','gRise','gRiseLo','gRiseHi'].concat(Object.keys(S_INIT).filter(k=>/^[bu][A-Z]/.test(k)&&k!=='bLockDucts'));
@@ -640,8 +640,13 @@ if((S.brandFinV||0)<6){const bf={...(S.brandFin||{})};[['goodman','dblue','ggray
 {const feet=u=>{if(u&&u.bStand!=null&&![0,6,9].includes(Number(u.bStand)))u.bStand=9};feet(S);if(Array.isArray(S.units))S.units.forEach(feet)}// heater feet come 6" or 9"
 {const noDown=u=>{if(u&&u.bOrient==='down'){u.bOrient='up';u.bLoc='closet'}};noDown(S);if(Array.isArray(S.units))S.units.forEach(noDown)}// no downflows: a saved one comes back as an upflow in the closet
 if(Array.isArray(S.units))S.units=S.units.filter(isObj).slice(0,6);if(!Array.isArray(S.units)||!S.units.length){S.units=[unitSnap()];S.unitIx=0}S.unitIx=Math.max(0,Math.min(S.units.length-1,S.unitIx|0));
-S.jobName=jobNameClean(S.jobName);}// (v194) the job's own name, typed by the tech
+S.jobName=jobNameClean(S.jobName);callTidy(S);}// (v199) the call card: three plain lines// (v194) the job's own name, typed by the tech
 // (v194) a job name: plain words on one line, no markup, at most 60 characters
+/* (v199) the call card's three fields: plain words, no markup; the reason may run longer */
+const CALL_K=['callN','callA','callR'],CALL_MAX={callN:80,callA:160,callR:300};
+function callClean(v,k){return typeof v==='string'?v.replace(/[\u0000-\u001f\u007f<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,CALL_MAX[k]||80):''}
+function callTidy(o){CALL_K.forEach(k=>{o[k]=callClean(o[k],k)})}
+function callBlank(o){CALL_K.forEach(k=>{o[k]=''})}
 function jobNameClean(v){return typeof v==='string'?v.replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,60):''}
 loadSaved(saved);
 // v149: the house has its own id (hid) and each system its own (bUid), so a photo stays with its house and its system even when another
@@ -8409,7 +8414,8 @@ const plenTop=()=>pqOf().slice().sort((a,b)=>WK_ORD.indexOf(plenStory(a)[0])-WK_
 const OPT_T=[['eco','Economy'],['mid','Mid-range'],['prem','Premium']],OPT_TN={eco:'Economy',mid:'Mid-range',prem:'Premium'},OPT_UI={tier:'eco',open:'',words:'',pick:'',del:'',focus:'',from:''};
 // (v153) the sheet's checks, its dash for a line an option leaves out, and the star for the tech's pick
 const OPCK='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.1 3.1 6.5-6.9"/></svg>',OPNO='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 10h8"/></svg>',
-  OPSTAR='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.6l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 7.9l5-.7z"/></svg>';
+  OPSTAR='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.6l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 7.9l5-.7z"/></svg>',
+  OPCLOCK='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4.3l2.8 1.8"/></svg>';// (v199) recommended before
 /* the list: add-ons and the replacements asked for most, each with words ready for the customer (the tech's to change) */
 const OPT_ADD=[
  {k:'surge',n:'Surge protector',sel:'out',sub:'osurge',w:'At the power shut-off on the wall beside your outdoor unit, on the line that feeds it.',t1:'It catches spikes from lightning or the power grid before they reach your outdoor unit.',t2:'A spike can damage the compressor and the electronics in your outdoor unit, the most expensive parts to replace. The surge protector takes the hit instead, and its light shows you it’s still working.'},
@@ -8437,7 +8443,7 @@ const money=v=>{const n=+v||0;return n?'$'+n.toLocaleString('en-US',{minimumFrac
 const optTotal=o=>Math.round(o.it.reduce((a,it)=>a+(+it.p||0),0)*100)/100;
 /* the sheet as stored, made sound (an id on everything, words as text, prices as numbers); written back in place, so it's the same object */
 function optData(){let d=S.bOpt;if(!isObj(d))d=S.bOpt={o:[],lp:1};if(!Array.isArray(d.o))d.o=[];
-  d.o=d.o.filter(o=>isObj(o)&&OPT_TN[o.t]);for(const o of d.o){if(typeof o.id!=='string'||!o.id)o.id=optId();o.n=typeof o.n==='string'?o.n.slice(0,60):'';if(!Array.isArray(o.it))o.it=[];o.it=o.it.filter(isObj);
+  d.o=d.o.filter(o=>isObj(o)&&OPT_TN[o.t]);for(const o of d.o){if(typeof o.id!=='string'||!o.id)o.id=optId();o.n=typeof o.n==='string'?o.n.slice(0,60):'';o.byOn=o.byOn?1:0;o.by=typeof o.by==='string'?o.by.replace(/[\u0000-\u001f\u007f<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,30):'';if(!Array.isArray(o.it))o.it=[];o.it=o.it.filter(isObj);
     for(const it of o.it){if(typeof it.id!=='string'||!it.id)it.id=optId();for(const f of ['k','n','sel','sub','w','t1','t2','t3'])it[f]=typeof it[f]==='string'?it[f].slice(0,f==='n'?80:700):'';it.kind=it.kind==='fix'?'fix':'add';it.p=optNum(it.p)}}
   d.lp=d.lp===0||d.lp===false?0:1;d.rec=typeof d.rec==='string'&&d.o.some(o=>o.id===d.rec)?d.rec:'';return d}// (v153) rec: the option he recommends ('' none)
 const optHas=()=>optData().o.some(o=>o.it.length>0);
@@ -8506,6 +8512,8 @@ function optPanel(){const D=optData(),O=D.o,tier=OPT_UI.tier,N=optNotes(),multi=
     h+=`<div class="ototal"><span>Total</span><b data-optotal="${o.id}">${money(optTotal(o))}</b></div>`;
     if(o.t!=='prem'&&o.it.length)h+=`<button type="button" class="onext" data-opnext="${o.id}">${o.t==='eco'?'Build a mid-range option from this':'Build a premium option from this'}${WKIC.chev}</button>`;
     h+=`<button type="button" class="orec" data-oprec="${o.id}" aria-pressed="${D.rec===o.id}">${OPSTAR}<span>${D.rec===o.id?'Our pick: marked for the customer':'Mark as our pick'}</span></button>`;// (v153)
+    h+=`<div class="oby"><button type="button" class="orec" data-opby="${o.id}" aria-pressed="${!!o.byOn}">${OPCLOCK}<span>Recommended before</span></button>`+(o.byOn?`<input class="note-in obyin" data-opbyt="${o.id}" value="${esc(o.by)}" placeholder="Month and year" maxlength="30" autocapitalize="words" enterkeyhint="done" aria-label="Recommended before: month and year">`:'')+`</div>`
+      +(o.byOn&&!o.by?`<p class="note obynote">Type a month and year. Until then nothing shows on the sheet.</p>`:'');// (v199)
     h+=`<div class="oact"><label class="omove">Tier <select data-opmove="${o.id}" aria-label="Move this option to another tier">${OPT_T.map(([k,t])=>`<option value="${k}"${k===o.t?' selected':''}>${t}</option>`).join('')}</select></label>`
       +`<button type="button" class="ubtn${OPT_UI.del===o.id?' arm':''}" data-opdel="${o.id}">${OPT_UI.del===o.id?'Tap again to remove it':'Remove this option'}</button></div></div>`}
   {const B=optBases(tier),an=tier==='eco'?'an economy':tier==='mid'?'a mid-range':'a premium';
@@ -8551,11 +8559,13 @@ $('bPanel').addEventListener('click',e=>{if(buildSel!=='opt'||SHOW)return;const 
   if(c('[data-opc]')){optPut(optOwn(),OPT_UI.pick);return}
   if(b=c('[data-opidel]')){const {o,it}=optFind(b.dataset.opidel);if(o&&it){optDo('Remove a line item',()=>{o.it=o.it.filter(q=>q!==it)});if(OPT_UI.words===b.dataset.opidel)OPT_UI.words='';tick();optRepaint()}return}
   if(b=c('[data-opwords]')){OPT_UI.words=OPT_UI.words===b.dataset.opwords?'':b.dataset.opwords;tick();optRepaint();return}
+  if(b=c('[data-opby]')){const {o}=optFind(b.dataset.opby);if(o){const on=!o.byOn;optDo(on?'Recommended before':'Take off recommended before',()=>{o.byOn=on?1:0});tick();optRepaint();if(on){const i=$('bPanel').querySelector(`[data-opbyt="${o.id}"]`);if(i&&!o.by)try{i.focus({preventScroll:true})}catch(e){}}}return}// (v199)
   if(b=c('[data-oprec]')){const id=b.dataset.oprec,on=D.rec!==id;optDo(on?'Mark our pick':'Unmark our pick',()=>{optData().rec=on?id:''});tick();optRepaint();return}// (v153)
   if(b=c('[data-opdel]')){const id=b.dataset.opdel;if(OPT_UI.del!==id){OPT_UI.del=id;optRepaint();clearTimeout(optPanel._t);optPanel._t=setTimeout(()=>{if(OPT_UI.del===id){OPT_UI.del='';optRepaint()}},4000);return}
     optDo('Remove an option',()=>{D.o=D.o.filter(q=>q.id!==id)});OPT_UI.del='';OPT_UI.open='';OPT_UI.pick='';tick();optRepaint();return}});
 $('bPanel').addEventListener('input',e=>{if(buildSel!=='opt'||SHOW)return;const t=e.target,d=t.dataset||{};let r;
   if(d.opname){const {o}=optFind(d.opname);if(o){o.n=t.value.replace(/[<>]/g,'').slice(0,60);optSave()}return}
+  if(d.opbyt){const {o}=optFind(d.opbyt);if(o){o.by=t.value.replace(/[\u0000-\u001f\u007f<>]/g,' ').replace(/\s+/g,' ').trimStart().slice(0,30);optSave()}return}// (v199)
   if(d.opiname){r=optFind(d.opiname);if(r.it){if(/\n/.test(t.value))t.value=t.value.replace(/\s*\n\s*/g,' ');r.it.n=t.value.replace(/[<>]/g,'').slice(0,80);optFit(t);optSave()}return}
   if(d.opprice){r=optFind(d.opprice);if(r.it){r.it.p=optNum(t.value);const tot=$('bPanel').querySelector(`[data-optotal="${r.o.id}"]`);if(tot)tot.textContent=money(optTotal(r.o));optSave()}return}
   if(d.optext){const [oid,iid,f]=d.optext.split(':');r=optFind(oid+':'+iid);if(r.it&&OPT_WL[r.it.kind].some(q=>q[0]===f)){r.it[f]=t.value.replace(/[<>]/g,'').slice(0,700);optSave()}return}});
@@ -8563,8 +8573,8 @@ $('bPanel').addEventListener('change',e=>{if(buildSel!=='opt'||SHOW)return;const
   if(d.opmove){const {o}=optFind(d.opmove);if(o&&OPT_TN[t.value]&&o.t!==t.value){optDo('Move an option',()=>{o.t=t.value});OPT_UI.tier=o.t;OPT_UI.open=o.id;tick();optRepaint()}return}
   if('oplp' in d){const v=t.checked?1:0;optDo(v?'Show line prices':'Hide line prices',()=>{optData().lp=v});return}
   if(d.opprice){const r=optFind(d.opprice);if(r.it)t.value=r.it.p?String(r.it.p):''}
-  if(d.opname||d.opiname||d.opprice||d.optext)optSave(true)});
-$('bPanel').addEventListener('keydown',e=>{if(buildSel!=='opt'||e.key!=='Enter')return;const t=e.target;if(t.matches&&t.matches('input[data-opname],textarea[data-opiname],input[data-opprice]')){e.preventDefault();t.blur()}});
+  if(d.opbyt){optSave(true);optRepaint();return}if(d.opname||d.opiname||d.opprice||d.optext)optSave(true)});
+$('bPanel').addEventListener('keydown',e=>{if(buildSel!=='opt'||e.key!=='Enter')return;const t=e.target;if(t.matches&&t.matches('input[data-opname],textarea[data-opiname],input[data-opprice],input[data-opbyt]')){e.preventDefault();t.blur()}});
 /* ---- Client Presentation View: the option sheet, and each line on its own screen ---- */
 /* the screens: every line item, tier by tier, option by option */
 function wkList(){const D=optData(),L=[];for(const [t] of OPT_T)for(const o of D.o)if(o.t===t&&o.it.length)o.it.forEach((it,ii)=>L.push({o,it,ii,n:o.it.length}));return L}
@@ -8617,17 +8627,17 @@ const optSys=()=>((S.units||[]).length>1?unitName(S.unitIx)+' · ':'')+tonTxt(S.
    of cards (the cards are a subgrid of the sheet's rows), and the cards wrap on a narrow screen and stack on a phone */
 function optRowsAll(os){const rows=[],at=new Map(),cells=os.map(o=>{const seen={},m=new Map();for(const it of o.it){const b=it.k&&it.k!=='own'?it.k:'own:'+String(it.n||'').trim().toLowerCase(),c=seen[b]=(seen[b]||0)+1,k=b+'#'+c;
     m.set(k,it);if(!at.has(k)){at.set(k,rows.length);rows.push({k,n:it.n||'Line item'})}}return m});return {rows,cells}}
-function wkGlance(){const el=$('bWk'),D=optData(),L=WK.L,key=JSON.stringify(D)+'|'+(S.unitIx|0)+'|'+optSys();if(WK.gk===key&&el.firstChild)return;WK.gk=key;
+function wkGlance(){const el=$('bWk'),D=optData(),L=WK.L,who=callWho(),key=JSON.stringify(D)+'|'+(S.unitIx|0)+'|'+optSys()+'|'+who;if(WK.gk===key&&el.firstChild)return;WK.gk=key;
   const at=new Map();L.forEach((s,k)=>at.set(s.o.id+':'+s.it.id,k));const os=[];for(const [t] of OPT_T)for(const o of D.o)if(o.t===t&&o.it.length)os.push(o);
   const {rows,cells}=optRowsAll(os),R=rows.length+3,anyNo=cells.some(m=>m.size<rows.length);// (the last row: on a phone, what it leaves out in one line)
   const card=(o,j)=>{const m=cells[j],rec=D.rec===o.id,n=o.it.length;
     return `<article class="opcard ot-${o.t}${rec?' oprec':''}" style="grid-row:span ${R}" aria-label="${esc(OPT_TN[o.t]+': '+optName(o)+(rec?', our recommendation':''))}">`
       +`<div class="opct">${rec?`<span class="oprib">${OPSTAR}Our recommendation</span>`:''}<span class="opchip t-${o.t}">${OPT_TN[o.t]}</span></div>`
-      +`<div class="opch"><h3>${esc(optName(o))}</h3><b>${money(optTotal(o))}</b><small>${n} item${n===1?'':'s'}</small></div>`
+      +`<div class="opch"><h3>${esc(optName(o))}</h3><b>${money(optTotal(o))}</b><small>${n} item${n===1?'':'s'}</small>${o.byOn&&o.by?`<span class="opby">${OPCLOCK}Recommended before ${esc(o.by)}</span>`:''}</div>`
       +rows.map(r=>{const it=m.get(r.k);return it?`<button type="button" class="opit" data-wkgo="${at.get(o.id+':'+it.id)}"><i class="opck" aria-hidden="true">${OPCK}</i><span>${esc(it.n||'Line item')}</span>${D.lp&&it.p?`<em>${money(it.p)}</em>`:''}${WKIC.chev}</button>`
         :`<div class="opno"><i class="opck" aria-hidden="true">${OPNO}</i><span>${esc(r.n)}<span class="sr"> (not in this option)</span></span></div>`}).join('')
       +(m.size<rows.length?`<p class="opnot" aria-hidden="true"><b>Not in this option:</b> ${rows.filter(r=>!m.has(r.k)).map(r=>esc(r.n)).join(', ')}</p>`:'')+`</article>`};
-  el.innerHTML=`<div class="wkin"><div class="wkhead"><div><p class="wkeye wksys">${esc(optSys())}</p><h2>Your options</h2><p class="wksub">What we recommend for your system. Tap any line to see where it goes and how it helps.</p></div></div>`
+  el.innerHTML=`<div class="wkin"><div class="wkhead"><div><p class="wkeye wksys">${esc(optSys())}</p><h2>Your options</h2><p class="wksub">What we recommend for your system. Tap any line to see where it goes and how it helps.</p>${who?`<p class="wkwho">${esc(who)}</p>`:''}</div></div>`
     +`<div class="opgrid" style="--n:${Math.min(os.length,4)}">${os.map(card).join('')}</div>`
     +`<div class="wkfoot">${anyNo?`<span class="opkey" aria-hidden="true"><i class="opck">${OPCK}</i>Included<i class="opck no">${OPNO}</i>Not in that option</span>`:''}<button type="button" class="wkexp" data-wk="end">See the whole system</button></div></div>`}
 /* ---- a line on its own screen: its card beside the drawing (under it on a phone) ---- */
@@ -9610,13 +9620,13 @@ document.addEventListener('keydown',e=>{const k=e.key;if((k!=='+'&&k!=='='&&k!==
   if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(VIEW!=='out'&&VIEW!=='sys')return;e.preventDefault();zoomBy(k==='+'||k==='='?1.6:1/1.6)});// a glide still running (a fling) stops, so the fit stays put
 $('bPanel').addEventListener('click',e=>{const ps=e.target.closest('.chips[data-plenstock] button');if(ps){const v=ps.dataset.v;tick();S.bPlenStock=v==='auto'?'':v;render();return}const ra=e.target.closest('.chips[data-retat] button');if(ra){const c=ra.closest('.chips'),g=c.dataset.retat,o={...(S.bRetAt||{})};o[g]={...(o[g]||{}),[c.dataset.fld]:ra.dataset.v};if(o[g].f==='auto'&&c.dataset.fld==='f')delete o[g].p;S.bRetAt=o;tick();render();return}const cf=e.target.closest('[data-cfg] button');if(cf){setCfg(cf.closest('[data-cfg]').dataset.cfg,cf.dataset.v);return}const b=e.target.closest('.chips[data-key] button');if(!b)return;const k=b.closest('.chips').dataset.key;if(!(k in S))return;if(k==='bFlow'){flipFlow(b.dataset.v);return}if(COLF.includes(k)){tick();setCollars({[k]:Number(b.dataset.v)});render();return}tick();S[k]=isNaN(b.dataset.v)?b.dataset.v:Number(b.dataset.v);if(k==='bPlenH')S.bPlenStock='custom';if(k==='bCoil'&&S.bCoil==='slab'&&S.bHeat==='gas')S.bTrans=1;if(k==='bMeter')S.meter=S.bMeter==='piston'?'piston':'txv';if(['bOrient','bFlow','bHeat'].includes(k))bZ.scale=0;render()});
 $('bFlowSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)flipFlow(b.dataset.v)});
-function applyPreset(k,keep){const h0=S.hid;Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),bPos:{},bSize:{},bRetD:0,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bRetAt:{},bOut:JSON.parse(JSON.stringify(S_INIT.bOut)),bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1}});if(S.hid!==h0)S.jobName='';DUCTOK=false;if(!keep)buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;if(keep)_sysRefit=true;tick();render()}
+function applyPreset(k,keep){const h0=S.hid;Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),bPos:{},bSize:{},bRetD:0,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bRetAt:{},bOut:JSON.parse(JSON.stringify(S_INIT.bOut)),bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1}});if(S.hid!==h0){S.jobName='';callBlank(S)}DUCTOK=false;if(!keep)buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;if(keep)_sysRefit=true;tick();render()}
 /* (v197) on a house of one system a sample is the next house, so the last house's photos are offered first */
 const sameHouse=()=>(S.units||[]).length>1&&!!S.hid;
 function presetGo(k,keep){if(sameHouse())applyPreset(k,keep);else houseLeave('sample',()=>applyPreset(k,keep))}
 document.querySelector('[data-presets-b]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;presetGo(b.dataset.b)});
 $('bToRunout').addEventListener('click',()=>{const b=buildBudget();S.avail=Math.round(Math.max(0.05,b.avail)*100)/100;activeScreen='runout';location.hash='#runout';render();window.scrollTo({top:0,behavior:'smooth'})});
-function resetLayout(){const h0=S.hid;Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});if(S.hid!==h0)S.jobName='';HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()}
+function resetLayout(){const h0=S.hid;Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});if(S.hid!==h0){S.jobName='';callBlank(S)}HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()}
 $('bReset').addEventListener('click',()=>{if(sameHouse())resetLayout();else houseLeave('reset',resetLayout)});// (v197) on a house of one system: a new house, so the offer first
 if(window.__rc){window.__rc.S=S;window.__rc.sheet=buildSheet;window.__rc.fx=()=>(bDrawSVG.fx||null)&&bDrawSVG.fx.map(f=>({key:f.key,k:f.k,say:f.say,n:(f.bbs||f.segs||[]).length,at:f.at,bb:f.bb||null}));window.__rc.fxAir=()=>SIM.fxAir||'';window.__rc.fxFrames=()=>fxPaint.n||0;window.__rc.fxSay=fxSayFor;window.__rc.outAlert=outAlert;window.__rc.ouCase=ouCase;window.__rc.ouWhole=()=>octlOn()&&OCTL.whole&&CDEMO?ouWhole():null;window.__rc.ouGauge=ouGauge;window.__rc.ouWatch=ouWatch;window.__rc.cdemoAt=s=>{if(CDEMO){CDEMO.t0=performance.now()-s*1000;renderOut()}};window.__rc.wkFind=wkFind;window.__rc.select=id=>{buildSel=id;renderBuild()};window.__rc.bZ=bZ;window.__rc.applyView=applyView;window.__rc.box=drawBox;window.__rc.pic=PIC;window.__rc.picNow=picBuild;window.__rc.picValid=picValid;window.__rc.draw=bDrawSVG;window.__rc.pick=(id,sub)=>selectTarget(id,sub);window.__rc.show=v=>setShow(v);window.__rc.issues=issues;window.__rc.spot=()=>_spot;window.__rc.duct={rec:ductRec,bad:ductBad,set:(ids,f,v)=>setDuct(ids,f,v),ok:v=>setDuctOK(v),isOk:()=>!!AppCore&&AppCore.scenario==='after'};window.__rc.flows=ductFlows;window.__rc.flowAt=flowAt;window.__rc.pieces=ductPieces;window.__rc.budget=buildBudget;window.__rc.comp={asmComps,cstat,canMiss,partList,order:ASM_ORDER,sel:()=>[buildSel,buildSub],sheet:buildSheet};window.__rc.attic={load:atticLoad,temp:atticTemp,view:()=>VIEW};window.__rc.out={view:()=>VIEW,set:setView,stat:ostat,issues:outIssues,rec:outRec,fin:outFin,dims:outDims,comps:outComps,svg:(w,h,o)=>outBigSVG(w,h,o||{})};window.__rc.units={add:addUnit,use:useUnit,del:delUnit,fresh:newHouse,info:modelInfo,serial:serialDate,label:applyLabel,apply:applyInfo,collars:setCollars,step:ductStep,how:setHow,list:()=>S.units,ix:()=>S.unitIx,uph:()=>UPH,img:()=>lblOn(),lb:()=>LB,lp:()=>LP}}
 if(window.__rc&&window.__rc.out)window.__rc.out.zoom=()=>({k:OZ.k,px:OZ.px,py:OZ.py,ms:outTagsPlace.ms||0});
@@ -9762,7 +9772,7 @@ function unitSwitched(){DUCTOK=false;if(buildSel!=='sys')buildSel='';buildSub=''
 function useUnit(i){if(i===S.unitIx||!S.units[i])return;abortReads();S.units[S.unitIx]=unitSnap();S.unitIx=i;unitLoad(S.units[i]);unitSwitched()}
 function addUnit(){if(S.units.length>=6)return;abortReads();S.units[S.unitIx]=unitSnap();S.units.push(freshUnit(S.bAttic));S.unitIx=S.units.length-1;unitLoad(S.units[S.unitIx]);unitSwitched()}
 function delUnit(){if(S.units.length<2)return;abortReads();S.units.splice(S.unitIx,1);S.unitIx=Math.max(0,S.unitIx-1);unitLoad(S.units[S.unitIx]);unitSwitched()}
-function newHouse(){abortReads();S.units=[freshUnit(null)];S.unitIx=0;unitLoad(S.units[0]);S.bLockDucts=0;S.hid=phNewHid();S.jobName='';unitSwitched()}// a new house: its photos start from none, and no job name (v194)
+function newHouse(){abortReads();S.units=[freshUnit(null)];S.unitIx=0;unitLoad(S.units[0]);S.bLockDucts=0;S.hid=phNewHid();S.jobName='';callBlank(S);unitSwitched()}// a new house: its photos start from none, and no job name (v194)
 /* tap once to arm, again within 4 s to do it */
 function armU(kind){const del=kind==='del',sel=del?'[data-udel]':'[data-unew]';if(del?_uDel:_uNew){_uDel=_uNew=0;clearTimeout(_uT);if(del)delUnit();else houseLeave('new',newHouse);return}// (v197) the last house's photos offered first
   _uDel=del?1:0;_uNew=del?0:1;clearTimeout(_uT);const b=$('bPanel').querySelector(sel);if(b){b.classList.add('arm');b.textContent=del?'Tap again to remove '+unitName(S.unitIx):'Tap again to clear every system'}
@@ -10079,7 +10089,7 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
    so a Put back can itself be put back), or (v198) Add what's new, which took the place of Add photos only (only for the same house:
    what the file has that this device doesn't, photos included, keeping what was done here; see its own notes below). 'runout-putback' holds the job kept for Put back until the
    next Replace or Put back takes its place */
-const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v198',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v199',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
 const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null,M:null,sub:'',picks:null,undo:null};// (v198) M, sub, picks: Add what's new's plan, its list and the picks on it; undo: what its Undo takes back
 const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -10179,8 +10189,13 @@ async function jobPhotosOut(ids){if(!ids.length)return;const l=ids.filter(id=>id
   if(l.length){try{await lpTx('readwrite',st=>{l.forEach(id=>st.delete(id))})}catch(e){}const s=new Set(l);LP.L=LP.L.filter(r=>!s.has(r.id))}
   if(j.length){try{await jpTx(['p','b'],'readwrite',s=>{j.forEach(id=>{s.p.delete(id);s.b.delete(id)})})}catch(e){}const s=new Set(j);JP.L=JP.L.filter(r=>!s.has(r.id))}}
 /* ---- Put back: the job a Replace took off the screen ---- */
-function pbGet(){try{const o=JSON.parse(localStorage.getItem(PB_KEY)||'null');return isObj(o)&&typeof o.before==='string'?o:null}catch(e){return null}}
+/* (v199) a job is kept for Put back 7 days from when it went in; then it is let go as a Replace lets it go (its house's photos start their
+   own 7 days, and a house with none has its saved copy and record cleared: jpTrack). From the user: it can hold a name and an address now */
+const PB_DAYS=7*864e5,pbUntil=o=>(+o.at||0)+PB_DAYS;
+function pbGet(){let o=null;try{o=JSON.parse(localStorage.getItem(PB_KEY)||'null')}catch(e){o=null}if(!isObj(o)||typeof o.before!=='string')return null;
+  if(!(+o.at>0)||Date.now()>pbUntil(o)){try{localStorage.removeItem(PB_KEY)}catch(e){}setTimeout(()=>{if(typeof jpTrack==='function')jpTrack()},0);return null}return o}
 const pbName=o=>o?jobLabelJ(o.before):'';
+const pbDate=t=>{try{return new Date(t).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}catch(e){return ''}};
 /* the screen after a job comes in: nothing picked, the view fitted afresh, the label reader closed */
 function jobShown(){if(LB.mode)lblClose();PLOOK=null;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;DUCTOK=false;for(const k of Object.keys(UPH))delete UPH[k];render();if(AMV)ampPaint(true)}
 /* swap the job on screen for J ({before, after, auto, from}), keeping the one on screen for Put back. Storage full: nothing changes */
@@ -10224,10 +10239,10 @@ const AW_B=new Set(['bRet','bRetType','bTrans','bTakeoffs','bDist','bRuns','bPle
 const AW_GRP={O:['uModelO','uSerialO','uYearO','uBrandO','sysType','tons','refr','stages'],I:['uModelI','uSerialI','uYearI','uBrand','uBrandX','bHeat','bEff','gAfue','gIn','bBlower','bCabW'],C:['uModelC','uSerialC','uYearC','uBrandC']};
 const AW_GN={O:'Outdoor unit: model, serial, year, brand, type, tons, refrigerant, stages',I:'Furnace or air handler: model, serial, year, brand, heat, efficiency, input, blower, width',C:'Coil: model, serial, year, brand'};
 const AW_CAP=['cH','cF','cTol','cV','rH','rF','cM','aH','vH','aF','vF','cAuto'],AW_IN=new Set(Object.values(AW_GRP).flat()),AW_MAPS=['bStat','bNote','bDuct'];
-const AW_HOUSE=Object.keys(S_INIT).filter(k=>!UNITKEYS.includes(k)&&!/^brandFin/.test(k)&&!['units','unitIx','hid','jobName','bLockDucts'].includes(k));
+const AW_HOUSE=Object.keys(S_INIT).filter(k=>!UNITKEYS.includes(k)&&!/^brandFin/.test(k)&&!['units','unitIx','hid','jobName','bLockDucts',...CALL_K].includes(k));
 const AW_LAB={cRated:'Capacitor check: rated µF',cMeas:'Capacitor check: measured µF',cAmps:'Capacitor check: amps',cVolts:'Capacitor check: volts',gIn:'Gas input',gSec:'Gas meter seconds',gAfue:'AFUE',gRise:'Temperature rise',gRiseLo:'Rated rise, low',gRiseHi:'Rated rise, high',
   psuc:'Suction pressure',phead:'Head pressure',odt:'Outdoor temperature',rat:'Return air temperature',tsuc:'Suction line temperature',tliq:'Liquid line temperature',tdis:'Discharge temperature',camp:'Compressor amps',rla:'RLA',lra:'LRA',inrush:'Inrush amps',
-  sup:'Supply static',ret:'Return static',fdrop:'Filter drop',cdrop:'Coil drop',meter:'Metering device',mode:'Mode',uName:'System name',jobName:'Job name',bOrient:'Furnace or air handler position',bFlow:'Which way the air leaves',bFilter:'Filter',bFiltCond:'Filter condition',
+  sup:'Supply static',ret:'Return static',fdrop:'Filter drop',cdrop:'Coil drop',meter:'Metering device',mode:'Mode',uName:'System name',jobName:'Job name',callN:'Customer name',callA:'Address',callR:'Reason for the call',bOrient:'Furnace or air handler position',bFlow:'Which way the air leaves',bFilter:'Filter',bFiltCond:'Filter condition',
   bCoil:'Coil type',bSec:'Secondary drain protection',bMeter:'Metering device (drawing)',bDrainValve:'Drain valve',bVent:'Vent',bStand:'Stand',bAttic:'Attic',bPlenC:'Plenum condition',bPsSrc:'Static pressure: measured or estimated',uFinish:'Cabinet colour',
   fin:'Outdoor unit colour',pad:'Pad',wall:'Distance from the wall',gut:'Gutter',cov:'Suction line insulation',run:'How the line set runs',disc:'Disconnect',surge:'Surge protector',hs:'Hard start kit',wind:'Line set wind',tie:'Tie-downs',comp:'Compressor kind',side:'Sides'};
 const AW_STAT={ok:'Good',attn:'Needs attention',missing:'Missing'};
@@ -10302,7 +10317,7 @@ function awPlan(P){const D=JSON.parse(AppCore.jobGet().before),F=JSON.parse(P.bj
     Object.keys(fc).forEach(p=>{const have=new Set((Array.isArray(dc[p])?dc[p]:[]).map(ck)),was=new Set(bc&&Array.isArray(bc[p])?bc[p].map(ck):[]),nw=(Array.isArray(fc[p])?fc[p]:[]).filter(x=>!have.has(ck(x))&&!was.has(ck(x)));
       if(nw.length){take.push({id:du.bUid,key:'codes:'+p,v:nw});cnt.codes+=nw.length}})});
   // the house's own: the Runout screen's single duct (gathered) and the job name (this device's)
-  const hM=new Map(AW_HOUSE.map(k=>['h:'+k,{cls:'G',cat:'x'}]).concat([['h:jobName',{cls:'D',cat:'x'}]]));
+  const hM=new Map(AW_HOUSE.map(k=>['h:'+k,{cls:'G',cat:'x'}]).concat([['h:jobName',{cls:'D',cat:'x'}]],CALL_K.map(k=>['h:'+k,{cls:'D',cat:'x'}])));
   hM.forEach((m,key)=>{const k=key.slice(2);decide('',key,D[k],F[k],B?B.H[k]:null,!!B,m.cls,S_INIT[k],m.cat,'')});
   // systems the file has and this device doesn't
   const newU=[];FU.forEach((fu,i)=>{if(DU.some(u=>u.bUid===fu.bUid))return;if(DU.length+newU.length>=AW_MAXU){cnt.sysFull++;return}newU.push({u:fu,name:awSysName(fu,i)})});cnt.sys=newU.length;
@@ -10426,15 +10441,17 @@ function jobShow(mode){const v=$('jobView');if(mode)JV.mode=mode;if(mode&&mode!=
 function jobClose(){JV.packing=0;JV.file=null;JV.P=null;JV.M=null;JV.sub='';JV.picks=null;JV.go=null;JV.mode='';JV.msg='';JV.err='';const v=$('jobView');v.hidden=true;v.innerHTML='';const b=JV.back;JV.back=null;if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
 function jobPick(){const i=$('jobFile');i.value='';i.click()}
 const jobPbBox=()=>{const o=pbGet();if(!o)return '';const n=pbName(o);
-  return `<div class="phmeter jobpb"><p><b>Put back</b> brings back <b>${esc(n)}</b>, the job replaced ${esc(jobDay(o.at))}. The job on screen, ${esc(jobLabelJ(AppCore.jobGet().before))}, takes its place, so you can switch back. Undo is cleared.</p><button type="button" class="cta jobsec" data-job="putback"${JV.busy?' disabled':''}>Put back ${esc(n)}</button></div>`};
+  return `<div class="phmeter jobpb"><p><b>Put back</b> brings back <b>${esc(n)}</b>, the job replaced ${esc(jobDay(o.at))}, kept until ${esc(pbDate(pbUntil(o)))}. The job on screen, ${esc(jobLabelJ(AppCore.jobGet().before))}, takes its place, so you can switch back. Undo is cleared.</p><button type="button" class="cta jobsec" data-job="putback"${JV.busy?' disabled':''}>Put back ${esc(n)}</button></div>`};
 function jobNameBox(){const cur=AppCore.jobGet(),n=AppCore.jobName(),fb=(()=>{try{const o=JSON.parse(cur.before);o.jobName='';return jobLabel(o)}catch(e){return ''}})();
   return `<label class="jobnm"><span>Job name</span><input id="jobNm" type="text" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(n)}" placeholder="${esc(fb)}"></label><p class="note jobnote">Saved with this house and used in the file’s name.${n?'':' Empty: the systems’ names, brands and models are used.'}</p>`}
+/* (v199) the line that opens the call card: on a phone the top bar has no room for its own button, so the card is here, above the job name */
+function jobCallLine(){const w=callWho();return `<button type="button" class="jobphl" data-job="call"><span><b>Call</b> · ${w?esc(w):'empty'}</span><i aria-hidden="true">›</i></button>`}
 /* (v195) the line that opens Job photos */
 function jobPhLine(){const L=JP.L.filter(r=>r.h===S.hid),N=LP.L.filter(r=>r.h===S.hid),n=L.length+N.length,b=L.reduce((a,r)=>a+r.b,0)+N.reduce((a,r)=>a+lpBytes(r),0);
   return `<button type="button" class="jobphl" data-job="photos"><span><b>Job photos</b> · ${n?jobPl(n,'photo')+' · '+jobMB(b):'none yet'}</span><i aria-hidden="true">›</i></button>`}
 function jobPaint(){const v=$('jobView');if(v.hidden)return;const m=JV.mode;let b='';
   const say=JV.err?`<p class="jobmsg bad" role="alert">${esc(JV.err)}</p>`:JV.msg?`<p class="jobmsg" role="status">${esc(JV.msg)}</p>`:'';
-  if(m==='menu')b=jobNameBox()+jobPhLine()+say+awUndoBox()+`<div class="jobrow"><button type="button" class="cta" data-job="send">Send</button><button type="button" class="cta jobsec" data-job="pick">Open</button></div><p class="note">Send packs this job into one file for the share menu. Open reads a job file and shows what is in it before anything changes.</p>`+jobPbBox();
+  if(m==='menu')b=jobCallLine()+jobNameBox()+jobPhLine()+say+awUndoBox()+`<div class="jobrow"><button type="button" class="cta" data-job="send">Send</button><button type="button" class="cta jobsec" data-job="pick">Open</button></div><p class="note">Send packs this job into one file for the share menu. Open reads a job file and shows what is in it before anything changes.</p>`+jobPbBox();
   else if(m==='send'){const r=JV.file;b=jobNameBox()+jobPhLine();
     if(JV.packing)b+=`<p class="jobmsg" role="status">Packing the job…</p>`;
     else if(r){const sz=r.file.size,sh=jobCanShare(r.file),big=sz>JOB_MAX,nm=sh&&!shareBig(r.file)&&!r.saved?shareForm(r.file).name:r.file.name;b+=`<div class="phmeter"><p><b>${esc(nm)}</b></p><p class="note">${esc(r.label)} · ${jobPl(r.n,'photo')} · ${jobMB(sz)}</p>`
@@ -10475,7 +10492,7 @@ if($('jobView')){
     if(a==='close')jobClose();else if(a==='send'){JV.mode='send';jobSendStart()}else if(a==='pick')jobPick();else if(a==='share')jobShare();
     else if(a==='warn'){JV.warn=true;jobPaint()}else if(a==='nowarn'){JV.warn=false;jobPaint()}else if(a==='replace'){JV.warn=false;jobReplace()}
     else if(a==='sendfirst'){JV.warn=false;JV.P=null;JV.mode='send';jobSendStart()}else if(a==='lvsend'){JV.msg='';JV.err='';JV.mode='send';jobSendStart()}
-    else if(a==='lvback'){JV.file=null;JV.msg='';JV.err='';JV.mode='leave';jobPaint()}else if(a==='lvkeep')jobLeaveGo(false);else if(a==='lvdel')jobLeaveGo(true);else if(a==='addnew')jobAddNew();else if(a==='awlist'){JV.sub='list';JV.msg='';JV.err='';jobPaint()}else if(a==='awback'){JV.sub='';JV.msg='';jobPaint()}else if(a==='awundo')jobAddUndo();else if(a==='putback')jobPutBack();else if(a==='photos'){jobClose();jpOpen('job')}});
+    else if(a==='lvback'){JV.file=null;JV.msg='';JV.err='';JV.mode='leave';jobPaint()}else if(a==='lvkeep')jobLeaveGo(false);else if(a==='lvdel')jobLeaveGo(true);else if(a==='addnew')jobAddNew();else if(a==='awlist'){JV.sub='list';JV.msg='';JV.err='';jobPaint()}else if(a==='awback'){JV.sub='';JV.msg='';jobPaint()}else if(a==='awundo')jobAddUndo();else if(a==='putback')jobPutBack();else if(a==='photos'){jobClose();jpOpen('job')}else if(a==='call'){jobClose();callOpen()}});
   $('jobView').addEventListener('change',e=>{if(e.target.id==='jobNm')jobNameSet()});
   $('jobView').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jobNm'){e.preventDefault();e.target.blur()}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('jobView').hidden){e.preventDefault();e.stopImmediatePropagation();jobClose()}},true);
@@ -10486,6 +10503,201 @@ if($('jobView')){
   document.querySelectorAll('[data-jobr]').forEach(b=>b.addEventListener('click',()=>{JV.warn=false;JV.P=null;JV.msg='';JV.err='';
     if(b.dataset.jobr==='send'){jobShow('send');jobSendStart()}else if(pbGet()){jobShow('menu');jobPaint()}else jobPick()}))}
 if(window.__rc)window.__rc.job={pack:jobPack,read:jobRead,open:jobOpenFile,pb:pbGet,plan:awPlan,base:awBaseGet,JV:()=>JV};// (v198) plan, base, JV: for the checks
+/* ==================== (v199) the call card: who the call is for, where, and why ====================
+   From the user: step 1 of a call. The app is not a customer record (ServiceTitan is); the card is three fields for the call he's on:
+   the customer's name, the address and the reason for the call (S.callN, callA, callR: the house's own, like the job name, in both
+   scenarios). He can type any of them. His calls come in on ServiceTitan (sometimes Dispatch Field), which won't let him copy text, so
+   he takes a screenshot, taps Copy, deletes it and pastes it here: Paste reads the clipboard (on the iPad a Paste bubble shows beside the
+   button, and he taps it; Android's Chrome asks once to allow it), and the box beside it takes a long-press Paste on both. A picture is read
+   on the device by the label reader's Tesseract (RCLabel.lines) and thrown away at once: never stored, never a lesson, never a photo;
+   the reader is let go right after. Pasted text is taken as it is. He sees the lines read and a guess for each field, and nothing is
+   filled until he taps Use. A second paste adds to what's there: an empty field takes the new guess, a different one is offered and
+   what's there stays unless he picks the new one.
+   Reading the ServiceTitan Job screen (his description, guesses he checks): the name is the line under LOCATION / BILL TO; the address
+   the two lines under Address, ending before TAX ZONE and Calculate Distance and Drive Time; the reason Job summary, ' · ', Issue.
+   Everything else is ignored. A screen without its labels (Dispatch Field, say) gets no guesses: he taps the lines himself.
+   Learning: when he taps Use, the place each field's lines were found is counted, as a rule over the screen's own labels from a fixed
+   list (CALL_A): "the first line under Address", "the text after Issue:". Only those rules are kept ('runout-call-rules'): never text
+   read, never a picture, never a name. A rule used more often than the built-in one is tried first next time.
+   The card goes with the house: cleared when a new house starts (with the job name), carried by Send, Replace and Add what's new (each
+   field this device's by default, as the job name is). Use fills the job name with the street when the job name is empty or still the
+   street the card gave it. Shown small on the customer's option sheet (wkGlance); nowhere else in Client view. Reached by Call at the top
+   of the rail; on a phone (no rail, no room in the top bar) by the Call line at the top of the Job sheet */
+const CV={open:false,st:false,f:null,sel:'callN',fresh:'',L:[],kind:'',busy:false,ab:null,err:'',msg:'',ms:0,back:null};
+const CALL_F=[['callN','Customer name'],['callA','Address'],['callR','Reason for the call']],CALL_FN=Object.fromEntries(CALL_F);
+const CALL_J={callN:' ',callA:', ',callR:' · '},CALL_RK='runout-call-rules',CALL_DEF={callN:'loc.b1',callA:'addr.b1+addr.b2',callR:'sum.r0+iss.r0'};
+/* the ServiceTitan Job screen's own labels (p: as matched, lower case; d: as shown; c: a colon follows it; x: a short word, matched exactly) */
+const CALL_A=[{id:'loc',p:'location bill to',d:'LOCATION / BILL TO'},{id:'ask',p:'ask atlas',d:'Ask Atlas'},{id:'contact',p:'contact details',d:'Contact details'},
+  {id:'sched',p:'scheduled',d:'SCHEDULED',x:1},{id:'jobno',p:'job#',d:'JOB#',x:1},{id:'type',p:'type',d:'Type:',c:1,x:1},{id:'bu',p:'business unit',d:'Business Unit:',c:1},
+  {id:'sum',p:'job summary',d:'Job summary:',c:1},{id:'iss',p:'issue',d:'Issue:',c:1,x:1},{id:'nsys',p:'no of system s',d:'No. of System(s):',c:1},{id:'age',p:'age',d:'Age:',c:1,x:1},
+  {id:'spec',p:'special instruc',d:'Special Instruc:'},{id:'less',p:'less',d:'Less',x:2},{id:'arr',p:'arrival window',d:'Arrival Window'},{id:'starts',p:'starts',d:'STARTS',x:2},
+  {id:'ends',p:'ends',d:'ENDS',x:2},{id:'addr',p:'address',d:'Address',x:2},{id:'tax',p:'tax zone',d:'TAX ZONE'},{id:'calc',p:'calculate distance and drive time',d:'Calculate Distance and Drive Time'},
+  {id:'callrec',p:'call recording',d:'Call recording'},{id:'recest',p:'recommended estimates',d:'Recommended estimates'},{id:'pinned',p:'pinned notes',d:'Pinned notes'},
+  {id:'review',p:'review',d:'Review',x:2},{id:'dash',p:'dashboard',d:'DASHBOARD',x:2}],CALL_AI=Object.fromEntries(CALL_A.map(a=>[a.id,a]));
+const CALL_CORE=['loc','addr','sum','iss','tax','calc','sched','jobno','bu','type','arr'];
+const callWho=()=>[S.callN,S.callA].map(v=>String(v||'').trim()).filter(Boolean).join(' · ');
+const callNz=s=>String(s||'').toLowerCase().replace(/[^a-z0-9#]+/g,' ').trim();
+function callLev(a,b){const m=a.length,n=b.length;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
+/* is this line one of the screen's labels? {a, rest: what follows its colon on the same line} */
+function callAnchor(t){const z=callNz(t),w=z.split(' ');if(!z)return null;
+  for(const a of CALL_A){const pw=a.p.split(' '),head=w.slice(0,pw.length).join(' ');
+    if(a.x===2){if(z===a.p||z.length<=a.p.length+1&&callLev(z,a.p)<=(a.p.length>5?1:0))return {a,rest:''};continue}
+    if(a.x){if(head!==a.p)continue}else if(callLev(head,a.p)>Math.max(1,Math.round(a.p.length*0.15)))continue;
+    if(a.c){const i=t.indexOf(':');if(a.x&&(i<0||i>a.p.length+3))continue;return {a,rest:i>=0?t.slice(i+1).trim():''}}
+    return {a,rest:''}}
+  return null}
+/* lines as read: in reading order (row by row, left to right), the junk (a stray mark, a pin icon read alone) left out */
+function callPrep(raw){const L=raw.map(q=>({t:String(q.t||'').replace(/\s+/g,' ').trim(),x0:+q.x0||0,y0:+q.y0||0,x1:+q.x1||0,y1:+q.y1||0,ws:Array.isArray(q.ws)?q.ws.filter(w=>Array.isArray(w)&&w.length===3).map(w=>[+w[0]||0,+w[1]||0,String(w[2]||'')]):null})).filter(q=>q.t);
+  L.forEach(q=>{q.h=Math.max(4,q.y1-q.y0);q.cy=(q.y0+q.y1)/2});L.sort((a,b)=>a.cy-b.cy);const rows=[];
+  L.forEach(q=>{const r=rows[rows.length-1];if(r&&Math.abs(q.cy-r.cy)<0.5*Math.max(q.h,r.h)){r.L.push(q);r.cy=r.L.reduce((a,x)=>a+x.cy,0)/r.L.length;r.h=Math.max(r.h,q.h)}else rows.push({cy:q.cy,h:q.h,L:[q]})});// a row's middle: all of its pieces'
+  const out=[];rows.forEach(r=>{const R=[];r.L.sort((a,b)=>a.x0-b.x0).forEach(q=>{const p=R[R.length-1],h=p?Math.max(p.h,q.h):0;
+      if(p&&q.x0-p.x1<1.6*h&&(p.t.match(/[A-Za-z0-9]/g)||[]).length>=2){p.t+=(q.x0-p.x1<0.2*h?'':' ')+q.t;p.ws=p.ws&&q.ws?p.ws.concat(q.ws):null;p.x1=Math.max(p.x1,q.x1);p.y0=Math.min(p.y0,q.y0);p.y1=Math.max(p.y1,q.y1);p.h=Math.max(4,p.y1-p.y0);p.cy=(p.y0+p.y1)/2}// a line read in two pieces (a letter below the line, the pin beside the address)
+      else R.push({...q})});R.forEach(q=>{if((q.t.match(/[A-Za-z0-9]/g)||[]).length>=2)out.push(q)})});
+  // the address's pin: a mark of a letter or two, hanging left of its line, where the line below starts under the line's second word
+  out.forEach(q=>{const W=q.ws;if(!W||W.length<2||W[0][2].length>2||/^[A-Za-z]{2}$/.test(W[0][2]))return;
+    const B=out.find(b=>b!==q&&b.y0>q.y1-0.2*q.h&&b.y0-q.y1<1.2*q.h&&Math.abs(b.x0-W[1][0])<0.6*q.h);if(!B||B.x0-W[0][1]<0.15*q.h)return;
+    q.ws=W.slice(1);q.t=q.ws.map(w=>w[2]).join(' ');q.x0=W[1][0]});
+  out.forEach((q,i)=>{q.i=i;q.an=callAnchor(q.t)});return out}
+/* the lines under label line A, in its column, until another label or a wide gap: o is 1 for the first */
+function callBelow(L,A,o){const hA=A.h,C=L.filter(q=>q!==A&&q.y0>=A.y1-0.3*hA&&q.x0>=A.x0-1.5*hA&&q.x0<=A.x0+5*hA).sort((a,b)=>a.y0-b.y0);let prev=A.y1,n=0,lastCy=-1e9;
+  for(const q of C){if(q.y0-prev>3.5*Math.max(hA,q.h))return null;if(q.an)return null;if(Math.abs(q.cy-lastCy)<0.5*q.h)continue;n++;lastCy=q.cy;if(n===o)return q;prev=q.y1}return null}
+/* the value beside label line A: after its colon, else the line to its right on the same row; then the lines it wraps onto */
+function callBeside(L,A){let V=null,txt='';if(A.an&&A.an.rest){V=A;txt=A.an.rest}else{V=L.filter(q=>!q.an&&q.x0>A.x1&&Math.abs(q.cy-A.cy)<0.6*A.h).sort((a,b)=>a.x0-b.x0)[0]||null;txt=V?V.t:''}
+  if(!V||!txt)return null;const idx=[V.i];let prev=V;
+  for(const q of L.filter(q=>q.y0>V.y0+0.5*V.h).sort((a,b)=>a.y0-b.y0)){if(q.an||q.y0-prev.y1>0.9*V.h)break;if(q.x0<V.x0-V.h||q.x0>V.x0+15*V.h)continue;txt+=' '+q.t;idx.push(q.i);prev=q;if(idx.length>=3)break}
+  return {idx,t:txt}}
+/* one rule: parts like 'addr.b1' (the first line under Address) or 'iss.r0' (the text after Issue:) */
+const callRuleOk=r=>typeof r==='string'&&r.length<80&&r.split('+').every(p=>{const m=p.match(/^([a-z]+)\.(r0|b[1-6])$/);return m&&CALL_AI[m[1]]});
+function callRun(L,k,rule){const parts=[];
+  for(const p of rule.split('+')){const [id,w]=p.split('.'),A=L.find(q=>q.an&&q.an.a.id===id);if(!A)continue;
+    if(w==='r0'){const v=callBeside(L,A);if(v)parts.push(v)}else{const q=callBelow(L,A,+w.slice(1));if(q)parts.push({idx:[q.i],t:q.t})}}
+  if(!parts.length)return null;const v=callTidyVal(k,parts.map(p=>p.t));return v?{v,src:parts.flatMap(p=>p.idx),rule}:null}
+/* a field's words from lines: a label at the start of a line left off, the address's pin and anything run in from beside it cut */
+function callLineVal(q){return q.an&&q.an.rest?q.an.rest:q.t}
+function callCap(s,addr){if(/[a-z]/.test(s))return s;let t=s.toLowerCase().replace(/(^|[\s\-'’(\/.])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+  if(addr)t=t.replace(/,\s*([A-Za-z]{2})(?=\s+\d{5}|\s*$)/,(m,a)=>', '+a.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g,m=>m.toUpperCase()).replace(/\bPo Box\b/g,'PO Box');return t}
+function callTidyVal(k,T){T=T.map(t=>String(t||'').replace(/\s+/g,' ').trim()).filter(Boolean);
+  if(k!=='callR')T=T.map(t=>t.replace(/\s*\b(tax\s*zone|calculate distance|ask atlas|contact details)\b.*$/i,'').replace(/^\S{0,2}[^A-Za-z0-9\s,.#'’\-]\S{0,2}\s+/,'').replace(/^[^A-Za-z0-9]+/,'').replace(/^[A-Za-z]\s+(?=\d)/,'').trim()).filter(Boolean);
+  if(k==='callN')T=T.map(t=>callCap(t,false));if(k==='callA')T=T.map(t=>callCap(t,true));
+  return callClean(T.join(CALL_J[k]),k)}
+/* the rules he has confirmed, counted. Only rules over CALL_A's labels: no text, no picture, no name */
+function callRules(){let o={};try{o=JSON.parse(localStorage.getItem(CALL_RK)||'{}')||{}}catch(e){o={}}const R={};
+  CALL_K.forEach(k=>{R[k]={};const m=isObj(o[k])?o[k]:{};Object.keys(m).forEach(r=>{if(callRuleOk(r)&&+m[r]>0)R[k][r]=Math.min(999,+m[r]|0)})});return R}
+function callRuleOf(L,idx){const parts=[];
+  for(const i of idx){const q=L[i];if(!q)continue;let p='';
+    if(q.an&&q.an.rest)p=q.an.a.id+'.r0';
+    else{const left=L.filter(a=>a.an&&a.x1<q.x0&&Math.abs(a.cy-q.cy)<0.6*a.h).sort((a,b)=>b.x1-a.x1)[0];
+      if(left&&(!left.an.rest))p=left.an.a.id+'.r0';
+      else{const ups=L.filter(a=>a.an&&a.y1<=q.y0+0.3*a.h&&q.x0>=a.x0-1.5*a.h&&q.x0<=a.x0+5*a.h).sort((a,b)=>b.y0-a.y0);
+        for(const A of ups){for(let o=1;o<=6;o++)if(callBelow(L,A,o)===q){p=A.an.a.id+'.b'+o;break}if(p)break}}}
+    if(p&&!parts.includes(p))parts.push(p)}
+  return parts.length?parts.join('+'):''}
+function callLearn(){if(!CV.f||!CV.L.length)return;const R=callRules();let ch=false;
+  CALL_K.forEach(k=>{const f=CV.f[k];if(!f||!Array.isArray(f.src)||!f.src.length||!f.v)return;const r=callRuleOf(CV.L,f.src);if(!r||!callRuleOk(r))return;
+    R[k][r]=(R[k][r]||0)+1;ch=true;const ks=Object.keys(R[k]).sort((a,b)=>R[k][b]-R[k][a]);ks.slice(12).forEach(x=>delete R[k][x])});
+  if(ch)try{localStorage.setItem(CALL_RK,JSON.stringify(R))}catch(e){}}
+/* the best guess for each field: the rules he's confirmed most, the built-in one counted as 1.5 (so a rule of his own wins once he has
+   used it twice), the first one that finds something */
+function callGuess(L){const R=callRules(),G={};
+  CALL_K.forEach(k=>{const m={...R[k]},d=CALL_DEF[k];m[d]=Math.max(1.5,(m[d]||0)+0.5);const order=Object.keys(m).sort((a,b)=>m[b]-m[a]);G[k]=null;
+    for(const r of order){const g=callRun(L,k,r);if(g){G[k]=g;break}}});return G}
+function callDesc(rule){const P=String(rule||'').split('+').map(p=>p.split('.')).filter(([id])=>CALL_AI[id]),out=[];
+  for(const [id,w] of P){const a=CALL_AI[id],d=`“${a.d}”`;if(w==='r0'){out.push('after '+d);continue}if(out.some(s=>s.endsWith(d)&&s.includes('under')))continue;
+    const n=P.filter(q=>q[0]===id&&q[1]!=='r0').map(q=>+q[1].slice(1)).sort((x,y)=>x-y);
+    out.push(n.length>1&&n.every((v,i)=>v===i+1)?`the ${n.length} lines under ${d}`:n.length===1&&n[0]===1?'under '+d:`line${n.length>1?'s':''} ${n.join(', ')} under ${d}`)}
+  return out.join(', ')}
+/* a picture or text has been read: the lines, and each field's guess put beside what's there */
+function callTake(raw,ms){const L=callPrep(raw);if(!L.length){CV.err='No writing was found in that '+(CV.kind==='text'?'text':'picture')+'. Paste another, or type the fields.';callPaint();return}
+  const st=new Set(L.filter(q=>q.an&&CALL_CORE.includes(q.an.a.id)).map(q=>q.an.a.id)).size>=3;
+  if(!CV.st){CV.f={};CALL_K.forEach(k=>{const v=String(AppCore.houseGet(k)||'');CV.f[k]={v,src:null,how:v?'card':'none',alt:null}})}
+  CV.L=L;CV.st=true;CV.ms=ms||0;CV.scr=st;CV.fresh='';CV.err='';CV.msg='';
+  const G=st?callGuess(L):{};let first='';
+  CALL_K.forEach(k=>{const f=CV.f[k],g=G[k];f.alt=null;
+    if(!g){f.how=f.v?'kept':'none';f.src=null;if(!f.v&&!first)first=k;return}
+    if(!f.v){f.v=g.v;f.src=g.src;f.rule=g.rule;f.how='guess';return}
+    if(callNz(f.v)===callNz(g.v)){f.how='same';f.src=g.src;f.rule=g.rule;return}
+    f.how='offer';f.alt=g});
+  CV.sel=first||(CV.f[CV.sel]?CV.sel:'callN');callPaint()}
+/* ---- in: the Paste button, the long-press box, a picture or text ---- */
+const CALL_NONE='Nothing to paste. Take the screenshot, tap Copy, then come back and tap Paste.';
+async function callPasteBtn(){if(CV.busy)return;CV.err='';CV.msg='';
+  const C=navigator.clipboard;if(!C||typeof C.read!=='function'){if(C&&typeof C.readText==='function'){try{const t=await C.readText();if(t&&t.trim()){callText(t);return}}catch(e){}}
+    CV.err='This browser can’t read the clipboard from the button. Long-press the box beside it and choose Paste.';callPaint();return}
+  let items;try{items=await C.read()}catch(e){CV.err=e&&e.name==='NotAllowedError'?'Paste was cancelled, or this browser isn’t allowed to read the clipboard. Tap Paste, then the Paste bubble. Or long-press the box beside it and choose Paste.':e&&e.name==='DataError'?CALL_NONE:'The clipboard couldn’t be read. Long-press the box beside the button and choose Paste.';callPaint();return}
+  try{for(const it of items||[]){const t=(it.types||[]).find(x=>/^image\//.test(x));if(t){callPic(await it.getType(t));return}}
+    for(const it of items||[]){if((it.types||[]).includes('text/plain')){const t=await (await it.getType('text/plain')).text();if(t&&t.trim()){callText(t);return}}}}catch(e){}
+  CV.err=CALL_NONE;callPaint()}
+function callFromData(dt){if(!dt)return false;let f=null;try{f=[...(dt.files||[])].find(x=>/^image\//.test(x.type))||null;
+    if(!f)for(const it of dt.items||[])if(it.kind==='file'&&/^image\//.test(it.type)){f=it.getAsFile();if(f)break}}catch(e){f=null}
+  if(f){callPic(f);return true}const t=dt.getData?dt.getData('text/plain'):'';if(t&&t.trim()){callText(t);return true}return false}
+function callText(t){CV.kind='text';const raw=String(t).split(/\r?\n/).map((s,i)=>({t:s,x0:0,x1:Math.max(10,s.length*8),y0:i*24,y1:i*24+16})).slice(0,400);callTake(raw,0)}
+async function callPic(blob){if(CV.busy)return;if(!window.RCLabel||typeof RCLabel.lines!=='function'){CV.err='The reader isn’t here on this copy of the app. Type the fields.';callPaint();return}
+  CV.kind='pic';CV.busy=true;CV.err='';CV.msg='';CV.ab=new AbortController();callPaint();let r=null;
+  try{r=await RCLabel.lines(blob,{signal:CV.ab.signal})}
+  catch(e){r=null;if(e&&e.code==='cancelled')CV.msg='Reading stopped. Nothing changed.';else CV.err=e&&e.code==='photo'?'That picture couldn’t be opened. Paste another, or type the fields.':'The reader couldn’t read that picture. Type the fields, or try again.'}
+  finally{blob=null;CV.busy=false;CV.ab=null;try{if(!(LB&&LB.mode))RCLabel.stop()}catch(e){}}// the picture is gone, and the reader let go
+  if(r)callTake(r.lines,r.ms);else callPaint()}
+/* ---- out: Use, Clear and typing on the card. The job name follows the street while it's empty or still the street the card gave it ---- */
+const callStreet=a=>jobNameClean(String(a||'').split(',')[0]);
+function callCommit(vals,label){const patch={};CALL_K.forEach(k=>{if(k in vals)patch[k]=callClean(vals[k],k)});
+  const a0=String(AppCore.houseGet('callA')||''),jn=AppCore.jobName(),s0=callStreet(a0);let jset=null;
+  if('callA' in patch){const s1=callStreet(patch.callA);if(s1!==s0&&(!jn||jn===s0)){patch.jobName=s1;jset=s1}}
+  const ch=AppCore.houseSet(label||'Call card',patch);if(ch){tick();render()}return {ch,jset}}
+function callUse(){if(!CV.f)return;callLearn();const vals={};CALL_K.forEach(k=>{vals[k]=CV.f[k].v});const r=callCommit(vals);
+  CV.st=false;CV.f=null;CV.L=[];CV.err='';CV.msg=r.ch?'Filled in.'+(r.jset!=null?(r.jset?` Job name: ${r.jset}.`:' Job name cleared.'):''):'Nothing changed.';callPaint()}
+function callCancel(){CV.st=false;CV.f=null;CV.L=[];CV.err='';CV.msg='';callPaint()}
+/* ---- the panel ---- */
+function callOpen(){const v=$('callView');if(!v)return;if(v.hidden){CV.back=document.activeElement;v.hidden=false}CV.open=true;CV.msg='';CV.err='';callPaint();
+  const b=v.querySelector('[data-cv="paste"]');if(b)try{b.focus({preventScroll:true})}catch(e){}}
+function callClose(){if(CV.ab)try{CV.ab.abort()}catch(e){}CV.open=false;CV.st=false;CV.f=null;CV.L=[];CV.err='';CV.msg='';const v=$('callView');v.hidden=true;v.innerHTML='';const b=CV.back;CV.back=null;if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
+const CALL_HOW={guess:'',kept:'not on this screenshot: kept',none:'not found: tap a line, or type',same:'no change',pick:'your pick',typed:'typed',card:'on the card',offer:'kept what’s on the card'};
+function callFieldHTML(k){const f=CV.f[k],sel=CV.sel===k,how=f.how==='guess'?callDesc(f.rule):CALL_HOW[f.how]||'';
+  return `<div class="cvf${sel?' sel':''}" data-cvsel="${k}"><label for="cvi-${k}"><span>${CALL_FN[k]}</span><em>${esc(how)}</em></label>`
+    +`<input id="cvi-${k}" data-cvin="${k}" type="text" value="${esc(f.v)}" maxlength="${CALL_MAX[k]}" autocomplete="off" autocapitalize="${k==='callR'?'sentences':'words'}" enterkeyhint="done" placeholder="tap a line, or type">`
+    +(f.alt?`<p class="cvalt">New on this screenshot: <b>${esc(f.alt.v)}</b> <button type="button" data-cvalt="${k}">Use this</button></p>`:'')+`</div>`}
+function callLinesHTML(){const tag={};CALL_K.forEach(k=>{const f=CV.f[k];if(f&&Array.isArray(f.src))f.src.forEach(i=>{if(!tag[i])tag[i]=k})});const TN={callN:'Name',callA:'Address',callR:'Reason'};
+  return `<div class="cvlines" role="list">${CV.L.map(q=>{const k=tag[q.i];return `<button type="button" role="listitem" class="cvl${k?' k-'+k:q.an?' dim':''}" data-cvl="${q.i}">${k?`<span class="cvk">${TN[k]}</span>`:''}<span class="cvt">${esc(q.t)}</span></button>`}).join('')}</div>`}
+function callPaint(){const v=$('callView');if(!v||v.hidden)return;const say=CV.err?`<p class="jobmsg bad" role="alert">${esc(CV.err)}</p>`:CV.msg?`<p class="jobmsg" role="status">${esc(CV.msg)}</p>`:'';
+  const pasteRow=`<div class="cvpaste"><button type="button" class="cta" data-cv="paste"${CV.busy?' disabled':''}>Paste</button><div class="cvbox" contenteditable="true" inputmode="none" role="textbox" aria-label="Paste box: long-press here and choose Paste" data-cvbox></div></div>`;
+  let b='';
+  if(CV.busy)b=`<p class="cvread" role="status">Reading…</p><div class="jobrow"><button type="button" class="cta jobsec" data-cv="stop">Stop reading</button></div>`;
+  else if(CV.st){b=`<p class="cvhint">${CV.scr?'':'<b>This doesn’t look like the ServiceTitan Job screen, so nothing was guessed.</b> '}Tap a field, then tap a line to use it there. Tap more lines to add them. Or type in the field. Nothing is filled in until you tap Use.</p>`
+      +say+`<div class="cvgrid"><div class="cvflds">${CALL_K.map(callFieldHTML).join('')}<div class="jobrow"><button type="button" class="cta" data-cv="use">Use</button><button type="button" class="cta jobsec" data-cv="cancel">Cancel</button></div>`
+      +`<p class="note">Use fills the card${AppCore.jobName()?'':' and the job name (the street)'}. The ${CV.kind==='pic'?'picture is already gone':'text isn’t kept'}.${CV.kind==='pic'&&CV.ms?` Read in ${(CV.ms/1000).toFixed(1)} s.`:''}</p>`
+      +`<p class="cvagain">Another screenshot for this call? Copy it, then paste again.</p>${pasteRow}</div>`
+      +`<div><h3 class="cvlh">Lines read</h3>${callLinesHTML()}</div></div>`}
+  else{const val=k=>String(AppCore.houseGet(k)||''),any=CALL_K.some(k=>val(k));
+    b=`<p class="cvhint">Screenshot the call in ServiceTitan, tap Copy, then tap Paste here. On the iPad, tap the Paste bubble that shows. Or long-press the box beside the button and choose Paste. You can also type.</p>`+pasteRow+say
+      +CALL_K.map(k=>`<label class="cvc" for="cvc-${k}"><span>${CALL_FN[k]}</span><input id="cvc-${k}" data-cvc="${k}" type="text" value="${esc(val(k))}" maxlength="${CALL_MAX[k]}" autocomplete="off" autocapitalize="${k==='callR'?'sentences':'words'}" enterkeyhint="done"></label>`).join('')
+      +`<p class="note">Kept with this house and cleared when a new house starts. Goes with Send. The customer sees the name and address small on the option sheet.${AppCore.jobName()?` Job name: ${esc(AppCore.jobName())}.`:''}</p>`
+      +(any?`<div class="jobrow"><button type="button" class="cta jobsec" data-cv="clear">Clear the card</button></div>`:'')}
+  v.innerHTML=`<div class="phmhd"><h2>Call</h2><button type="button" data-cv="close" aria-label="Close">✕</button></div><div class="phmb">${b}</div>`;
+  v.classList.toggle('wide',!!CV.st)}
+function callPick(i){const k=CV.sel,f=CV.f&&CV.f[k],q=CV.L[i];if(!f||!q)return;let src=CV.fresh===k&&Array.isArray(f.src)?f.src.slice():[];
+  if(CV.fresh===k&&src.includes(i))src=src.filter(x=>x!==i);else if(CV.fresh===k)src.push(i);else src=[i];
+  CV.fresh=k;src.sort((a,b)=>a-b);f.src=src;f.alt=null;f.rule='';f.v=src.length?callTidyVal(k,src.map(j=>callLineVal(CV.L[j]))):'';f.how=src.length?'pick':'none';callPaint()}
+if($('callView')){const V=$('callView');
+  V.addEventListener('click',e=>{const t=e.target;let b;
+    if(b=t.closest('[data-cv]')){if(b.disabled)return;const a=b.dataset.cv;
+      if(a==='paste')callPasteBtn();else if(a==='close')callClose();else if(a==='use')callUse();else if(a==='cancel')callCancel();else if(a==='stop'){if(CV.ab)CV.ab.abort()}
+      else if(a==='clear'){const r=callCommit({callN:'',callA:'',callR:''},'Clear the call card');CV.msg=r.ch?'Cleared. Undo brings it back.':'';CV.err='';callPaint()}return}
+    if(b=t.closest('[data-cvalt]')){const f=CV.f&&CV.f[b.dataset.cvalt];if(f&&f.alt){Object.assign(f,{v:f.alt.v,src:f.alt.src,rule:f.alt.rule,how:'guess',alt:null});callPaint()}return}
+    if(b=t.closest('[data-cvl]')){callPick(+b.dataset.cvl);return}
+    if(b=t.closest('[data-cvsel]')){const k=b.dataset.cvsel;if(CV.sel!==k){CV.sel=k;CV.fresh='';V.querySelectorAll('.cvf').forEach(x=>x.classList.toggle('sel',x.dataset.cvsel===k))}}});
+  V.addEventListener('focusin',e=>{const k=e.target.dataset&&e.target.dataset.cvin;if(k&&CV.sel!==k){CV.sel=k;CV.fresh='';V.querySelectorAll('.cvf').forEach(x=>x.classList.toggle('sel',x.dataset.cvsel===k))}});
+  V.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.cvin;if(k&&CV.f&&CV.f[k]){const f=CV.f[k];f.v=t.value;f.src=null;f.rule='';f.how='typed';f.alt=null;CV.fresh='';return}
+    if(t.matches&&t.matches('[data-cvbox]')){const img=t.querySelector('img');const s=img?img.getAttribute('src')||'':'',tx=img?'':t.innerText;t.innerHTML='';
+      if(s&&/^(blob:|data:image\/)/.test(s))fetch(s).then(r=>r.blob()).then(callPic).catch(()=>{CV.err='That picture couldn’t be opened. Paste another, or type the fields.';callPaint()});else if(tx&&tx.trim())callText(tx)}});
+  V.addEventListener('paste',e=>{const t=e.target;if(!(t.closest&&t.closest('[data-cvbox]')))return;e.preventDefault();if(CV.busy)return;CV.err='';CV.msg='';if(!callFromData(e.clipboardData)){CV.err=CALL_NONE;callPaint()}});
+  V.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.cvc;if(!k||CV.st)return;const r=callCommit({[k]:t.value});
+    if(r.ch){CV.err='';CV.msg=r.jset!=null?(r.jset?`Job name: ${r.jset}.`:'Job name cleared.'):'';callPaint()}});
+  V.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('input[data-cvc],input[data-cvin]')){e.preventDefault();e.target.blur()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!V.hidden){e.preventDefault();e.stopImmediatePropagation();callClose()}},true);
+  document.querySelectorAll('[data-callr]').forEach(b=>b.addEventListener('click',callOpen));
+}
+/* an undo or a redo while the card is open: drawn again (unless he's typing in it). Hooked up once AppCore is there */
+function callOnHistory(){if(CV.open&&!CV.st&&!CV.busy){const a=document.activeElement;if(!(a&&a.dataset&&a.dataset.cvc))callPaint()}}
+if(window.__rc)window.__rc.call={CV,prep:callPrep,guess:callGuess,take:callTake,text:callText,pic:callPic,rules:callRules,open:callOpen,use:callUse,paste:callFromData};// for the checks
 /* ==================== (v195) Photo mode: photos taken in the app, kept on this device, carried by Send ====================
    From the user: his phone is his gathering tool and photos are most of what he gathers. The live camera (Scan) has a switch, Scan |
    Photo. On Photo the guide box and the reader rest and a shutter shows: each tap takes the largest picture the camera gives (a still
@@ -10542,7 +10754,15 @@ const jpPbH=()=>{try{const o=pbGet();return o?String(JSON.parse(o.before).hid||'
 function jpTrack(){JP.trk=(JP.trk||Promise.resolve()).then(jpTrack1).catch(()=>{});return JP.trk}
 async function jpTrack1(){if(!JP.ready)return;const here=new Set([S.hid,jpPbH()].filter(Boolean)),now=Date.now(),hs=new Set(JP.L.map(r=>r.h).concat(LP.L.map(r=>r.h)));
   for(const h of hs){const off=(JP.H[h]||{}).off||0;if(here.has(h)){if(off)await jpHPut(h,{off:0})}else if(!off)await jpHPut(h,{off:now})}
-  await jpSweep(here,now)}
+  await jpNoPhotos(here,hs);await jpSweep(here,now)}
+/* (v199) a house with no photos that is neither on screen nor waiting in Put back: its saved copy of the last file and its record (when it
+   was sent, its label) go at once. They can hold a name and an address now, and nothing else would ever clear them. A house with photos
+   keeps them until its photos go (jpDel) */
+async function jpNoPhotos(here,hs){const gone=new Set(Object.keys(JP.H).filter(h=>!here.has(h)&&!hs.has(h)));
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(AW_BASE)){const h=k.slice(AW_BASE.length);if(h&&!here.has(h)&&!hs.has(h))gone.add(h)}}}catch(e){}
+  if(!gone.size)return;const rec=[...gone].filter(h=>JP.H[h]);
+  if(rec.length){try{await jpTx(['h'],'readwrite',s=>{rec.forEach(h=>s.h.delete(h))});rec.forEach(h=>{delete JP.H[h]})}catch(e){}}
+  gone.forEach(h=>awBaseSet(h,null))}
 /* the backstop: a house not on screen and not in Put back, every photo of it sent, that left the screen more than 7 days ago: its photos
    (job photos and nameplates) are deleted on their own, and Job photos says so once. A photo never sent is never deleted on its own */
 const JP_AWAY=7*864e5,JP_AUTO='runout-jp-auto';
@@ -11507,7 +11727,7 @@ AppCore=(()=>{
   const K_AFTER='runout-check-after',K_UI='runout-check-ui',MAX=200,MERGE_MS=1100,QUIET=new Set(['unitIx','bLockDucts']),UK=new Set(UNITKEYS);
   const LABELS=[[/bOpt$/,'Option sheet'],[/bPos$/,'Move a duct'],[/bDuct$/,'Duct condition'],[/bSize$/,'Duct size'],[/bLen$/,'Duct length'],[/bCfm$/,'Room airflow'],[/bWye$/,'Wye'],
     [/b(Top|Near|Far|End)[NS]$/,'Plenum collars'],[/bPlenC$/,'Plenum condition'],[/bStat$/,'Mark a part'],[/bNote$/,'Note'],[/bAttic$/,'Attic'],[/b(Ret|Chase)/,'Return'],[/bFilt/,'Filter'],
-    [/bPlen/,'Supply plenum'],[/^jobName$/,'Job name'],[/:u[A-Z]/,'Equipment label'],[/^units#$/,'Add or remove a system'],[/^brandFin/,'Brand color'],[/bOut$/,'Outdoor unit'],[/:b[A-Z]/,'System setup'],[/^\d+:/,'Readings'],[/./,'Runout']];
+    [/bPlen/,'Supply plenum'],[/^jobName$/,'Job name'],[/^call[NAR]$/,'Call card'],[/:u[A-Z]/,'Equipment label'],[/^units#$/,'Add or remove a system'],[/^brandFin/,'Brand color'],[/bOut$/,'Outdoor unit'],[/:b[A-Z]/,'System setup'],[/^\d+:/,'Readings'],[/./,'Runout']];
   let scn='before',other=null,undo=[],redo=[],base=null,baseJ='',lastT=0,lastSig='',busy=0,fcheck=null,pend='',sim=false;
   /* isDragging: true from the moment a finger lands on the drawing or a parts card until it lifts. While it's true nothing synchronous runs
      on the house: no save, no history, no persistence, no airflow solve (ductFlows hands back its last answer), no design warm-up; the
@@ -11611,6 +11831,11 @@ AppCore=(()=>{
   function jobName(){if(scn==='before')return S.jobName||'';try{return other&&other.name==='before'?JSON.parse(other.j).jobName||'':S.jobName||''}catch(e){return S.jobName||''}}
   function setJobName(v){v=jobNameClean(v);if(v===jobName()&&v===(S.jobName||''))return false;
     named('Job name',()=>{S.jobName=v;if(other){try{const o=JSON.parse(other.j);o.jobName=v;other.j=JSON.stringify(o);store(keyOf(other.name),other.j)}catch(e){}}});return true}
+  // (v199) the house's own fields (the call card, and the job name with it): Your System's are the ones that count; a change lands in both
+  // scenarios as one undo step
+  function houseGet(k){if(scn==='before')return S[k];try{return other&&other.name==='before'?JSON.parse(other.j)[k]:S[k]}catch(e){return S[k]}}
+  function houseSet(label,patch){const ks=Object.keys(patch);if(ks.every(k=>houseGet(k)===patch[k]&&S[k]===patch[k]))return false;
+    named(label,()=>{Object.assign(S,patch);if(other){try{const o=JSON.parse(other.j);Object.assign(o,patch);other.j=JSON.stringify(o);store(keyOf(other.name),other.j)}catch(e){}}});return true}
   function init(){let ui={};try{ui=JSON.parse(localStorage.getItem(K_UI)||'{}')||{}}catch(e){ui={}}
     let aj=null;try{const raw=localStorage.getItem(K_AFTER);if(raw){const sv=JSON.parse(raw);if(isObj(sv)){const keep=json();busy++;try{loadSaved(sv);aj=json()}finally{load(keep);busy--}}}}catch(e){aj=null}
     if(aj){other={name:'after',j:aj};if(ui.dv===DV){aAuto=!!ui.auto;aFrom=String(ui.from||'')}else{aAuto=true;aFrom=''}}
@@ -11624,7 +11849,7 @@ AppCore=(()=>{
     hasAfter:()=>scn==='after'||!!(other&&other.name==='after'),
     // true while Our Design still follows Your System (rebuilt on every switch), false once it's been changed by hand
     get designFollows(){return aAuto},
-    snapshot:json,commit,quiet,setScenario,resetAfter,init,issuesBefore,beforeInfo,jobGet,checkHouse,jobPut,jobMerge,jobName,setJobName,
+    snapshot:json,commit,quiet,setScenario,resetAfter,init,issuesBefore,beforeInfo,jobGet,checkHouse,jobPut,jobMerge,jobName,setJobName,houseGet,houseSet,
     undo:()=>step(undo,redo,'undo'),redo:()=>step(redo,undo,'redo'),
     on:(ev,f)=>{if(!subs.has(ev))subs.set(ev,[]);subs.get(ev).push(f);return ()=>{const a=subs.get(ev),i=a.indexOf(f);if(i>=0)a.splice(i,1)}},
     get formulaCheck(){return fcheck},formulas:FORMULAS,checkFormulas,formulaCases,named,
@@ -11693,7 +11918,7 @@ function histStep(dir){if(!AppCore)return;const r=dir<0?AppCore.undo():AppCore.r
 function setMode(m){const c=m==='client';if(c&&activeScreen!=='build'){SHOW=true;if(buildSel==='sys'){buildSel='';buildSub=''}$('bPick').hidden=true;wkArm();location.hash='#build';syncCore();presentOn(true);return}
   if(c!==SHOW)setShow(c);syncCore()}
 function setReport(open){const p=$('bReport');if(!p||open===!p.hidden)return;p.hidden=!open;$('bStage').classList.toggle('rep',open);$('bReportBtn').setAttribute('aria-expanded',String(open));if(open){closeHelp();closeFilt();$('bPick').hidden=true}}
-AppCore.init();window.AppCore=AppCore;if(window.__rc)window.__rc.core=AppCore;
+AppCore.init();window.AppCore=AppCore;if(window.__rc)window.__rc.core=AppCore;AppCore.on('history',callOnHistory);AppCore.on('scenario',callOnHistory);// (v199) the call card
 hudFitSoon(true);window.addEventListener('resize',()=>hudFitSoon());if(MOD_KEY!=='⌘')document.querySelectorAll('#bHelpPop .hkeys kbd').forEach(k=>{if(k.textContent==='⌘')k.textContent='Ctrl'});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>hudFitSoon(true));
 AppCore.on('history',syncCore);AppCore.on('scenario',syncCore);
 $('hUndo').addEventListener('click',()=>histStep(-1));$('hRedo').addEventListener('click',()=>histStep(1));
