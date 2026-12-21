@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v197 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v198 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -10076,11 +10076,11 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
    file opened twice doubles nothing. Settings for this device and the library (lessons, manuals, saved runs, price list, scanned
    families) are never in the file and never touched.
    Open's choices: Replace the job on screen (after a warning; the job it replaces is kept for Put back, one level, and Put back swaps them,
-   so a Put back can itself be put back), or Add photos only (the file's photos, the house on screen untouched; only for the same house:
-   a photo is tied to its house's id and would never show on another one). 'runout-putback' holds the job kept for Put back until the
+   so a Put back can itself be put back), or (v198) Add what's new, which took the place of Add photos only (only for the same house:
+   what the file has that this device doesn't, photos included, keeping what was done here; see its own notes below). 'runout-putback' holds the job kept for Put back until the
    next Replace or Put back takes its place */
-const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v197',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
-const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null};
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v198',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null,M:null,sub:'',picks:null,undo:null};// (v198) M, sub, picks: Add what's new's plan, its list and the picks on it; undo: what its Undo takes back
 const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const jobPl=(n,w)=>n+' '+w+(n===1?'':'s');
@@ -10188,21 +10188,210 @@ async function jobSwap(J,photos){clearTimeout(JP.labT);await jpLabSave();const c
   const keep={v:1,at:Date.now(),before:cur.before,after:cur.after,auto:!!cur.auto,from:String(cur.from||'')};let added=[];
   try{added=await jobPhotosIn(photos||[])}catch(e){throw 'full'}
   try{localStorage.setItem(PB_KEY,JSON.stringify(keep))}catch(e){await jobPhotosOut(added);throw 'full'}
-  try{AppCore.jobPut(jobBrand(J.before),J.after?jobBrand(J.after):null,J.auto,J.from)}
+  try{AppCore.jobPut(jobBrand(J.before),J.after?jobBrand(J.after):null,J.auto,J.from);AW_HIST.u.length=AW_HIST.r.length=0}
   catch(e){try{if(prev==null)localStorage.removeItem(PB_KEY);else localStorage.setItem(PB_KEY,prev)}catch(e2){}await jobPhotosOut(added);throw 'full'}
   jobShown();jpTrack();return added}// (v197) the house let go from Put back starts its 7 days now
 const JOB_FULL='There isn’t room on this device. Nothing was changed.';
 const jobDiffSay=P=>P&&P.diff?` ${jobPl(P.diff,'photo')} ${P.diff===1?'has':'have'} a different tag on this device; this device’s ${P.diff===1?'tag was':'tags were'} kept.`:'';
 async function jobReplace(){const P=JV.P;if(!P||JV.busy)return;JV.busy=true;JV.err='';JV.msg='';const was=jobLabelJ(AppCore.jobGet().before);
-  try{const add=await jobSwap({before:P.bj,after:P.aj,auto:P.auto,from:P.from},P.photos);JV.P=null;JV.mode='done';await jpMarkOpened(P.hid,P.photos.map(p=>p.id));
+  try{const add=await jobSwap({before:P.bj,after:P.aj,auto:P.auto,from:P.from},P.photos);JV.P=null;JV.mode='done';awBasePut(P.hid,P);JV.undo=null;await jpMarkOpened(P.hid,P.photos.map(p=>p.id));// (v198) the copy Add what's new compares with
     JV.msg=`Opened ${P.name}.`+(add.length?` Added ${jobPl(add.length,'photo')}.`:'')+jobDiffSay(P)+` ${was} is kept for Put back.`}
   catch(e){JV.mode='open';JV.err=e==='full'?JOB_FULL:'The job couldn’t be opened. Nothing was changed.'}
   JV.busy=false;jobPaint()}
-async function jobAddPhotos(){const P=JV.P;if(!P||JV.busy||P.hid!==S.hid)return;JV.busy=true;JV.err='';JV.msg='';
-  try{const add=await jobPhotosIn(P.photos),n=P.photos.length-add.length;JV.P=null;JV.mode='done';await jpMarkOpened(P.hid,P.photos.map(p=>p.id));
-    JV.msg=add.length?`Added ${jobPl(add.length,'photo')} to ${jobLabelJ(AppCore.jobGet().before)}.`+(n?` ${n} ${n===1?'was':'were'} already here.`:'')+jobDiffSay(P)+' Nothing else changed.':'Those photos were already here. Nothing changed.'+jobDiffSay(P);render();if(AMV)ampPaint(true)}
-  catch(e){JV.err=JOB_FULL}
+/* ==================== (v198) Add what's new: what the file has that this device doesn't, keeping what was done here ====================
+   From the user: he gathers on his phone and finishes on his iPad, and Sends more than once. Add what's new (for a file of the house on
+   screen; it took the place of Add photos only) brings in what the file has that this device doesn't and keeps what was done here.
+   What it looks at, system by system (matched by their ids, bUid): gathered things (readings, scans, unit types, statuses, notes, fault
+   codes, the outdoor unit's record and quick picks, equipment set on its card, the attic, plenum and filter condition, duct statuses, the
+   Runout screen's single duct) and, as this device's by default, the setup and the names (AW_D). The drawing, Our Design and the option
+   sheet (AW_B; the file's Our Design) are never touched. A system the file has and this device doesn't is added whole (six at most).
+   The saved copy (runout-base:<house id>): the house record of the last file brought in by Replace or Add what's new, and its photos'
+   tags; never a photo. With it each thing is three-way: the file unchanged since then keeps this device's; this device unchanged since
+   then takes the file's; both changed goes on the list of differences. Without it (a house never brought in, or brought in before v198),
+   this device at the starting value takes the file's, the file at the starting value keeps this device's, and anything else is listed.
+   A file older than the saved copy lists every difference, this device's value picked. On the list the file's value is picked for
+   gathered things, this device's for setup and names, and for a note changed on both, both joined (this device's first, then ' · ').
+   Linked things are one line: a card's model, serial, year and brand with what the scan fills (unit type, tons, refrigerant, stages; the
+   furnace's or air handler's heat, efficiency, input, blower and width), and the capacitor's size, readings, test and the marks they set.
+   A status, condition or note for a duct this device doesn't have is left out and counted. Fault codes are added, never removed.
+   Photos: added by id (ones deleted here come back; counted as not on this device); a tag changed in the file goes through the same three
+   ways. All photos in the file count as sent (jpMarkOpened), as with Replace. The house change is one undo step ("Add what's new") in the
+   top bar's Undo; right after, the panel's Undo Add what's new also takes back the photos and tags it brought, until anything else
+   changes. The saved copy goes when the house's photos are all cleared (jpDel) */
+const AW_LABEL='Add what’s new',AW_BASE='runout-base:',AW_MAXU=6;
+const AW_D=new Set(['uName','avail','rated','bcfm','cfmTon','zones','bypass','zcall','bset','satemp','mode']);
+const AW_B=new Set(['bRet','bRetType','bTrans','bTakeoffs','bDist','bRuns','bPlenL','bPlenH','bPlenStock','bRetL','bRetH','bFiltW','bFiltH','bFiltD','bCabSize','bPos','bSize','bRetD','bFlexR','bWye','bLen','bCfm','bLoc','bRetChase','bChaseHook','bChase','bChaseMat','bRetAt','bTopN','bTopS','bNearN','bNearS','bFarN','bFarS','bEndN','bEndS','bOpt','bUid']);
+const AW_GRP={O:['uModelO','uSerialO','uYearO','uBrandO','sysType','tons','refr','stages'],I:['uModelI','uSerialI','uYearI','uBrand','uBrandX','bHeat','bEff','gAfue','gIn','bBlower','bCabW'],C:['uModelC','uSerialC','uYearC','uBrandC']};
+const AW_GN={O:'Outdoor unit: model, serial, year, brand, type, tons, refrigerant, stages',I:'Furnace or air handler: model, serial, year, brand, heat, efficiency, input, blower, width',C:'Coil: model, serial, year, brand'};
+const AW_CAP=['cH','cF','cTol','cV','rH','rF','cM','aH','vH','aF','vF','cAuto'],AW_IN=new Set(Object.values(AW_GRP).flat()),AW_MAPS=['bStat','bNote','bDuct'];
+const AW_HOUSE=Object.keys(S_INIT).filter(k=>!UNITKEYS.includes(k)&&!/^brandFin/.test(k)&&!['units','unitIx','hid','jobName','bLockDucts'].includes(k));
+const AW_LAB={cRated:'Capacitor check: rated µF',cMeas:'Capacitor check: measured µF',cAmps:'Capacitor check: amps',cVolts:'Capacitor check: volts',gIn:'Gas input',gSec:'Gas meter seconds',gAfue:'AFUE',gRise:'Temperature rise',gRiseLo:'Rated rise, low',gRiseHi:'Rated rise, high',
+  psuc:'Suction pressure',phead:'Head pressure',odt:'Outdoor temperature',rat:'Return air temperature',tsuc:'Suction line temperature',tliq:'Liquid line temperature',tdis:'Discharge temperature',camp:'Compressor amps',rla:'RLA',lra:'LRA',inrush:'Inrush amps',
+  sup:'Supply static',ret:'Return static',fdrop:'Filter drop',cdrop:'Coil drop',meter:'Metering device',mode:'Mode',uName:'System name',jobName:'Job name',bOrient:'Furnace or air handler position',bFlow:'Which way the air leaves',bFilter:'Filter',bFiltCond:'Filter condition',
+  bCoil:'Coil type',bSec:'Secondary drain protection',bMeter:'Metering device (drawing)',bDrainValve:'Drain valve',bVent:'Vent',bStand:'Stand',bAttic:'Attic',bPlenC:'Plenum condition',bPsSrc:'Static pressure: measured or estimated',uFinish:'Cabinet colour',
+  fin:'Outdoor unit colour',pad:'Pad',wall:'Distance from the wall',gut:'Gutter',cov:'Suction line insulation',run:'How the line set runs',disc:'Disconnect',surge:'Surge protector',hs:'Hard start kit',wind:'Line set wind',tie:'Tie-downs',comp:'Compressor kind',side:'Sides'};
+const AW_STAT={ok:'Good',attn:'Needs attention',missing:'Missing'};
+/* the saved copy */
+const awBaseRaw=h=>{try{return localStorage.getItem(AW_BASE+h)}catch(e){return null}};
+function awBaseGet(h){const r=awBaseRaw(h);if(!r)return null;try{const o=JSON.parse(r),H=isObj(o)&&typeof o.house==='string'?JSON.parse(o.house):null;
+  return isObj(H)&&H.hid===h?{made:typeof o.made==='string'?o.made:'',at:+o.at||0,H,tags:isObj(o.tags)?o.tags:{},size:r.length}:null}catch(e){return null}}
+function awBasePut(h,P){const tags={};P.photos.forEach(p=>{if(p.k==='job')tags[p.id]=[p.u,p.sel,p.sub,p.tn]});
+  try{localStorage.setItem(AW_BASE+h,JSON.stringify({v:1,at:Date.now(),made:P.made||'',house:P.bj,tags}));return true}catch(e){return false}}
+function awBaseSet(h,raw){try{if(raw==null)localStorage.removeItem(AW_BASE+h);else localStorage.setItem(AW_BASE+h,raw)}catch(e){}}
+/* the saved copy goes back and forth with the top bar's Undo and Redo of Add what's new: each step that changed the house keeps the copy
+   it replaced (in memory, as the history is; a Replace or Put back, which start the history over, clear it) */
+const AW_HIST={u:[],r:[]};
+function awHistStep(dir){const from=dir<0?AW_HIST.u:AW_HIST.r,to=dir<0?AW_HIST.r:AW_HIST.u,e=from.pop();if(!e)return;to.push({h:e.h,raw:awBaseRaw(e.h)});awBaseSet(e.h,e.raw)}
+/* blank is blank: '' and missing are the same */
+const awN=v=>v===undefined||v===null||v===''?null:v,awK=v=>JSON.stringify(Array.isArray(v)?v.map(awN):awN(v)),awEq=(a,b)=>awK(a)===awK(b);
+const awClone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+/* each system as one object (the one on screen read from the top of the record, where it lives) */
+function awUnits(o){const top={};UNITKEYS.forEach(k=>{if(k in o)top[k]=o[k]});
+  if(Array.isArray(o.units)&&o.units.length){const U=awClone(o.units),i=Math.max(0,Math.min(U.length-1,o.unitIx|0));U[i]=awClone(top);return U}return [awClone(top)]}
+const awDuctKey=k=>/^(r\d+[ab]?|ret)$/.test(k);
+function awDucts(u){const n=['bTopN','bNearN','bFarN','bEndN'].reduce((a,k)=>a+(+u[k]||0),0),s=new Set(['ret']),W=isObj(u.bWye)?u.bWye:{};
+  for(let i=0;i<n;i++){s.add('r'+i);if(W['r'+i]){s.add('r'+i+'a');s.add('r'+i+'b')}}return s}
+/* one system's things: key -> {v, cls 'G' gathered | 'D' this device's, st its starting value, cat 'rd' reading | 'sc' scan | 'x'} */
+function awItems(u){const M=new Map(),put=(k,v,cls,st,cat)=>M.set(k,{v:awClone(v),cls,st,cat});
+  UNITKEYS.forEach(k=>{if(AW_B.has(k)||AW_IN.has(k)||AW_MAPS.includes(k)||k==='bCodes'||k==='bOut')return;put('f:'+k,u[k],AW_D.has(k)?'D':'G',S_INIT[k],JOB_RD.includes(k)?'rd':'x')});
+  for(const g in AW_GRP)put('g:'+g,AW_GRP[g].map(k=>u[k]),'G',AW_GRP[g].map(k=>S_INIT[k]),'sc');
+  const o=isObj(u.bOut)?u.bOut:OUT_DEF,q=isObj(o.q)?o.q:{},st=isObj(u.bStat)?u.bStat:{};
+  Object.keys(OUT_DEF).forEach(k=>{if(k!=='q'&&!AW_CAP.includes(k))put('o:'+k,o[k],'G',OUT_DEF[k],'x')});
+  put('g:cap',AW_CAP.map(k=>o[k]).concat([q.ocap,st.ocap]),'G',AW_CAP.map(k=>OUT_DEF[k]).concat([null,null]),'rd');
+  Object.keys(q).forEach(k=>{if(k!=='ocap')put('q:'+k,q[k],'G',null,'x')});
+  AW_MAPS.forEach(m=>{const L=isObj(u[m])?u[m]:{};Object.keys(L).forEach(k=>{if(!(m==='bStat'&&k==='ocap'))put(m+':'+k,L[k],'G',null,'x')})});
+  return M}
+function awSet(u,key,v){const i=key.indexOf(':'),t=key.slice(0,i),k=key.slice(i+1),mapPut=(m,kk,x)=>{const L={...(isObj(u[m])?u[m]:{})};if(awN(x)==null)delete L[kk];else L[kk]=awClone(x);u[m]=L};
+  if(t==='f'){u[k]=awClone(v);return}
+  if(t==='g'&&k==='cap'){const o={...(isObj(u.bOut)?u.bOut:awClone(OUT_DEF))};AW_CAP.forEach((kk,j)=>{o[kk]=v[j]==null?OUT_DEF[kk]:v[j]});const q={...(isObj(o.q)?o.q:{})};if(awN(v[12])==null)delete q.ocap;else q.ocap=v[12];o.q=q;u.bOut=o;mapPut('bStat','ocap',v[13]);return}
+  if(t==='g'){AW_GRP[k].forEach((kk,j)=>{u[kk]=v[j]==null?awClone(S_INIT[kk]):awClone(v[j])});return}
+  if(t==='o'){u.bOut={...(isObj(u.bOut)?u.bOut:awClone(OUT_DEF)),[k]:awClone(v)};return}
+  if(t==='q'){const o={...(isObj(u.bOut)?u.bOut:awClone(OUT_DEF))},q={...(isObj(o.q)?o.q:{})};if(awN(v)==null)delete q[k];else q[k]=awClone(v);o.q=q;u.bOut=o;return}
+  if(AW_MAPS.includes(t))mapPut(t,k,v)}
+/* the words for a thing and its value */
+function awFieldName(k){if(AW_LAB[k])return AW_LAB[k];try{const l=document.querySelector(`label[for="${k}"]`);const t=l&&l.firstChild&&l.firstChild.nodeType===3?l.firstChild.textContent.replace(/[,:]\s*$/,'').trim():'';if(t)return t}catch(e){}return k}
+const awPartName=k=>k==='ret'?'Return duct':/^r\d+[ab]?$/.test(k)?'Duct '+(parseInt(k.slice(1),10)+1)+(/[ab]$/.test(k)?k.slice(-1).toUpperCase():''):(COMP[k]&&COMP[k].n)||k;
+function awLabel(key){const i=key.indexOf(':'),t=key.slice(0,i),k=key.slice(i+1);
+  if(t==='f'||t==='h')return awFieldName(k);if(t==='g')return k==='cap'?'Capacitor: size, readings, test and its marks':AW_GN[k];if(t==='o')return 'Outdoor unit: '+awFieldName(k).replace(/^./,c=>c.toLowerCase());
+  if(t==='q')return awPartName(k)+': what’s wrong';if(t==='bStat')return awPartName(k)+': status';if(t==='bNote')return awPartName(k)+': note';if(t==='bDuct')return awPartName(k)+': condition';if(t==='p')return 'Photo tag';return key}
+function awCapSay(v){const o={};AW_CAP.forEach((k,i)=>{o[k]=awN(v[i])});const two=(a,b)=>a==null&&b==null?'':(a==null?'–':a)+(b==null?'':'/'+b),sz=two(o.cH,o.cF),rd=two(o.rH,o.rF),run=two(o.aH,o.aF),vt=two(o.vH,o.vF),q=awN(v[12]);
+  const s=[sz?`${sz} µF ±${o.cTol}% ${o.cV} V`:'no size',rd?'read '+rd+' µF':'',run?'running '+run+' A at '+(vt||'–')+' V':'',q?'marked '+String(q).split(',').join(', '):''].filter(Boolean);return s.join(' · ')}
+function awSay(key,v){const t=key.slice(0,key.indexOf(':'));if(key.endsWith('g:cap')||key==='g:cap')return awCapSay(v);if(Array.isArray(v)){const s=v.map(awN).filter(x=>x!=null&&typeof x!=='object').map(String);return s.length?s.join(' · '):'blank'}
+  v=awN(v);if(v==null)return 'blank';if(t==='bStat'&&AW_STAT[v])return AW_STAT[v];if(t==='q')return String(v).split(',').join(', ');
+  if(isObj(v)){const s=Object.entries(v).filter(([,x])=>awN(x)!=null&&typeof x!=='object').map(([a,x])=>a+' '+x);return s.length?s.join(', '):'blank'}
+  if(typeof v==='boolean')return v?'yes':'no';return String(v)}
+const awSysName=(u,i)=>String((u&&u.uName)||'').replace(/[<>]/g,'').trim()||'System '+(i+1);
+/* ---- the plan: what Add what's new would do, from the file (P) and the device as it stands now. Changes nothing ---- */
+function awPlan(P){const D=JSON.parse(AppCore.jobGet().before),F=JSON.parse(P.bj),B=awBaseGet(P.hid),hid=P.hid;
+  const older=!!(B&&B.made&&P.made&&new Date(P.made)<new Date(B.made));
+  const DU=awUnits(D),FU=awUnits(F),BU=B?awUnits(B.H):[],bu=id=>BU.find(u=>u.bUid===id)||null;
+  const take=[],diff=[],cnt={rd:0,sc:0,x:0,codes:0,ductOut:0,sys:0,sysFull:0,ph:0,tags:0};
+  const decide=(id,key,d,f,b,hasB,cls,st,cat,where)=>{if(awEq(d,f))return;if(key.startsWith('bNote:')&&awN(d)!=null&&awN(f)!=null&&String(d).split(' · ').includes(String(f)))return;// a note already kept here with this one joined in
+    const lineDef=key.startsWith('bNote:')?'both':cls==='D'?'dev':'file',add=()=>{take.push({id,key,v:f});cnt[cat]=(cnt[cat]||0)+1};
+    const list=def=>diff.push({k:id+'|'+key,id,key,where,label:awLabel(key),d,f,def,cat});
+    if(older){list('dev');return}
+    if(hasB){if(awEq(f,b))return;if(awEq(d,b)){add();return}list(lineDef);return}
+    if(awEq(d,st)){add();return}if(awEq(f,st))return;list(lineDef)};
+  DU.forEach((du,i)=>{const fu=FU.find(u=>u.bUid===du.bUid);if(!fu)return;const b=bu(du.bUid),dM=awItems(du),fM=awItems(fu),bM=b?awItems(b):null,ducts=awDucts(du),where=DU.length>1?awSysName(du,i):'';
+    const keys=new Set([...dM.keys(),...fM.keys()]);
+    keys.forEach(key=>{const di=dM.get(key),fi=fM.get(key),meta=di||fi,mk=key.slice(0,key.indexOf(':'));
+      if(AW_MAPS.includes(mk)&&awDuctKey(key.slice(mk.length+1))&&!ducts.has(key.slice(mk.length+1))){if(fi&&awN(fi.v)!=null&&!awEq(di&&di.v,fi.v))cnt.ductOut++;return}
+      const bi=bM?bM.get(key):null;decide(du.bUid,key,di?di.v:null,fi?fi.v:null,bi?bi.v:null,!!b,meta.cls,meta.st,meta.cat,where)});
+    // fault codes: the file's new ones are added; none is removed
+    const dc=isObj(du.bCodes)?du.bCodes:{},fc=isObj(fu.bCodes)?fu.bCodes:{},bc=b&&isObj(b.bCodes)?b.bCodes:null,ck=x=>[x.c,x.p,x.m,x.d].join('|');
+    Object.keys(fc).forEach(p=>{const have=new Set((Array.isArray(dc[p])?dc[p]:[]).map(ck)),was=new Set(bc&&Array.isArray(bc[p])?bc[p].map(ck):[]),nw=(Array.isArray(fc[p])?fc[p]:[]).filter(x=>!have.has(ck(x))&&!was.has(ck(x)));
+      if(nw.length){take.push({id:du.bUid,key:'codes:'+p,v:nw});cnt.codes+=nw.length}})});
+  // the house's own: the Runout screen's single duct (gathered) and the job name (this device's)
+  const hM=new Map(AW_HOUSE.map(k=>['h:'+k,{cls:'G',cat:'x'}]).concat([['h:jobName',{cls:'D',cat:'x'}]]));
+  hM.forEach((m,key)=>{const k=key.slice(2);decide('',key,D[k],F[k],B?B.H[k]:null,!!B,m.cls,S_INIT[k],m.cat,'')});
+  // systems the file has and this device doesn't
+  const newU=[];FU.forEach((fu,i)=>{if(DU.some(u=>u.bUid===fu.bUid))return;if(DU.length+newU.length>=AW_MAXU){cnt.sysFull++;return}newU.push({u:fu,name:awSysName(fu,i)})});cnt.sys=newU.length;
+  // photos: new ones by id; a tag changed in the file, three ways
+  const nw=P.photos.filter(p=>!P.have.has(p.id));cnt.ph=nw.length;const tagTake=[];
+  P.photos.filter(p=>p.k==='job'&&P.have.has(p.id)).forEach(p=>{const r=JP.L.find(x=>x.id===p.id);if(!r)return;const tg=x=>[x.u,x.sel,x.sub],d=tg(r),f=tg(p),bt=B&&Array.isArray(B.tags[p.id])?B.tags[p.id].slice(0,3):null;
+    if(awEq(d,f))return;const one={k:'ph|'+p.id,id:p.id,key:'p:'+p.id,where:jobDay(p.at),label:'Photo tag',d:{u:r.u,sel:r.sel,sub:r.sub,tn:r.tn},f:{u:p.u,sel:p.sel,sub:p.sub,tn:p.tn},def:'file',cat:'tags'};
+    if(older){diff.push({...one,def:'dev'});return}if(bt){if(awEq(f,bt))return;if(awEq(d,bt)){tagTake.push(one.f&&{id:p.id,...one.f});cnt.tags++;return}diff.push(one);return}
+    if(!r.sel){tagTake.push({id:p.id,...one.f});cnt.tags++;return}if(!p.sel)return;diff.push(one)});
+  const design=AppCore.hasAfter()&&!AppCore.designFollows;
+  return {hid,older,base:!!B,baseMade:B?B.made:'',take,diff,newU,tagTake,cnt,design,devJ:JSON.stringify(D),
+    nothing:!take.length&&!diff.length&&!newU.length&&!nw.length&&!tagTake.length}}
+/* how a photo's tag reads */
+function awTagSay(t){if(!t||!t.sel)return 'untagged';let s=t.tn||t.sel;if(S.units&&S.units.length>1){const i=S.units.findIndex((u,j)=>(j===S.unitIx?S.bUid:u.bUid)===t.u);if(i>=0)s=unitName(i)+' · '+s}return s}
+const awLineSay=(L,side)=>L.key.startsWith('p:')?awTagSay(side):awSay(L.key,side);
+/* ---- apply: the device's record with the plan put in, and the picks on the list ---- */
+function awMerged(M,picks){const D=JSON.parse(M.devJ),U=awUnits(D),find=id=>U.find(u=>u.bUid===id),noteJoin=(a,b)=>[awN(a),awN(b)].filter(x=>x!=null).join(' · ');
+  const put=(id,key,v)=>{if(key.startsWith('h:')){D[key.slice(2)]=awClone(v);return}const u=find(id);if(!u)return;
+    if(key.startsWith('codes:')){const p=key.slice(6),L={...(isObj(u.bCodes)?u.bCodes:{})};L[p]=(Array.isArray(L[p])?L[p]:[]).concat(awClone(v)).slice(0,12);u.bCodes=L;return}awSet(u,key,v)};
+  M.take.forEach(t=>put(t.id,t.key,t.v));
+  M.diff.forEach(L=>{if(L.key.startsWith('p:'))return;const p=picks[L.k]||L.def;if(p==='file')put(L.id,L.key,L.f);else if(p==='both')put(L.id,L.key,noteJoin(L.d,L.f))});
+  M.newU.forEach(n=>U.push(awClone(n.u)));
+  const ix=Math.max(0,Math.min(U.length-1,D.unitIx|0));UNITKEYS.forEach(k=>{if(k in U[ix])D[k]=awClone(U[ix][k])});D.units=U;D.unitIx=ix;return D}
+function awTagPicks(M,picks){return M.tagTake.concat(M.diff.filter(L=>L.key.startsWith('p:')&&(picks[L.k]||L.def)==='file').map(L=>({id:L.id,...L.f})))}
+async function awTagPut(L){const R=L.map(t=>{const r=JP.L.find(q=>q.id===t.id);return r?{r,o:{...r,u:t.u,sel:t.sel,sub:t.sub,tn:t.tn}}:null}).filter(Boolean);if(!R.length)return;
+  await jpTx(['p'],'readwrite',s=>{R.forEach(x=>s.p.put(x.o))});R.forEach(x=>Object.assign(x.r,{u:x.o.u,sel:x.o.sel,sub:x.o.sub,tn:x.o.tn}))}
+/* the plan's list keys: the list shown must be the list applied */
+const awSig=M=>M.diff.map(L=>L.k+'='+awK(L.d)+'/'+awK(L.f)).join('|')+'#'+M.take.length+'#'+M.newU.length;
+async function jobAddNew(){const P=JV.P;if(!P||JV.busy||P.hid!==S.hid)return;JV.busy=true;JV.err='';JV.msg='';jobPaint();
+  if(AppCore.scenario==='after'&&AppCore.setScenario('before')){AppCore.quiet(()=>{});syncCore()}
+  let M;try{M=awPlan(P)}catch(e){JV.busy=false;JV.err='The file couldn’t be compared with this job. Nothing was changed.';jobPaint();return}
+  if(JV.M&&awSig(M)!==awSig(JV.M)){JV.M=M;JV.sub='';JV.busy=false;JV.msg='The job on this device changed since the summary was made. Here is the summary again.';jobPaint();return}
+  JV.M=M;if(M.nothing){JV.busy=false;JV.msg='Nothing new in this file. Nothing changed.';jobPaint();return}
+  const picks=JV.picks||{},cur=AppCore.jobGet(),tags=awTagPicks(M,picks),tagPrev=tags.map(t=>{const r=JP.L.find(x=>x.id===t.id);return r?{id:r.id,u:r.u,sel:r.sel,sub:r.sub,tn:r.tn}:null}).filter(Boolean);
+  let mj=null;try{mj=AppCore.checkHouse(awMerged(M,picks))}catch(e){mj=null}
+  if(!mj||JSON.parse(mj).hid!==P.hid){JV.busy=false;JV.err='The job couldn’t be put together. Nothing was changed.';jobPaint();return}
+  const baseWas=awBaseRaw(P.hid),hWas=JP.H[P.hid]?{...JP.H[P.hid],ids:[...(JP.H[P.hid].ids||[])]}:null;clearTimeout(JP.labT);await jpLabSave();
+  let added=[];try{added=await jobPhotosIn(P.photos.filter(p=>!P.have.has(p.id)))}catch(e){JV.busy=false;JV.err=JOB_FULL;jobPaint();return}
+  try{await awTagPut(tags)}catch(e){await jobPhotosOut(added);try{await awTagPut(tagPrev)}catch(e2){}JV.busy=false;JV.err=JOB_FULL;jobPaint();return}
+  let step=false;try{step=AppCore.jobMerge(jobBrand(mj),AW_LABEL)}catch(e){await jobPhotosOut(added);try{await awTagPut(tagPrev)}catch(e2){}JV.busy=false;JV.err=JOB_FULL;jobPaint();return}
+  if(step){AW_HIST.u.push({h:P.hid,raw:baseWas});if(AW_HIST.u.length>50)AW_HIST.u.shift();AW_HIST.r.length=0}
+  const kept=awBasePut(P.hid,P);await jpMarkOpened(P.hid,P.photos.map(p=>p.id));
+  tick();AppCore.quiet(render);syncCore();if(AMV)ampPaint(true);
+  JV.undo={hid:P.hid,step,post:AppCore.snapshot(),depth:AppCore.history().undo.length,added,tagPrev,baseWas,hWas,was:cur.before};
+  const c=M.cnt,picked=M.diff.length,bits=[];if(c.rd)bits.push(jobPl(c.rd,'reading'));if(c.sc)bits.push(jobPl(c.sc,'scan'));if(c.sys)bits.push(jobPl(c.sys,'system'));if(added.length)bits.push(jobPl(added.length,'photo'));
+  if(c.x+c.codes+c.tags)bits.push(jobPl(c.x+c.codes+c.tags,'other detail'));
+  JV.P=null;JV.M=null;JV.picks=null;JV.mode='done';
+  JV.msg=`Added what’s new to ${jobLabelJ(AppCore.jobGet().before)}`+(bits.length?': '+bits.join(', ')+'.':'.')+(picked?` ${jobPl(picked,'difference')} settled as you picked.`:'')
+    +(kept?'':' This device couldn’t keep a copy of the file, so next time every difference will be listed.')+' Your drawing, Our Design and the option sheet weren’t touched.';
   JV.busy=false;jobPaint()}
+/* the panel's undo: while nothing else has changed since */
+const awCanUndo=()=>{const U=JV.undo;if(!U||U.hid!==S.hid||!AppCore||AppCore.scenario!=='before')return false;if(AppCore.snapshot()!==U.post)return false;
+  return U.step?AppCore.history().undo.length===U.depth&&AppCore.undoLabel===AW_LABEL:true};
+async function jobAddUndo(){const U=JV.undo;if(!U||JV.busy)return;if(!awCanUndo()){JV.undo=null;JV.err='Something changed since, so Undo Add what’s new isn’t possible now. The top bar’s Undo still steps back.';jobPaint();return}
+  JV.busy=true;JV.err='';JV.msg='';jobPaint();
+  if(U.step){const r=AppCore.undo();if(r){tick();AppCore.quiet(render);syncCore();if(r.label===AW_LABEL)awHistStep(-1)}}else awBaseSet(U.hid,U.baseWas);
+  await jobPhotosOut(U.added);try{await awTagPut(U.tagPrev)}catch(e){}
+  if(U.hWas)await jpHPut(U.hid,U.hWas);else if(JP.H[U.hid])await jpHPut(U.hid,{sent:null,op:0,ids:[]});
+  render();if(AMV)ampPaint(true);JV.undo=null;JV.mode='done';JV.msg=`Took back Add what’s new: the job is as it was`+(U.added.length?`, the ${jobPl(U.added.length,'photo')} it added ${U.added.length===1?'is':'are'} gone`:'')+(U.tagPrev.length?`, and the tags it changed are back`:'')+'.';JV.busy=false;jobPaint()}
+/* the panel's pieces: the summary with its button, the list of differences, and the undo */
+function awSumBox(){const P=JV.P;if(!JV.M){try{JV.M=awPlan(P)}catch(e){return `<p class="jobmsg bad">The file couldn’t be compared with this job.</p>`}}
+  const M=JV.M,{L,N}=awSummary(M),n=M.diff.length,dis=JV.busy?' disabled':'';
+  let h=`<div class="phmeter"><p class="awhd"><b>${AW_LABEL}</b>${M.nothing?'':L.length?' will bring in:':': nothing new to bring in, only differences.'}</p>`;
+  if(M.nothing)h+=`<p class="note">Nothing new in this file. Everything in it is already on this device.</p>`;
+  else{h+=(L.length?`<ul class="jobsum">${L.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'')+`<p class="awhd">Kept as it is on this device:</p><ul class="jobsum"><li>The drawing, Our Design and the option sheet</li><li>Everything done here that isn’t in the file</li></ul>`;
+    if(n)h+=`<p class="note awdif">${n===1?'1 thing differs':n+' things differ'} between this device and the file. Check ${n===1?'it':'them'} first.</p>`}
+  h+=N.map(t=>`<p class="note">${esc(t)}</p>`).join('')+`</div>`;
+  if(!M.nothing)h+=n?`<button type="button" class="cta" data-job="awlist"${dis}>Check ${jobPl(n,'difference')}</button>`:`<button type="button" class="cta" data-job="addnew"${dis}>${AW_LABEL}</button>`;
+  return h}
+function awListBox(M,say){const P=JV.picks||(JV.picks={}),dis=JV.busy?' disabled':'';
+  let h=`<div class="phmeter"><p class="awhd"><b>${jobPl(M.diff.length,'difference')}</b> · tap a value to pick it</p>`;
+  M.diff.forEach((L,i)=>{const p=P[L.k]||L.def,d=awLineSay(L,L.d),f=awLineSay(L,L.f),both=L.key.startsWith('bNote:');
+    const btn=(w,t,v)=>`<button type="button" data-awp="${i}:${w}" aria-pressed="${p===w}"><span>${t}</span>${esc(v)}</button>`;
+    h+=`<div class="awrow"><p><b>${esc(L.label)}</b>${L.where?` <i>· ${esc(L.where)}</i>`:''}</p><div class="awch" role="group" aria-label="${esc(L.label)}">${btn('dev','This device',d)}${btn('file','The file',f)}${both?btn('both','Both',[awN(L.d),awN(L.f)].filter(x=>x!=null).join(' · ')):''}</div></div>`});
+  return h+`</div>`+say+`<button type="button" class="cta" data-job="addnew"${dis}>${AW_LABEL} with these picks</button><div class="jobrow"><button type="button" class="cta jobsec" data-job="awback"${dis}>Back</button></div>`}
+function awUndoBox(){if(!awCanUndo())return '';const U=JV.undo;
+  return `<div class="phmeter"><p>Undo takes back ${AW_LABEL}: the job as it was${U.added.length?`, and the ${jobPl(U.added.length,'photo')} it added`:''}${U.tagPrev.length?`, and the tags it changed`:''}. It stays here until anything else changes.</p><button type="button" class="cta jobsec" data-job="awundo"${JV.busy?' disabled':''}>Undo ${AW_LABEL}</button></div>`}
+/* the summary, in plain words */
+function awSummary(M){const c=M.cnt,L=[];
+  if(c.rd)L.push(`${jobPl(c.rd,'reading')} added or updated`);if(c.sc)L.push(`${jobPl(c.sc,'scanned card')} (model and serial) added or updated`);
+  if(c.x+c.codes)L.push(`${jobPl(c.x+c.codes,'other detail')} (statuses, notes, fault codes, equipment)`);if(c.tags)L.push(`${jobPl(c.tags,'photo tag')} updated`);
+  const ns=c.sys?`${jobPl(c.sys,'system')} (${M.newU.map(n=>n.name).join(', ')})`:'',np=c.ph?jobPl(c.ph,'photo'):'';
+  if(ns||np)L.push(`${[np,ns].filter(Boolean).join(' and ')} that ${c.sys+c.ph===1?'is':'are'} not on this device will be added`);
+  const N=[];if(c.ductOut&&!M.nothing)N.push(`${jobPl(c.ductOut,'status')} for ducts this device doesn’t have will be left out.`);
+  if(c.sysFull)N.push(`${jobPl(c.sysFull,'system')} will be left out: a house holds ${AW_MAXU} systems at most.`);
+  if(c.sys&&M.design)N.push(`Our Design was changed by hand, so it stays as it is. The new ${c.sys===1?'system isn’t':'systems aren’t'} in it.`);
+  if(M.older)N.push(`This file is older than the one brought in ${jobDay(M.baseMade)}. Its values may be out of date, so every difference keeps this device’s value unless you pick the file’s.`);
+  else if(!M.base)N.push('This device has no copy of an earlier file for this house, so everything that differs is listed.');
+  return {L,N}}
 async function jobPutBack(){const o=pbGet();if(!o||JV.busy)return;JV.busy=true;JV.err='';
   let bj=null,aj=null;try{bj=AppCore.checkHouse(JSON.parse(o.before));if(bj&&typeof o.after==='string')aj=AppCore.checkHouse({...JSON.parse(o.after),hid:JSON.parse(bj).hid})}catch(e){bj=null}
   if(!bj){try{localStorage.removeItem(PB_KEY)}catch(e){}JV.busy=false;JV.err='The job kept for Put back couldn’t be read, so it was let go. Nothing on screen changed.';jobPaint();return}
@@ -10210,7 +10399,7 @@ async function jobPutBack(){const o=pbGet();if(!o||JV.busy)return;JV.busy=true;J
   try{await jobSwap({before:bj,after:aj,auto:!!o.auto,from:String(o.from||'')},[]);JV.P=null;JV.mode='done';JV.msg=`Put back ${name}. ${was} is kept for Put back now, so one tap switches back.`}
   catch(e){JV.err=e==='full'?JOB_FULL:'Put back didn’t work. Nothing was changed.'}
   JV.busy=false;jobPaint()}
-async function jobOpenFile(file){if(!file)return;JV.mode='open';JV.P=null;JV.err='';JV.msg='';JV.busy=true;jobShow();jobPaint();
+async function jobOpenFile(file){if(!file)return;JV.mode='open';JV.P=null;JV.M=null;JV.sub='';JV.picks=null;JV.err='';JV.msg='';JV.busy=true;jobShow();jobPaint();
   try{JV.P=await jobRead(file)}catch(e){JV.err=JOB_ERR[typeof e==='string'&&JOB_ERR[e]?e:'damaged']}
   JV.busy=false;jobPaint()}
 /* ---- (v197) call photos: before a new house replaces the one on screen (Start a new house; Reset layout or a sample on a house of one
@@ -10234,7 +10423,7 @@ async function jobLeaveGo(del){const go=JV.go;if(!go||JV.busy)return;
   jobClose();go()}
 /* ---- the panel ---- */
 function jobShow(mode){const v=$('jobView');if(mode)JV.mode=mode;if(mode&&mode!=='leave'&&mode!=='send')JV.go=null;if(v.hidden){JV.back=document.activeElement;v.hidden=false}}
-function jobClose(){JV.packing=0;JV.file=null;JV.P=null;JV.go=null;JV.mode='';JV.msg='';JV.err='';const v=$('jobView');v.hidden=true;v.innerHTML='';const b=JV.back;JV.back=null;if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
+function jobClose(){JV.packing=0;JV.file=null;JV.P=null;JV.M=null;JV.sub='';JV.picks=null;JV.go=null;JV.mode='';JV.msg='';JV.err='';const v=$('jobView');v.hidden=true;v.innerHTML='';const b=JV.back;JV.back=null;if(b&&b.isConnected&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}
 function jobPick(){const i=$('jobFile');i.value='';i.click()}
 const jobPbBox=()=>{const o=pbGet();if(!o)return '';const n=pbName(o);
   return `<div class="phmeter jobpb"><p><b>Put back</b> brings back <b>${esc(n)}</b>, the job replaced ${esc(jobDay(o.at))}. The job on screen, ${esc(jobLabelJ(AppCore.jobGet().before))}, takes its place, so you can switch back. Undo is cleared.</p><button type="button" class="cta jobsec" data-job="putback"${JV.busy?' disabled':''}>Put back ${esc(n)}</button></div>`};
@@ -10245,7 +10434,7 @@ function jobPhLine(){const L=JP.L.filter(r=>r.h===S.hid),N=LP.L.filter(r=>r.h===
   return `<button type="button" class="jobphl" data-job="photos"><span><b>Job photos</b> · ${n?jobPl(n,'photo')+' · '+jobMB(b):'none yet'}</span><i aria-hidden="true">›</i></button>`}
 function jobPaint(){const v=$('jobView');if(v.hidden)return;const m=JV.mode;let b='';
   const say=JV.err?`<p class="jobmsg bad" role="alert">${esc(JV.err)}</p>`:JV.msg?`<p class="jobmsg" role="status">${esc(JV.msg)}</p>`:'';
-  if(m==='menu')b=jobNameBox()+jobPhLine()+say+`<div class="jobrow"><button type="button" class="cta" data-job="send">Send</button><button type="button" class="cta jobsec" data-job="pick">Open</button></div><p class="note">Send packs this job into one file for the share menu. Open reads a job file and shows what is in it before anything changes.</p>`+jobPbBox();
+  if(m==='menu')b=jobNameBox()+jobPhLine()+say+awUndoBox()+`<div class="jobrow"><button type="button" class="cta" data-job="send">Send</button><button type="button" class="cta jobsec" data-job="pick">Open</button></div><p class="note">Send packs this job into one file for the share menu. Open reads a job file and shows what is in it before anything changes.</p>`+jobPbBox();
   else if(m==='send'){const r=JV.file;b=jobNameBox()+jobPhLine();
     if(JV.packing)b+=`<p class="jobmsg" role="status">Packing the job…</p>`;
     else if(r){const sz=r.file.size,sh=jobCanShare(r.file),big=sz>JOB_MAX,nm=sh&&!shareBig(r.file)&&!r.saved?shareForm(r.file).name:r.file.name;b+=`<div class="phmeter"><p><b>${esc(nm)}</b></p><p class="note">${esc(r.label)} · ${jobPl(r.n,'photo')} · ${jobMB(sz)}</p>`
@@ -10262,29 +10451,31 @@ function jobPaint(){const v=$('jobView');if(v.hidden)return;const m=JV.mode;let 
     if(JV.busy&&!P)b=`<p class="jobmsg" role="status">Reading the file…</p>`;
     else if(!P)b=say+`<div class="jobrow"><button type="button" class="cta jobsec" data-job="pick">Choose another file</button></div>`+jobPbBox();
     else{const same=P.hid===S.hid,cur=AppCore.jobGet(),ident=same&&jobBrand(P.bj)===jobBrand(cur.before)&&(P.aj?!!cur.after&&jobBrand(P.aj)===jobBrand(cur.after):!cur.after),nw=P.photos.filter(p=>!P.have.has(p.id)).length,c=P.count;
-      const notes=[];if(P.diff)notes.push(`${jobPl(P.diff,'photo')} already here ${P.diff===1?'has':'have'} a different tag on this device. This device’s ${P.diff===1?'tag':'tags'} will be kept.`);
+      const notes=[];if(P.diff&&!same)notes.push(`${jobPl(P.diff,'photo')} already here ${P.diff===1?'has':'have'} a different tag on this device. This device’s ${P.diff===1?'tag':'tags'} will be kept.`);// (v198) the same house: Add what's new lists a changed tag, and Replace's warning says what Replace does
       if(P.bad)notes.push(`${jobPl(P.bad,'photo')} couldn’t be read and ${P.bad===1?'was':'were'} left out.`);if(P.other)notes.push(`${jobPl(P.other,'photo')} of a kind this version can’t show ${P.other===1?'was':'were'} left out.`);
       b=`<div class="phmeter"><p><b>${esc(P.name)}</b>${P.named?'':' <span class="note">(no job name)</span>'}</p><p class="note">Made ${esc(jobDay(P.made)||'at an unknown time')}${P.app?' · app '+esc(P.app):''} · ${jobMB(P.size)}</p>
         <ul class="jobsum"><li>${jobPl(c.sys,'system')}</li><li>${jobPl(c.rd,'reading')} entered</li><li>${jobPl(c.sc,'model and serial number')}</li><li>${jobPl(P.photos.length,'photo')}${P.photos.length?` (${P.photos.length-nw} already on this device)`:''}</li><li>Our Design: ${P.aj?'included':'not made yet'}</li></ul>${notes.map(t=>`<p class="note">${esc(t)}</p>`).join('')}</div>`+say;
       if(JV.mode==='open'&&JV.warn){const pb=pbGet(),cn=jobLabelJ(cur.before);
-        b+=`<div class="phmeter jobwarn" role="alert"><p><b>Replace ${esc(cn)} with ${esc(P.name)}?</b></p><ul class="jobsum"><li>${esc(cn)} is kept for Put back: one tap brings it back.</li>${pb?`<li>The job kept for Put back now, ${esc(pbName(pb))}, will be let go.</li>`:''}<li>Undo is cleared. Put back is the way back.</li><li>No photo on this device is removed.</li></ul>
+        b+=`<div class="phmeter jobwarn" role="alert"><p><b>Replace ${esc(cn)} with ${esc(P.name)}?</b></p><ul class="jobsum"><li>${esc(cn)} is kept for Put back: one tap brings it back.</li>${pb?`<li>The job kept for Put back now, ${esc(pbName(pb))}, will be let go.</li>`:''}<li>Undo is cleared. Put back is the way back.</li><li>No photo on this device is removed.</li>${P.diff?`<li>${jobPl(P.diff,'photo')} already here ${P.diff===1?'keeps its':'keep their'} tag on this device.</li>`:''}</ul>
           <button type="button" class="cta jobdanger" data-job="replace"${JV.busy?' disabled':''}>Replace</button><div class="jobrow"><button type="button" class="cta jobsec" data-job="sendfirst">Send ${esc(cn)} first</button><button type="button" class="cta jobsec" data-job="nowarn">Cancel</button></div></div>`}
+      else if(same&&JV.sub==='list'&&JV.M)b=awListBox(JV.M,say);// (v198) the list of differences, in place of the summary
       else{if(ident)b+=`<p class="jobmsg" role="status">This file matches the job on screen. There is nothing to change.</p>`;
-        b+=`<button type="button" class="cta" data-job="warn"${JV.busy||ident?' disabled':''}>Replace the job on screen</button>`
-          +`<button type="button" class="cta jobsec" data-job="addph"${!same||!nw||JV.busy?' disabled':''}>Add photos only${same&&nw?` (${nw} new)`:''}</button>`
-          +(!same?`<p class="note">Add photos only works when the file is the same house as the job on screen. This file is a different house.</p>`:!nw?`<p class="note">${P.photos.length?'All of this file’s photos are already on this device.':'This file has no photos.'}</p>`:`<p class="note">Adds the file’s new photos. The house on screen isn’t touched.</p>`)
+        if(same)b+=awSumBox();// (v198) Add what's new, for the same house: its summary and its button
+        b+=`<button type="button" class="cta${same?' jobsec':''}" data-job="warn"${JV.busy||ident?' disabled':''}>Replace the job on screen</button>`
+          +(!same?`<p class="note">Add what’s new works only for the same house as the job on screen. This file is a different house.</p>`:'')
           +`<div class="jobrow"><button type="button" class="cta jobsec" data-job="close">Cancel</button></div>`}}}
-  else if(m==='done')b=say+`<div class="jobrow"><button type="button" class="cta" data-job="close">Done</button></div>`+jobPbBox();
+  else if(m==='done')b=say+awUndoBox()+`<div class="jobrow"><button type="button" class="cta" data-job="close">Done</button></div>`+jobPbBox();
   v.innerHTML=`<div class="phmhd"><h2>${m==='leave'?JOB_LVT[JV.why]||JOB_LVT.new:m==='send'?'Send this job':m==='open'||m==='done'?'Open a job':'Job file'}</h2><button type="button" data-job="close" aria-label="Close">✕</button></div><div class="phmb">${b}</div>`}
 function jobNameSet(){const i=$('jobNm');if(!i)return;const ch=AppCore.setJobName(i.value);if(ch&&JV.mode==='send'){jobSendStart();return}
   // otherwise only the note changes: the panel isn't drawn again, so a tap on Send that took the focus from the field still lands
   const nt=$('jobView').querySelector('.jobnote');if(ch&&nt)nt.textContent='Saved with this house and used in the file’s name.'+(AppCore.jobName()?'':' Empty: the systems’ names, brands and models are used.')}
 if($('jobView')){
-  $('jobView').addEventListener('click',e=>{const b=e.target.closest('[data-job]');if(!b||b.disabled)return;const a=b.dataset.job;
+  $('jobView').addEventListener('click',e=>{const pk=e.target.closest('[data-awp]');if(pk&&JV.M&&!JV.busy){const [i,w]=pk.dataset.awp.split(':'),L=JV.M.diff[+i];if(L){(JV.picks||(JV.picks={}))[L.k]=w;jobPaint()}return}// (v198) a pick on the list
+    const b=e.target.closest('[data-job]');if(!b||b.disabled)return;const a=b.dataset.job;
     if(a==='close')jobClose();else if(a==='send'){JV.mode='send';jobSendStart()}else if(a==='pick')jobPick();else if(a==='share')jobShare();
     else if(a==='warn'){JV.warn=true;jobPaint()}else if(a==='nowarn'){JV.warn=false;jobPaint()}else if(a==='replace'){JV.warn=false;jobReplace()}
     else if(a==='sendfirst'){JV.warn=false;JV.P=null;JV.mode='send';jobSendStart()}else if(a==='lvsend'){JV.msg='';JV.err='';JV.mode='send';jobSendStart()}
-    else if(a==='lvback'){JV.file=null;JV.msg='';JV.err='';JV.mode='leave';jobPaint()}else if(a==='lvkeep')jobLeaveGo(false);else if(a==='lvdel')jobLeaveGo(true);else if(a==='addph')jobAddPhotos();else if(a==='putback')jobPutBack();else if(a==='photos'){jobClose();jpOpen('job')}});
+    else if(a==='lvback'){JV.file=null;JV.msg='';JV.err='';JV.mode='leave';jobPaint()}else if(a==='lvkeep')jobLeaveGo(false);else if(a==='lvdel')jobLeaveGo(true);else if(a==='addnew')jobAddNew();else if(a==='awlist'){JV.sub='list';JV.msg='';JV.err='';jobPaint()}else if(a==='awback'){JV.sub='';JV.msg='';jobPaint()}else if(a==='awundo')jobAddUndo();else if(a==='putback')jobPutBack();else if(a==='photos'){jobClose();jpOpen('job')}});
   $('jobView').addEventListener('change',e=>{if(e.target.id==='jobNm')jobNameSet()});
   $('jobView').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jobNm'){e.preventDefault();e.target.blur()}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('jobView').hidden){e.preventDefault();e.stopImmediatePropagation();jobClose()}},true);
@@ -10294,7 +10485,7 @@ if($('jobView')){
   $('hJob').addEventListener('click',()=>{JV.warn=false;JV.P=null;JV.msg='';JV.err='';jobShow('menu');jobPaint()});
   document.querySelectorAll('[data-jobr]').forEach(b=>b.addEventListener('click',()=>{JV.warn=false;JV.P=null;JV.msg='';JV.err='';
     if(b.dataset.jobr==='send'){jobShow('send');jobSendStart()}else if(pbGet()){jobShow('menu');jobPaint()}else jobPick()}))}
-if(window.__rc)window.__rc.job={pack:jobPack,read:jobRead,open:jobOpenFile,pb:pbGet};
+if(window.__rc)window.__rc.job={pack:jobPack,read:jobRead,open:jobOpenFile,pb:pbGet,plan:awPlan,base:awBaseGet,JV:()=>JV};// (v198) plan, base, JV: for the checks
 /* ==================== (v195) Photo mode: photos taken in the app, kept on this device, carried by Send ====================
    From the user: his phone is his gathering tool and photos are most of what he gathers. The live camera (Scan) has a switch, Scan |
    Photo. On Photo the guide box and the reader rest and a shutter shows: each tap takes the largest picture the camera gives (a still
@@ -10513,7 +10704,7 @@ function jpArm(k){JP.arm=k;jpPaint();clearTimeout(JP.armT);JP.armT=setTimeout(()
 async function jpDel(ids){const j=ids.filter(id=>id[0]==='j'),l=ids.filter(id=>id[0]==='l');
   if(j.length){try{await jpTx(['p','b'],'readwrite',s=>{j.forEach(id=>{s.p.delete(id);s.b.delete(id)})})}catch(e){return false}const s=new Set(j);JP.L=JP.L.filter(r=>!s.has(r.id));j.forEach(jpUrlFree)}
   for(const id of l)await lpDel(id);
-  const left=new Set(JP.L.map(r=>r.h).concat(LP.L.map(r=>r.h)));const gone=Object.keys(JP.H).filter(h=>!left.has(h));if(gone.length){try{await jpTx(['h'],'readwrite',s=>{gone.forEach(h=>s.h.delete(h))})}catch(e){}gone.forEach(h=>{delete JP.H[h]})}
+  const left=new Set(JP.L.map(r=>r.h).concat(LP.L.map(r=>r.h)));const gone=Object.keys(JP.H).filter(h=>!left.has(h));if(gone.length){try{await jpTx(['h'],'readwrite',s=>{gone.forEach(h=>s.h.delete(h))})}catch(e){}gone.forEach(h=>{delete JP.H[h];awBaseSet(h,null)})}// (v198) a house's photos all cleared: its saved copy of the last file goes too
   render();if(AMV)ampPaint(true);jpEst(true);return true}
 if($('jpView')){
   $('jpView').addEventListener('click',async e=>{const v=$('jpView');
@@ -11413,6 +11604,9 @@ AppCore=(()=>{
     clearTimeout(warmT);warm={from:'',j:''};ib={j:'',v:{issues:[],ducts:[],size:{},ret:null,q:{}}};
     busy++;try{for(const k of Object.keys(S))delete S[k];load(bj);scn='before';other=aj?{name:'after',j:aj}:null;aAuto=aj?!!auto:true;aFrom=aj?String(from||''):'';undo.length=0;redo.length=0;pend='';fixSel()}finally{busy--}
     document.body.dataset.scn=scn;rebase();persistUI();prewarm();emit('scenario',scn);emit('history',{did:'reset'})}
+  /* (v198) Add what's new: Your System (on screen; the caller has switched to it) becomes bj, a house already checked, as one undo step
+     called label. History is kept, so the top bar's Undo takes it back. Returns true when the house changed (an undo step was made) */
+  function jobMerge(bj,label){if(scn!=='before')return false;commit();const was=json();named(label,()=>{load(bj);fixSel()});return json()!==was}
   // the job's name lives in the house record, in both scenarios; Your System's is the one that counts
   function jobName(){if(scn==='before')return S.jobName||'';try{return other&&other.name==='before'?JSON.parse(other.j).jobName||'':S.jobName||''}catch(e){return S.jobName||''}}
   function setJobName(v){v=jobNameClean(v);if(v===jobName()&&v===(S.jobName||''))return false;
@@ -11430,7 +11624,7 @@ AppCore=(()=>{
     hasAfter:()=>scn==='after'||!!(other&&other.name==='after'),
     // true while Our Design still follows Your System (rebuilt on every switch), false once it's been changed by hand
     get designFollows(){return aAuto},
-    snapshot:json,commit,quiet,setScenario,resetAfter,init,issuesBefore,beforeInfo,jobGet,checkHouse,jobPut,jobName,setJobName,
+    snapshot:json,commit,quiet,setScenario,resetAfter,init,issuesBefore,beforeInfo,jobGet,checkHouse,jobPut,jobMerge,jobName,setJobName,
     undo:()=>step(undo,redo,'undo'),redo:()=>step(redo,undo,'redo'),
     on:(ev,f)=>{if(!subs.has(ev))subs.set(ev,[]);subs.get(ev).push(f);return ()=>{const a=subs.get(ev),i=a.indexOf(f);if(i>=0)a.splice(i,1)}},
     get formulaCheck(){return fcheck},formulas:FORMULAS,checkFormulas,formulaCases,named,
@@ -11493,7 +11687,7 @@ function goScenario(name){if(!AppCore||name===AppCore.scenario)return;tick();cro
   toast(name==='after'?'Our Design · the recommended system':'Your System · the house as found');flipFx(name)}
 // After made fresh from the house as found (the tech's changes to After go, and come back with undo)
 function restartAfter(){if(!AppCore)return;tick();const inAfter=AppCore.scenario==='after',go=()=>{if(AppCore.resetAfter()&&inAfter)AppCore.quiet(render)};if(inAfter)crossfade(go);else go();syncCore();toast('Our Design starts over from your system as found')}
-function histStep(dir){if(!AppCore)return;const r=dir<0?AppCore.undo():AppCore.redo();if(!r)return;tick();const go=()=>AppCore.quiet(render);if(r.moved){crossfade(go);flipFx(r.scenario)}else go();syncCore();
+function histStep(dir){if(!AppCore)return;const r=dir<0?AppCore.undo():AppCore.redo();if(!r)return;if(r.label===AW_LABEL)awHistStep(dir);/* (v198) the saved copy of the last file goes with it */tick();const go=()=>AppCore.quiet(render);if(r.moved){crossfade(go);flipFx(r.scenario)}else go();syncCore();
   toast((r.did==='undo'?'Undone: ':'Redone: ')+r.label.toLowerCase()+(r.moved?' · '+(r.scenario==='after'?'Our Design':'Your System'):''))}
 // Tech or Client: the engine's SHOW. Presenting always happens on the drawing
 function setMode(m){const c=m==='client';if(c&&activeScreen!=='build'){SHOW=true;if(buildSel==='sys'){buildSel='';buildSub=''}$('bPick').hidden=true;wkArm();location.hash='#build';syncCore();presentOn(true);return}
