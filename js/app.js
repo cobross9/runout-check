@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v199 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v200 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -10089,7 +10089,7 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
    so a Put back can itself be put back), or (v198) Add what's new, which took the place of Add photos only (only for the same house:
    what the file has that this device doesn't, photos included, keeping what was done here; see its own notes below). 'runout-putback' holds the job kept for Put back until the
    next Replace or Put back takes its place */
-const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v199',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v200',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
 const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null,M:null,sub:'',picks:null,undo:null};// (v198) M, sub, picks: Add what's new's plan, its list and the picks on it; undo: what its Undo takes back
 const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -11266,7 +11266,7 @@ async function lvRead(vd,g){LV.busy=true;const pm=!!LB.practice,gen=LV.gen,ctl=L
   lvUi();if((LV.found.model||LV.nf.model)&&(LV.found.serial||LV.nf.serial))lvDone()}// (v192) a near-miss two reads agree on settles its line too: the result screen asks for it
 /* Done, or both found: today's result screen, from the reads that agreed. Nothing agreed: the result screen says nothing was found,
    with New box on the last frame read (or the frame now, when nothing was read yet) */
-function lvDone(){if(LB.mode!=='live'||LB.pm)return;// (v195) not while the switch is on Photo: what was found waits for Scanconst fd=LV.found,nf=LV.nf||{},main=LVK.map(k=>fd[k]).concat(nf.model,nf.serial).find(Boolean),base=main?main.R:LV.last,vd=$('lblView').querySelector('video');
+function lvDone(){if(LB.mode!=='live'||LB.pm)return;const fd=LV.found,nf=LV.nf||{},main=LVK.map(k=>fd[k]).concat(nf.model,nf.serial).find(Boolean),base=main?main.R:LV.last,vd=$('lblView').querySelector('video');// (v195) not while the switch is on Photo: what was found waits for Scan
   let F=null,box=null;if(!base&&vd&&vd.videoWidth){const g=lvRegion(vd);F=document.createElement('canvas');F.width=vd.videoWidth;F.height=vd.videoHeight;try{F.getContext('2d').drawImage(vd,0,0,F.width,F.height)}catch(e){F.width=F.height=0;F=null}box=g?[g.x/g.vw,g.y/g.vh,(g.x+g.w)/g.vw,(g.y+g.h)/g.vh]:[0.05,0.05,0.95,0.95]}
   const keep=LV.keep.concat(LV.last&&!LV.last.use?[LV.last]:[]);LV.keep=[];LV.last=null;lvStop(true);
   if(!base&&!F){lblClose();return}
