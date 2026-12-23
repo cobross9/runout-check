@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v200 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v201 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -9,6 +9,8 @@
      'after' (Our Design) are full copies swapped in place; the one off screen waits serialized. History records every change
      {scenario, json, label}; a run of typing or one drag is one step. Our Design = fixHere (everything put right) + sizeHere (returns,
      then each room's duct a standard size at a time, right-sized back down) and follows Your System until the tech edits it.
+     (v201) Both scenarios are one house: when Your System becomes a new house (its tag, hid, changes) the Our Design off screen is let
+     go, from the device too, and made fresh at the next look; the new house's undo step keeps it, so Undo brings it back (commit, step).
    STORAGE ........................... 'runout-check' (Your System; where every earlier version saved, so old saves open as the house as
      found), 'runout-check-after' (Our Design), 'runout-check-ui' ({scn, auto, from, dv}). Every read is checked value by value against
      the defaults (loadSaved / fixInto / fixEnums); anything that doesn't fit falls back, so junk, missing or unreachable storage still
@@ -8680,7 +8682,10 @@ const PH={L:[],raw:new Set(),as:null,db:null,dl:undefined,on:false,live:false,q:
 const phNewHid=()=>freshId('h');
 // a sample or Reset layout starts this system over: on a house of one system that's the next house (its last one's photos never show on
 // it); with more than one, it's still this house, and its photos stay where they are
-const phNextHid=()=>(S.units||[]).length>1&&S.hid?S.hid:phNewHid();
+// (v201) on Our Design it's still this house too: a sample or Reset layout there changes the design, never the house it is for (before
+// v201 it gave Our Design a house tag of its own, so the two designs stood for different houses)
+const onDesign=()=>!!AppCore&&AppCore.scenario==='after';
+const phNextHid=()=>((S.units||[]).length>1||onDesign())&&S.hid?S.hid:phNewHid();
 const phOk=r=>!!r&&typeof r==='object'&&typeof r.id==='string'&&/^p[a-z0-9]{8,40}$/.test(r.id)&&Number.isFinite(+r.at)&&+r.at>0&&typeof r.sel==='string'&&!!r.sel&&typeof r.sub==='string';
 const phRec=(id,v)=>({id,a:typeof v.a==='string'?v.a:'',t:typeof v.t==='string'?v.t:'',at:+v.at,h:typeof v.h==='string'?v.h:'',u:typeof v.u==='string'?v.u.slice(0,40):'',sel:String(v.sel||''),sub:String(v.sub||''),w:v.w|0,hh:v.hh|0,b:v.b|0});
 const phKey=k=>{const i=k.indexOf('|');return i<0?[k,'']:[k.slice(0,i),k.slice(i+1)]};
@@ -9621,8 +9626,9 @@ document.addEventListener('keydown',e=>{const k=e.key;if((k!=='+'&&k!=='='&&k!==
 $('bPanel').addEventListener('click',e=>{const ps=e.target.closest('.chips[data-plenstock] button');if(ps){const v=ps.dataset.v;tick();S.bPlenStock=v==='auto'?'':v;render();return}const ra=e.target.closest('.chips[data-retat] button');if(ra){const c=ra.closest('.chips'),g=c.dataset.retat,o={...(S.bRetAt||{})};o[g]={...(o[g]||{}),[c.dataset.fld]:ra.dataset.v};if(o[g].f==='auto'&&c.dataset.fld==='f')delete o[g].p;S.bRetAt=o;tick();render();return}const cf=e.target.closest('[data-cfg] button');if(cf){setCfg(cf.closest('[data-cfg]').dataset.cfg,cf.dataset.v);return}const b=e.target.closest('.chips[data-key] button');if(!b)return;const k=b.closest('.chips').dataset.key;if(!(k in S))return;if(k==='bFlow'){flipFlow(b.dataset.v);return}if(COLF.includes(k)){tick();setCollars({[k]:Number(b.dataset.v)});render();return}tick();S[k]=isNaN(b.dataset.v)?b.dataset.v:Number(b.dataset.v);if(k==='bPlenH')S.bPlenStock='custom';if(k==='bCoil'&&S.bCoil==='slab'&&S.bHeat==='gas')S.bTrans=1;if(k==='bMeter')S.meter=S.bMeter==='piston'?'piston':'txv';if(['bOrient','bFlow','bHeat'].includes(k))bZ.scale=0;render()});
 $('bFlowSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)flipFlow(b.dataset.v)});
 function applyPreset(k,keep){const h0=S.hid;Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),bPos:{},bSize:{},bRetD:0,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bRetAt:{},bOut:JSON.parse(JSON.stringify(S_INIT.bOut)),bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1}});if(S.hid!==h0){S.jobName='';callBlank(S)}DUCTOK=false;if(!keep)buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;if(keep)_sysRefit=true;tick();render()}
-/* (v197) on a house of one system a sample is the next house, so the last house's photos are offered first */
-const sameHouse=()=>(S.units||[]).length>1&&!!S.hid;
+/* (v197) on a house of one system a sample is the next house, so the last house's photos are offered first
+   (v201) not on Our Design: a sample or Reset layout there changes Our Design only, for the same house, so no house is being left */
+const sameHouse=()=>((S.units||[]).length>1||onDesign())&&!!S.hid;
 function presetGo(k,keep){if(sameHouse())applyPreset(k,keep);else houseLeave('sample',()=>applyPreset(k,keep))}
 document.querySelector('[data-presets-b]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;presetGo(b.dataset.b)});
 $('bToRunout').addEventListener('click',()=>{const b=buildBudget();S.avail=Math.round(Math.max(0.05,b.avail)*100)/100;activeScreen='runout';location.hash='#runout';render();window.scrollTo({top:0,behavior:'smooth'})});
@@ -9772,9 +9778,12 @@ function unitSwitched(){DUCTOK=false;if(buildSel!=='sys')buildSel='';buildSub=''
 function useUnit(i){if(i===S.unitIx||!S.units[i])return;abortReads();S.units[S.unitIx]=unitSnap();S.unitIx=i;unitLoad(S.units[i]);unitSwitched()}
 function addUnit(){if(S.units.length>=6)return;abortReads();S.units[S.unitIx]=unitSnap();S.units.push(freshUnit(S.bAttic));S.unitIx=S.units.length-1;unitLoad(S.units[S.unitIx]);unitSwitched()}
 function delUnit(){if(S.units.length<2)return;abortReads();S.units.splice(S.unitIx,1);S.unitIx=Math.max(0,S.unitIx-1);unitLoad(S.units[S.unitIx]);unitSwitched()}
-function newHouse(){abortReads();S.units=[freshUnit(null)];S.unitIx=0;unitLoad(S.units[0]);S.bLockDucts=0;S.hid=phNewHid();S.jobName='';callBlank(S);unitSwitched()}// a new house: its photos start from none, and no job name (v194)
+/* (v201) a new house starts on Your System, whichever design is on screen: from Our Design, Your System comes up first (eqYours) and the
+   new house starts there (before v201 it only emptied Our Design, and Your System kept the whole last house). As the change is recorded,
+   AppCore lets the last house's Our Design go (commit) */
+function newHouse(){eqYours();abortReads();S.units=[freshUnit(null)];S.unitIx=0;unitLoad(S.units[0]);S.bLockDucts=0;S.hid=phNewHid();S.jobName='';callBlank(S);unitSwitched()}// a new house: its photos start from none, and no job name (v194)
 /* tap once to arm, again within 4 s to do it */
-function armU(kind){const del=kind==='del',sel=del?'[data-udel]':'[data-unew]';if(del?_uDel:_uNew){_uDel=_uNew=0;clearTimeout(_uT);if(del)delUnit();else houseLeave('new',newHouse);return}// (v197) the last house's photos offered first
+function armU(kind){const del=kind==='del',sel=del?'[data-udel]':'[data-unew]';if(del?_uDel:_uNew){_uDel=_uNew=0;clearTimeout(_uT);if(del)delUnit();else{eqYours();houseLeave('new',newHouse)}return}// (v197) the last house's photos offered first; (v201) from Our Design, Your System first, so the photos offered are its house's
   _uDel=del?1:0;_uNew=del?0:1;clearTimeout(_uT);const b=$('bPanel').querySelector(sel);if(b){b.classList.add('arm');b.textContent=del?'Tap again to remove '+unitName(S.unitIx):'Tap again to clear every system'}
   _uT=setTimeout(()=>{_uDel=_uNew=0;const x=$('bPanel').querySelector(sel);if(x){x.classList.remove('arm');x.textContent=del?'Remove this system':'Start a new house'}},4000)}
 /* the collars, face by face. Each run's own marks (its size, spot, length, condition, wye, note) are keyed by its place in the list, so when
@@ -10089,7 +10098,7 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
    so a Put back can itself be put back), or (v198) Add what's new, which took the place of Add photos only (only for the same house:
    what the file has that this device doesn't, photos included, keeping what was done here; see its own notes below). 'runout-putback' holds the job kept for Put back until the
    next Replace or Put back takes its place */
-const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v200',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v201',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
 const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null,M:null,sub:'',picks:null,undo:null};// (v198) M, sub, picks: Add what's new's plan, its list and the picks on it; undo: what its Undo takes back
 const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -11781,14 +11790,27 @@ AppCore=(()=>{
     if(name==='after'&&(!next||!keep&&aAuto&&aFrom!==hashJ(cur))){const h=hashJ(cur);next=warm.from===h?warm.j:deriveAfter(cur);aAuto=true;aFrom=h}
     if(!next)return false;
     other={name:scn,j:cur};scn=name;load(next);store(keyOf(scn),next);store(keyOf(other.name),other.j);return true}
+  /* (v201) Our Design belongs to the house Your System holds. When a recorded change gives Your System a new house (a new house tag, hid:
+     Start a new house, or Reset layout or a sample on a house of one system), the design waiting to one side is the last house's. It is
+     let go there and then, from the device too, so nothing of the last house is left in Our Design or in a file from Send; Our Design is
+     made fresh from the new house at the first look, as on a first start. The undo step for the new house keeps what was let go
+     (d: {j, auto, from}; j null when there was no Our Design yet), so Undo brings the last house back whole and Redo lets it go again
+     (step). Nothing here runs at start-up: an Our Design left on a device by an earlier version stays until the tech's own tap */
+  const designNow=()=>({j:other&&other.name==='after'?other.j:null,auto:aAuto,from:aFrom});
+  function designPut(d){if(scn!=='before')return;clearTimeout(warmT);warm={from:'',j:''};
+    if(d.j){other={name:'after',j:d.j};store(K_AFTER,d.j)}else{other=null;try{localStorage.removeItem(K_AFTER)}catch(e){}}
+    aAuto=!!d.auto;aFrom=String(d.from||'')}
   function commit(){if(busy||dragging)return;if(!base){rebase();return}const now=prints(),ch=changed(base,now);
     if(!ch.length){baseJ=json();if(scn==='before')prewarm();return}// nothing in the house changed (another system opened, the lock): just remember where things stand
-    const sig=ch.join('|'),t=Date.now(),top=undo[undo.length-1];
-    if(pend||!(top&&t-lastT<MERGE_MS&&sig===lastSig&&top.scn===scn)){undo.push({scn,j:baseJ,label:pend||labelOf(ch)});if(undo.length>MAX)undo.shift()}
+    const sig=ch.join('|'),t=Date.now(),top=undo[undo.length-1],nh=scn==='before'&&ch.includes('hid');// (v201) nh: Your System is a new house now
+    if(pend||!(top&&t-lastT<MERGE_MS&&sig===lastSig&&top.scn===scn)){const e={scn,j:baseJ,label:pend||labelOf(ch)};if(nh)e.d=designNow();undo.push(e);if(undo.length>MAX)undo.shift()}
+    if(nh&&other)designPut({j:null,auto:false,from:''});// (v201) the last house's Our Design goes, kept by that undo step alone; what is stored then reads as on a first start
     if(scn==='after'&&aAuto)aAuto=false;// changed by hand: Our Design is the tech's own now
     redo.length=0;base=now;baseJ=json();lastT=t;lastSig=sig;store(keyOf(scn),baseJ);persistUI();if(scn==='before')prewarm();emit('history',{did:'change'})}// a change recorded is a change stored, whatever path made it
   function step(from,to,did){commit();const e=from.pop();if(!e)return null;let moved=false;busy++;
-    try{if(e.scn!==scn)moved=swapRaw(e.scn,true);to.push({scn,j:json(),label:e.label});load(e.j);fixSel();if(scn==='after')aAuto=false}finally{busy--}
+    try{if(e.scn!==scn)moved=swapRaw(e.scn,true);const back={scn,j:json(),label:e.label};
+      if(e.d&&scn==='before'){back.d=designNow();designPut(e.d)}// (v201) a new house's step: the Our Design it kept goes back, and the one in its place is kept the same way
+      to.push(back);load(e.j);fixSel();if(scn==='after')aAuto=false}finally{busy--}
     document.body.dataset.scn=scn;persistUI();return {did,label:e.label,scenario:scn,moved}}
   // one step, by name: everything fn changes (a part dropped from the tray can touch several settings and render more than once) lands as a
   // single undo step called label, never merged into the step before or after it
