@@ -9,9 +9,9 @@ const HERE = new URL('../surfaces/', import.meta.url).href;
    map    [picture, its average color, how much of its pattern shows]: the average becomes c, only the pattern comes from the picture
    n      [bump picture, how strong]
    rm     [roughness picture, its average, how much of it shows]
-   tile   inches one picture covers;  turn = the picture's grain runs the other way
+   tile   inches one picture covers; a picture may name its own at the end of its list, one number or [wide, high];  turn = its grain runs the other way
    dust   how much dust lies on its upward faces;  smudge = how uneven its shine is;  fins = to the inch, drawn as lines */
-const LUMBER = [185, 158, 130], PLY = [126, 97, 65], OSB = [187, 151, 113], GRAY = [160, 160, 160], ZINC = [113, 115, 115];
+const LUMBER = [185, 158, 130], PLY = [202, 175, 136], OSB = [187, 151, 113], GRAY = [160, 160, 160], ZINC = [113, 115, 115];
 export const SURFACES = {
   paint: { c: 'job', r: .36, m: 0, n: ['peel-n', .11], tile: 3, dust: .42, smudge: .34 },
   embossed: { c: 'job', r: .44, m: 0, n: ['leather-n', .5], tile: 4, dust: .42, smudge: .22 },
@@ -41,7 +41,7 @@ export const SURFACES = {
   liner: { c: '#303136', r: .92, m: 0, map: ['fiberboard-c', GRAY, .7], n: ['fiberboard-n', .8], tile: 7, dust: .3, smudge: 0 },
   wood: { c: '#d9bd92', r: .72, m: 0, map: ['lumber-c', LUMBER, 1], n: ['lumber-n', .6], rm: ['lumber-r', .68, .5], tile: 19.7, turn: 1, dust: .3, smudge: .1 },
   osb: { c: '#c6a779', r: .74, m: 0, map: ['osb-c', OSB, 1], n: ['osb-n', .7], rm: ['osb-r', .58, .4], tile: 66, dust: .35, smudge: .1 },
-  plywood: { c: '#cfb085', r: .72, m: 0, map: ['plywood-c', PLY, .8], n: ['plywood-n', .6], tile: 19.7, dust: .35, smudge: .1 },
+  plywood: { c: '#cfb085', r: .74, m: 0, map: ['plysheet-c', PLY, 1, [96, 48]], n: ['woodfiber-n', .55, 9], dust: .35, smudge: .1 },   // one whole 4 x 8 ft sheet: u along its 96 inches
   drywall: { c: '#d8d5cd', r: .8, m: 0, n: ['drywall-n', .6], tile: 36, dust: .3, smudge: 0 },
   mastic: { c: '#9b9d9e', r: .62, m: 0, n: ['mastic-n', 1.2], rm: ['mastic-r', .51, .6], tile: 9, dust: .2, smudge: .2 },
   porcelain: { c: '#ece8de', r: .35, m: 0, dust: .15, smudge: .1 },
@@ -89,10 +89,9 @@ export class Surfaces {
   /** The two materials of one surface on one thing: solid and faded. picture: a label's own picture. */
   pair(name, thing, picture = null) {
     const s = SURFACES[name]; if (!s) throw new Error('no surface called ' + name);
-    const rep = 1 / (s.tile || 1), key0 = rep + (s.turn ? 't' : '');
     const tex = (k, spare) => {
-      if (!s[k]) return spare; const key = s[k][0] + key0;
-      if (!this.kept[key]) { const t = this.kept[s[k][0]].clone(); t.repeat.set(rep, rep); if (s.turn) t.rotation = Math.PI / 2; t.needsUpdate = true; this.kept[key] = t; }
+      if (!s[k]) return spare; const own = s[k][k === 'n' ? 2 : 3] ?? s.tile ?? 1, [w, h] = Array.isArray(own) ? own : [own, own], key = s[k][0] + w + 'x' + h + (s.turn ? 't' : '');
+      if (!this.kept[key]) { const t = this.kept[s[k][0]].clone(); t.repeat.set(1 / w, 1 / h); if (s.turn) t.rotation = Math.PI / 2; t.needsUpdate = true; this.kept[key] = t; }
       return this.kept[key];
     };
     const lin = c => { const q = new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); return [q.r, q.g, q.b]; }, b = s.n ? s.n[1] : 0;

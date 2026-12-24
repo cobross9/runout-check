@@ -13,7 +13,6 @@ They were made smaller and saved as WebP. Files are in surfaces/.
 - Paint001 (ambientCG), https://ambientcg.com/a/Paint001, license CC0 1.0 (https://docs.ambientcg.com/license/): mastic-n.webp, mastic-r.webp
 - Wood096 (ambientCG), https://ambientcg.com/a/Wood096, license CC0 1.0 (https://docs.ambientcg.com/license/): lumber-c.webp, lumber-n.webp, lumber-r.webp
 - oriented_strand_board (Poly Haven), https://polyhaven.com/a/oriented_strand_board, license CC0 (https://polyhaven.com/license): osb-c.webp, osb-n.webp, osb-r.webp
-- plywood (Poly Haven), https://polyhaven.com/a/plywood, license CC0 (https://polyhaven.com/license): plywood-c.webp, plywood-n.webp
 - beige_wall_001 (Poly Haven), https://polyhaven.com/a/beige_wall_001, license CC0 (https://polyhaven.com/license): drywall-n.webp
 
-peel-n.webp, leather-n.webp, dirt.webp and attic.hdr (the attic that the metal mirrors) are our own, and so is every shape.
+peel-n.webp, leather-n.webp, dirt.webp, plysheet-c.webp, woodfiber-n.webp and attic.hdr (the attic that the metal mirrors) are our own, and so is every shape.
