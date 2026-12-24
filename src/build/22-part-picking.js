@@ -1,0 +1,13 @@
+function selectPart(id){const next=id&&id!==buildSel?id:'';if(next&&!keepOK(next))DUCTOK=false;if(SHOW&&next==='attic')VIEW='attic';if(next===buildSel)return;buildSel=next;buildSub='';if(next)tick();renderBuild()}
+$('bDraw').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('g.part');if(!g)return;e.preventDefault();selectPart(g.dataset.part)});
+$('bClose').addEventListener('click',()=>{buildSel='';buildSub='';renderBuild()});
+$('bPanel').addEventListener('click',e=>{if(e.target.closest('#bZoomPart')&&buildSel){zoomToPart(buildSel)}if(e.target.closest('#bMeterShow'))selectTarget('asm:meter','meter')});
+$('bPanel').addEventListener('click',e=>{if(e.target.closest('#bPosReset')){S.bPos={};tick();render()}if(e.target.closest('#bSizeReset')){S.bSize={};tick();render()}});
+$('bPanel').addEventListener('click',e=>{const rb=e.target.closest('.chips[data-runsize] button');if(rb){const id=rb.closest('.chips').dataset.runsize,v=Number(rb.dataset.v),t=takeoffs().find(x=>x.id===id);if(!t)return;const grp={top:'bTopS',near:'bNearS',far:'bFarS',end:'bEndS'}[t.face];const o={...(S.bSize||{})};if(S[grp]===v)delete o[id];else o[id]=v;S.bSize=o;tick();render();return}
+  {const dd=e.target.closest('[data-delduct]');if(dd&&!SHOW){removeDuct(dd.dataset.delduct);return}}
+  if(e.target.closest('#bRunPos')&&buildSel.startsWith('run:')){const o={...(S.bPos||{})};delete o[buildSel.slice(4)];S.bPos=o;tick();render();return}
+  if(e.target.closest('#bRunReset')&&buildSel.startsWith('run:')){const o={...(S.bSize||{})};delete o[buildSel.slice(4)];S.bSize=o;tick();render();return}
+  if(false&&e.target.closest('#bRunCheck')){const t=takeoffs().find(x=>x.id===buildSel.slice(4));if(!t)return;const b=buildBudget(),dc=ductRec(t.id);S.mat='flex';S.dia=t.size;S.sag=dc.h==='sag'?3:0;S.kinks=dc.h==='floor'?1:0;S.path=S.bDist==='spider'?'plenum':S.path;S.avail=Math.round(Math.max(0.05,b.avail)*100)/100;activeScreen='runout';location.hash='#runout';render();window.scrollTo({top:0,behavior:'smooth'})}});
+$('bPanel').addEventListener('click',e=>{const b=e.target.closest('.chips[data-attic] button');if(b){const f=b.closest('.chips').dataset.attic,a=atticRec();let v=b.dataset.v;if(f==='target')v=Number(v);if(a[f]===v)return;a[f]=v;if(f==='ins'&&v!=='none'&&a.inch<1)a.inch=6;S.bAttic=a;tick();render();return}
+  const vb=e.target.closest('.chips[data-attic-vent] button');if(vb){const a=atticRec(),k=vb.dataset.v;if(a.vent[k])delete a.vent[k];else a.vent[k]=1;S.bAttic=a;tick();render()}});
+$('bPanel').addEventListener('click',e=>{const b=e.target.closest('[data-presets-f] button');if(!b)return;const [w,h,d]=b.dataset.f.split(',').map(Number);Object.assign(S,{bFiltW:w,bFiltH:h,bFiltD:d});tick();render()});

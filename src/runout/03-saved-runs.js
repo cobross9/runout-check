@@ -1,0 +1,29 @@
+/* saved runs (per device) */
+const RUNKEYS=['cfm','mat','dia','rw','rh','len','stretch','sag','cut','kinks','path','wyes','wyeLeg','tdia','tlen','tcfm','tcond','zdamp','damper','bend1','bend2','bend45','boot','avail','sup','ret','fdrop','cdrop','rated','tons','bcfm','cfmTon','zones','bypass','zcall','bset','satemp','refr','sysType','stages','meter','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','mode','bOrient','bHeat','bFilter','bFiltCond','bRet','bRetType','bTrans','bCoil','bTakeoffs','bDist','bRuns','bBlower','bFlow','bCabW','bPlenL','bPlenH','bRetL','bRetH','bFiltW','bFiltH','bFiltD','bCabSize','bPos','bSize','bRetD','bFlexR','bEff','bSec','bMeter','bDrainValve','bStat','bNote','bDuct','bWye','bLen','bCfm','bPsSrc','bAttic','bLoc','bRetChase','bChaseHook','bChase','bChaseMat','bRetAt','bLockDucts','bTopN','bTopS','bNearN','bNearS','bFarN','bFarS','bEndN','bEndS'];
+/* a saved run is only taken as far as it fits: a name, and a snapshot made of the run's own keys with the right types */
+const RUNSET=new Set(RUNKEYS),cleanRunSnap=o=>{const out={};if(!isObj(o))return out;for(const k of Object.keys(o)){if(!RUNSET.has(k)||NOKEY.has(k))continue;out[k]=fixVal(k,o[k],S_INIT[k])}return fixEnums(out)};
+const cleanJob=j=>isObj(j)&&typeof j.name==='string'&&isObj(j.s)?{name:j.name.replace(/[<>]/g,'').slice(0,120),at:Number(j.at)||0,s:cleanRunSnap(j.s),sum:String(j.sum||'').replace(/[<>]/g,'').slice(0,200)}:null;
+let JOBS=[];try{JOBS=JSON.parse(localStorage.getItem('runout-jobs')||'[]')||[]}catch(e){JOBS=[]}JOBS=(Array.isArray(JOBS)?JOBS:[]).map(cleanJob).filter(Boolean).slice(0,40);
+const saveJobs=()=>{try{localStorage.setItem('runout-jobs',JSON.stringify(JOBS))}catch(e){}};
+function renderHouses(){
+  const groups={};JOBS.forEach(j=>{const h=(j.name.split(' · ')[0]||j.name).trim();(groups[h]=groups[h]||[]).push(j)});
+  const keep=JSON.parse(JSON.stringify(S));const out=[];
+  try{Object.entries(groups).filter(([h,arr])=>arr.length>=2).forEach(([h,arr])=>{
+    let tT=0,tD=0;const rows=arr.map(j=>{Object.assign(S,keep,j.s);let q=0;try{q=solve(true).Q}catch(e){q=0}tT+=S.cfm;tD+=q;return [j.name.split(' · ').slice(1).join(' · ')||j.name,S.cfm,q]});
+    Object.assign(S,keep);
+    const sys=arr[0].s;const sysCfm=sys.bcfm>0?sys.bcfm:(sys.tons||0)*(sys.cfmTon||350);
+    out.push(`<div class="house"><h3>${h}</h3><table>${rows.map(r=>`<tr><td>${r[0]}</td><td style="color:${r[2]/r[1]<0.8?'var(--bad)':r[2]/r[1]>1.3?'var(--warn)':'var(--good)'}">${fmt(r[2])} / ${fmt(r[1])}</td></tr>`).join('')}<tr class="total"><td>Runs saved: ${fmt(tD)} of ${fmt(tT)} CFM (${fmt(tD/tT*100)}%)</td><td>${sysCfm?'system '+fmt(sysCfm)+' CFM':''}</td></tr></table><p class="note" style="margin-top:6px">${rows.filter(r=>r[2]/r[1]<0.8).length?rows.filter(r=>r[2]/r[1]<0.8).length+' room(s) under 80%. ':''}${sysCfm&&tT>sysCfm*1.05?'Targets add up to more than the system moves; the design is over-committed. ':''}${sysCfm&&tT<sysCfm*0.7&&rows.length>3?'Targets are well under the system CFM; either runs are missing or the blower is oversized for the ducts. ':''}Rooms over 130% need dampers.</p></div>`);
+  })}finally{Object.assign(S,keep)}// whatever happens in the sums, the live run comes back untouched
+  $('houses').innerHTML=out.join('');
+}
+function renderJobs(){renderHouses();
+  $('jobList').innerHTML=JOBS.length?JOBS.map((j,i)=>`<div class="fix"><span><button data-load="${i}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">▶ ${j.name}</button><br><span style="font-size:12px;color:var(--muted)">${j.sum}</span></span><button data-jdel="${i}" style="font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer">Remove</button></div>`).join(''):'<p class="note">Nothing saved yet.</p>';
+}
+$('jobSave').addEventListener('click',()=>{const name=($('jobName').value.trim()||('Run '+(JOBS.length+1))).replace(/[<>]/g,'');const snap={};RUNKEYS.forEach(k=>snap[k]=S[k]);const inst=solve(true);
+  JOBS.unshift({name,at:Date.now(),s:snap,sum:`${S.mat==='rect'?S.rw+'x'+S.rh:S.dia+'"'} ${S.mat} · ${S.len} ft · ${fmt(inst.Q)} of ${S.cfm} CFM`});JOBS=JOBS.slice(0,40);saveJobs();$('jobName').value='';renderJobs()});
+$('jobList').addEventListener('click',e=>{const l=e.target.closest('[data-load]');if(l){const j=JOBS[Number(l.dataset.load)];if(!j)return;runUndoOff();Object.assign(S,cleanRunSnap(j.s));render();window.scrollTo({top:0,behavior:'smooth'});return}
+  const d=e.target.closest('[data-jdel]');if(d){JOBS.splice(Number(d.dataset.jdel),1);saveJobs();renderJobs()}});
+$('jobExport').addEventListener('click',()=>{const t='RUNOUTCHECK1 '+JSON.stringify(JOBS);const done=()=>{$('jobStatus').textContent='Copied '+JOBS.length+' run(s). Paste into a message to yourself.'};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(()=>{$('jobPaste').value=t;$('jobStatus').textContent='Select the text below and copy it.'})}else{$('jobPaste').value=t;$('jobStatus').textContent='Select the text below and copy it.'}});
+$('jobImport').addEventListener('click',()=>{const t=$('jobPaste').value.trim();if(!t.startsWith('RUNOUTCHECK1 ')){$('jobStatus').textContent='That is not a RunoutCheck export.';return}
+  try{const arr=JSON.parse(t.slice(13));if(!Array.isArray(arr))throw 0;let n=0;arr.forEach(j=>{const c=cleanJob(j);if(c&&!JOBS.some(x=>x.name===c.name&&x.at===c.at)){if(!c.at)c.at=Date.now();JOBS.push(c);n++}});JOBS.sort((a,b)=>b.at-a.at);JOBS=JOBS.slice(0,40);saveJobs();renderJobs();$('jobStatus').textContent='Added '+n+' run(s).';$('jobPaste').value=''}catch(e){$('jobStatus').textContent='Could not read that text.'}});
+renderJobs();

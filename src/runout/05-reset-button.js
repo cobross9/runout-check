@@ -1,0 +1,1 @@
+$('resetRun').addEventListener('click',e=>{if(e.currentTarget.dataset.undo==='1'&&RUNDO){Object.assign(S,RUNDO.v);if(RUNDO.ty!==undefined&&S.avail===RUNDO.ty)S.avail=RUNDO.st;runUndoOff();render();return}RUNDO={v:{}};for(const k of Object.keys(RUN_RESET))RUNDO.v[k]=S[k];e.currentTarget.textContent='Undo';e.currentTarget.dataset.undo='1';Object.assign(S,RUN_RESET);render()});

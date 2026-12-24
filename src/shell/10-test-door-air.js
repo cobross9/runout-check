@@ -1,0 +1,2 @@
+if(window.__rc){window.__rc.sim=SIM;window.__rc.loop=RL;window.__rc.view=VX;window.__rc.tray={snapFind,dropPart,setTray,autoFace,floorAt};window.__rc.target=roomTarget;window.__rc.health=health;window.__rc.wk={state:()=>WK,list:wkList,find:wkFind,go:wkGo,end:wkEnd,fix:wkFix,issues,off:v=>{WK.off=v!==false},opt:{data:optData,notes:optNotes,fromNote:optFromNote,fromList:optFromList,fixName:optFixName,ui:OPT_UI,list:OPT_ADD,repaint:optRepaint,has:optHas}}}
+

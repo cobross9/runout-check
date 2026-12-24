@@ -1,0 +1,7 @@
+// (v169) the codes logged on a part from the Fault codes section: on its line in the checklist, each with its meaning and where it's printed
+function fcLogHTML(part){const L=(S.bCodes&&Array.isArray(S.bCodes[part]))?S.bCodes[part]:[];if(!L.length)return '';const D={i:'Indoor unit',o:'Outdoor unit',t:'Thermostat'};
+  return `<div class="fclog"><span class="olab">Codes from the manual</span>${L.map((x,i)=>`<div class="fclogi"><b>${esc(x.c)}</b><span>${esc(x.d==='t'&&(x.f==='i'||x.f==='o')?'Thermostat, for the '+D[x.f].toLowerCase():D[x.d]||'')}${x.w?`<em class="fclogw">${esc(x.w)}</em>`:''}<i>${esc(x.m)}, page ${x.p|0}</i></span><button type="button" class="dreset" data-fcdel="${part}:${i}">Remove</button></div>`).join('')}</div>`}
+function fcFindTxt(part){const L=(S.bCodes&&Array.isArray(S.bCodes[part]))?S.bCodes[part]:[],D={i:'indoor unit',o:'outdoor unit',t:'thermostat'};return L.map(x=>`code ${x.c} on the ${D[x.d]||'unit'}${x.d==='t'&&(x.f==='i'||x.f==='o')?' (for the '+D[x.f]+')':''}${x.w?': '+String(x.w).replace(/\s*\n+\s*/g,'; '):''}`)}
+function condRow(id,label='Condition'){const st=(S.bStat||{})[id]==='attn'?'attn':'ok',n=noteOf(id),k='cond:'+id,open=_xOpen[xKind()]===k;
+  return zrow({name:label,sum:st==='attn'?(n||'Needs attention'):'Good',st,open,tog:`data-xtog="${k}"`,tile:oSvg(ORW_GLYPH[st]),cls:'xcond',
+    body:`<div class="statrow orow" data-row="${id}">${zseg(id,[['ok','Good'],['attn','Needs attention']],st,label)}${st==='attn'||ductBad(id)?znote(id):''}${id==='unit'?fcLogHTML('unit'):''}</div>`+(open?phBox(buildSel,''):'')})}

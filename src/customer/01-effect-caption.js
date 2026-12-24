@@ -1,0 +1,3 @@
+// the caption's line for the finding pulled up: what the customer is watching (the system's, or the outdoor unit's)
+function fxSayFor(sel,sub){if(!SHOW||(AppCore&&AppCore.scenario==='after'))return '';if(sel==='out')return OFX_SAY(sub);const f=(bDrawSVG.fx||[]).find(x=>x.key===sel+'|'+(sub||''));return f?f.say:''}
+function fxCapHTML(){const s=fxSayFor(buildSel,buildSub);return s?`<p class="capfx"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.6C5.9 4.6 3 7.8 1.8 10c1.2 2.2 4.1 5.4 8.2 5.4s7-3.2 8.2-5.4C17 7.8 14.1 4.6 10 4.6z"/><circle cx="10" cy="10" r="2.4"/></svg><span><b>As it runs:</b> ${esc(s)}</span></p>`:''}
