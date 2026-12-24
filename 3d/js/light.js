@@ -26,7 +26,7 @@ export class Look {
     this.key.layers.enableAll(); this.scene.add(this.key, this.key.target);
     this.world = null; this.lay = []; this.shadowKey = '';
     /* depth of a faded thing first, so that only its nearest surface shows, not everything behind it */
-    this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     this.tiny = new THREE.WebGLRenderTarget(1, 1);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.flat = new THREE.Scene(); this.flat.add(this.quad); this.flatCam = new THREE.Camera();
     this.theme(dark);
@@ -69,7 +69,7 @@ export class Look {
   /** Gives every mesh its materials and works out the soft shadows. Call again when the world has changed. */
   use(world) {
     if (this.world) this.scene.remove(this.world.group);
-    this.world = world; this.scene.add(world.group); world.group.updateMatrixWorld(true);
+    this.world = world; this.scene.add(world.group); world.group.updateMatrixWorld(true); if (world.job) this.surfaces.job.set(world.job);
     for (const t of world.things) {
       t.u ||= thingNumbers(); t.u.uState.value.w = 0; t.inner ||= { ...t.u, uState: { value: new THREE.Vector4(1, 0, 0, 1) } };
       t.shade ||= { value: 1 }; t.mats ||= {};
@@ -128,12 +128,15 @@ export class Look {
    * how bright the attic is there, a depth picture tells which points it reaches. Three answers a point: doors on, doors off, cabinets away.
    */
   softly() {
-    const r = this.renderer, meshes = this.world.things.flatMap(t => t.meshes.filter(m => !m.userData.flat)); let n = 0; const at = new Map();
-    for (const m of meshes) { if (at.has(m.geometry)) continue; at.set(m.geometry, n); n += m.geometry.attributes.position.count; }
+    const r = this.renderer, order = t => t.kind === 'door' ? 2 : t.kind === 'cabinet' ? 1 : 0; let n = 0, tri = 0; const at = new Map();
+    const meshes = [...this.world.things].sort((a, b) => order(a) - order(b)).flatMap(t => t.meshes.filter(m => !m.userData.flat));      // cabinets after the rest, doors last
+    for (const m of meshes) { const g = m.geometry; tri += g.index ? g.index.count : g.attributes.position.count; if (at.has(g)) continue; at.set(g, n); n += g.attributes.position.count; }
     if (!n) return;
-    const W = 2048, H = Math.ceil(n / W), P = new Float32Array(W * H * 4), Q = new Float32Array(W * H * 4), v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    const W = 2048, H = Math.ceil(n / W), P = new Float32Array(W * H * 4), Q = new Float32Array(W * H * 4), v = new THREE.Vector3(), nm = new THREE.Matrix3(), I = new Uint32Array(tri), ends = [0, 0, 0]; let e = 0;
     for (const m of meshes) {
-      let k = at.get(m.geometry) * 4; const p = m.geometry.attributes.position, q = m.geometry.attributes.normal; nm.getNormalMatrix(m.matrixWorld);
+      const k0 = at.get(m.geometry), ix = m.geometry.index; let k = k0 * 4;
+      for (let i = 0, c = ix ? ix.count : m.geometry.attributes.position.count; i < c; i++) I[e++] = k0 + (ix ? ix.array[i] : i);
+      ends[order(m.userData.thing)] = e; const p = m.geometry.attributes.position, q = m.geometry.attributes.normal; nm.getNormalMatrix(m.matrixWorld);
       for (let i = 0; i < p.count; i++, k += 4) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); P[k] = v.x; P[k + 1] = v.y; P[k + 2] = v.z; P[k + 3] = 1; v.fromBufferAttribute(q, i).applyMatrix3(nm).normalize(); Q[k] = v.x; Q[k + 1] = v.y; Q[k + 2] = v.z; }
     }
     const tex = a => { const t = new THREE.DataTexture(a, W, H, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }, tp = tex(P), tn = tex(Q);
@@ -141,7 +144,10 @@ export class Look {
     const ball = box.getBoundingSphere(new THREE.Sphere()), R = ball.radius, MAP = 2048;
     const depth = new THREE.WebGLRenderTarget(MAP, MAP, { depthTexture: new THREE.DepthTexture(MAP, MAP, THREE.UnsignedIntType) });
     const out = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    const cam = new THREE.OrthographicCamera(-R, R, R, -R, 0, 2 * R), dm = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+    /* everything as one shape, so that a direction takes three draws: the rest, then the cabinets, then the doors into the same depth picture */
+    const cam = new THREE.OrthographicCamera(-R, R, R, -R, 0, 2 * R), dm = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }), one = new THREE.BufferGeometry(), all = new THREE.Scene(), body = new THREE.Mesh(one, dm);
+    one.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(P, 4), 3, 0)); one.setIndex(new THREE.BufferAttribute(I, 1)); body.frustumCulled = false; all.add(body);
+    ends[1] = Math.max(ends[1], ends[0]); ends[2] = Math.max(ends[2], ends[1]);
     const add = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       uniforms: { tp: { value: tp }, tn: { value: tn }, td: { value: depth.depthTexture }, vp: { value: new THREE.Matrix4() }, d: { value: new THREE.Vector3() }, far: { value: 2 * R }, which: { value: new THREE.Vector4() } },
@@ -151,26 +157,24 @@ export class Look {
 void main(){ivec2 t=ivec2(gl_FragCoord.xy);vec4 p=texelFetch(tp,t,0);if(p.w<.5)discard;vec3 n=texelFetch(tn,t,0).xyz;float k=max(0.,dot(n,d));vec4 s=vp*vec4(p.xyz+n*.10+d*.06,1.);vec3 u=s.xyz*.5+.5;
 float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*k))/max(k,.12)?1.:.46*(1.-exp(-gap*.07));o=vec4(which.xyz*k*v,which.w*k);}`,
     });
-    const auto = r.autoClear, bg = this.scene.background, env = this.scene.environment, was = r.getClearAlpha(); r.autoClear = false; this.scene.background = null; this.scene.environment = null; this.scene.overrideMaterial = dm;
-    cam.layers.enableAll(); r.setRenderTarget(out); r.setClearColor(0, 0); r.clear();
-    const states = [[() => true, new THREE.Vector4(1, 0, 0, 1)], [t => t.kind !== 'door', new THREE.Vector4(0, 1, 0, 0)], [t => t.kind !== 'door' && t.kind !== 'cabinet', new THREE.Vector4(0, 0, 1, 0)]];
+    const auto = r.autoClear, was = r.getClearAlpha(); r.autoClear = false; r.setRenderTarget(out); r.setClearColor(0, 0); r.clear();
+    const states = [[0, ends[0], new THREE.Vector4(0, 0, 1, 0)], [ends[0], ends[1], new THREE.Vector4(0, 1, 0, 0)], [ends[1], ends[2], new THREE.Vector4(1, 0, 0, 1)]];
     for (const x of dirs) {
       cam.position.copy(ball.center).addScaledVector(x, R); cam.up.set(0, 1, 0); if (Math.abs(x.y) > .98) cam.up.set(1, 0, 0); cam.lookAt(ball.center); cam.updateMatrixWorld();
       add.uniforms.vp.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); add.uniforms.d.value.copy(x);
-      for (const [on, which] of states) {
-        for (const t of this.world.things) t.group.visible = on(t);
-        r.setRenderTarget(depth); r.clear(); r.render(this.scene, cam); add.uniforms.which.value.copy(which); this.pass(add, out);
+      r.setRenderTarget(depth); r.clear();
+      for (const [from, to, which] of states) {
+        if (to > from) { one.setDrawRange(from, to - from); r.setRenderTarget(depth); r.render(all, cam); } add.uniforms.which.value.copy(which); this.pass(add, out);
       }
     }
-    for (const t of this.world.things) t.group.visible = true;
-    r.setRenderTarget(null); r.setClearColor(0, was); this.scene.overrideMaterial = null; this.scene.background = bg; this.scene.environment = env; r.autoClear = auto;
+    r.setRenderTarget(null); r.setClearColor(0, was); r.autoClear = auto;
     const a = new Uint16Array(W * H * 4), f = THREE.DataUtils.fromHalfFloat; r.readRenderTargetPixels(out, 0, 0, W, H, a);
     for (const [g, k0] of at) {
       const c = g.attributes.position.count, s = new Uint8Array(c * 4);
-      for (let i = 0, k = k0 * 4; i < c; i++, k += 4) { const all = f(a[k + 3]); for (let j = 0; j < 3; j++) { let x = all > 1e-3 ? f(a[k + j]) / all : .5; if (j === 2) x = (x + f(a[k]) / Math.max(all, 1e-3)) / 2; s[i * 4 + j] = Math.max(0, Math.min(255, 255 * x + .5)); } s[i * 4 + 3] = 255; }
+      for (let i = 0, k = k0 * 4; i < c; i++, k += 4) { const full = f(a[k + 3]); for (let j = 0; j < 3; j++) { let x = full > 1e-3 ? f(a[k + j]) / full : .5; if (j === 2) x = (x + f(a[k]) / Math.max(full, 1e-3)) / 2; s[i * 4 + j] = Math.max(0, Math.min(255, 255 * x + .5)); } s[i * 4 + 3] = 255; }
       g.setAttribute('aSoft', new THREE.BufferAttribute(s, 4, true));
     }
-    for (const x of [tp, tn, depth.depthTexture, depth, out, dm, add]) x.dispose();
+    for (const x of [tp, tn, depth.depthTexture, depth, out, dm, add, one]) x.dispose();
   }
 
   /** Directions picked by how bright the attic is there, spread evenly, a little of them everywhere. */
@@ -214,7 +218,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   draw(fine = false) {
     this.surfaces.all.uFew.value = fine ? 0 : 1;
     const r = this.renderer, c = this.camera, S = this.scene, W = this.world; if (!W) { r.setRenderTarget(null); r.render(S, c); return; }
-    if (r.shadowMap.needsUpdate) { c.layers.enableAll(); r.setRenderTarget(this.tiny); r.render(S, c); }        // the shadow picture sees every layer
+    if (r.shadowMap.needsUpdate) { c.layers.enableAll(); S.overrideMaterial = this.depthOnly; r.setRenderTarget(this.tiny); r.render(S, c); S.overrideMaterial = null; }        // the shadow picture sees every layer
     r.setRenderTarget(null); r.info.reset(); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
     if (W.things.some(t => !t.solid && !t.hidden)) { r.autoClear = false; S.background = null; c.layers.set(1); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null; r.render(S, c); S.background = this.back; r.autoClear = true; }
     this.edges();
