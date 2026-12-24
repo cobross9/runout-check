@@ -11015,6 +11015,9 @@ function lblType(md,kn,nm){const rep=LB.rep||{},pt=rep.words&&RCLabel.plateType?
   else if(nm&&isKind(nm.kind)&&fits(nm.kind)){T.k=nm.kind;T.src='unverified'}
   else{const pk=md?lbPickOf(md):'';if(pk&&fits(pk)){T.k=pk;T.src='pick'}
     else if(LB.w){const d=LB.w==='I'?(S.bHeat==='gas'?'furnace':'ah'):LB.w==='C'?'coil':outHP(S)?'hp':'ac';if(fits(d)){T.k=d;T.src='card'}}}
+  /* (v202) the kind and the model's breakdown disagree (one misread letter can make a condenser a furnace): nothing is decided, and the tech
+     says what it is. A breakdown with no kind of its own (nm.kind '') could be any kind its format makes */
+  {const nk=!nm?[]:nm.kind?[nm.kind]:Object.values((NOM.L.find(l=>l.id===nm.id)||{kind:[0,{}]}).kind[1]);if(T.k&&nk.length&&!nk.includes(T.k)){T.was=T.k;T.by=T.src;T.nt=nm.t;T.k='';T.src='split'}}
   /* the choices offered first: only those the words leave, while nothing surer has decided it */
   T.set=T.wset.length>1&&!['model','families','breakdown'].includes(T.src)?T.wset:LBT.map(x=>x[0]);return T}
 /* what Use would hand to applyLabel, from what is on the screen now: the kind (the tech's pick, else what decided it), its card, and
@@ -11042,6 +11045,7 @@ function lblNotes(){const rep=LB.rep,v=LB.v,fix=LB.fix,P=lblR(),r=P.r,kn=P.kn,D=
   const SAID={model:'the model',families:'the model’s Brand families prefix',breakdown:'the model’s checked breakdown',words:'the plate’s words',unverified:'the model’s unverified breakdown',pick:'your earlier pick',card:'the card you tapped'};
   let why='';
   if(LB.t)why=`You picked <b>${LBTN[LB.t]}</b>`+(T.k&&T.k!==LB.t?` (${SAID[T.src]} said ${LBTN[T.k].toLowerCase()})`:'')+'.';
+  else if(T.src==='split')why=`${SAID[T.by].replace(/^./,c=>c.toUpperCase())} says this is <b>${LBTA[T.was]}</b>, but its breakdown says <b>${esc(T.nt)}</b>. A letter may be misread: check the model against the plate, then pick what this unit is:`;
   else if(T.src==='model')why=`The model says this is <b>${LBTA[k]}</b>.`;
   else if(T.src==='families')why=`The model matches a Brand families prefix for <b>${LBTA[k]}</b>.`;
   else if(T.src==='breakdown')why=`The model’s breakdown, checked against the maker’s chart, says this is <b>${LBTA[k]}</b>.`;
@@ -11186,7 +11190,7 @@ async function lblUse(){const P=LB.plan;if(LB.mode!=='result'||LB.practice||!P||
   const gone=P.w==='O'&&lbReplaces(P.r,'O')&&!PH.on?lpFor().map(r=>r.id):[];// (v189) the old outside unit's photo, kept on this device
   try{msg=applyLabel(P.r,w0)}catch(e){bad=true;msg='Couldn’t fill that in. Type the model and serial instead.'}
   if(!bad&&gone.length){for(const id of gone)await lpDel(id);render();if(AMV)ampPaint(true)}
-  if(!bad&&LB.t&&P.r.model&&!['model','families','breakdown'].includes(P.T.src))lbPickSave(P.r.model,LB.t);// (v187) the tech's own pick, for a model the app doesn't know
+  if(!bad&&LB.t&&P.r.model&&!['model','families','breakdown','split'].includes(P.T.src))lbPickSave(P.r.model,LB.t);// (v187) the tech's own pick, for a model the app doesn't know
   const keep=_lblOut&&!phAft()&&!!file;lblClose();delete UPH.I;delete UPH.C;delete UPH.O;UPH[P.w]={msg};tick();render();
   {const c=$('bPanel').querySelector('.xuc [data-ucard="'+P.w+'"]'),rw=c&&c.closest('.orw'),tg=rw&&rw.querySelector(':scope>.ortog');if(tg&&tg.getAttribute('aria-expanded')==='false')tg.click()}// the card it went on is the one left open
   scanSay({w:P.w,html:bad?esc(msg):lblSaid(D,P.w,P.kind)});// (v176) back where the tech was, with one line: what was filled in and on which card
