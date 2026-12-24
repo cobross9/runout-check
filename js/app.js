@@ -3523,7 +3523,7 @@ function ductPieces(){const out=[];takeoffs().forEach((t,i)=>{const w=(S.bWye||{
   if(w)['a','b'].forEach(k=>out.push({id:t.id+k,n:(i+1)+k.toUpperCase(),size:w[k],kind:'branch',parent:t.id,face:t.face}))});return out}
 const pieceOf=id=>ductPieces().find(p=>p.id===id),hasWye=id=>!!(S.bWye||{})[id]&&takeoffs().some(t=>t.id===id),roomCount=()=>ductPieces().filter(p=>p.kind!=='trunk').length;
 function ductBad(id){if(id==='ret'&&!retFlex())return false;const r=ductRec(id);return r.h!=='hung'||r.j!=='good'||r.c!=='on'||((r.x!=='ok'||r.q==='flat')&&!tightAtt())||r.w==='bare'}
-const anyDuctBad=()=>ductPieces().some(p=>ductBad(p.id))||ductBad('ret')||tightDucts().length>0,isDuctSel=sel=>!!sel&&(sel.startsWith('run:')||sel==='ret'),keepOK=sel=>isDuctSel(sel)||sel==='attic';// Done right stays on going between the ducts and the attic
+const isDuctSel=sel=>!!sel&&(sel.startsWith('run:')||sel==='ret'),keepOK=sel=>isDuctSel(sel)||sel==='attic';// Done right stays on going between the ducts and the attic
 const runStat=id=>(S.bStat||{})[id]==='attn'||ductBad(id)?'attn':'ok';
 const DUCT_TXT={h:{sag:'sagging between straps',floor:'lying on the attic floor'},j:{worn:'old, brittle jacket',torn:'torn jacket',gone:'jacket and insulation falling apart'},c:{off:'pulled off its box'},x:{crimp:'crimped',touch:'touching other ducts',both:'crimped and touching other ducts'},q:{flat:'smushed flat'}},
   DUCT_SHORT={h:{sag:'sagging',floor:'on the floor'},j:{worn:'worn jacket',torn:'torn jacket',gone:'falling apart'},c:{off:'off its box'},x:{crimp:'crimped',touch:'touching',both:'crimped, touching'},q:{flat:'smushed'}};
