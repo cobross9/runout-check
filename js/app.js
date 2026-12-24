@@ -6997,7 +6997,7 @@ function ouStoryC(r,cs){const E=r.E,A=cs.A,bad='bad',up=t=>t.charAt(0).toUpperCa
   c.push([E.endcall,'The thermostat is satisfied',cs.start==='short'?'The contactor opens. Nothing ran.':trip?'The contactor opens and the fan stops.':'The contactor opens: the compressor and the fan stop.']);
   const fx=[];if(cs.capDead||cs.capWeak||cs.capHigh)fx.push(['a new capacitor',fixPrice('ocap','cap')]);if(cs.noKit)fx.push(['a hard start kit',fixPrice('ohs','hs')]);
   if(cs.pit||cs.buzz)fx.push(['a new contactor',fixPrice('ocon','con')]);if(cs.dirty)fx.push(['a coil cleaning',fixPrice('ounit','coil')]);
-  const fl=fx.map(([n,p])=>`${n} is ${usd(p)}`),fxT=fl.length&&lpOff()?'A':fl.length?up(fl.length>2?fl.slice(0,-1).join(', ')+', and '+fl[fl.length-1]:fl.join(' and '))+'; a':'a';
+  const fl=fx.map(([n,p])=>`${n} is ${usd(p)}`),fxT=fl.length&&lpOff()?'A':fl.length?up(fl.length>2?fl.slice(0,-1).join(', ')+', and '+fl[fl.length-1]:fl.join(' and '))+'; a':'A';
   if(cs.start==='short')c.push([15,'That’s one cycle','Nothing ran, and no heat left the house.',bad]);
   else if(cs.start!=='ok'&&cs.start!=='kit'||hot||cs.buzz)c.push([15,'Every time it comes on',`It goes through this every time it starts, a few times an hour, and every hard start and hot hour wears it down. ${fxT} new compressor runs about ${usd(costOf('comp'))}.`,bad]);
   else if(cs.start==='kit')c.push([15,'Easy on it every start','A quick start every time: less heat in the compressor’s windings and less wear on the contactor.']);
@@ -11449,7 +11449,7 @@ const GLOSS={
 document.addEventListener('click',e=>{const q=e.target.closest('.q');if(!q)return;if(q.closest('summary'))e.preventDefault();const key=q.dataset.q;const open=q.getAttribute('aria-expanded')==='true';document.querySelectorAll('.def').forEach(d=>d.remove());document.querySelectorAll('.q[aria-expanded="true"]').forEach(x=>x.setAttribute('aria-expanded','false'));if(open)return;q.setAttribute('aria-expanded','true');const host=q.closest('.field,.group,.rowline,h2,.readout,.tile,td,label')||q.parentElement;const g=GLOSS[key];if(!g)return;const d=document.createElement('div');d.className='def';d.innerHTML='<strong>'+g[0]+'.</strong> '+g[1];(host.tagName==='H2'||host.tagName==='TD'||host.classList.contains('tile')||host.classList.contains('readout')?host.parentElement:host).insertAdjacentElement(host.tagName==='H2'?'afterend':'beforeend',d)});
 /* text reading parser: label + number, any order */
 const PARSE_RULES=[
- ['psuc',/(suction\s*line\s*press(?:ure)?|suction|low\s*side|low|ss|lp)[^0-9\-]{0,14}(\d{2,3})(?!\s*°|\s*f\b)/i],
+ ['psuc',/((?:suction|vapor)\s*line\s*press(?:ure)?|vapor\s*press(?:ure)?|suction|low\s*side|low|ss|lp)[^0-9\-]{0,14}(\d{2,3})(?!\s*°|\s*f\b)/i],
  ['phead',/(head|high\s*side|discharge\s*(?:line\s*)?press(?:ure)?|high|hp|liquid\s*(?:line\s*)?press(?:ure)?)[^0-9\-]{0,14}(\d{3})(?!\s*°|\s*f\b)/i],
  ['odt',/(outdoor|od|oat|ambient|outside)[^0-9\-]{0,14}(\d{2,3})/i],
  ['rwb',/(wet\s*bulb|wb|iwb|rwb)[^0-9\-]{0,14}([4-8]\d)(?![\d.])/i],
