@@ -23,6 +23,8 @@ An HVAC field app used by one technician, on a tablet, during service calls.
 
 When you change any app file, bump `VERSION` in `sw.js` so installed copies pick up the change.
 
+To change `js/app.js`, change its section file in `src/`, never `js/app.js` by hand. Then run `python tools/join-app.py`, which joins `src/` into `js/app.js`. `src/READ ME.txt` lists the files and says how the join works.
+
 ## Hosting
 
 - Live at https://cobross9.github.io/runout-check/, served by GitHub Pages from the `pwa-split` branch of the public repo `cobross9/runout-check`.

@@ -1,0 +1,322 @@
+RUNOUT CHECK - THE SECTIONS OF js/app.js
+========================================
+
+What this folder is
+-------------------
+js/app.js is the one script the app loads. Its sections are kept here, one file
+for each, and a small script puts them together again. The app never loads
+anything from this folder.
+
+How to change the app
+---------------------
+1. Change the file here in src/. Never change js/app.js by hand: the next join
+   writes over it.
+2. Join the files. From the RunoutCheck folder:
+
+      python tools/join-app.py
+
+3. To only see whether src/ and js/app.js match (nothing is changed):
+
+      python tools/join-app.py --check
+
+How the join works
+------------------
+- order.txt says which files, in which order: one file a line, a bar, then what
+  it holds.
+- The files are put end to end exactly as they are. Nothing is added between
+  them, so the same files always give the same js/app.js, to the byte.
+- The order matters. Some pieces must run before others, so the files of one
+  folder are not all next to each other. The number at the front of a file name
+  is its place inside its own folder. Its place in the whole is in the list below.
+- js/app.js is one sealed function. start/02-open.js opens it and start/03-close.js
+  closes it, so those two are not whole on their own. Every other file is.
+- The script stops, and writes nothing, if a file on the list is missing, a .js
+  file here is not on the list, a file is on the list twice, or a file was saved
+  with Windows line endings. Save as plain UTF-8 with LF line endings.
+- A new file needs its own line in order.txt.
+
+The duct math
+-------------
+It is all in math/. Not one letter of it is ever changed without the owner
+asking for it.
+
+The two drawings
+----------------
+drawing-build/ and drawing-outdoor/ each hold an EDGE LIST.md: what the rest of
+the app takes from the drawing, what the drawing takes from the app, and what a
+new model must supply. Read it before replacing either one.
+
+The folders
+-----------
+Folder           Files   Lines   What it holds
+start                3     564   the notes at the top, and the opening and closing lines
+state                6     277   starting values, saving, and both designs
+math                15     351   the duct math, Our Design sizing and the self-check
+runout               6     158   the Runout screen
+system               3      78   the System screen
+equipment            9     528   brands, model lookup and serials
+manuals              9     652   manuals: list, viewer and search
+shell               13     291   icons, top bar, which screen is open, typed fields
+diagnose             4     196   gauges, readings and ranked causes
+build               31     737   Build's sheets, taps and parts tray
+drawing-kit          4      80   drawing code both drawings use
+drawing-build       29   2,181   the old Build drawing (see its EDGE LIST.md)
+parts                5     137   part names, status and findings
+attic                4     300   attic records, side view and the Attic view
+customer            15     788   presenting, the option sheet and its words
+drawing-outdoor      6   1,634   the Outdoor drawing (see its EDGE LIST.md)
+view                18     888   zoom, labels, spotlight and moving air
+outdoor             20     854   the outdoor checklist, costs and demos
+photos              11     577   job photos
+label               14     589   the label reading screens
+job                  8     434   job files
+call                 2     195   the call card
+codes                6     301   fault codes
+All                241  12,790
+
+Every file, in the order it is joined
+-------------------------------------
+The line counts are from v203, the day of the split. They change as the app does.
+
+Place  File                                           Lines   What it holds
+    1  start/01-notes.js                                561   the notes at the top (the map of the file)
+    2  start/02-open.js                                   1   the line that opens the sealed function
+    3  state/01-starting-values.js                        9   what a house starts with, and which values belong to one system
+    4  state/02-saved-value-checks.js                    34   checks on every value read from storage
+    5  state/03-plenum-condition.js                      18   the supply plenum's condition as recorded
+    6  state/04-load-a-save.js                           41   opens a save, brings older saves forward, the call card's words
+    7  state/05-save.js                                   8   the one door to storage, and save()
+    8  math/01-runout-friction-and-fittings.js           68   Manual D tables, friction, fittings, one runout solved
+    9  runout/01-screen.js                               71   the Runout screen's results
+   10  system/01-pressure-map.js                         18   the pressure map picture
+   11  runout/02-duct-picture.js                         41   the Runout screen's duct picture
+   12  system/02-screen.js                               59   the System screen's results
+   13  equipment/01-family-table.js                      73   the brand families table (data)
+   14  equipment/02-family-lookup.js                    116   staging, refrigerant and tier ladder of a family; adding it to the option sheet
+   15  manuals/01-free-manuals-list.js                  322   the list of free manuals (data)
+   16  manuals/02-find-a-free-manual.js                  20   which free manuals fit a model
+   17  runout/03-saved-runs.js                           29   saved runs on Runout
+   18  manuals/03-pdf-viewer.js                          58   the PDF viewer
+   19  equipment/03-model-lookup.js                     143   Look up a model: key figures, specs, what the number says
+   20  shell/01-icons.js                                 64   the app's icons
+   21  diagnose/01-pressure-tables.js                    13   refrigerant pressure and temperature tables
+   22  diagnose/02-readings.js                           99   gas furnace check, capacity test, and the ranked causes
+   23  diagnose/03-gauges.js                             43   the two gauges, the pressure chart, communicating systems
+   24  build/01-picked-part-and-samples.js                8   what is picked on Build, and the three sample systems
+   25  math/02-static-budget.js                          15   the static budget (buildBudget)
+   26  math/03-cabinet-plenum-takeoffs.js                31   cabinet width, plenum size and the list of collars the math reads
+   27  drawing-kit/01-projection.js                       5   3D point to screen point
+   28  drawing-build/01-boxes.js                         16   plain boxes, tapers and pipes
+   29  drawing-build/02-molded-parts.js                  55   molded plastic parts and the pan float switch
+   30  drawing-kit/02-round-pipe.js                      26   a round pipe drawn as a shaded cylinder
+   31  drawing-build/03-gas-line-and-feet.js             66   gas line, valve, drip leg, connector, heater feet
+   32  drawing-build/04-straps-and-planes.js             13   hanger straps, attic wood, a flat plane
+   33  drawing-kit/03-materials-and-hose.js              21   metal, plastic and foam colors, bendable hose
+   34  drawing-build/05-drain-pipe.js                    70   drain pipe, drain valve, foam sleeve, P-trap
+   35  drawing-build/06-mastic.js                        70   mastic on the joints
+   36  drawing-build/07-tees-and-float-switches.js       22   depth sorting, tees, the drain float switches
+   37  drawing-build/08-panels-and-metal-boxes.js        28   drawing on a face, service panels, boxes in real materials
+   38  drawing-build/09-plenum-cutaway.js               157   the cut that shows inside the plenum
+   39  drawing-build/10-tube-basics.js                    4   vector helpers for ducts drawn as tubes
+   40  shell/02-dark-and-reduced-motion.js                3   is the screen dark, is motion reduced
+   41  drawing-build/11-tube-slices.js                   35   a tube cut in shaded slices
+   42  drawing-build/12-foil-jacket.js                  273   the silver foil jacket
+   43  drawing-build/13-bounds.js                        13   the box round a piece of drawing
+   44  math/04-duct-done-right.js                         2   the condition of a duct with nothing wrong (DUCT_DEF)
+   45  drawing-build/14-how-a-duct-hangs.js              61   the path of a hung, sagging or floor-lying duct, and straps
+   46  math/05-flex-outside-size.js                       1   a flex duct's outside size (flexOD)
+   47  drawing-build/15-flex-duct.js                    186   one flex duct drawn; its length is measured here
+   48  drawing-build/16-wye-and-supply-run.js            51   a wye, and one whole supply run to its box
+   49  drawing-build/17-collars-and-ceiling-boxes.js     15   collars and ceiling boxes
+   50  drawing-build/18-unit-and-coil-fronts.js         127   the front of the furnace or air handler, and of the coil
+   51  drawing-build/19-metering-device.js               62   piston, TXV and EEV at the coil
+   52  drawing-build/20-vent-and-switch.js               13   vent pipes and the service switch
+   53  drawing-build/21-filter-cabinet.js                43   the filter cabinet and its sliding filter
+   54  drawing-build/22-closet-parts.js                  50   platform, closet gas line, side vent, return grille, furnace trap
+   55  parts/01-names-and-words.js                       54   every part's name and plain words
+   56  parts/02-ducts-as-found.js                         7   how each duct was found, where the unit is, the list of ducts
+   57  math/06-return-chase-size.js                       6   return chase sizes and the most one should carry
+   58  parts/03-duct-findings.js                         36   tight-attic ducts, the list of ducts, what is wrong with each, in words
+   59  math/07-supply-airflow.js                         45   one duct's airflow, its length (ductLen), all supply ducts against the blower
+   60  math/08-return-airflow.js                         29   the return side
+   61  math/09-wye-sizes.js                               5   the common wyes and picking one
+   62  parts/04-part-status.js                           32   which parts a system has, and Good / Missing / Needs attention
+   63  attic/01-findings.js                              34   the attic's findings, captions and cost bar
+   64  parts/05-findings-list.js                          8   every finding, in walk-through order
+   65  drawing-build/23-flags-and-pins.js                14   flags, outlines and numbered pins on the drawing
+   66  drawing-build/24-effects-collected.js             71   which effect each finding shows (drips, leaks, sparks)
+   67  drawing-build/25-effects-painted.js               53   those effects painted while the air runs
+   68  customer/01-effect-caption.js                      3   the caption line for an effect
+   69  drawing-outdoor/01-effects.js                     35   the effects on the outdoor drawing
+   70  drawing-build/26-missing-and-flagged.js           13   missing pieces drawn faint, flags put on pieces
+   71  attic/02-records.js                               45   attic choices and checks: insulation, vents, headroom
+   72  math/10-attic-heat.js                             19   attic temperature and heat load (atticLoad)
+   73  attic/03-side-view.js                             87   the small side view on the attic sheet
+   74  attic/04-big-view.js                             134   the Attic view
+   75  drawing-build/27-attic-around-the-system.js      143   attic floor, insulation, joists and gable in the Build drawing
+   76  drawing-build/28-whole-drawing.js                452   bDrawSVG, the whole Build drawing put together
+   77  build/02-flip-direction.js                         2   switching the discharge side
+   78  math/11-flex-capacity-and-sizes.js                 4   what a flex size carries, and the standard sizes
+   79  build/03-duct-sheet.js                            47   the duct sheet: size, length, air, wye
+   80  build/04-part-sheets.js                           50   the other parts' sheets
+   81  build/05-draw-the-screen.js                       45   draws the Build screen and the static report; the written system sheet
+   82  view/01-scale-and-fit.js                          23   the view's zoom and center, gliding, fitting
+   83  view/02-render-loop.js                            28   the one render loop and the moving layers
+   84  view/03-moving-picture.js                        126   the picture a finger moves
+   85  view/04-pan-and-redraw.js                         45   panning, redrawing, screen point to attic floor
+   86  view/05-label-plates.js                           33   the plates behind labels
+   87  view/06-label-layout.js                          116   moving labels clear of the parts
+   88  view/07-spotlight.js                              83   pulling a part up; gliding to a duct; picking a target
+   89  customer/02-client-mode.js                         8   Client presentation on and off, stepping through findings
+   90  build/06-system-setup.js                          26   system setup names and changes, the duct lock
+   91  build/07-layers.js                                28   hiding and showing layers
+   92  view/08-which-view.js                             15   System, Attic or Outdoor view
+   93  customer/03-tap-to-explain.js                     88   what each part does and how it is doing
+   94  outdoor/01-parts-and-faults.js                    65   the outdoor parts, their words and quick picks
+   95  outdoor/02-record.js                              11   the outdoor unit's record, size and part list
+   96  drawing-outdoor/02-inside-the-unit.js             50   where everything sits inside the unit
+   97  outdoor/03-status-and-findings.js                 10   status, how loud it calls, findings
+   98  outdoor/04-costs.js                               37   what waiting can cost: the price list and the risk
+   99  outdoor/05-capacitor.js                           63   the run capacitor's readings worked out and shown
+  100  outdoor/06-put-right.js                            4   Our Design outside: everything put right
+  101  drawing-outdoor/03-paint-and-styles.js            13   cabinet colors, text width, each maker's side style
+  102  drawing-outdoor/04-whole-drawing.js            1,028   outBigSVG, the whole Outdoor drawing
+  103  drawing-outdoor/05-tag.js                          4   one label tag
+  104  view/09-outdoor-label-layout.js                   25   the Outdoor labels laid out clear of the parts
+  105  outdoor/07-surge-demo.js                          11   the power surge demo: state and steps
+  106  outdoor/08-controls-up-close.js                   30   the controls up close: opening, closing, playing a cycle
+  107  outdoor/09-controls-story.js                      48   the controls' story: what happens when, and its cards
+  108  outdoor/10-whole-unit-story.js                    87   the whole unit's story, its cases and cards
+  109  outdoor/11-gauges.js                              47   the story's gauges
+  110  outdoor/12-watch-it-run.js                        46   Watch it run, and the refrigerant's story
+  111  drawing-outdoor/06-controls-drawing.js           504   outCtlSVG, the controls drawn up close
+  112  view/10-outdoor-to-screen.js                      54   puts the Outdoor drawing on the screen
+  113  outdoor/13-sheet-follow.js                        21   the outdoor sheet follows what is picked
+  114  outdoor/14-sheet-buttons.js                       16   the sheet's demo buttons
+  115  outdoor/15-purifier-demo.js                       30   the air purifier demo: state and playing
+  116  outdoor/16-purifier-drawing.js                   150   the air purifier demo drawn
+  117  outdoor/17-hard-start-demo.js                      9   the hard start demo's buttons
+  118  outdoor/18-sheet.js                              122   the outdoor unit's checklist
+  119  view/11-outdoor-taps.js                           20   taps on the Outdoor view
+  120  view/12-outdoor-zoom.js                           41   zoom and pan on the Outdoor view
+  121  outdoor/19-sheet-taps.js                          26   marks, plenum condition and outdoor choices tapped
+  122  customer/04-rooms-share.js                         8   how much of the air the rooms get; the drawer's state
+  123  customer/05-finding-words.js                     155   each finding in the customer's words (data)
+  124  customer/06-finding-cards.js                      47   a duct or finding turned into a card
+  125  customer/07-plenum-words.js                       21   the plenum's condition in the customer's words
+  126  customer/08-option-list.js                        49   the option sheet: tiers, ready-made lines, its record
+  127  customer/09-option-from-notes.js                  34   a line made from the tech's note
+  128  customer/10-option-sheet-tech.js                  92   the sheet the tech builds
+  129  customer/11-presenting.js                         43   presenting: which line, going in and out
+  130  customer/12-option-sheet-customer.js              41   the sheet and the card the customer sees
+  131  photos/01-store.js                                51   the job's photos: records and waiting files
+  132  photos/02-shrink-and-send.js                      82   shrinking, adding, sending up and deleting
+  133  photos/03-strips-and-viewer.js                    41   photos in a row, the big viewer
+  134  photos/04-manage.js                               47   Manage photos, taps and keys
+  135  customer/13-starting-amps.js                     154   the Starting amps screen
+  136  photos/05-photo-in-the-corner.js                  93   the customer's photo beside the drawing
+  137  shell/03-test-door-demos.js                        1   the tests' door: costs and demos
+  138  customer/14-card-and-drawer.js                    36   a tap while a line is up, and the drawer
+  139  build/08-clear-marks.js                            9   clearing every mark at once
+  140  customer/15-customer-names.js                      9   what the customer calls each thing
+  141  build/09-point-out-list.js                        20   the point-out list, tech's and customer's
+  142  build/10-checklist-rows.js                        24   checklist rows, part by part
+  143  build/11-plenum-condition-row.js                  12   the plenum's condition row
+  144  view/13-look-inside-plenum.js                     21   looking inside the plenum
+  145  build/12-codes-and-condition-row.js                7   logged codes and a part's own condition row
+  146  build/13-checklist-layout.js                      75   every sheet laid out as one-line rows
+  147  build/14-air-summary.js                           26   duct condition pictures and air totals
+  148  build/15-part-group-sheet.js                       6   the sheet of a group of parts
+  149  build/16-toolbar-taps.js                          22   the toolbar's buttons and view taps
+  150  build/17-help.js                                   8   the help panel
+  151  build/18-list-and-demo-taps.js                    18   taps on the point-out list and the demos
+  152  build/19-sheet-taps.js                            22   taps on the sheets: marks, duct condition, wyes
+  153  build/20-duct-changes.js                          23   changing a duct's size, length or wye; sending it to Runout
+  154  outdoor/20-typed-prices-and-readings.js           21   typing prices and capacitor readings
+  155  build/21-notes-and-keys.js                         4   typing a note, Escape and arrow keys
+  156  view/14-fingers-on-the-drawing.js                101   pan, pinch, wheel, dragging a box
+  157  build/22-part-picking.js                          13   picking a part, and the sheet's smaller buttons
+  158  view/15-zoom-buttons.js                           15   fit, plus and minus
+  159  build/23-samples-and-reset.js                     10   plenum size, samples, Reset layout, to Runout
+  160  shell/04-test-door-build.js                        3   the tests' door: Build
+  161  build/24-copy-sheet.js                             2   the Copy button
+  162  equipment/04-brand-and-serial.js                  33   brands, and a year from a serial
+  163  equipment/05-model-patterns.js                    81   what a model number says
+  164  equipment/06-model-to-system.js                   10   what a model sets on the system
+  165  build/25-several-systems.js                       23   more than one system, a new house
+  166  build/26-add-and-remove-ducts.js                  34   collars, adding and removing ducts
+  167  build/27-how-it-sits.js                           17   position, cabinet color, typed label fields
+  168  shell/05-fingers-down.js                          12   which fingers are down, and waiting for a tap
+  169  equipment/07-model-breakdown.js                   39   a model broken into its parts
+  170  build/28-unit-cards.js                            34   the three unit cards and the system sheet
+  171  drawing-kit/04-brand-badges.js                    28   the maker's badge on a cabinet
+  172  build/29-unit-names.js                             6   the unit's name, age and label lines
+  173  view/16-fit-beside-sheet.js                        5   fits the system beside the open sheet
+  174  build/30-systems-bar.js                            6   the systems row on other screens
+  175  label/01-basics.js                                40   reading a label: near misses and suggestions
+  176  label/02-kept-photos.js                           16   label photos kept on the device
+  177  label/03-lessons.js                               55   lessons for training the reader
+  178  job/01-names-and-files.js                         69   the job file: its name, counts, sharing a file
+  179  job/02-send.js                                    16   Send
+  180  job/03-open.js                                    34   Open: read and check
+  181  job/04-put-back.js                                25   Put back, and Replace
+  182  job/05-add-whats-new-data.js                      83   Add what's new: what it compares
+  183  job/06-add-whats-new.js                          111   Add what's new: the plan, the apply, the undo
+  184  job/07-open-and-leave.js                          29   opening a file, leaving a house
+  185  job/08-panel.js                                   67   the job panel
+  186  call/01-reading.js                               115   the call card: finding the fields in a screen
+  187  call/02-card.js                                   80   the call card: paste, Use, the panel
+  188  photos/06-job-photo-store.js                      86   photos taken in the app: the store and its clean-up
+  189  photos/07-job-photo-files.js                      21   each house's photos, room left, previews
+  190  photos/08-job-photo-camera.js                     42   taking and saving a photo
+  191  photos/09-job-photo-tags.js                       28   tagging a photo to a part
+  192  photos/10-job-photo-screen.js                     70   the Job photos screen
+  193  photos/11-job-photo-in-file.js                    16   a part's strip, and photos in a job file
+  194  label/04-photo-and-box.js                         15   the photo and the box dragged round a label
+  195  label/05-kind-of-unit.js                          30   which unit a label is from
+  196  label/06-dry-run-and-notes.js                     81   what Use would fill in, and the notes beside it
+  197  label/07-result-screen.js                         68   the result screen
+  198  label/08-use.js                                   28   Use
+  199  label/09-live-scan.js                             99   the live scanner
+  200  label/10-practice-scan.js                         44   practice scan, and the live line
+  201  label/11-taps.js                                  66   taps on the label screens
+  202  label/12-onto-the-card.js                         20   puts a reading on the right card
+  203  label/13-reader-setup.js                          10   gives the label reader what the app knows
+  204  label/14-scan-button.js                           17   the Scan button
+  205  equipment/08-typed-label-fields.js                25   typing in the label fields
+  206  shell/06-routing.js                               34   which screen is open, and the ? word list
+  207  diagnose/04-paste-readings.js                     41   readings picked out of pasted text
+  208  shell/07-columns.js                               19   the short buzz, and wide-screen columns
+  209  runout/04-reset-and-presets.js                    14   Runout's own Undo and presets
+  210  shell/08-render.js                                18   draws the open screen, and recovers from an error
+  211  equipment/09-recent-lookups.js                     8   recent model lookups
+  212  math/12-formulas.js                               38   FORMULAS, the frozen list
+  213  math/13-self-check.js                             28   the 28 reference cases and the start-up check
+  214  math/14-our-design-goals.js                       16   Our Design sizing: its goals and size lists
+  215  drawing-build/29-measure-lengths.js                5   measureLens: the drawing run only to get lengths
+  216  math/15-our-design-sizing.js                      44   sizes the returns, then each duct
+  217  state/06-app-core.js                             167   AppCore: both designs, history, storing
+  218  shell/09-top-bar.js                               92   the top bar, Undo, Redo, Your System / Our Design
+  219  build/31-parts-tray.js                           110   the parts tray: snapping and dropping a part
+  220  view/17-air.js                                   122   the air running in the ducts
+  221  view/18-present-air.js                            15   the air and view when presenting starts
+  222  shell/10-test-door-air.js                          2   the tests' door: air, tray and view
+  223  shell/11-typed-fields.js                          12   the number fields and chips of every screen
+  224  runout/05-reset-button.js                          1   Runout's Reset
+  225  system/03-reset-button.js                          1   System's Reset
+  226  shell/12-copy-reports.js                           9   copy buttons and the call report
+  227  runout/06-duct-size-pickers.js                     2   Runout's two size pickers
+  228  manuals/04-kept-manuals-store.js                  32   manuals kept on the device: the store
+  229  manuals/05-kept-manuals-list.js                   65   the list, adding and saving a manual
+  230  manuals/06-read-for-search.js                     58   reading a manual's text, scanned pages too
+  231  manuals/07-search.js                              81   searching the manuals
+  232  manuals/08-related-terms.js                       12   words that count as the same in a search
+  233  manuals/09-start.js                                4   at start: the kept manuals listed, reading resumed
+  234  shell/13-feel.js                                  22   press, section and arrival effects
+  235  codes/01-manual-matching.js                       83   fault codes: which manuals and codes fit the job
+  236  codes/02-row-words.js                             43   a code's words from the manual kept here
+  237  codes/03-section.js                               77   the Fault codes section
+  238  codes/04-add-to-findings.js                       10   a code added to the findings
+  239  codes/05-auto-find.js                             57   codes found in a manual added here
+  240  codes/06-taps-and-start.js                        31   marking the row, taps, and the start
+  241  start/03-close.js                                  2   picks the first screen, and closes the sealed function
