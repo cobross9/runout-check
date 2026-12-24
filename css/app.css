@@ -470,17 +470,6 @@ body.pdon #bParts,body.pdon .scnsw,body.pdon .simleg{display:none!important}
 .bout .ohead text{paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}
 .bout .odrip path{animation:odrip 1.2s linear infinite}@keyframes odrip{to{stroke-dashoffset:-18}}@media (prefers-reduced-motion:reduce){.bout .odrip path{animation:none}}
 .batt .aflow{stroke-dasharray:8 7;animation:aflow 1.1s linear infinite}@keyframes aflow{to{stroke-dashoffset:-15}}@media (prefers-reduced-motion:reduce){.batt .aflow{animation:none}}
-.bcpop{position:absolute;left:8px;top:54px;z-index:6;width:min(460px,calc(100% - 16px));max-height:calc(100% - 66px);overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-card);box-shadow:var(--sh-3);padding:10px 12px 10px}
-.bcpop .fh{margin:0 2px 4px}.bcpop .fh b{font-size:13px;color:var(--ink2)}
-.bcpop label{display:block;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:10px 2px 5px}
-.bcpop .cseg{display:flex;flex-wrap:wrap;gap:6px}
-.bcpop .cseg button{flex:1 1 0;min-width:fit-content;font:inherit;font-size:13.5px;font-weight:600;min-height:42px;padding:6px 11px;border-radius:var(--r-ctl);border:1px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
-.bcpop .cseg button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.bcpop .cseg.sub{margin-top:6px}.bcpop .cseg.sub button{font-size:12.5px;min-height:36px}
-.bcpop .cnote{font-size:12px;color:var(--muted);line-height:1.38;margin:6px 2px 0}
-.bcpop .csamp{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.bcpop .csamp span{display:block;font-size:12px;color:var(--muted);margin:0 2px 6px}
-.bcpop .csamp .chips.mini{flex-wrap:wrap;overflow:visible}
-@media (max-width:600px){.bcpop .cseg button{font-size:12.5px;padding:6px 8px}}
 @media (max-width:600px){.ubar>span{display:none}.ubar button{font-size:12.5px;padding:6px 10px;min-height:32px}}
 .uhint{font-weight:500;color:var(--muted)}
 .bsheet .uin{margin-top:4px}
@@ -854,14 +843,14 @@ h2{font-size:12px;font-weight:600;letter-spacing:.14em;margin:0 0 16px}
 .cause h3,.hit h3{font-weight:600}
 #bPanel>.bset>h3:first-of-type{font-family:var(--display);font-size:22px;font-weight:700;letter-spacing:.01em;line-height:1.15;margin:2px 0 14px;padding-right:44px}
 .bpick button{font-weight:500}
-.dnav button,.dquick button,.bzoom,.ubtn,.utabs button,.ubar button,.bcpop .cseg button,.bfpop .ftog{font-weight:500}
+.dnav button,.dquick button,.bzoom,.ubtn,.utabs button,.ubar button,.bfpop .ftog{font-weight:500}
 .tabbar a{font-weight:500}
 
 /* -- surfaces: crisp micro-borders, soft shadows, no gradients -- */
 .meter i{background:var(--accent)}
 input[type=number],select,.note-in,.usel{border-color:var(--line2);padding:10px 12px}
 .bsheet{padding:18px 20px 16px;border-color:var(--line)}
-.bcpop,.bfpop{padding:14px 16px 12px;border-color:var(--line)}
+.bfpop{padding:14px 16px 12px;border-color:var(--line)}
 .bpick{padding:8px 8px 10px;border-color:var(--line)}
 .bcap{padding:16px 18px 14px;border-color:var(--line)}
 .bclose{width:32px;height:32px;top:12px;right:12px;font-size:14px;background:var(--panel2);border-color:var(--line)}
@@ -877,7 +866,7 @@ button,.seg a,.tabbar a,.uphoto,input,select{transition:background-color var(--t
 button:not(:disabled):active,.seg a:active,.tabbar a:active,.uphoto:active{transform:scale(.97);transition-duration:var(--t1)}
 .chips.pic button:not(:disabled):active{transform:scale(.98)}
 @media (hover:hover) and (pointer:fine){
-  .chips button:not([aria-pressed="true"]):hover,.utabs button:not([aria-pressed="true"]):hover,.ubar button:not([aria-pressed="true"]):hover,.bcpop .cseg button:not([aria-pressed="true"]):hover,.bfpop .ftog:hover,.bfpop .fonly:not([aria-pressed="true"]):hover,.dquick button:hover,.dnav button:not([disabled]):hover,.ubtn:not(.arm):hover,.ustep button:not(:disabled):hover,.bzoom:hover,.bcap .capnav button:hover,.stepper button:hover,.dstep button:not([disabled]):hover,.bclose:hover,.q:hover{background:color-mix(in srgb,var(--chip),var(--ink) 6%);border-color:color-mix(in srgb,var(--line2),var(--ink) 12%)}
+  .chips button:not([aria-pressed="true"]):hover,.utabs button:not([aria-pressed="true"]):hover,.ubar button:not([aria-pressed="true"]):hover,.bfpop .ftog:hover,.bfpop .fonly:not([aria-pressed="true"]):hover,.dquick button:hover,.dnav button:not([disabled]):hover,.ubtn:not(.arm):hover,.ustep button:not(:disabled):hover,.bzoom:hover,.bcap .capnav button:hover,.stepper button:hover,.dstep button:not([disabled]):hover,.bclose:hover,.q:hover{background:color-mix(in srgb,var(--chip),var(--ink) 6%);border-color:color-mix(in srgb,var(--line2),var(--ink) 12%)}
   .tabbar a:not([aria-current="page"]):hover{color:var(--ink2)}
   .chips.pic button:not([aria-pressed="true"]):hover{box-shadow:var(--sh-2);transform:translateY(-1px)}
   .cta:hover,.uphoto:hover,.bcap .capiss:hover{background:color-mix(in srgb,var(--accent),#000 7%)}
@@ -889,7 +878,6 @@ button:not(:disabled):active,.seg a:active,.tabbar a:active,.uphoto:active{trans
 @keyframes screenin{from{opacity:0}}
 .bsheet,.bcap{animation:sheetin var(--t3) var(--ease)}
 @keyframes sheetin{from{transform:translateY(16px) scale(.985);opacity:0}to{transform:none;opacity:1}}
-.bcpop{transform-origin:12% 0;animation:popin var(--t2) var(--ease)}
 .bfpop{transform-origin:12% 100%;animation:popin var(--t2) var(--ease)}
 .bstage.show .bfpop{transform-origin:12% 0}
 .bpick{transform-origin:90% 0;animation:popin var(--t2) var(--ease)}
@@ -901,7 +889,7 @@ button:not(:disabled):active,.seg a:active,.tabbar a:active,.uphoto:active{trans
 @media (prefers-reduced-motion:reduce){
   button,.seg a,.tabbar a,.uphoto,input,select{transition-property:background-color,color,border-color,box-shadow,opacity}
   button:not(:disabled):active,.seg a:active,.tabbar a:active,.uphoto:active,.chips.pic button:active{transform:none}
-  .screen:not([hidden]),.bsheet,.bcap,.bcpop,.bfpop,.bpick,.blockhint{animation:none}
+  .screen:not([hidden]),.bsheet,.bcap,.bfpop,.bpick,.blockhint{animation:none}
   .bld{transition:none}
 }
 
@@ -1103,7 +1091,6 @@ body[data-mode="client"] .scnsw .scnre{display:none}
 /* below a tablet's width the inspector is a bottom sheet over the bottom row, so the row steps out from under it */
 @media (max-width:759px){.bstage.open .bvrow,.bstage.open .scnsw,.bstage.open .bhud{display:none}}
 .bfpop{left:var(--edge);bottom:calc(var(--bot) + 56px + env(safe-area-inset-bottom,0px));border-color:var(--hair2)}
-.bcpop{left:var(--edge);top:calc(var(--hud) + 12px)}
 .bcap{left:var(--edge);right:var(--edge);bottom:calc(var(--bot) + 60px + env(safe-area-inset-bottom,0px));border-color:var(--hair2)}
 .blockhint{bottom:calc(var(--bot) + 60px + env(safe-area-inset-bottom,0px))}
 .bsheet{border-color:var(--hair2)}
@@ -1427,7 +1414,7 @@ body.simulating:not([data-mode="client"]) .ctoast{top:calc(var(--hud) + 66px)}
 .scnsw button[data-scn="after"][aria-pressed="true"]>.sdot{background:var(--flow-good);box-shadow:0 0 0 3px color-mix(in srgb,var(--flow-good) 24%,transparent)}
 
 /* -- Client presentation: every tech panel, reading and number away; the drawing floods the screen -- */
-body[data-mode="client"] #bFilt,body[data-mode="client"] .simleg,body[data-mode="client"] .blockhint,body[data-mode="client"] .bfpop,body[data-mode="client"] .bcpop,
+body[data-mode="client"] #bFilt,body[data-mode="client"] .simleg,body[data-mode="client"] .blockhint,body[data-mode="client"] .bfpop,
 body[data-mode="client"] .breport,body[data-mode="client"] .bsheet,body[data-mode="client"] .btray,body[data-mode="client"] .bsnap,body[data-mode="client"] .bghost{display:none!important}
 body[data-mode="client"] .bvrow .tsep{display:none}
 /* -- (v156) presenting is the customer's screen: no app name or version, no switch to Tech Mode, no zoom buttons (a pinch zooms); on the
@@ -2364,7 +2351,7 @@ td{border-top:1px solid var(--hair);padding:11px 0}
 .brandchip,.scnchip,.modesw,.histbar,.rail,.trail,.bvrow,.blay,.bhud>*,.bcfg,.hud .bsub .ubar,.ctoast,body:not([data-mode="client"]) .scnsw{border-radius:16px}
 .modesw button,.histbar button,.rail a,.bstage .trail button,.bstage .bvrow button,.bstage .blay button,body:not([data-mode="client"]) .scnsw button,.hud .bsub .useg button,.hud .bsub .uadd{border-radius:12px}
 .brandchip .ver{border-radius:8px}
-.bsheet,.bcpop,.bfpop,.bpick,.bcap,.bhelp,.breport{border-radius:20px}
+.bsheet,.bfpop,.bpick,.bcap,.bhelp,.breport{border-radius:20px}
 .bstage .trail [data-tip]::after,.histbar [data-tip]::after,.scnsw [data-tip]::after{border-radius:10px}
 .tcard{border-radius:14px;background:var(--panel2);border-color:transparent}
 .bhelp .hsec,.bhelp .hsec summary,.bhelp .hic{border-radius:12px}

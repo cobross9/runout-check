@@ -4944,7 +4944,7 @@ function renderBuildNow(){plookCheck();
   $('bSheet').hidden=!sheet;$('bStage').classList.toggle('open',sheet);$('bPanel').innerHTML=sheet?`<div class="bset">${bPanelHTML()}</div>`:'';syncChips();if(sheet)xRowify();if(sheet&&buildSel==='opt')optFit();if(wasOpen&&sheet){$('bSheet').style.animation='none';$('bSheet').scrollTop=st}else $('bSheet').style.animation='';
   if(fk&&sheet){const ni=$('bPanel').querySelector('[data-ufld="'+fk+'"]');if(ni)try{ni.focus({preventScroll:true});if(fsel&&ni.setSelectionRange)ni.setSelectionRange(fsel[0],fsel[1])}catch(e){}}
   if(_fs.go&&!big){_fs.go=false;fslideTick()}
-  renderCap();wkPaint();optChip();bTopSync();syncView();syncHide();setChip();syncLock();{const fn=finNow();['white','beige','dbeige','charcoal','dblue','taupe','green2','lgray','cgray','tgray','ggray','agray','rgray'].forEach(f=>$('bStage').classList.toggle('fin-'+f,fn===f));$('bStage').classList.toggle('isah',S.bHeat!=='gas')}if(SHOW||VIEW!=='sys')closeCfg();$('bCfg').setAttribute('aria-expanded',String(sheet&&buildSel==='sys'));
+  renderCap();wkPaint();optChip();bTopSync();syncView();syncHide();setChip();syncLock();{const fn=finNow();['white','beige','dbeige','charcoal','dblue','taupe','green2','lgray','cgray','tgray','ggray','agray','rgray'].forEach(f=>$('bStage').classList.toggle('fin-'+f,fn===f));$('bStage').classList.toggle('isah',S.bHeat!=='gas')}$('bCfg').setAttribute('aria-expanded',String(sheet&&buildSel==='sys'));
   if(att){renderAttic();atticSheetTo()}
   else if(outv){renderOut();outSheetTo()}
   else if(fresh||_spot.reframe){_spot.reframe=false;setTimeout(spotGo,sheet&&!wasOpen?240:30)}
@@ -5429,11 +5429,11 @@ function frameDuct(sel){const id=sel.slice(4),ri=bDrawSVG.runInfo||{},base=id.re
   const r=drawBox(),B=bDrawSVG.base;if(r.width<10||!B)return;const si=safeIn(),fit=fitView(r,si).scale;
   const sc=Math.max(fit,Math.min((r.width-si.l-si.r-16)/(bb[2]-bb[0]),(r.height-si.t-si.b-16)/(bb[3]-bb[1]),5));viewTo({scale:sc,cx:(bb[0]+bb[2])/2-(si.l-si.r)/2/sc,cy:(bb[1]+bb[3])/2-(si.t-si.b)/2/sc},360)}
 function selectTarget(id,sub=''){if(SHOW&&WK.on&&!wkSel(id,sub))return;$('bPick').hidden=true;id=id||'';sub=id?(sub||''):'';if(id&&!keepOK(id))DUCTOK=false;unhideFor(id);if(id==='attic')VIEW='attic';else if(id==='out')VIEW='out';else if(id&&id!=='opt'&&VIEW!=='sys')VIEW='sys';if(id===buildSel&&sub===buildSub&&id)return;buildSel=id;buildSub=sub;if(id)tick();renderBuild()}
-/* Client presentation: every tech panel steps away at once (the inspector, the static report, the setup and layer pop-ups, help, the parts
+/* Client presentation: every tech panel steps away at once (the inspector, the static report, the layer pop-up, help, the parts
    tray), the drawing takes the whole screen and glides to fill it, and the air starts running; Tech Mode puts the air and the view back the
    way the tech had them (presentOn, with the airflow run, further down) */
 function setShow(on,keep){on=!!on;const was=SHOW,ps=buildSel,pb=buildSub;SHOW=on;if(!SHOW)DUCTOK=false;if(SHOW&&(buildSel==='sys'||buildSel==='opt')){buildSel='';buildSub=''}$('bPick').hidden=true;if(SHOW&&!was)wkArm(keep,ps,pb);else if(!SHOW)wkDisarm();
-  if(SHOW){closeHelp();closeFilt();closeCfg();setReport(false);const lh=$('bLockHint');if(lh)lh.hidden=true}document.body.dataset.mode=SHOW?'client':'tech';
+  if(SHOW){closeHelp();closeFilt();setReport(false);const lh=$('bLockHint');if(lh)lh.hidden=true}document.body.dataset.mode=SHOW?'client':'tech';
   _spot.reframe=spotOn();renderBuild();if(on!==was&&typeof presentOn==='function')presentOn(on)}
 function stepIssue(d){const iss=AppCore&&AppCore.scenario==='after'?AppCore.issuesBefore():issues();if(!iss.length)return;let i=iss.findIndex(x=>x.sel===buildSel&&(x.sub||'')===buildSub);i=i<0?(d>0?0:iss.length-1):(i+d+iss.length)%iss.length;selectTarget(iss[i].sel,iss[i].sub)}
 function bTopSync(){const n=issues().length,b=$('bIssN');b.textContent=n||'';b.hidden=!n;syncCore()}
@@ -5447,23 +5447,13 @@ function cfgName(){const h=HEATN[S.bHeat]||'gas';if(S.bOrient==='horiz')return `
 function cfgLong(){const u={gas:'gas furnace',ah:'electric air handler (heat strips)',ahhp:'heat pump air handler'}[S.bHeat]||'gas furnace';
   if(S.bOrient==='horiz')return `Horizontal ${u} in the attic, ${S.bFlow==='right'?'horizontal left (return on the right, air out the left)':'horizontal right (return on the left, air out the right)'}`;
   return `Vertical (upflow) ${u} ${vAttic()?'standing in the attic':'in a closet'}`}
-function renderCfg(){const loc=cfgLoc(),ch=chaseOn(),seg=(key,opts,cur,cls='')=>`<div class="cseg${cls}" data-cfg="${key}">${opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${t}</button>`).join('')}</div>`;
-  let s=`<div class="fh"><b>System setup</b></div><label>Where it sits</label>`+seg('loc',[['h','Horizontal · attic'],['va','Vertical · attic'],['vc','Vertical · closet']],loc)
-    +`<label>What it is</label>`+seg('heat',[['gas','Gas furnace'],['ah','Electric air handler'],['ahhp','Heat pump air handler']],S.bHeat)
-    +`<label>Which way the air goes</label>`+(loc==='h'?seg('flow',[['right','← Horizontal left'],['left','Horizontal right →']],S.bFlow)+'<p class="cnote">Named for where the air comes out, facing the service panels.</p>'
-      :'<p class="cnote">Upflow: the return comes in at the bottom and the air goes out the top.</p>')
-    +`<label>Return</label>`+(loc==='vc'?seg('plat',[['platform','Platform return'],['box','Return box']],S.bRetType==='platform'?'platform':'box')
-      :seg('chase',[['0','Flex from ceiling grilles'],['1','Return chase (built in)']],ch?1:0)+(ch?seg('hook',Object.entries(CHASE_HOOK),S.bChaseHook,' sub')
-        +`<p class="cnote">${{butt:'The unit butts right up to the chase\'s box in the attic.',duct:'A duct runs from the chase\'s box to the unit\'s return plenum.',board:'The chase is too thin for a collar, so a ductboard box extends it over to the unit.'}[S.bChaseHook]} Its size and whether it's metal or ductboard are on the return: tap it.</p>`:''));
-  $('bCfgBody').innerHTML=s}
-const closeCfg=()=>{$('bCfgPop').hidden=true;$('bCfg').setAttribute('aria-expanded','false')};
 /* lock the ducts: a drag on a box, a grille or a duct pans the drawing instead of moving it */
 let _lockT=0;function lockHint(){const h=$('bLockHint');h.textContent=S.bLockDucts?'Ducts are locked. Tap the lock to move them.':'Ducts unlocked: drag a box or a grille to move it.';h.hidden=false;clearTimeout(_lockT);_lockT=setTimeout(()=>{h.hidden=true},1800)}
 function syncLock(){const on=!!S.bLockDucts,b=$('bLock');b.setAttribute('aria-pressed',String(on));b.title=on?'The ducts are locked: tap to move them again':'Lock the ducts so a drag can\'t move them';$('bLockT').textContent=on?'Locked':'Lock ducts';$('bStage').classList.toggle('locked',on)}
 $('bLock').addEventListener('click',()=>{tick();S.bLockDucts=S.bLockDucts?0:1;syncLock();save();lockHint()});
 function setCfg(k,v){const h0=S.bOrient==='horiz',loc0=cfgLoc(),cl0=closetRet();
   if(k==='loc'){if(v==='h'){S.bOrient='horiz';S.bLoc='attic'}else if(v==='va'){S.bOrient='up';S.bLoc='attic'}else{if(S.bOrient==='horiz')S.bOrient='up';S.bLoc='closet'}}
-  else if(k==='heat'){S.bHeat=v;if(v==='ahhp')S.sysType='hp';else if(v==='ah'&&S.sysType==='hp')S.sysType='ac'}else if(k==='flow'){flipFlow(v);renderCfg();return}
+  else if(k==='heat'){S.bHeat=v;if(v==='ahhp')S.sysType='hp';else if(v==='ah'&&S.sysType==='hp')S.sysType='ac'}
   else if(k==='chase')S.bRetChase=v==='1'?1:0;else if(k==='hook')S.bChaseHook=v;else if(k==='plat')S.bRetType=v==='platform'?'platform':'flex';
   cfgAfter(loc0,h0,cl0)}
 /* after the setup changes: a closet's platform or return box comes and goes with the closet (it's one of the returns), a chase is a return,
@@ -5472,7 +5462,7 @@ function cfgAfter(loc0,h0,cl0){const loc=cfgLoc(),cl=closetRet();
   if(loc!=='vc'&&S.bRetType==='platform')S.bRetType='flex';if(loc==='vc'&&loc0!=='vc')S.bRetType='platform';
   if(cl&&!cl0)S.bRet=Math.min(3,(S.bRet||0)+1);else if(!cl&&cl0)S.bRet=Math.max(0,(S.bRet||0)-1);if(chaseOn()&&!(S.bRet>0))S.bRet=1;
   const relayout=loc!==loc0;if((S.bOrient==='horiz')!==h0)S.bPos={};if(relayout){if(buildSel!=='sys'){buildSel='';buildSub=''}_spot.prev=_spot.back=null;bZ.scale=0;_sysRefit=true}
-  tick();render();renderCfg()}
+  tick();render()}
 /* ---- Layers: hide whole groups of parts on the drawing to show off the rest (all the ductwork to show the drain line, the drain to show the
    gas). Hidden groups are classes on the stage, so every redraw keeps them; the equipment always stays; picking a hidden part from ◎ or
    stepping to it brings its group back ---- */
@@ -9382,20 +9372,19 @@ function asmPanel(a){const cs=asmComps(a),f=buildSub&&COMP[buildSub]?COMP[buildS
     +(cs.length?cs.map(c=>c==='float2'?secRow():statRow(c)).join(''):'<p class="note">This system doesn\'t have one.</p>')+(a==='lineset'?'<button class="cta" type="button" data-goout style="margin:10px 0 0">See them at the outdoor unit</button>':'')+showBtn()}
 $('bShow').addEventListener('click',()=>setMode('client'));
 $('bView').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view)});
-$('bFilt').addEventListener('click',()=>{const p=$('bFiltPop'),open=p.hidden;if(open){renderFilt();$('bPick').hidden=true;closeCfg();closeHelp()}p.hidden=!open;$('bFilt').setAttribute('aria-expanded',String(open))});
-$('bCfg').addEventListener('click',()=>{closeFilt();$('bPick').hidden=true;$('bCfgPop').hidden=true;if(SHOW)return;selectTarget(buildSel==='sys'?'':'sys')});
-$('bOptB').addEventListener('click',()=>{closeFilt();$('bPick').hidden=true;$('bCfgPop').hidden=true;if(SHOW)return;if(buildSel==='opt'){selectTarget('');return}
+$('bFilt').addEventListener('click',()=>{const p=$('bFiltPop'),open=p.hidden;if(open){renderFilt();$('bPick').hidden=true;$('bCfg').setAttribute('aria-expanded','false');closeHelp()}p.hidden=!open;$('bFilt').setAttribute('aria-expanded',String(open))});
+$('bCfg').addEventListener('click',()=>{closeFilt();$('bPick').hidden=true;if(SHOW)return;selectTarget(buildSel==='sys'?'':'sys')});
+$('bOptB').addEventListener('click',()=>{closeFilt();$('bPick').hidden=true;if(SHOW)return;if(buildSel==='opt'){selectTarget('');return}
   // (v145) built on Your System, where the notes are: from Our Design, back to it first
   if(AppCore&&AppCore.scenario==='after'){tick();crossfade(()=>{if(AppCore.setScenario('before'))AppCore.quiet(()=>{})});syncCore();flipFx('before')}selectTarget('opt')});
-$('bCfgPop').addEventListener('click',e=>{const b=e.target.closest('[data-cfg] button');if(b)setCfg(b.closest('[data-cfg]').dataset.cfg,b.dataset.v);else if(e.target.closest('[data-presets-b] button'))setTimeout(()=>{renderCfg()},0)});
 $('bFiltPop').addEventListener('click',e=>{const h={...HIDE},L=layList().map(l=>l[0]);
   const t=e.target.closest('[data-f]');if(t){const k=t.dataset.f;if(h[k])delete h[k];else h[k]=1;tick();setHide(h);return}
   const o=e.target.closest('[data-only]');if(o){const k=o.dataset.only,vis=L.filter(x=>!h[x]&&x!=='labs'),n={};if(h.labs)n.labs=1;
     if(vis.length===1&&vis[0]===k){setHide(n);closeFilt();if(_filtBack){viewTo(_filtBack,380);_filtBack=null}return}// tapping it again: everything back
     L.forEach(x=>{if(x!==k&&x!=='labs')n[x]=1});tick();if(!_filtBack)_filtBack={scale:bZ.scale,cx:bZ.cx,cy:bZ.cy};setHide(n);closeFilt();requestAnimationFrame(()=>frameLayer(k));return}
   if(e.target.closest('[data-fall]')){tick();setHide({});if(_filtBack){viewTo(_filtBack,380);_filtBack=null}}});
-document.addEventListener('pointerdown',e=>{const p=$('bFiltPop');if(!p.hidden&&!e.target.closest('#bFiltPop')&&!e.target.closest('#bFilt'))closeFilt();if(!$('bCfgPop').hidden&&!e.target.closest('#bCfgPop')&&!e.target.closest('#bCfg'))closeCfg()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('bFiltPop').hidden){closeFilt();$('bFilt').focus()}if(!$('bCfgPop').hidden){closeCfg();$('bCfg').focus()}});
+document.addEventListener('pointerdown',e=>{const p=$('bFiltPop');if(!p.hidden&&!e.target.closest('#bFiltPop')&&!e.target.closest('#bFilt'))closeFilt()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('bFiltPop').hidden){closeFilt();$('bFilt').focus()}});
 $('bLay').addEventListener('click',e=>{const b=e.target.closest('[data-lay]');if(!b)return;const k=b.dataset.lay;ALAY[k]=ALAY[k]?0:1;syncView();renderAttic()});
 $('bAtt').addEventListener('click',e=>{const g=e.target.closest('.ag');if(!g){if(buildSel)selectTarget('');return}const at=g.dataset.at;
   if(at==='ducts'){setView('sys');return}if(buildSel==='attic'&&buildSub===at){selectTarget('');return}selectTarget('attic',at)});
@@ -9406,7 +9395,7 @@ $('bPoint').addEventListener('click',()=>{const p=$('bPick');if(p.hidden){_clr.a
 /* ---- help: what used to be a paragraph under the drawing, now a panel off the toolbar's ? (or the ? key), in short sections ---- */
 function closeHelp(){const p=$('bHelpPop');if(!p||p.hidden)return;p.hidden=true;$('bHelp').setAttribute('aria-expanded','false')}
 function toggleHelp(force){const p=$('bHelpPop'),open=force==null?p.hidden:!!force;if(open===!p.hidden)return;
-  if(open){closeFilt();closeCfg();$('bPick').hidden=true}p.hidden=!open;$('bHelp').setAttribute('aria-expanded',String(open));if(open){const f=p.querySelector('details[open] summary')||p.querySelector('summary');if(f)try{f.focus({preventScroll:true})}catch(e){}}}
+  if(open){closeFilt();$('bCfg').setAttribute('aria-expanded','false');$('bPick').hidden=true}p.hidden=!open;$('bHelp').setAttribute('aria-expanded',String(open));if(open){const f=p.querySelector('details[open] summary')||p.querySelector('summary');if(f)try{f.focus({preventScroll:true})}catch(e){}}}
 $('bHelp').addEventListener('click',()=>toggleHelp());
 $('bHelpPop').addEventListener('click',e=>{if(e.target.closest('[data-hclose]')){toggleHelp(false);$('bHelp').focus()}});
 document.addEventListener('pointerdown',e=>{if(!$('bHelpPop').hidden&&!e.target.closest('#bHelpPop')&&!e.target.closest('#bHelp'))closeHelp()});
@@ -9635,7 +9624,6 @@ function applyPreset(k,keep){runUndoOff();const h0=S.hid;Object.assign(S,BUILD_P
    (v201) not on Our Design: a sample or Reset layout there changes Our Design only, for the same house, so no house is being left */
 const sameHouse=()=>((S.units||[]).length>1||onDesign())&&!!S.hid;
 function presetGo(k,keep){if(sameHouse())applyPreset(k,keep);else houseLeave('sample',()=>applyPreset(k,keep))}
-document.querySelector('[data-presets-b]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;presetGo(b.dataset.b)});
 $('bToRunout').addEventListener('click',()=>{const b=buildBudget();S.avail=Math.round(Math.max(0.05,b.avail)*100)/100;activeScreen='runout';location.hash='#runout';render();window.scrollTo({top:0,behavior:'smooth'})});
 function resetLayout(){runUndoOff();const h0=S.hid;Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});if(S.hid!==h0){S.jobName='';callBlank(S)}HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()}
 $('bReset').addEventListener('click',()=>{if(sameHouse())resetLayout();else houseLeave('reset',resetLayout)});// (v197) on a house of one system: a new house, so the offer first
