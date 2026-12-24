@@ -1515,7 +1515,7 @@ function renderJobs(){renderHouses();
 }
 $('jobSave').addEventListener('click',()=>{const name=($('jobName').value.trim()||('Run '+(JOBS.length+1))).replace(/[<>]/g,'');const snap={};RUNKEYS.forEach(k=>snap[k]=S[k]);const inst=solve(true);
   JOBS.unshift({name,at:Date.now(),s:snap,sum:`${S.mat==='rect'?S.rw+'x'+S.rh:S.dia+'"'} ${S.mat} · ${S.len} ft · ${fmt(inst.Q)} of ${S.cfm} CFM`});JOBS=JOBS.slice(0,40);saveJobs();$('jobName').value='';renderJobs()});
-$('jobList').addEventListener('click',e=>{const l=e.target.closest('[data-load]');if(l){const j=JOBS[Number(l.dataset.load)];if(!j)return;Object.assign(S,cleanRunSnap(j.s));render();window.scrollTo({top:0,behavior:'smooth'});return}
+$('jobList').addEventListener('click',e=>{const l=e.target.closest('[data-load]');if(l){const j=JOBS[Number(l.dataset.load)];if(!j)return;runUndoOff();Object.assign(S,cleanRunSnap(j.s));render();window.scrollTo({top:0,behavior:'smooth'});return}
   const d=e.target.closest('[data-jdel]');if(d){JOBS.splice(Number(d.dataset.jdel),1);saveJobs();renderJobs()}});
 $('jobExport').addEventListener('click',()=>{const t='RUNOUTCHECK1 '+JSON.stringify(JOBS);const done=()=>{$('jobStatus').textContent='Copied '+JOBS.length+' run(s). Paste into a message to yourself.'};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(()=>{$('jobPaste').value=t;$('jobStatus').textContent='Select the text below and copy it.'})}else{$('jobPaste').value=t;$('jobStatus').textContent='Select the text below and copy it.'}});
 $('jobImport').addEventListener('click',()=>{const t=$('jobPaste').value.trim();if(!t.startsWith('RUNOUTCHECK1 ')){$('jobStatus').textContent='That is not a RunoutCheck export.';return}
@@ -9467,7 +9467,7 @@ function delWye(id){const n=id.slice(1),wy={...(S.bWye||{})},was=(wy[id]||{}).wa
   if(S.bDuct[id]){const r={...S.bDuct[id]};delete r.w;S.bDuct={...S.bDuct,[id]:r};if(!Object.keys(r).length){const o={...S.bDuct};delete o[id];S.bDuct=o}}
   if(buildSel==='run:'+id+'a'||buildSel==='run:'+id+'b')buildSel='run:'+id;_frame.key='';tick();render()}
 /* check one duct on the Runout screen, as it is in the drawing: its size, length, how it's hung, the static it sees; a branch as the branch leg of its wye */
-function checkRun(id){const p=pieceOf(id);if(!p)return;const F=ductFlows(false),dc=ductRec(id);
+function checkRun(id){const p=pieceOf(id);if(!p)return;runUndoOff();const F=ductFlows(false),dc=ductRec(id);
   Object.assign(S,{mat:'flex',dia:p.size,len:Math.round(ductLen(id)),cut:0,stretch:dc.h==='floor'?2:1,sag:dc.h==='sag'?3:0,kinks:dc.h==='floor'?1:0,cfm:roomTarget(id),boot:'ceil',bend1:p.kind==='branch'?1:p.face==='top'?2:1,bend2:0,bend45:0,zdamp:0,reg:0.03});
   if(p.kind==='branch'){const t=takeoffs().find(x=>x.id===p.parent),c=ductRec(p.parent);Object.assign(S,{path:'wye',wyes:1,wyeLeg:'branch',tdia:t.size,tlen:Math.round(ductLen(p.parent)),tcond:TCOND[c.h]||1,tcfm:Math.round(F.q[p.parent]||0),damper:0})}
   else Object.assign(S,{path:'plenum',damper:0.03});
@@ -9630,14 +9630,14 @@ document.addEventListener('keydown',e=>{const k=e.key;if((k!=='+'&&k!=='='&&k!==
   if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(VIEW!=='out'&&VIEW!=='sys')return;e.preventDefault();zoomBy(k==='+'||k==='='?1.6:1/1.6)});// a glide still running (a fling) stops, so the fit stays put
 $('bPanel').addEventListener('click',e=>{const ps=e.target.closest('.chips[data-plenstock] button');if(ps){const v=ps.dataset.v;tick();S.bPlenStock=v==='auto'?'':v;render();return}const ra=e.target.closest('.chips[data-retat] button');if(ra){const c=ra.closest('.chips'),g=c.dataset.retat,o={...(S.bRetAt||{})};o[g]={...(o[g]||{}),[c.dataset.fld]:ra.dataset.v};if(o[g].f==='auto'&&c.dataset.fld==='f')delete o[g].p;S.bRetAt=o;tick();render();return}const cf=e.target.closest('[data-cfg] button');if(cf){setCfg(cf.closest('[data-cfg]').dataset.cfg,cf.dataset.v);return}const b=e.target.closest('.chips[data-key] button');if(!b)return;const k=b.closest('.chips').dataset.key;if(!(k in S))return;if(k==='bFlow'){flipFlow(b.dataset.v);return}if(COLF.includes(k)){tick();setCollars({[k]:Number(b.dataset.v)});render();return}tick();S[k]=isNaN(b.dataset.v)?b.dataset.v:Number(b.dataset.v);if(k==='bPlenH')S.bPlenStock='custom';if(k==='bCoil'&&S.bCoil==='slab'&&S.bHeat==='gas')S.bTrans=1;if(k==='bMeter')S.meter=S.bMeter==='piston'?'piston':'txv';if(['bOrient','bFlow','bHeat'].includes(k))bZ.scale=0;render()});
 $('bFlowSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)flipFlow(b.dataset.v)});
-function applyPreset(k,keep){const h0=S.hid;Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),bPos:{},bSize:{},bRetD:0,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bRetAt:{},bOut:JSON.parse(JSON.stringify(S_INIT.bOut)),bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1}});if(S.hid!==h0){S.jobName='';callBlank(S)}DUCTOK=false;if(!keep)buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;if(keep)_sysRefit=true;tick();render()}
+function applyPreset(k,keep){runUndoOff();const h0=S.hid;Object.assign(S,BUILD_PRESETS[k],{hid:phNextHid(),bPos:{},bSize:{},bRetD:0,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bRetAt:{},bOut:JSON.parse(JSON.stringify(S_INIT.bOut)),bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1}});if(S.hid!==h0){S.jobName='';callBlank(S)}DUCTOK=false;if(!keep)buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;if(keep)_sysRefit=true;tick();render()}
 /* (v197) on a house of one system a sample is the next house, so the last house's photos are offered first
    (v201) not on Our Design: a sample or Reset layout there changes Our Design only, for the same house, so no house is being left */
 const sameHouse=()=>((S.units||[]).length>1||onDesign())&&!!S.hid;
 function presetGo(k,keep){if(sameHouse())applyPreset(k,keep);else houseLeave('sample',()=>applyPreset(k,keep))}
 document.querySelector('[data-presets-b]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;presetGo(b.dataset.b)});
 $('bToRunout').addEventListener('click',()=>{const b=buildBudget();S.avail=Math.round(Math.max(0.05,b.avail)*100)/100;activeScreen='runout';location.hash='#runout';render();window.scrollTo({top:0,behavior:'smooth'})});
-function resetLayout(){const h0=S.hid;Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});if(S.hid!==h0){S.jobName='';callBlank(S)}HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()}
+function resetLayout(){runUndoOff();const h0=S.hid;Object.assign(S,BUILD_PRESETS.attic,{hid:phNextHid(),bCabW:0,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bAttic:{...ATTIC_DEF,vent:{...ATTIC_DEF.vent}}});if(S.hid!==h0){S.jobName='';callBlank(S)}HIDE={};_filtBack=null;DUCTOK=false;buildSel='';buildSub='';_spot.prev=_spot.back=null;bZ.scale=0;render()}
 $('bReset').addEventListener('click',()=>{if(sameHouse())resetLayout();else houseLeave('reset',resetLayout)});// (v197) on a house of one system: a new house, so the offer first
 if(window.__rc){window.__rc.S=S;window.__rc.sheet=buildSheet;window.__rc.fx=()=>(bDrawSVG.fx||null)&&bDrawSVG.fx.map(f=>({key:f.key,k:f.k,say:f.say,n:(f.bbs||f.segs||[]).length,at:f.at,bb:f.bb||null}));window.__rc.fxAir=()=>SIM.fxAir||'';window.__rc.fxFrames=()=>fxPaint.n||0;window.__rc.fxSay=fxSayFor;window.__rc.outAlert=outAlert;window.__rc.ouCase=ouCase;window.__rc.ouWhole=()=>octlOn()&&OCTL.whole&&CDEMO?ouWhole():null;window.__rc.ouGauge=ouGauge;window.__rc.ouWatch=ouWatch;window.__rc.cdemoAt=s=>{if(CDEMO){CDEMO.t0=performance.now()-s*1000;renderOut()}};window.__rc.wkFind=wkFind;window.__rc.select=id=>{buildSel=id;renderBuild()};window.__rc.bZ=bZ;window.__rc.applyView=applyView;window.__rc.box=drawBox;window.__rc.pic=PIC;window.__rc.picNow=picBuild;window.__rc.picValid=picValid;window.__rc.draw=bDrawSVG;window.__rc.pick=(id,sub)=>selectTarget(id,sub);window.__rc.show=v=>setShow(v);window.__rc.issues=issues;window.__rc.spot=()=>_spot;window.__rc.duct={rec:ductRec,bad:ductBad,set:(ids,f,v)=>setDuct(ids,f,v),ok:v=>setDuctOK(v),isOk:()=>!!AppCore&&AppCore.scenario==='after'};window.__rc.flows=ductFlows;window.__rc.flowAt=flowAt;window.__rc.pieces=ductPieces;window.__rc.budget=buildBudget;window.__rc.comp={asmComps,cstat,canMiss,partList,order:ASM_ORDER,sel:()=>[buildSel,buildSub],sheet:buildSheet};window.__rc.attic={load:atticLoad,temp:atticTemp,view:()=>VIEW};window.__rc.out={view:()=>VIEW,set:setView,stat:ostat,issues:outIssues,rec:outRec,fin:outFin,dims:outDims,comps:outComps,svg:(w,h,o)=>outBigSVG(w,h,o||{})};window.__rc.units={add:addUnit,use:useUnit,del:delUnit,fresh:newHouse,info:modelInfo,serial:serialDate,label:applyLabel,apply:applyInfo,collars:setCollars,step:ductStep,how:setHow,list:()=>S.units,ix:()=>S.unitIx,uph:()=>UPH,img:()=>lblOn(),lb:()=>LB,lp:()=>LP}}
 if(window.__rc&&window.__rc.out)window.__rc.out.zoom=()=>({k:OZ.k,px:OZ.px,py:OZ.py,ms:outTagsPlace.ms||0});
@@ -9779,7 +9779,7 @@ function unitName(i){const u=i===S.unitIx?S:(S.units||[])[i]||{};return String(u
 function setChip(){const el=$('bCfgN'),nm=S.units&&S.units.length>1?unitName(S.unitIx)+' · ':'',b=brandName(S.uBrand),k=nm+'|'+b+'|'+cfgName();if(el.dataset.k===k)return;el.dataset.k=k;
   el.innerHTML=(nm?`<span class="cfgu">${esc(nm)}</span>`:'')+esc((b?b+' · ':'')+cfgName())}
 function abortReads(){if(LB.mode)lblClose();for(const w of ['I','C','O'])delete UPH[w];scanSay()}
-function unitSwitched(){DUCTOK=false;if(buildSel!=='sys')buildSel='';buildSub='';_spot.prev=_spot.back=null;_frame.key='';_frame.back=null;bZ.scale=0;_sysRefit=true;_uDel=_uNew=0;tick();render();$('bSheet').scrollTop=0}
+function unitSwitched(){runUndoOff();DUCTOK=false;if(buildSel!=='sys')buildSel='';buildSub='';_spot.prev=_spot.back=null;_frame.key='';_frame.back=null;bZ.scale=0;_sysRefit=true;_uDel=_uNew=0;tick();render();$('bSheet').scrollTop=0}
 function useUnit(i){if(i===S.unitIx||!S.units[i])return;abortReads();S.units[S.unitIx]=unitSnap();S.unitIx=i;unitLoad(S.units[i]);unitSwitched()}
 function addUnit(){if(S.units.length>=6)return;abortReads();S.units[S.unitIx]=unitSnap();S.units.push(freshUnit(S.bAttic));S.unitIx=S.units.length-1;unitLoad(S.units[S.unitIx]);unitSwitched()}
 function delUnit(){if(S.units.length<2)return;abortReads();S.units.splice(S.unitIx,1);S.unitIx=Math.max(0,S.unitIx-1);unitLoad(S.units[S.unitIx]);unitSwitched()}
@@ -11560,8 +11560,14 @@ function layoutCols(){
   });
 }
 layoutCols();{const f=()=>{layoutCols();render()};wideMQ.addEventListener?wideMQ.addEventListener('change',f):wideMQ.addListener&&wideMQ.addListener(f)}
-let UNDO=null;
-function snapshotForUndo(){UNDO=JSON.parse(JSON.stringify(S))}
+/* Runout's own Undo (the Reset button once it's tapped). (v202) it keeps the numbers Reset changes and nothing else, in a copy only Reset
+   writes, so work done since on other screens stays. The copy is let go, and the button says Reset again, when the run it belongs to is no
+   longer the one on screen: a new house, an opened job, another design or system, or a preset, a saved run or a duct put in its place */
+const RUN_RESET={cfm:100,mat:'flex',dia:6,rw:8,rh:8,len:25,stretch:1,sag:0,cut:0,kinks:0,collar:'plenum',path:'plenum',wyes:1,wyeLeg:'branch',tdia:12,tlen:20,tcfm:0,tcond:1,zdamp:0,down:2,damper:0.03,bend1:0,bend2:0,bend45:0,boot:'ceil',fr:0.08,kink:40,boardf:1.2,reg:0.03};
+let RUNDO=null;// {v: the numbers, st: the plenum static before it was typed on Runout after the Reset, ty: what was typed}
+function runUndoOff(){RUNDO=null;const b=$('resetRun');if(b){b.textContent='Reset';delete b.dataset.undo}}
+// the static isn't Reset's to change, but typing it (or the friction rate, which sets it) on Runout is taken back with the rest, unless another screen has set it since
+function runTyped(k,was){if(RUNDO&&(k==='avail'||k==='fr')){if(was!==RUNDO.ty)RUNDO.st=was;RUNDO.ty=S.avail}}
 const PRESETS={
  bed:{cfm:100,mat:'flex',dia:6,len:25,stretch:1,sag:1,cut:0,kinks:0,path:'sub',tdia:12,tlen:20,tcfm:0,tcond:1,zdamp:0,damper:0.03,bend1:1,bend2:0,bend45:0,boot:'ceil'},
  living:{cfm:250,mat:'flex',dia:8,len:30,stretch:1,sag:1,cut:0,kinks:0,path:'wye',wyes:1,wyeLeg:'branch',tdia:14,tlen:15,tcfm:0,tcond:1,zdamp:0,damper:0,bend1:1,bend2:0,bend45:0,boot:'ceil'},
@@ -11812,10 +11818,11 @@ AppCore=(()=>{
     if(nh&&other)designPut({j:null,auto:false,from:''});// (v201) the last house's Our Design goes, kept by that undo step alone; what is stored then reads as on a first start
     if(scn==='after'&&aAuto)aAuto=false;// changed by hand: Our Design is the tech's own now
     redo.length=0;base=now;baseJ=json();lastT=t;lastSig=sig;store(keyOf(scn),baseJ);persistUI();if(scn==='before')prewarm();emit('history',{did:'change'})}// a change recorded is a change stored, whatever path made it
-  function step(from,to,did){commit();const e=from.pop();if(!e)return null;let moved=false;busy++;
+  function step(from,to,did){commit();const e=from.pop();if(!e)return null;let moved=false;const at=()=>[scn,S.hid,S.bUid].join('|'),was=at();busy++;
     try{if(e.scn!==scn)moved=swapRaw(e.scn,true);const back={scn,j:json(),label:e.label};
       if(e.d&&scn==='before'){back.d=designNow();designPut(e.d)}// (v201) a new house's step: the Our Design it kept goes back, and the one in its place is kept the same way
       to.push(back);load(e.j);fixSel();if(scn==='after')aAuto=false}finally{busy--}
+    if(at()!==was)runUndoOff();// (v202) another house, design or system came up with it
     document.body.dataset.scn=scn;persistUI();return {did,label:e.label,scenario:scn,moved}}
   // one step, by name: everything fn changes (a part dropped from the tray can touch several settings and render more than once) lands as a
   // single undo step called label, never merged into the step before or after it
@@ -11823,7 +11830,7 @@ AppCore=(()=>{
   // run fn (a render) with history paused, then take the result as the new starting point
   function quiet(fn){busy++;try{fn&&fn()}finally{busy--}rebase();store(keyOf(scn),json());if(scn==='before')prewarm();emit('history',{did:'settle'})}
   function setScenario(name){name=name==='after'?'after':'before';if(name===scn)return false;commit();let ok=false;busy++;try{ok=swapRaw(name);if(ok)fixSel()}finally{busy--}
-    if(!ok)return false;document.body.dataset.scn=scn;persistUI();rebase();emit('scenario',scn);return true}
+    if(!ok)return false;document.body.dataset.scn=scn;persistUI();rebase();runUndoOff();emit('scenario',scn);return true}
   // the findings in the house as found, from either scenario: presenting After steps through what it fixes. Read by loading BEFORE into S
   // for a moment (as deriveAfter does), once per version of BEFORE
   // (with them, every duct that was in trouble there, its own finding or not: in a tight attic the crowded ducts share one)
@@ -11849,11 +11856,11 @@ AppCore=(()=>{
     try{localStorage.setItem('runout-check',bj);if(aj)localStorage.setItem(K_AFTER,aj);else localStorage.removeItem(K_AFTER)}
     catch(e){ks.forEach((k,i)=>{try{if(old[i]==null)localStorage.removeItem(k);else localStorage.setItem(k,old[i])}catch(e2){}});throw e}
     clearTimeout(warmT);warm={from:'',j:''};ib={j:'',v:{issues:[],ducts:[],size:{},ret:null,q:{}}};
-    busy++;try{for(const k of Object.keys(S))delete S[k];load(bj);scn='before';other=aj?{name:'after',j:aj}:null;aAuto=aj?!!auto:true;aFrom=aj?String(from||''):'';undo.length=0;redo.length=0;pend='';fixSel()}finally{busy--}
+    busy++;try{for(const k of Object.keys(S))delete S[k];load(bj);scn='before';other=aj?{name:'after',j:aj}:null;aAuto=aj?!!auto:true;aFrom=aj?String(from||''):'';undo.length=0;redo.length=0;pend='';fixSel()}finally{busy--}runUndoOff();
     document.body.dataset.scn=scn;rebase();persistUI();prewarm();emit('scenario',scn);emit('history',{did:'reset'})}
   /* (v198) Add what's new: Your System (on screen; the caller has switched to it) becomes bj, a house already checked, as one undo step
      called label. History is kept, so the top bar's Undo takes it back. Returns true when the house changed (an undo step was made) */
-  function jobMerge(bj,label){if(scn!=='before')return false;commit();const was=json();named(label,()=>{load(bj);fixSel()});return json()!==was}
+  function jobMerge(bj,label){if(scn!=='before')return false;runUndoOff();commit();const was=json();named(label,()=>{load(bj);fixSel()});return json()!==was}
   // the job's name lives in the house record, in both scenarios; Your System's is the one that counts
   function jobName(){if(scn==='before')return S.jobName||'';try{return other&&other.name==='before'?JSON.parse(other.j).jobName||'':S.jobName||''}catch(e){return S.jobName||''}}
   function setJobName(v){v=jobNameClean(v);if(v===jobName()&&v===(S.jobName||''))return false;
@@ -12234,10 +12241,10 @@ if(window.__rc){window.__rc.sim=SIM;window.__rc.loop=RL;window.__rc.view=VX;wind
 
 window.addEventListener('hashchange',route);
 $('toRunout').addEventListener('click',()=>{S.avail=Math.round(S.sup*100)/100;activeScreen='runout';location.hash='#runout';render()});
-document.querySelector('[data-presets]').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(!b)return;snapshotForUndo();Object.assign(S,PRESETS[b.dataset.preset]);tick();render()});
+document.querySelector('[data-presets]').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(!b)return;runUndoOff();Object.assign(S,PRESETS[b.dataset.preset]);tick();render()});
 document.querySelectorAll('.chips').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=c.dataset.key;if(!(k in S))return;tick();S[k]=isNaN(b.dataset.v)?b.dataset.v:Number(b.dataset.v);if(k==='meter'){if(S.meter==='piston')S.bMeter='piston';else if(S.bMeter==='piston')S.bMeter='txv'}/* one system, one metering device (Diagnose's TXV / EEV covers both) */render()}));
 document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.step;S[k]=Math.max(0,Math.min(9,S[k]+Number(b.dataset.d)));render()}));
-['cfm','len','cut','rw','rh','fr','avail','kink','boardf','reg','tlen','tcfm','sup','ret','fdrop','cdrop','rated','tons','bcfm','bset','satemp','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','cRated','cMeas','cAmps','cVolts','gIn','gSec','gHv','gRise','gRiseLo','gRiseHi'].forEach(k=>$(k).addEventListener('input',()=>{const v=parseFloat($(k).value);const min={cfm:10,len:1,rw:4,rh:4,fr:0.02,avail:0.02,rated:0.2,tons:1}[k]??0;if(Number.isFinite(v)&&v>=min){S[k]=v;if(k==='fr')S.avail=Math.round(v*200)/100;if(k==='sup')S.avail=Math.round(v*100)/100;render()}}));
+['cfm','len','cut','rw','rh','fr','avail','kink','boardf','reg','tlen','tcfm','sup','ret','fdrop','cdrop','rated','tons','bcfm','bset','satemp','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','cRated','cMeas','cAmps','cVolts','gIn','gSec','gHv','gRise','gRiseLo','gRiseHi'].forEach(k=>$(k).addEventListener('input',()=>{const v=parseFloat($(k).value);const min={cfm:10,len:1,rw:4,rh:4,fr:0.02,avail:0.02,rated:0.2,tons:1}[k]??0;if(Number.isFinite(v)&&v>=min){const st=S.avail;S[k]=v;if(k==='fr')S.avail=Math.round(v*200)/100;runTyped(k,st);if(k==='sup')S.avail=Math.round(v*100)/100;render()}}));
 $('mat').addEventListener('change',()=>{S.mat=$('mat').value;render()});
 [['cfmR','cfm'],['lenR','len'],['cutR','cut'],['supR','sup'],['retR','ret']].forEach(([r,k])=>$(r).addEventListener('input',()=>{S[k]=Number($(r).value);$(k).value=S[k];if(k==='sup')S.avail=Math.round(S.sup*100)/100;render()}));
 $('ptR').addEventListener('input',()=>{renderPT()});
@@ -12245,7 +12252,7 @@ document.querySelectorAll('input[type=number]').forEach(i=>i.addEventListener('f
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!(e.target instanceof HTMLInputElement)||e.target.type!=='number')return;e.preventDefault();
   const scr=e.target.closest('.screen')||document;const list=[...scr.querySelectorAll('input[type=number]')].filter(x=>x.offsetParent!==null);const i=list.indexOf(e.target);
   if(i>=0&&i<list.length-1)list[i+1].focus();else e.target.blur()});
-$('resetRun').addEventListener('click',e=>{if(e.currentTarget.dataset.undo==='1'&&UNDO){Object.assign(S,UNDO);UNDO=null;e.currentTarget.textContent='Reset';delete e.currentTarget.dataset.undo;render();return}snapshotForUndo();e.currentTarget.textContent='Undo';e.currentTarget.dataset.undo='1';Object.assign(S,{cfm:100,mat:'flex',dia:6,rw:8,rh:8,len:25,stretch:1,sag:0,cut:0,kinks:0,collar:'plenum',path:'plenum',wyes:1,wyeLeg:'branch',tdia:12,tlen:20,tcfm:0,tcond:1,zdamp:0,down:2,damper:0.03,bend1:0,bend2:0,bend45:0,boot:'ceil',fr:0.08,kink:40,boardf:1.2,reg:0.03});render()});
+$('resetRun').addEventListener('click',e=>{if(e.currentTarget.dataset.undo==='1'&&RUNDO){Object.assign(S,RUNDO.v);if(RUNDO.ty!==undefined&&S.avail===RUNDO.ty)S.avail=RUNDO.st;runUndoOff();render();return}RUNDO={v:{}};for(const k of Object.keys(RUN_RESET))RUNDO.v[k]=S[k];e.currentTarget.textContent='Undo';e.currentTarget.dataset.undo='1';Object.assign(S,RUN_RESET);render()});
 $('resetSys').addEventListener('click',()=>{Object.assign(S,{sup:0.10,ret:0.25,fdrop:0,cdrop:0,rated:0.50,tons:3,bcfm:0,cfmTon:350,zones:1,bypass:'baro',zcall:'all',bset:0.40,satemp:0});render()});
 function copyText(btn,t,fallback){const done=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy summary',1500)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(()=>{fallback?fallback():(btn.textContent='Copy failed')})}else if(fallback)fallback();else btn.textContent='Copy failed'}
 $('copyRun').addEventListener('click',()=>copyText($('copyRun'),$('summary').textContent,selectSummary));
@@ -12742,7 +12749,7 @@ function fcAdd(e,dev){const w=FC.words[e.key],part=dev==='o'?'ounit':'unit',titl
   // a code a thermostat shows about a unit: logged as the thermostat's, on the line of the unit it is about
   const ts=!!(e.man&&e.man.ts&&(dev==='i'||dev==='o'));
   arr.push({c:e.code,d:ts?'t':dev,...(ts?{f:dev}:{}),w:words.length>400?'':words,m:title.slice(0,160),p:e.p});L[part]=arr.slice(-12);
-  snapshotForUndo();S.bCodes=L;const st={...(S.bStat||{})};if(st[part]!=='attn'&&st[part]!=='missing')st[part]='attn';S.bStat=st;save();tick();try{render()}catch(x){}return part}
+  S.bCodes=L;const st={...(S.bStat||{})};if(st[part]!=='attn'&&st[part]!=='missing')st[part]='attn';S.bStat=st;save();tick();try{render()}catch(x){}return part}
 
 /* ---- the codes in a manual added here: found on the iPad (auto-found), kept in the codes store ---- */
 const FC_HEAD=/(fault|error|alarm|alert|diagnostic|status|trouble\s*shooting|led|display|flash|blink|service)\s*(code|codes)\b|\bcode\s*(description|meaning|definition)|\b(flash|blink)\s*(code|codes|rate|sequence|pattern)\b|\bled\s+(status|flash|indicat|code)|\b(7|seven)[- ]segment/i;
@@ -12824,7 +12831,7 @@ $('fcList').addEventListener('click',ev=>{const sv=ev.target.closest('[data-mlsa
   if(ev.target.closest('[data-fcok]')){if(e.a){e.a.st='ok';lmTx(['codes'],'readwrite',s=>{s('codes').put(e.a)}).catch(()=>{})}else{const o=fcOk();o[key]=1;try{localStorage.setItem('runout-fc-ok',JSON.stringify(o))}catch(x){}}fcRender()}});
 // a code logged on a part: taken off with its button on the part's line
 $('bPanel').addEventListener('click',ev=>{const b=ev.target.closest('[data-fcdel]');if(!b)return;const [part,ix]=b.dataset.fcdel.split(':'),L={...(S.bCodes||{})},arr=(L[part]||[]).slice();
-  snapshotForUndo();arr.splice(+ix,1);if(arr.length)L[part]=arr;else delete L[part];S.bCodes=L;save();tick();render()});
+  arr.splice(+ix,1);if(arr.length)L[part]=arr;else delete L[part];S.bCodes=L;save();tick();render()});
 // start: the auto-found codes, and any manual here not yet looked at for codes (from an older version, or interrupted)
 (async()=>{try{await lmDb()}catch(e){return}await fcLoadAuto();await new Promise(r=>setTimeout(r,1500));
   // (and a manual whose codes were found here but that an update has since checked)
