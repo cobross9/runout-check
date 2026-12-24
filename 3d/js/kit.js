@@ -37,11 +37,13 @@ export function place(world, objects, { at = [0, 0, 0], turn = 0, pose = turn ==
     const d = o.userData; if (d.pose && d.pose !== pose || skip && skip(d)) continue;
     let t = world.by[d.part] || fresh[d.part];
     if (!t) { const like = d.pick ? objects.find(q => !q.userData.pick && q.userData.part === d.part)?.userData || d : d; t = fresh[d.part] = new Thing({ id: d.part, name: (rename && rename(d.part)) ?? like.name ?? '', kind: like.kind || 'rest', unit: like.unit || null, mark: like.mark || d.part }); }
-    const m = new THREE.Mesh(o.geometry, o.material); Object.assign(m.userData, d); m.applyMatrix4(M.clone().multiply(o.matrixWorld)); m.updateMatrixWorld();
+    const m = new THREE.Mesh(d.used && !d.pick ? again(o.geometry) : o.geometry, o.material); d.used = true; Object.assign(m.userData, d); m.applyMatrix4(M.clone().multiply(o.matrixWorld)); m.updateMatrixWorld();
     if (d.pick) { m.material = stand; t.pick(m); if (world.by[d.part]) world.picks.add(m); } else t.add(m);
     if (d.away) t.group.userData.away = new THREE.Vector3(...d.away).applyMatrix4(new THREE.Matrix4().makeRotationZ(turn * Math.PI / 180)).toArray();
   }
   for (const t of Object.values(fresh)) world.add(t);
   return world;
 }
+/** The same shape once more, in another place: it shares everything but the light that falls on it. */
+function again(g) { const h = new THREE.BufferGeometry(); h.setIndex(g.index); for (const [k, a] of Object.entries(g.attributes)) if (k !== 'aSoft') h.setAttribute(k, a); return h; }
 const stand = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });

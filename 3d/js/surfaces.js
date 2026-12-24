@@ -69,6 +69,7 @@ export class Surfaces {
       uEdge: { value: new THREE.Vector4(0, 0, 1e6, 1e6) },   // where the piece of floor fades out: middle x, z and half width, half depth
       uTouchColor: { value: new THREE.Color('#9fd0ff') },
       uLamp: { value: new THREE.Vector4(1, 1, 1, .1) }, uLampAxes: { value: new THREE.Matrix3() }, uTurn: { value: 0 },   // the lamp's shadow picture: see lampShadow
+      uFew: { value: 0 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth
     };
   }
 
@@ -125,7 +126,7 @@ varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;`;
 const FRAG = `
 varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;
 uniform vec4 uSurface, uState, uMark, uEdge, uTone; uniform vec2 uRough; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
-uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn;
+uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn, uFew;
 float skyHere = 1., skyBaked = 1.;`;
 
 /* The lamp is not a point: its shadows are sharp where things touch and go soft with distance. First look how far off the things in the way are,
@@ -136,18 +137,19 @@ float lampShadow(sampler2D map, vec4 c) {
   vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22);
   vec2 slope = clamp(n.xy / n.z, -4., 4.); float bias = .035 + .02 * length(slope);          // inches
   float turn = (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn) * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0.;
-  for (int i = 0; i < 12; i++) {
-    float r = sqrt((float(i) + .5) / 12.) * wide, a = float(i) * 2.3999632 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
+  float A = uFew > .5 ? 7. : 12., B = uFew > .5 ? 9. : 20.;
+  for (float i = 0.; i < A; i++) {
+    float r = sqrt((i + .5) / A) * wide, a = i * 2.3999632 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
     float gap = (p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias;
     if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
   }
   if (hit < .5) { float g = (p.z - texture2D(map, p.xy).r) * uLamp.z - bias; if (g <= 0.) return 1.; way = g; hit = 1.; }
   float w = clamp(way / hit * uLamp.w, .045, wide), s = 0.;
-  for (int i = 0; i < 20; i++) {
-    float r = sqrt((float(i) + .5) / 20.) * w, a = float(i) * 2.3999632 + turn + 1.7; vec2 o = vec2(cos(a), sin(a)) * r;
+  for (float i = 0.; i < B; i++) {
+    float r = sqrt((i + .5) / B) * w, a = i * 2.3999632 + turn + 1.7; vec2 o = vec2(cos(a), sin(a)) * r;
     s += step((p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias, 0.);
   }
-  return s / 20.;
+  return s / B;
 }`;
 
 function patch(sh, faded, fins) {

@@ -210,8 +210,9 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     if (key !== this.shadowKey) { this.shadowKey = key; this.renderer.shadowMap.needsUpdate = true; }
   }
 
-  /** One picture on the canvas. */
-  draw() {
+  /** One picture on the canvas. fine: for the still picture, with every look into the shadows. */
+  draw(fine = false) {
+    this.surfaces.all.uFew.value = fine ? 0 : 1;
     const r = this.renderer, c = this.camera, S = this.scene, W = this.world; if (!W) { r.setRenderTarget(null); r.render(S, c); return; }
     if (r.shadowMap.needsUpdate) { c.layers.enableAll(); r.setRenderTarget(this.tiny); r.render(S, c); }        // the shadow picture sees every layer
     r.setRenderTarget(null); r.info.reset(); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
@@ -247,7 +248,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
     const F = 'uniform sampler2D t;uniform float k;in vec2 u;out vec4 o;void main(){o=vec4(texture(t,u).rgb*k,1.);}';
     this.addMat ||= flat(F, { t: { value: null }, k: { value: 1 } }, true); this.showMat ||= flat(F, { t: { value: null }, k: { value: 1 } });
     if (i === 0) { const col = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(); r.setRenderTarget(this.sum); r.setClearColor(0, 0); r.clear(); r.setClearColor(col, al); }
-    this.surfaces.all.uTurn.value = i * .61803399 % 1; c.setViewOffset(w, h, halton(i + 1, 2) - .5, halton(i + 1, 3) - .5, w, h); this.draw(); c.clearViewOffset(); this.surfaces.all.uTurn.value = 0;
+    this.surfaces.all.uTurn.value = i * .61803399 % 1; c.setViewOffset(w, h, halton(i + 1, 2) - .5, halton(i + 1, 3) - .5, w, h); this.draw(true); c.clearViewOffset(); this.surfaces.all.uTurn.value = 0;
     r.setRenderTarget(null); r.copyFramebufferToTexture(this.copy);
     this.addMat.uniforms.t.value = this.copy; this.addMat.uniforms.k.value = 1 / PICTURES; this.pass(this.addMat, this.sum);
     this.showMat.uniforms.t.value = this.sum.texture; this.showMat.uniforms.k.value = PICTURES / (i + 1); this.pass(this.showMat, null);
