@@ -10,6 +10,7 @@ const MARKS = { dark: { attn: '#f2775f', missing: '#ef4d45', lit: '#9fd0ff' }, l
 const LAMP = new THREE.Vector3(.52, .74, .56).normalize();     // where the work lamp hangs, seen from the equipment
 const SOFT = 160;                                              // how many directions the soft shadows are worked out from
 const LAMP_SIZE = .085;                                        // its half width by its distance: how fast its shadows go soft
+const SKY = 6;                                                 // how strong the attic's light is
 const PICTURES = 32;                                           // how many shifted pictures make the sharp one
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = Math.floor(i / b); } return x; };
 
@@ -39,13 +40,13 @@ export class Look {
 
   /** The attic, ready for mirroring at every roughness. The work lamp is not in it: its light, its gleam and its shadows come from the lamp itself. */
   surroundings() {
-    const room = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(500, 64, 32), new THREE.MeshBasicMaterial({ map: this.sky, side: THREE.BackSide, toneMapped: false }));
+    const room = this.room = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(500, 64, 32), new THREE.MeshBasicMaterial({ map: this.sky, side: THREE.BackSide, toneMapped: false }));
     ball.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 d=normalize(vDir);diffuseColor.rgb=texture2D(map,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb;').replace('#include <common>', '#include <common>\nvarying vec3 vDir;');
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir=position;'); };
     const sheet = (w, h, dir, far, color, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(...dir).normalize().multiplyScalar(far); m.lookAt(0, 0, 0); room.add(m); };
     room.add(ball);
     sheet(230, 120, [-.75, .42, .8], 210, '#e9efff', .42); sheet(150, 90, [.55, .30, 1], 230, '#ffe9cf', .24);      // two pale sheets behind the viewer, as a photographer hangs them, so that metal has something to mirror
-    this.envMap?.dispose(); this.envMap = new THREE.PMREMGenerator(this.renderer).fromScene(room, 0, 1, 1000, { size: 512 });
+    this.envMap?.dispose(); this.envMap = new THREE.PMREMGenerator(this.renderer).fromScene(room, 0, 1, 1000, { size: 256 });
     this.scene.environment = this.envMap.texture; this.surfaces.all.uSky.value = this.envMap.texture;
   }
 
@@ -55,7 +56,7 @@ export class Look {
     this.scene.background = c; this.renderer.toneMappingExposure = dark ? 1 : 1.25;
     this.colors = Object.fromEntries(Object.entries(MARKS[dark ? 'dark' : 'light']).map(([k, v]) => [k, new THREE.Color(v)]));
     this.surfaces.all.uBack.value.copy(c).convertLinearToSRGB(); this.surfaces.all.uTouchColor.value.set(MARKS[dark ? 'dark' : 'light'].lit);
-    this.scene.environmentIntensity = 6;
+    this.scene.environmentIntensity = SKY;
   }
 
   size(w, h, dpr) {
@@ -79,7 +80,33 @@ export class Look {
         m.material = d.pair.solid; m.castShadow = m.receiveShadow = !d.flat; m.customDepthMaterial = t.casts; fill(m);
       }
     }
-    this.softly(); this.frameShadow(); this.shadowKey = '';
+    this.surfaces.all.uEdge.value.set(...(world.edge || [0, 0, 1e6, 1e6]));
+    this.softly(); this.probes(); this.frameShadow(); this.shadowKey = '';
+  }
+
+  /**
+   * What metal inside a cabinet mirrors is not the open attic but the cabinet round it, with the light coming in at the door side. So every inside
+   * part gets surroundings of its own: a picture all round, taken from its middle with the doors off and without the part itself. Everything in
+   * that picture is drawn plainly, by one small program.
+   */
+  probes() {
+    const W = this.world, r = this.renderer, parts = W.things.filter(t => t.kind === 'in' && t.meshes.length), kept = [];
+    for (const p of this.probed || []) p.dispose(); this.probed = []; if (!parts.length) return;
+    const pm = new THREE.PMREMGenerator(r), at = new THREE.Vector3(), c = this.key.color, k = this.key.intensity / Math.PI / SKY;
+    for (const t of W.things) for (const m of t.meshes) {
+      const s = m.userData.pair.solid; t.plain ||= {}; kept.push([m, m.material, m.layers.mask]); m.layers.set(0);
+      m.material = t.plain[s.name] ||= new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, toneMapped: false,
+        uniforms: { sky: { value: null }, color: { value: s.color }, dim: { value: 1 - .35 * s.metalness }, sun: { value: new THREE.Vector3() }, way: { value: LAMP } }, vertexShader: PLAIN_V, fragmentShader: PLAIN_F });
+      m.material.uniforms.sky.value = this.envMap.texture; m.material.uniforms.sun.value.set(c.r * k, c.g * k, c.b * k); m.visible = true;
+    }
+    for (const t of W.things) if (t.kind === 'door') t.group.visible = false;
+    this.room.add(W.group);
+    for (const t of parts) {
+      t.group.visible = false; t.box.getCenter(at); const p = pm.fromScene(this.room, 0, .3, 1000, { size: 256, position: at }); t.group.visible = true; this.probed.push(p);
+      for (const q of Object.values(t.mats)) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY; m.needsUpdate = true; }
+    }
+    this.scene.add(W.group); for (const t of W.things) t.group.visible = true; for (const [m, x, l] of kept) { m.material = x; m.layers.mask = l; }
+    pm.dispose();
   }
 
   /** The lamp's shadow picture covers exactly what is there. */
@@ -237,13 +264,19 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   }
 
   /** After a graphics reset everything that was made on the chip has to be made again. */
-  again() { this.drop(); this.surroundings(); if (this.world) { this.softly(); this.shadowKey = ''; this.renderer.shadowMap.needsUpdate = true; this.pose(); } }
+  again() { this.drop(); this.surroundings(); if (this.world) { this.softly(); this.probes(); this.shadowKey = ''; this.renderer.shadowMap.needsUpdate = true; this.pose(); } }
 
   info() {
     const i = this.renderer.info; let tris = 0; const seen = new Set(); let bytes = 0; for (const t of this.world?.things || []) for (const m of t.meshes) { tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; if (!seen.has(m.geometry)) { seen.add(m.geometry); for (const a of Object.values(m.geometry.attributes)) bytes += (a.data || a).array.byteLength; if (m.geometry.index) bytes += m.geometry.index.array.byteLength; } }
     return { triangles: Math.round(tris), draws: i.render.calls, drawn: i.render.triangles, programs: i.programs.length, textures: i.memory.textures, megabytes: Math.round(bytes / 1e5) / 10 };
   }
 }
+
+const PLAIN_V = `in vec4 aTint; in vec4 aSoft; out vec4 tint; out float soft; out vec3 n;
+void main() { tint = aTint; soft = aSoft.g; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`;
+const PLAIN_F = `precision highp float; uniform highp samplerCube sky; uniform vec3 color, sun, way; uniform float dim; in vec4 tint; in float soft; in vec3 n; out vec4 o;
+void main() { vec3 d = normalize(gl_FrontFacing ? n : -n); float s = min(tint.a * tint.a, soft);
+  o = vec4(color * dim * tint.rgb * tint.rgb * (textureLod(sky, d, 20.).rgb * max(.035, s) + sun * max(0., dot(d, way)) * smoothstep(.25, .8, s)), 1.); }`;
 
 /** A full screen step of our own. */
 function flat(fragment, uniforms, over = false) {

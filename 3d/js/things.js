@@ -38,6 +38,7 @@ export class World {
     this.units = {};                      // 'unit', 'coil': { id, name, open: Num (0 doors on, 1 off), box, doors: [], cabinet }
     this.group = new THREE.Group();       // all that is drawn
     this.picks = new THREE.Group();       // all stand-in shapes; never drawn
+    this.edge = null;                     // where the piece of floor fades into the page: middle x, middle z, half width, half depth
     this.see = new Num(0, SPEED.fade, .002);   // see-through: 0 off, 1 on. js/open.js sets where it goes; the light reads it
   }
   /** A unit that opens. */
