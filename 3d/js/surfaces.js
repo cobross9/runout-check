@@ -1,0 +1,241 @@
+// What every surface looks like: one list of names, the same names the Blender scripts use, and the one shader they all share.
+// One shader for all keeps the iPad's first picture quick: a surface is only numbers and pictures, never a program of its own.
+import * as THREE from 'three';
+
+const HERE = new URL('../surfaces/', import.meta.url).href;
+
+/* c      color under the tint (sRGB); 'job' = the cabinet color of the job
+   r, m   how rough (0 mirror, 1 chalk) and how metallic it is
+   map    [picture, its average color, how much of its pattern shows]: the average becomes c, only the pattern comes from the picture
+   n      [bump picture, how strong]
+   rm     [roughness picture, its average, how much of it shows]
+   tile   inches one picture covers;  turn = the picture's grain runs the other way
+   dust   how much dust lies on its upward faces;  smudge = how uneven its shine is;  fins = to the inch, drawn as lines */
+const LUMBER = [185, 158, 130], PLY = [126, 97, 65], OSB = [187, 151, 113], GRAY = [160, 160, 160], ZINC = [113, 115, 115];
+export const SURFACES = {
+  paint: { c: 'job', r: .36, m: 0, n: ['peel-n', .11], tile: 3, dust: .42, smudge: .34 },
+  embossed: { c: 'job', r: .44, m: 0, n: ['leather-n', .5], tile: 4, dust: .42, smudge: .22 },
+  galv: { c: '#cdd1d4', r: .46, m: .82, map: ['galv-c', ZINC, .34], n: ['galv-n', .2], rm: ['galv-r', .5, .5], tile: 12, dust: .38, smudge: .3 },
+  galvold: { c: '#b2b6b9', r: .6, m: .7, map: ['galv-c', ZINC, .28], n: ['galv-n', .3], tile: 15, dust: .5, smudge: .4 },
+  alum: { c: '#d6d9db', r: .42, m: .88, n: ['alum-n', .3], rm: ['alum-r', .47, .8], tile: 9, dust: .3, smudge: .3 },
+  stainless: { c: '#cfc9c2', r: .35, m: .94, rm: ['alum-r', .47, .4], tile: 9, dust: .2, smudge: .4 },
+  zinc: { c: '#ced1d4', r: .38, m: .9, dust: .25, smudge: .35 },
+  steel: { c: '#8b8d90', r: .5, m: .85, dust: .4, smudge: .4 },
+  castalum: { c: '#d2d4d5', r: .52, m: .85, n: ['peel-n', .6], tile: .9, dust: .3, smudge: .2 },
+  black: { c: '#1d1e20', r: .46, m: 0, n: ['foam-n', .12], tile: 4, dust: .5, smudge: .35 },
+  plastic: { c: '#ffffff', r: .42, m: 0, n: ['plastic-n', .4], tile: 12, dust: .35, smudge: .25 },
+  rubber: { c: '#26272a', r: .78, m: 0, n: ['foam-n', .6], tile: 5, dust: .5, smudge: .1 },
+  wire: { c: '#ffffff', r: .48, m: 0, dust: .25, smudge: .1 },
+  hose: { c: '#ffffff', r: .4, m: 0, dust: .3, smudge: .1 },
+  copper: { c: '#eab597', r: .30, m: 1, n: ['alum-n', .1], tile: 6, dust: .15, smudge: .5 },
+  copperold: { c: '#b98263', r: .45, m: .95, dust: .2, smudge: .6 },
+  brass: { c: '#e2cb8e', r: .36, m: 1, dust: .15, smudge: .4 },
+  braze: { c: '#a39c90', r: .55, m: .8, n: ['mastic-n', .5], tile: 2, dust: .1, smudge: .5 },
+  fin: { c: '#c6cacd', r: .5, m: .55, dust: 0, smudge: 0, fins: 14 },
+  pcb: { c: '#2c6a49', r: .42, m: 0, dust: .3, smudge: .1 },
+  label: { c: '#ffffff', r: .46, m: 0, dust: .25, smudge: .15 },
+  foil: { c: '#dcdfe1', r: .34, m: .9, n: ['foil-n', .38], tile: 26, dust: .3, smudge: .3 },
+  foiltape: { c: '#e2e5e7', r: .25, m: 1, n: ['foilsoft-n', .3], tile: 13, dust: .2, smudge: .3 },
+  fiber: { c: '#d8c78a', r: .95, m: 0, map: ['fiberboard-c', GRAY, .9], n: ['fiberboard-n', 1.2], tile: 7, dust: .2, smudge: 0 },
+  fluff: { c: '#e6e1d7', r: 1, m: 0, map: ['fiberboard-c', GRAY, .7], n: ['fiberboard-n', 1.6], tile: 6, dust: .1, smudge: 0 },
+  liner: { c: '#303136', r: .92, m: 0, map: ['fiberboard-c', GRAY, .7], n: ['fiberboard-n', .8], tile: 7, dust: .3, smudge: 0 },
+  wood: { c: '#d9bd92', r: .72, m: 0, map: ['lumber-c', LUMBER, 1], n: ['lumber-n', .6], rm: ['lumber-r', .68, .5], tile: 19.7, turn: 1, dust: .3, smudge: .1 },
+  osb: { c: '#c6a779', r: .74, m: 0, map: ['osb-c', OSB, 1], n: ['osb-n', .7], rm: ['osb-r', .58, .4], tile: 66, dust: .35, smudge: .1 },
+  plywood: { c: '#cfb085', r: .72, m: 0, map: ['plywood-c', PLY, .8], n: ['plywood-n', .6], tile: 19.7, dust: .35, smudge: .1 },
+  drywall: { c: '#d8d5cd', r: .8, m: 0, n: ['drywall-n', .6], tile: 36, dust: .3, smudge: 0 },
+  mastic: { c: '#9b9d9e', r: .62, m: 0, n: ['mastic-n', 1.2], rm: ['mastic-r', .51, .6], tile: 9, dust: .2, smudge: .2 },
+  porcelain: { c: '#ece8de', r: .35, m: 0, dust: .15, smudge: .1 },
+  glow: { c: '#b9b4ab', r: .8, m: 0, dust: 0, smudge: .2 },
+  gasket: { c: '#55565a', r: .95, m: 0, n: ['fiberboard-n', .5], tile: 5, dust: .2, smudge: 0 },
+  glass: { c: '#9fb3b8', r: .08, m: 0, dust: .2, smudge: .3 },
+  block: { c: '#ffffff', r: .7, m: 0, dust: 0, smudge: 0 },
+};
+
+const flat = (r, g, b, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+
+export class Surfaces {
+  constructor(renderer) {
+    this.renderer = renderer;
+    this.kept = {};                                   // pictures by name
+    this.white = flat(255, 255, 255, true); this.gray = flat(255, 255, 255); this.level = flat(128, 128, 255);
+    this.job = new THREE.Color('#a9adae');            // the cabinet color of the job
+    this.peek = '';                                   // building only: a line of shader that shows one number instead of the picture
+    /* numbers every surface shares */
+    this.all = {
+      uDirt: { value: this.level },                   // r large uneven shine, g fine dust, b scratches and specks
+      uSky: { value: null }, uSkyDim: { value: 1 },   // the surroundings, for the soft light, also where a probe does the reflections
+      uDust: { value: new THREE.Color('#a79c8c') }, uDusty: { value: 1 },
+      uBack: { value: new THREE.Color() },            // the page behind, as shown on the screen
+      uEdge: { value: new THREE.Vector4(0, 0, 1e6, 1e6) },   // where the piece of floor fades out: middle x, z and half width, half depth
+      uTouchColor: { value: new THREE.Color('#9fd0ff') },
+      uLamp: { value: new THREE.Vector4(1, 1, 1, .1) }, uLampAxes: { value: new THREE.Matrix3() }, uTurn: { value: 0 },   // the lamp's shadow picture: see lampShadow
+    };
+  }
+
+  /** Loads every picture the list names, and the dirt picture. */
+  async load() {
+    const L = new THREE.TextureLoader(), want = new Map();
+    for (const s of Object.values(SURFACES)) for (const k of ['map', 'n', 'rm']) if (s[k]) want.set(s[k][0], k === 'map');
+    want.set('dirt', false);
+    await Promise.all([...want].map(async ([name, srgb]) => {
+      const t = await L.loadAsync(HERE + name + '.webp');
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      this.kept[name] = t;
+    }));
+    this.all.uDirt.value = this.kept.dirt;
+  }
+
+  /** The two materials of one surface on one thing: solid and faded. picture: a label's own picture. */
+  pair(name, thing, picture = null) {
+    const s = SURFACES[name]; if (!s) throw new Error('no surface called ' + name);
+    const rep = 1 / (s.tile || 1), key0 = rep + (s.turn ? 't' : '');
+    const tex = (k, spare) => {
+      if (!s[k]) return spare; const key = s[k][0] + key0;
+      if (!this.kept[key]) { const t = this.kept[s[k][0]].clone(); t.repeat.set(rep, rep); if (s.turn) t.rotation = Math.PI / 2; t.needsUpdate = true; this.kept[key] = t; }
+      return this.kept[key];
+    };
+    const lin = c => { const q = new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); return [q.r, q.g, q.b]; }, b = s.n ? s.n[1] : 0;
+    const tone = picture ? [1, 1, 1, 1] : s.map ? [...lin(s.map[1]), s.map[2]] : [1, 1, 1, 0], rough = s.rm ? [s.rm[1], s.rm[2]] : [1, 0];
+    const make = faded => {
+      const m = new THREE.MeshStandardMaterial({
+        color: s.c === 'job' ? this.job : new THREE.Color(s.c), roughness: s.r, metalness: s.m, map: picture || tex('map', this.white), normalMap: tex('n', this.level),
+        roughnessMap: tex('rm', this.gray), normalScale: new THREE.Vector2(b, b), transparent: faded, name: name + (faded ? ' faded' : ''),
+      });
+      const own = { uSurface: { value: new THREE.Vector4(s.dust ?? .3, s.smudge ?? .2, s.fins || 0, 0) }, uTone: { value: new THREE.Vector4(...tone) }, uRough: { value: new THREE.Vector2(...rough) } };
+      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.all, thing.u, own); patch(sh, faded, !!s.fins); if (this.peek) sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, this.peek + '}'); };
+      m.customProgramCacheKey = () => (faded ? 'f' : 's') + (s.fins ? 'n' : '');
+      return m;
+    };
+    return { solid: make(false), faded: make(true) };
+  }
+}
+
+/** The numbers of one thing the shader needs. */
+export const thingNumbers = () => ({
+  uState: { value: new THREE.Vector4(1, 0, 0, 0) },   // how much of: doors on, doors off, see-through; w = 1 for a part inside
+  uMark: { value: new THREE.Vector4(0, 0, 0, 0) },    // color and strength of its mark
+  uTouch: { value: 0 }, uLit: { value: 0 }, uFade: { value: 0 },
+});
+
+const VERT = `
+attribute vec4 aTint;   // color laid over the surface and, in w, how much of the sky reaches this point (from Blender); both as square roots
+attribute vec4 aSoft;   // the same from the page, for everything together: doors on, doors off, see-through
+varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;`;
+
+const FRAG = `
+varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;
+uniform vec4 uSurface, uState, uMark, uEdge, uTone; uniform vec2 uRough; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
+uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn;
+float skyHere = 1., skyBaked = 1.;`;
+
+/* The lamp is not a point: its shadows are sharp where things touch and go soft with distance. First look how far off the things in the way are,
+   then blend over a width that fits. The surface's own slope is taken along, so that nothing shades itself. */
+const LAMP = `
+float lampShadow(sampler2D map, vec4 c) {
+  vec3 p = c.xyz / c.w; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;
+  vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22);
+  vec2 slope = clamp(n.xy / n.z, -4., 4.); float bias = .035 + .02 * length(slope);          // inches
+  float turn = (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn) * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0.;
+  for (int i = 0; i < 12; i++) {
+    float r = sqrt((float(i) + .5) / 12.) * wide, a = float(i) * 2.3999632 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
+    float gap = (p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias;
+    if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
+  }
+  if (hit < .5) { float g = (p.z - texture2D(map, p.xy).r) * uLamp.z - bias; if (g <= 0.) return 1.; way = g; hit = 1.; }
+  float w = clamp(way / hit * uLamp.w, .045, wide), s = 0.;
+  for (int i = 0; i < 20; i++) {
+    float r = sqrt((float(i) + .5) / 20.) * w, a = float(i) * 2.3999632 + turn + 1.7; vec2 o = vec2(cos(a), sin(a)) * r;
+    s += step((p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias, 0.);
+  }
+  return s / 20.;
+}`;
+
+function patch(sh, faded, fins) {
+  const put = (part, at, text, after = true) => {
+    const k = `#include <${at}>`; if (!sh[part].includes(k)) throw new Error('shader has no ' + at);
+    sh[part] = sh[part].replace(k, after ? k + '\n' + text : text + '\n' + k);
+  };
+  put('vertexShader', 'common', VERT);
+  put('vertexShader', 'begin_vertex', 'vTint = aTint; vSoft = aSoft.rgb;');
+  put('vertexShader', 'project_vertex', `vec4 at_ = vec4(transformed, 1.);
+#ifdef USE_INSTANCING
+  at_ = instanceMatrix * at_;
+#endif
+  vAt = (modelMatrix * at_).xyz;`);
+  put('fragmentShader', 'common', FRAG);
+  put('fragmentShader', 'shadowmap_pars_fragment', LAMP);
+  // the lamp's gleam: as wide as the lamp is, not a dot
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'float rough_ = material.roughness; material.roughness = min(1., sqrt(rough_ * rough_ + .05));\n'
+    + THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, 'lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] )') + '\nmaterial.roughness = rough_;');
+  // the picture's pattern round the surface's own color and roughness
+  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
+  // color: the tint
+  put('fragmentShader', 'color_fragment', 'diffuseColor.rgb *= vTint.rgb * vTint.rgb;');
+  // dust on what looks up, and uneven shine; and how much of the sky gets here
+  put('fragmentShader', 'emissivemap_fragment', `
+{
+  skyBaked = vTint.a * vTint.a;
+  float soft = dot(vSoft, uState.xyz) / max(1e-4, uState.x + uState.y + uState.z);
+  // inside a cabinet: Blender's number is for doors off; with the doors on almost nothing gets in; seen through, it is lighter all over
+  float baked = mix(skyBaked, pow(max(skyBaked, 1e-3), .55), uState.z);
+  if (uState.w > .5) { baked *= mix(.16, 1., min(1., uState.y + uState.z)); soft = 1.; }
+  skyHere = min(baked, soft);
+  vec3 wn = transformNormalByInverseViewMatrix(normal, viewMatrix);
+  vec3 q = vAt * .031;
+  vec3 big = (abs(wn.y) > .7 ? texture2D(uDirt, q.xz) : abs(wn.x) > .7 ? texture2D(uDirt, q.zy) : texture2D(uDirt, q.xy)).rgb;
+  vec3 fine = texture2D(uDirt, vAt.xz * .19 + .37).rgb;
+  float up = smoothstep(.45, .97, wn.y);
+  float d = uDusty * uSurface.x * up * (.35 + .9 * big.r) * (.55 + .75 * fine.g);
+  d += uDusty * uSurface.x * .16 * big.r * (1. - skyBaked);          // a little of it in the corners
+  d = clamp(d, 0., .85);
+  roughnessFactor = clamp(roughnessFactor * (1. + uSurface.y * (big.r - .5) * 1.3 + uSurface.y * (big.b - .5) * .5), .04, 1.);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uDust, d);
+  roughnessFactor = mix(roughnessFactor, .96, min(1., d * 1.35)); metalnessFactor *= 1. - min(1., d * 1.25);
+}`);
+  if (fins) put('fragmentShader', 'emissivemap_fragment', FINS);
+  // the soft light of the surroundings comes from the sky picture, reflections from the probe nearest by; both held back where the sky cannot get
+  sh.fragmentShader = sh.fragmentShader.replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
+    'vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );',
+    `vec3 bent = normalize(mix(worldNormal, vec3(0., .18, 1.), uState.w * .75 * (1. - skyBaked)));   // inside, light comes in through the door opening
+    vec4 envMapColor = textureLod( uSky, envMapRotation * bent, ENVMAP_MAX_LOD ) * uSkyDim;`));
+  sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `
+{
+  float o = mix(.035, 1., skyHere), nv = saturate(dot(geometryNormal, geometryViewDir));
+  reflectedLight.indirectDiffuse *= o;
+  float so = saturate(pow(nv + o, exp2(-16. * material.roughness - 1.)) - 1. + o);
+  reflectedLight.indirectSpecular *= mix(so, 1., uState.w * .35);
+}`);
+  // marks, touch and the picked part's own light, before the picture is toned
+  put('fragmentShader', 'opaque_fragment', `
+{
+  float rim = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 2.2);
+  outgoingLight *= 1. + .28 * uLit;
+  float lum = dot(outgoingLight, vec3(.2126, .7152, .0722));
+  outgoingLight = mix(outgoingLight, uMark.rgb * (.35 + .9 * lum), uMark.w * (.34 + .4 * rim));
+  outgoingLight += uTouchColor * uTouch * (.05 + .3 * rim);
+  ${faded ? 'diffuseColor.a = clamp(diffuseColor.a * (1. + 2.6 * rim), 0., 1.);' : ''}
+}`, false);
+  // the piece of floor fades into the page
+  put('fragmentShader', 'dithering_fragment', `
+{
+  vec2 e = abs(vAt.xz - uEdge.xy) / uEdge.zw; float f = smoothstep(.74, 1., pow(pow(e.x, 4.) + pow(e.y, 4.), .25));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, uBack, f);
+}`);
+}
+
+/* Coil fins, 14 to the inch and more, drawn as lines instead of shapes. Up close one looks between them: the far side of each gap shows, dark
+   deeper down. From far away the lines blend into their own average, so nothing shimmers. u runs across the fins. */
+const FINS = `
+{
+  float u = vMapUv.x * uSurface.z, w = fwidth(u);
+  vec3 V = normalize(vViewPosition), dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); vec2 a = dFdx(vMapUv), b = dFdy(vMapUv);
+  vec3 across = normalize(dx * b.y - dy * a.y) * sign(a.x * b.y - a.y * b.x); float vx = dot(V, across), vz = max(.05, dot(V, normal));
+  float slope = vz / max(.02, abs(vx));                         // how deep one sees for each step across
+  float s = fract(u), gap = vx > 0. ? 1. - s : s;               // way to the fin that is hit, in fins
+  float seen = exp(-gap * slope * .55), all = (1. - exp(-slope * .55)) / (slope * .55);
+  float edgeLine = 1. - smoothstep(.03 + w, .06 + w * 1.5, min(s, 1. - s));
+  float shade = mix(max(seen * .8, edgeLine), all * .75 + .1, smoothstep(.25, .8, w));
+  diffuseColor.rgb *= .10 + .95 * shade; skyHere *= .25 + .75 * shade;
+  metalnessFactor *= .4 + .6 * shade;
+}`;

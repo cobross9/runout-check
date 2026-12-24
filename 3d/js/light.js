@@ -1,0 +1,266 @@
+// The look: the renderer, the attic's light, soft and hard shadows, and how a part fades, glows, is marked or goes missing.
+// Everything on the canvas is drawn here. Order: solid things, then only the nearest faded surface, then the marks' edges.
+import * as THREE from 'three';
+import { HDRLoader } from '../../vendor/three/loaders/HDRLoader.js';
+import { Surfaces, thingNumbers } from './surfaces.js';
+import { ease } from './motion.js';
+
+const PAGE = { dark: '#15171a', light: '#f7f5f1' };
+const MARKS = { dark: { attn: '#f2775f', missing: '#ef4d45', lit: '#9fd0ff' }, light: { attn: '#b4830c', missing: '#c23a2b', lit: '#2b7fd0' } };   // the app's own warning colors
+const LAMP = new THREE.Vector3(.52, .74, .56).normalize();     // where the work lamp hangs, seen from the equipment
+const SOFT = 160;                                              // how many directions the soft shadows are worked out from
+const LAMP_SIZE = .085;                                        // its half width by its distance: how fast its shadows go soft
+const PICTURES = 32;                                           // how many shifted pictures make the sharp one
+const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = Math.floor(i / b); } return x; };
+
+export class Look {
+  constructor(canvas, { dark = true } = {}) {
+    this.canvas = canvas;
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    r.info.autoReset = false; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.BasicShadowMap; r.shadowMap.autoUpdate = false;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(30, 1, 4, 1500);
+    this.surfaces = new Surfaces(r);
+    this.key = new THREE.DirectionalLight('#ffefd9', 2.6); this.key.castShadow = true; this.key.shadow.mapSize.set(4096, 4096); this.key.shadow.normalBias = .05;
+    this.key.layers.enableAll(); this.scene.add(this.key, this.key.target);
+    this.world = null; this.lay = []; this.shadowKey = '';
+    /* depth of a faded thing first, so that only its nearest surface shows, not everything behind it */
+    this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    this.tiny = new THREE.WebGLRenderTarget(1, 1);
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.flat = new THREE.Scene(); this.flat.add(this.quad); this.flatCam = new THREE.Camera();
+    this.theme(dark);
+    this.ready = this.load();
+  }
+
+  async load() {
+    const [sky] = await Promise.all([new HDRLoader().loadAsync(new URL('../surfaces/attic.hdr', import.meta.url).href), this.surfaces.load()]);
+    sky.mapping = THREE.EquirectangularReflectionMapping; this.sky = sky; this.surroundings();
+  }
+
+  /** The attic, ready for mirroring at every roughness. The work lamp is not in it: its light, its gleam and its shadows come from the lamp itself. */
+  surroundings() {
+    const room = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(500, 64, 32), new THREE.MeshBasicMaterial({ map: this.sky, side: THREE.BackSide, toneMapped: false }));
+    ball.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 d=normalize(vDir);diffuseColor.rgb=texture2D(map,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb;').replace('#include <common>', '#include <common>\nvarying vec3 vDir;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir=position;'); };
+    const sheet = (w, h, dir, far, color, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(...dir).normalize().multiplyScalar(far); m.lookAt(0, 0, 0); room.add(m); };
+    room.add(ball);
+    sheet(230, 120, [-.75, .42, .8], 210, '#e9efff', .42); sheet(150, 90, [.55, .30, 1], 230, '#ffe9cf', .24);      // two pale sheets behind the viewer, as a photographer hangs them, so that metal has something to mirror
+    this.envMap?.dispose(); this.envMap = new THREE.PMREMGenerator(this.renderer).fromScene(room, 0, 1, 1000, { size: 512 });
+    this.scene.environment = this.envMap.texture; this.surfaces.all.uSky.value = this.envMap.texture;
+  }
+
+  /** Light or dark page. The attic stays; a light page needs a brighter picture. */
+  theme(dark) {
+    this.dark = dark; const c = this.back = new THREE.Color(dark ? PAGE.dark : PAGE.light);
+    this.scene.background = c; this.renderer.toneMappingExposure = dark ? 1 : 1.25;
+    this.colors = Object.fromEntries(Object.entries(MARKS[dark ? 'dark' : 'light']).map(([k, v]) => [k, new THREE.Color(v)]));
+    this.surfaces.all.uBack.value.copy(c).convertLinearToSRGB(); this.surfaces.all.uTouchColor.value.set(MARKS[dark ? 'dark' : 'light'].lit);
+    this.scene.environmentIntensity = 6;
+  }
+
+  size(w, h, dpr) {
+    this.dpr = Math.min(dpr || devicePixelRatio, 2); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.drop();
+  }
+  drop() { for (const k of ['copy', 'sum', 'mask']) { this[k]?.dispose(); this[k] = null; } }
+
+  // ------------------------------------------------------------------------------------------------ getting a picture ready
+  /** Gives every mesh its materials and works out the soft shadows. Call again when the world has changed. */
+  use(world) {
+    if (this.world) this.scene.remove(this.world.group);
+    this.world = world; this.scene.add(world.group); world.group.updateMatrixWorld(true);
+    for (const t of world.things) {
+      t.u ||= thingNumbers(); t.u.uState.value.w = 0; t.inner ||= { ...t.u, uState: { value: new THREE.Vector4(1, 0, 0, 1) } };
+      t.shade ||= { value: 1 }; t.mats ||= {};
+      t.casts ||= shadowMaterial(t.shade);
+      for (const m of t.meshes) {
+        const d = m.userData, inside = t.kind === 'in' || !!d.inside, key = d.surface + (inside ? '|in' : '') + (d.picture ? '|' + d.picture.uuid : '');
+        d.pair = t.mats[key] ||= this.surfaces.pair(d.surface, { u: inside ? t.inner : t.u }, d.picture || null);
+        m.material = d.pair.solid; m.castShadow = m.receiveShadow = !d.flat; m.customDepthMaterial = t.casts; fill(m);
+      }
+    }
+    this.softly(); this.frameShadow(); this.shadowKey = '';
+  }
+
+  /** The lamp's shadow picture covers exactly what is there. */
+  frameShadow() {
+    const b = new THREE.Box3(); for (const t of this.world.things) if (t.id !== 'floor') b.union(t.box); if (b.isEmpty()) b.set(new THREE.Vector3(-50, 0, -50), new THREE.Vector3(50, 50, 50));
+    b.expandByScalar(22); b.min.y = Math.min(b.min.y, -8);
+    const c = b.getCenter(new THREE.Vector3()), R = b.getSize(new THREE.Vector3()).length() / 2, k = this.key, s = k.shadow.camera;
+    k.position.copy(c).addScaledVector(LAMP, R + 40); k.target.position.copy(c); k.target.updateMatrixWorld(); k.updateMatrixWorld();
+    const seen = new THREE.Object3D(); seen.position.copy(k.position); seen.lookAt(c); seen.updateMatrixWorld();   // tight round it, as the lamp sees it
+    s.position.copy(k.position); s.lookAt(c); s.updateMatrixWorld(); const v = new THREE.Vector3(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(s.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, -v.z); z1 = Math.max(z1, -v.z); }
+    Object.assign(s, { left: x0, right: x1, bottom: y0, top: y1, near: Math.max(1, z0 - 5), far: z1 + 5 }); s.updateProjectionMatrix();
+    const A = this.surfaces.all; A.uLamp.value.set(1 / (x1 - x0), 1 / (y1 - y0), s.far - s.near, LAMP_SIZE); A.uLampAxes.value.setFromMatrix4(s.matrixWorldInverse);
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  /**
+   * Soft shadows: how much of the attic's light reaches every point, worked out once by the graphics chip. From each of SOFT directions, chosen by
+   * how bright the attic is there, a depth picture tells which points it reaches. Three answers a point: doors on, doors off, cabinets away.
+   */
+  softly() {
+    const r = this.renderer, meshes = this.world.things.flatMap(t => t.meshes.filter(m => !m.userData.flat)); let n = 0; const at = new Map();
+    for (const m of meshes) { if (at.has(m.geometry)) continue; at.set(m.geometry, n); n += m.geometry.attributes.position.count; }
+    if (!n) return;
+    const W = 2048, H = Math.ceil(n / W), P = new Float32Array(W * H * 4), Q = new Float32Array(W * H * 4), v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    for (const m of meshes) {
+      let k = at.get(m.geometry) * 4; const p = m.geometry.attributes.position, q = m.geometry.attributes.normal; nm.getNormalMatrix(m.matrixWorld);
+      for (let i = 0; i < p.count; i++, k += 4) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); P[k] = v.x; P[k + 1] = v.y; P[k + 2] = v.z; P[k + 3] = 1; v.fromBufferAttribute(q, i).applyMatrix3(nm).normalize(); Q[k] = v.x; Q[k + 1] = v.y; Q[k + 2] = v.z; }
+    }
+    const tex = a => { const t = new THREE.DataTexture(a, W, H, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }, tp = tex(P), tn = tex(Q);
+    const dirs = this.directions(), box = new THREE.Box3(); for (const t of this.world.things) box.union(t.box); box.expandByScalar(2);
+    const ball = box.getBoundingSphere(new THREE.Sphere()), R = ball.radius, MAP = 2048;
+    const depth = new THREE.WebGLRenderTarget(MAP, MAP, { depthTexture: new THREE.DepthTexture(MAP, MAP, THREE.UnsignedIntType) });
+    const out = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    const cam = new THREE.OrthographicCamera(-R, R, R, -R, 0, 2 * R), dm = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+    const add = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+      uniforms: { tp: { value: tp }, tn: { value: tn }, td: { value: depth.depthTexture }, vp: { value: new THREE.Matrix4() }, d: { value: new THREE.Vector3() }, far: { value: 2 * R }, which: { value: new THREE.Vector4() } },
+      vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+      // a blocked direction is not black: the thing in the way is lit too, the more the farther off it is
+      fragmentShader: `precision highp float;uniform highp sampler2D tp,tn,td;uniform mat4 vp;uniform vec3 d;uniform float far;uniform vec4 which;out vec4 o;
+void main(){ivec2 t=ivec2(gl_FragCoord.xy);vec4 p=texelFetch(tp,t,0);if(p.w<.5)discard;vec3 n=texelFetch(tn,t,0).xyz;float k=max(0.,dot(n,d));vec4 s=vp*vec4(p.xyz+n*.10+d*.06,1.);vec3 u=s.xyz*.5+.5;
+float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*k))/max(k,.12)?1.:.46*(1.-exp(-gap*.07));o=vec4(which.xyz*k*v,which.w*k);}`,
+    });
+    const auto = r.autoClear, bg = this.scene.background, env = this.scene.environment, was = r.getClearAlpha(); r.autoClear = false; this.scene.background = null; this.scene.environment = null; this.scene.overrideMaterial = dm;
+    cam.layers.enableAll(); r.setRenderTarget(out); r.setClearColor(0, 0); r.clear();
+    const states = [[() => true, new THREE.Vector4(1, 0, 0, 1)], [t => t.kind !== 'door', new THREE.Vector4(0, 1, 0, 0)], [t => t.kind !== 'door' && t.kind !== 'cabinet', new THREE.Vector4(0, 0, 1, 0)]];
+    for (const x of dirs) {
+      cam.position.copy(ball.center).addScaledVector(x, R); cam.up.set(0, 1, 0); if (Math.abs(x.y) > .98) cam.up.set(1, 0, 0); cam.lookAt(ball.center); cam.updateMatrixWorld();
+      add.uniforms.vp.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); add.uniforms.d.value.copy(x);
+      for (const [on, which] of states) {
+        for (const t of this.world.things) t.group.visible = on(t);
+        r.setRenderTarget(depth); r.clear(); r.render(this.scene, cam); add.uniforms.which.value.copy(which); this.pass(add, out);
+      }
+    }
+    for (const t of this.world.things) t.group.visible = true;
+    r.setRenderTarget(null); r.setClearColor(0, was); this.scene.overrideMaterial = null; this.scene.background = bg; this.scene.environment = env; r.autoClear = auto;
+    const a = new Uint16Array(W * H * 4), f = THREE.DataUtils.fromHalfFloat; r.readRenderTargetPixels(out, 0, 0, W, H, a);
+    for (const [g, k0] of at) {
+      const c = g.attributes.position.count, s = new Uint8Array(c * 4);
+      for (let i = 0, k = k0 * 4; i < c; i++, k += 4) { const all = f(a[k + 3]); for (let j = 0; j < 3; j++) { let x = all > 1e-3 ? f(a[k + j]) / all : .5; if (j === 2) x = (x + f(a[k]) / Math.max(all, 1e-3)) / 2; s[i * 4 + j] = Math.max(0, Math.min(255, 255 * x + .5)); } s[i * 4 + 3] = 255; }
+      g.setAttribute('aSoft', new THREE.BufferAttribute(s, 4, true));
+    }
+    for (const x of [tp, tn, depth.depthTexture, depth, out, dm, add]) x.dispose();
+  }
+
+  /** Directions picked by how bright the attic is there, spread evenly, a little of them everywhere. */
+  directions() {
+    if (this.dirs) return this.dirs;
+    const im = this.sky.image, A = 32, B = 64, cells = [], v = (x, y) => { const i = (y * im.width + x) * 4, d = im.data, h = d instanceof Uint16Array ? THREE.DataUtils.fromHalfFloat : z => z; return .2126 * h(d[i]) + .7152 * h(d[i + 1]) + .0722 * h(d[i + 2]); };
+    let sum = 0, all = 0;
+    for (let i = 0; i < A; i++) for (let j0 = 0; j0 < B; j0++) {
+      const j = i % 2 ? B - 1 - j0 : j0, th = (i + .5) / A * Math.PI, ph = (j + .5) / B * 2 * Math.PI; let l = 0;
+      const row = Math.floor((this.sky.flipY ? 1 - (i + .5) / A : (i + .5) / A) * im.height), col = Math.floor((j + .5) / B * im.width); for (const [a, b] of [[0, 0], [5, 3], [-5, 3], [5, -3], [-5, -3]]) l += v((col + a + im.width) % im.width, Math.max(0, Math.min(im.height - 1, row + b))) / 5;
+      const w = Math.sin(th); all += w; sum += l * w; cells.push({ d: new THREE.Vector3(Math.sin(th) * Math.cos(ph - Math.PI), Math.cos(th), Math.sin(th) * Math.sin(ph - Math.PI)), l, s: w });
+    }
+    const mean = sum / all; let tot = 0; for (const c of cells) tot += c.w = (Math.min(c.l, mean * 12) + mean * .5) * c.s;
+    const out = []; let acc = 0, k = 0; for (const c of cells) { acc += c.w; while (k < SOFT && (k + .5) / SOFT * tot <= acc) { out.push(c.d.clone().add(new THREE.Vector3(halton(k + 1, 2) - .5, halton(k + 1, 3) - .5, halton(k + 1, 5) - .5).multiplyScalar(.1)).normalize()); k++; } }
+    return this.dirs = out;
+  }
+
+  // ------------------------------------------------------------------------------------------------ every picture
+  /** Reads the numbers of every thing and sets what is solid, faded, marked, lit and moved. Call after the camera and the numbers moved. */
+  pose() {
+    const W = this.world; if (!W) return; let key = '';
+    for (const u of Object.values(W.units)) for (const d of u.doors) {
+      const p = u.open.x, a = d.group.userData.away || [40, 0, 0], s = ease((p - .3) / .7);
+      d.group.position.set(a[0] * s, a[1] * s + 1.5 * ease(p / .4), a[2] * s + 7 * ease(p / .45)); d.group.updateMatrixWorld(true);
+    }
+    for (const t of W.things) {
+      const u = t.unit && W.units[t.unit], open = u ? u.open.x : 0;
+      let o = 1 - .9 * t.fade.x; if (t.kind === 'door') o *= 1 - ease((open - .45) / .5); o *= 1 - .74 * t.ghost.x * (1 - t.fade.x * .6); o = Math.max(o, .3 * t.touch.x);
+      t.solid = o > .998; t.hidden = o < .004;
+      t.u.uTouch.value = t.touch.x; t.u.uLit.value = t.lit.x; t.u.uFade.value = t.fade.x;
+      const A = t.warn.x, M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x)); } else m.w = 0;
+      const w = W.see.x; for (const s of [t.u.uState.value, t.inner.uState.value]) { s.x = (1 - open) * (1 - w); s.y = open * (1 - w); s.z = w; }
+      t.shade.value = (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - .45) / .5) : 1);
+      if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
+      for (const mesh of t.meshes) { const p = mesh.userData.pair; if (!p) continue; mesh.material = t.solid ? p.solid : p.faded; if (!t.solid) p.faded.opacity = o; mesh.layers.set(t.solid ? 0 : 1); mesh.visible = !t.hidden; }
+    }
+    if (key !== this.shadowKey) { this.shadowKey = key; this.renderer.shadowMap.needsUpdate = true; }
+  }
+
+  /** One picture on the canvas. */
+  draw() {
+    const r = this.renderer, c = this.camera, S = this.scene, W = this.world; if (!W) { r.setRenderTarget(null); r.render(S, c); return; }
+    if (r.shadowMap.needsUpdate) { c.layers.enableAll(); r.setRenderTarget(this.tiny); r.render(S, c); }        // the shadow picture sees every layer
+    r.setRenderTarget(null); r.info.reset(); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
+    if (W.things.some(t => !t.solid && !t.hidden)) { r.autoClear = false; S.background = null; c.layers.set(1); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null; r.render(S, c); S.background = this.back; r.autoClear = true; }
+    this.edges();
+  }
+
+  /** Thin lines round what is picked or marked, so that a mark also reads without its color. */
+  edges() {
+    const W = this.world, on = W.things.filter(t => !t.hidden && (t.lit.x > .01 || t.warn.x > .01 || t.ghost.x > .01) && t.fade.x < .99); if (!on.length) return;
+    const r = this.renderer, w = Math.max(1, Math.round(this.canvas.width / 2)), h = Math.max(1, Math.round(this.canvas.height / 2));
+    if (!this.mask) this.mask = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.UnsignedByteType });
+    this.maskMat ||= new THREE.MeshBasicMaterial({ toneMapped: false }); this.maskScene ||= new THREE.Scene();
+    const col = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(); r.setRenderTarget(this.mask); r.setClearColor(0, 0); r.autoClear = false; r.clear();
+    const S = this.scene, bg = S.background; S.background = null; S.overrideMaterial = this.maskMat; const seen = W.things.map(t => t.group.visible); this.camera.layers.enableAll();
+    for (const ch of ['lit', 'warn', 'ghost']) { const L = on.filter(t => t[ch].x > .01); if (!L.length) continue; for (const t of L) { W.things.forEach(q => { q.group.visible = q === t; }); const x = t[ch].x * (1 - t.fade.x); this.maskMat.color.setRGB(ch === 'lit' ? x : 0, ch === 'warn' ? x : 0, ch === 'ghost' ? x : 0); this.maskMat.blending = THREE.AdditiveBlending; this.maskMat.transparent = true; this.maskMat.depthTest = false; r.render(S, this.camera); } }
+    W.things.forEach((t, i) => { t.group.visible = seen[i]; }); S.overrideMaterial = null; S.background = bg; r.setClearColor(col, al);
+    this.edgeMat ||= flat(`uniform sampler2D t;uniform vec2 px;uniform vec3 A,M,L;uniform float wide;in vec2 u;out vec4 o;
+void main(){vec3 c=min(texture(t,u).rgb,1.),hi=c,lo=c;for(int i=0;i<12;i++){float a=float(i)*.5236;vec3 s=min(texture(t,u+vec2(cos(a),sin(a))*px*wide).rgb,1.);hi=max(hi,s);lo=min(lo,s);}
+vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.r*.55+A*e.g+M*e.b)/max(.001,e.r*.55+e.g+e.b);o=vec4(col*k,k)*.95;}`,
+      { t: { value: null }, px: { value: new THREE.Vector2() }, A: { value: new THREE.Color() }, M: { value: new THREE.Color() }, L: { value: new THREE.Color() }, wide: { value: 1 } }, true);
+    const U = this.edgeMat.uniforms; U.t.value = this.mask.texture; U.px.value.set(1 / w, 1 / h); U.wide.value = 1.1 * this.dpr / 2 * 1.0; for (const [k, n] of [['A', 'attn'], ['M', 'missing'], ['L', 'lit']]) U[k].value.copy(this.colors[n]).convertLinearToSRGB();
+    this.pass(this.edgeMat, null); r.autoClear = true;
+  }
+
+  pass(m, to) { const r = this.renderer; this.quad.material = m; const a = r.autoClear; r.autoClear = false; r.setRenderTarget(to); r.render(this.flat, this.flatCam); r.autoClear = a; }
+
+  /** Sharpen when still: one shifted picture a screen refresh, all averaged. i = 0, 1, 2 ...; true while there is more to do. */
+  still(i) {
+    if (i >= PICTURES) return false;
+    const r = this.renderer, c = this.camera, w = this.canvas.width, h = this.canvas.height;
+    if (!this.copy) { this.copy = new THREE.FramebufferTexture(w, h); this.copy.colorSpace = THREE.NoColorSpace; this.copy.minFilter = this.copy.magFilter = THREE.NearestFilter; this.sum = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false }); }
+    const F = 'uniform sampler2D t;uniform float k;in vec2 u;out vec4 o;void main(){o=vec4(texture(t,u).rgb*k,1.);}';
+    this.addMat ||= flat(F, { t: { value: null }, k: { value: 1 } }, true); this.showMat ||= flat(F, { t: { value: null }, k: { value: 1 } });
+    if (i === 0) { const col = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(); r.setRenderTarget(this.sum); r.setClearColor(0, 0); r.clear(); r.setClearColor(col, al); }
+    this.surfaces.all.uTurn.value = i * .61803399 % 1; c.setViewOffset(w, h, halton(i + 1, 2) - .5, halton(i + 1, 3) - .5, w, h); this.draw(); c.clearViewOffset(); this.surfaces.all.uTurn.value = 0;
+    r.setRenderTarget(null); r.copyFramebufferToTexture(this.copy);
+    this.addMat.uniforms.t.value = this.copy; this.addMat.uniforms.k.value = 1 / PICTURES; this.pass(this.addMat, this.sum);
+    this.showMat.uniforms.t.value = this.sum.texture; this.showMat.uniforms.k.value = PICTURES / (i + 1); this.pass(this.showMat, null);
+    return i + 1 < PICTURES;
+  }
+
+  /** Draws every state once, so that nothing has to be made at the first touch. */
+  warm() {
+    const W = this.world, keep = []; for (const t of W.things) for (const n of t.numbers()) keep.push([n, n.x, n.to, n.v]); for (const u of Object.values(W.units)) keep.push([u.open, u.open.x, u.open.to, u.open.v]);
+    for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); }
+    this.still(0); this.still(1);
+    for (const [n, x, to, s] of keep) { n.x = x; n.to = to; n.v = s; } this.pose(); this.draw();
+    const gl = this.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  }
+
+  /** After a graphics reset everything that was made on the chip has to be made again. */
+  again() { this.drop(); this.surroundings(); if (this.world) { this.softly(); this.shadowKey = ''; this.renderer.shadowMap.needsUpdate = true; this.pose(); } }
+
+  info() {
+    const i = this.renderer.info; let tris = 0; const seen = new Set(); let bytes = 0; for (const t of this.world?.things || []) for (const m of t.meshes) { tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; if (!seen.has(m.geometry)) { seen.add(m.geometry); for (const a of Object.values(m.geometry.attributes)) bytes += (a.data || a).array.byteLength; if (m.geometry.index) bytes += m.geometry.index.array.byteLength; } }
+    return { triangles: Math.round(tris), draws: i.render.calls, drawn: i.render.triangles, programs: i.programs.length, textures: i.memory.textures, megabytes: Math.round(bytes / 1e5) / 10 };
+  }
+}
+
+/** A full screen step of our own. */
+function flat(fragment, uniforms, over = false) {
+  return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms, depthTest: false, depthWrite: false, toneMapped: false, transparent: over, vertexShader: 'out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'precision highp float;' + fragment,
+    ...(over ? { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: fragment.includes('discard') ? THREE.OneMinusSrcAlphaFactor : THREE.OneFactor } : { blending: THREE.NoBlending }) });
+}
+
+/** What a thing throws a shadow with. A thing that fades out thins its shadow too: fewer and fewer grains of it, which the soft edge blends. */
+function shadowMaterial(shade) {
+  const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = s => { s.uniforms.uShade = shade; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShade;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>=uShade)discard;'); };
+  m.customProgramCacheKey = () => 'shade'; return m;
+}
+
+/** What a mesh lacks: a tint (its own color or white), pictures' places. */
+function fill(m) {
+  const g = m.geometry, n = g.attributes.position.count;
+  if (!g.attributes.aTint) { const c = new THREE.Color(m.userData.tint || '#ffffff'), b = new Uint8Array(n * 4), s = [c.r, c.g, c.b].map(x => Math.round(Math.sqrt(x) * 255)); for (let i = 0; i < n; i++) { b[i * 4] = s[0]; b[i * 4 + 1] = s[1]; b[i * 4 + 2] = s[2]; b[i * 4 + 3] = 255; } g.setAttribute('aTint', new THREE.BufferAttribute(b, 4, true)); }
+  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+  if (!g.attributes.aSoft) g.setAttribute('aSoft', new THREE.BufferAttribute(new Uint8Array(n * 4).fill(255), 4, true));
+}
