@@ -31,7 +31,7 @@ const VENDOR = [
 ];
 const isVendor = url => url.origin === location.origin && url.pathname.includes('/vendor/');
 // Outside files the app already loads: kept after first use so they work offline too.
-const RUNTIME_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
+const RUNTIME_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
   // 'reload': straight from the server, never the browser's own copy (GitHub Pages lets it keep one for 10 minutes,
@@ -57,7 +57,6 @@ self.addEventListener('fetch', e => {
   // App files: served from the cache at once (no waiting on a server that is out of reach
   // on a service call); refreshed in the background whenever the server can be reached.
   if (url.origin === location.origin) {
-    if (url.pathname.startsWith('/_blob/')) return; // not ours to cache
     // library files never change under the same name: from their cache, fetched (and kept) only the first time
     if (isVendor(url)) {
       e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
@@ -80,7 +79,7 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Fonts and pdf.js: cache first, filled the first time they load online.
+  // Fonts: cache first, filled the first time they load online.
   if (RUNTIME_HOSTS.includes(url.hostname)) {
     e.respondWith(
       caches.match(req).then(hit => hit || fetch(req).then(res => {

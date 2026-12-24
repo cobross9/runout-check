@@ -753,7 +753,7 @@ function renderRunout(){
   $('stretchNote').textContent=flexCondition().label;
   ['kinks','down','wyes','bend1','bend2','bend45'].forEach(k=>$(k).value=S[k]);
   ['cfm','len','cut','rw','rh','fr','avail','kink','boardf','reg','tlen','tcfm'].forEach(k=>{if(document.activeElement!==$(k))$(k).value=S[k]});
-  $('mat').value=S.mat;$('dia').value=S.dia;
+  $('dia').value=S.dia;
 
   const inst=solve(true),clean=solve(false),pct=inst.Q/S.cfm*100;
   $('rDeliv').textContent=fmt(inst.Q);$('rTarget').textContent=fmt(S.cfm)+' CFM';$('rClean').textContent=fmt(clean.Q)+' CFM';
@@ -1494,13 +1494,9 @@ function loadScript(src){return new Promise((res,rej)=>{const sc=document.create
 function pdfLib(){
   if(PDF.lib)return Promise.resolve(PDF.lib);
   if(!PDF.libP)PDF.libP=(async()=>{
-    // (v168) the app's own copy first, its worker in a thread of its own so reading a manual for search never stalls the screen;
-    // where that copy isn't served (the page's Claude copy), cdnjs with the worker on the main thread as before
-    try{await loadScript('vendor/pdfjs/pdf.min.js');if(window.pdfjsLib)window.pdfjsLib.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.js',location.href).href}catch(e){}
-    if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')}
-    for(let i=0;i<100&&!window.pdfjsLib;i++)await new Promise(r=>setTimeout(r,100));
-    if(!window.pdfjsLib)throw new Error('pdf.js did not load');
+    // (v168) the app's own copy, its worker in a thread of its own so reading a manual for search never stalls the screen
+    await loadScript('vendor/pdfjs/pdf.min.js');if(!window.pdfjsLib)throw new Error('pdf.js did not load');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.js',location.href).href;
     return PDF.lib=window.pdfjsLib})().catch(e=>{PDF.libP=null;throw e});
   return PDF.libP;
 }
@@ -12196,7 +12192,6 @@ document.querySelector('[data-presets]').addEventListener('click',e=>{const b=e.
 document.querySelectorAll('.chips').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=c.dataset.key;if(!(k in S))return;tick();S[k]=isNaN(b.dataset.v)?b.dataset.v:Number(b.dataset.v);if(k==='meter'){if(S.meter==='piston')S.bMeter='piston';else if(S.bMeter==='piston')S.bMeter='txv'}/* one system, one metering device (Diagnose's TXV / EEV covers both) */render()}));
 document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.step;S[k]=Math.max(0,Math.min(9,S[k]+Number(b.dataset.d)));render()}));
 ['cfm','len','cut','rw','rh','fr','avail','kink','boardf','reg','tlen','tcfm','sup','ret','fdrop','cdrop','rated','tons','bcfm','bset','satemp','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','cRated','cMeas','cAmps','cVolts','gIn','gSec','gHv','gRise','gRiseLo','gRiseHi'].forEach(k=>$(k).addEventListener('input',()=>{const v=parseFloat($(k).value);const min={cfm:10,len:1,rw:4,rh:4,fr:0.02,avail:0.02,rated:0.2,tons:1}[k]??0;if(Number.isFinite(v)&&v>=min){const st=S.avail;S[k]=v;if(k==='fr')S.avail=Math.round(v*200)/100;runTyped(k,st);if(k==='sup')S.avail=Math.round(v*100)/100;render()}}));
-$('mat').addEventListener('change',()=>{S.mat=$('mat').value;render()});
 [['cfmR','cfm'],['lenR','len'],['cutR','cut'],['supR','sup'],['retR','ret']].forEach(([r,k])=>$(r).addEventListener('input',()=>{S[k]=Number($(r).value);$(k).value=S[k];if(k==='sup')S.avail=Math.round(S.sup*100)/100;render()}));
 $('ptR').addEventListener('input',()=>{renderPT()});
 document.querySelectorAll('input[type=number]').forEach(i=>i.addEventListener('focus',()=>{try{i.select()}catch(e){}}));

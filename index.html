@@ -1,6 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b8791a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Runout Check"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"></head><body>
 <title>Runout Check</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/app.css">
 
@@ -173,8 +172,7 @@
     <div class="field"><label for="cfm">Target airflow<span class="hint">From Manual J, or the register's design CFM</span></label><input type="number" enterkeyhint="done" id="cfm" inputmode="numeric" min="10" max="2000" step="5" value="100"></div>
     <input type="range" id="cfmR" min="25" max="600" step="5" value="100" aria-label="target airflow slider">
     <div class="group"><label>Duct type</label>
-      <div class="chips pic" data-key="mat"><button data-v="flex" data-icon="flex">Flex</button><button data-v="metal" data-icon="metal">Metal round</button><button data-v="rect" data-icon="rect">Rectangular</button><button data-v="board" data-icon="board">Duct board</button></div>
-      <select id="mat" hidden><option value="flex">Flex</option><option value="metal">Metal round</option><option value="rect">Metal rectangular</option><option value="board">Duct board</option></select></div>
+      <div class="chips pic" data-key="mat"><button data-v="flex" data-icon="flex">Flex</button><button data-v="metal" data-icon="metal">Metal round</button><button data-v="rect" data-icon="rect">Rectangular</button><button data-v="board" data-icon="board">Duct board</button></div></div>
     <div class="field" id="fDia"><label for="dia">Size<span class="hint">Nominal inside diameter</span></label>
       <select id="dia"><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>12</option><option>14</option><option>16</option></select></div>
     <div class="field dim" id="fRect"><label>Width × height, in</label><span><input type="number" enterkeyhint="done" id="rw" inputmode="numeric" value="8" min="4" max="40" style="min-width:68px;max-width:78px"> × <input type="number" enterkeyhint="done" id="rh" inputmode="numeric" value="8" min="4" max="40" style="min-width:68px;max-width:78px"></span></div>
