@@ -309,15 +309,7 @@
   </section>
   <section>
     <h2>Manuals</h2>
-    <p class="note" id="manNote" style="margin:0 0 8px">Installer manuals stored with this page. Tag each one with the model prefixes it covers and it shows up in lookups.</p>
-    <div id="manList"></div>
-    <div id="manAdd" hidden style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
-      <div class="field"><label for="manTitle">Title<span class="hint">e.g. Goodman AMST install manual</span></label><input type="text" id="manTitle" class="search" style="text-transform:none;letter-spacing:0;max-width:200px;min-width:0"></div>
-      <div class="field"><label for="manFams">Model prefixes<span class="hint">Comma separated: AMST, AWST, ACST</span></label><input type="text" id="manFams" class="search" style="max-width:200px;min-width:0" autocapitalize="characters"></div>
-      <div class="field"><label for="manFile">PDF<span class="hint">Up to 20 MB</span></label><input type="file" id="manFile" accept="application/pdf,.pdf" style="max-width:200px"></div>
-      <button class="cta" id="manUpload">Add manual</button>
-      <p class="note" id="manStatus"></p>
-    </div>
+    <p class="note" id="manNote" style="margin:0 0 8px">Manuals you add stay on this iPad: they open and search offline and are never uploaded. Give one the model prefixes it covers and it shows up in lookups.</p>
     <div id="lmBox">
       <div id="lmList"></div>
       <div id="lmAdd" hidden>
@@ -347,7 +339,6 @@
       <span class="stepper"><button id="pdfPrev" aria-label="previous page">‹</button><output id="pdfPageOut" style="width:auto;padding:0 8px;font-size:13px">–</output><button id="pdfNext" aria-label="next page">›</button></span>
       <input type="number" id="pdfGoto" inputmode="numeric" placeholder="page" style="min-width:76px;max-width:90px;padding:7px 8px">
       <span class="stepper"><button id="pdfZoomOut" aria-label="zoom out">−</button><output id="pdfZoomOut2" style="width:auto;padding:0 6px;font-size:12px">fit</output><button id="pdfZoomIn" aria-label="zoom in">+</button></span>
-      <button id="pdfSave" style="font:inherit;font-size:13px;font-weight:600;padding:8px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer">Save to phone</button>
       <button id="pdfClose" style="font:inherit;font-size:13px;font-weight:600;padding:8px 10px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer">Close</button>
     </div>
     <div id="msNav" hidden><button id="msPrev" aria-label="previous match">‹</button><output id="msPos"></output><button id="msNext" aria-label="next match">›</button><span id="msWhere"></span></div>

@@ -27,4 +27,4 @@ When you change any app file, bump `VERSION` in `sw.js` so installed copies pick
 
 - Live at https://cobross9.github.io/runout-check/, served by GitHub Pages from the `pwa-split` branch of the public repo `cobross9/runout-check`.
 - Pushing to `pwa-split` publishes to the live site, so confirm with the user before pushing.
-- Features that rely on Claude's artifact runtime (`claude.use`: the manuals list and photo cloud backup) don't work on this host. They fail quietly. Nameplate label reading is not one of them: since v173 it runs on the device (`js/label.js`), with no service, and works offline.
+- The one feature that still relies on Claude's artifact runtime (`claude.use`: photo cloud backup) doesn't work on this host. It fails quietly. (The manuals list that also needed it was removed in v203; manuals are kept on the device.) Nameplate label reading is not one of them: since v173 it runs on the device (`js/label.js`), with no service, and works offline.

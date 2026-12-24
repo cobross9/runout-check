@@ -1437,7 +1437,7 @@ const MAN_LIB=[["Lennox","Gas furnace 80%","SL280UHV","Installation, 508245-01",
 ["Lennox","Thermostat (iComfort E30)","E30","Installation and setup, 507686-06C","https://www.lennox.com/dA/932561fae6/507686-06c.pdf","E30 smart thermostat: service notification codes"],
 ["Lennox","Thermostat (iComfort M30)","M30","Installation and setup, 507739-02D","https://www.lennox.com/dA/ead0eeac58/507739-02d.pdf","M30 smart thermostat: alert codes"],
 ["Lennox","Thermostat (iComfort Wi-Fi)","ICOMFORT WI-FI","Installer's system setup guide","https://www.lennox.com/dA/c25982c30e/iComfort-WiFi-Installation-Manual.pdf","iComfort Wi-Fi: alert codes and troubleshooting"]];
-let MANUALS=[],manDb=null,manAssets=null,LMAN=[];// LMAN (v168): the manuals kept on this iPad, shaped like MANUALS
+let LMAN=[];// (v168) the manuals kept on this iPad, as lookups and the viewer read them (lmShape)
 // (v166) the free manuals for what was typed: a family the model number starts with (GSXN403610 → GSXN4), a family it shares its first seven
 //      characters with (SL280UH090V36B → SL280UHV, the capacity sits in the middle of a Lennox number), a family that starts with what was
 //      typed, or the brand or family text holding it. Best first
@@ -1457,41 +1457,7 @@ function manLibHTML(lib){if(!lib.length)return '';const N=8,sh=lib.slice(0,N),an
       const keep=have?`<button class="mlsave on" data-open="L:${esc(have.id)}">On this iPad</button>`:manLibCanSave(m.u)?`<button class="mlsave" data-mlsave="${m.i}">Save to this iPad</button>`:'';
       return `<div class="mlib"><span><b>${esc(m.f)}</b><br><span class="mlib-d">${esc(m.b)} · ${esc(m.t)} · ${esc(m.d)}${m.n?' · '+esc(m.n):''}</span></span>${keep}<a href="${esc(m.u)}" target="_blank" rel="noopener">Open</a></div>`}).join('')
     +(lib.length>N?`<p class="note" style="margin:6px 0 0">${lib.length-N} more. Type more of the model number to narrow it down.</p>`:'')+'</div>'}
-function manualsFor(prefix){const q=(prefix||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return [...MANUALS,...LMAN].filter(m=>(m.fams||[]).some(f=>{const ff=f.toUpperCase().replace(/[^A-Z0-9]/g,'');return ff&&(q.startsWith(ff)||ff.startsWith(q))}))}
-function renderManuals(){
-  const el=$('manList');
-  // (v168) on the live site there is no page storage: the manuals there are the ones kept on this iPad, listed below
-  if(!MANUALS.length){el.innerHTML=typeof claude==='undefined'?'':'<p class="note">'+(manDb?'No manuals yet.':'Sign in as the page owner to see and add manuals.')+'</p>'}
-  else el.innerHTML=MANUALS.filter(isObj).map(m=>{const url=/^https?:\/\//i.test(String(m.url||''))?String(m.url):'',title=esc(m.title||'Manual'),fams=esc(Array.isArray(m.fams)?m.fams.join(' · '):''),mb=fin(m.size)?(m.size/1048576).toFixed(1)+' MB':'';
-    return `<div class="fix" data-id="${esc(m.docId)}"><span>${m.id?`<button data-open="${esc(m.docId)}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">${title}</button>`:url?`<a href="${esc(url)}" rel="noopener" style="color:var(--accent);font-weight:700">${title}</a>`:title}<br><span style="font-size:12px;color:var(--muted)"><code>${fams}</code> · ${url?'manufacturer link':mb}${m.note?' · '+esc(String(m.note).slice(0,160)):''}</span></span><span style="display:flex;flex-direction:column;gap:6px">${m.id?`<button data-open="${esc(m.docId)}" style="font:inherit;font-size:13px;font-weight:700;padding:7px 10px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer">Open</button>`:''}${url||m.id?`<button data-copy="${esc(url||('/_blob/'+m.id))}" style="font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer">Copy link</button>`:''}${manAssets?`<button class="chips-del" data-del="${esc(m.docId)}" data-asset="${esc(m.id||'')}" aria-label="remove" style="font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer">Remove</button>`:''}</span></div>`}).join('');
-  $('manAdd').hidden=!(manDb&&manAssets);
-  if(manAssets&&!renderManuals.busy){renderManuals.busy=true;manAssets.list().then(r=>{const u=r.usage;$('manNote').textContent=`Installer manuals stored with this page. ${u.files} file${u.files===1?'':'s'}, ${(u.bytes/1048576).toFixed(0)} of ${(u.maxBytes/1048576).toFixed(0)} MB used.`}).catch(()=>{}).finally(()=>{renderManuals.busy=false})}
-}
-(async()=>{
-  try{
-    manDb=await claude.use('db');
-    if(manDb){
-      manDb.collection('manuals').orderBy('title').onSnapshot(snap=>{MANUALS=snap.docs.map(d=>Object.assign({docId:d.id},d.data()));renderManuals();renderEquip()},e=>{$('manNote').textContent='Manuals could not load ('+e.code+').'});
-    }
-    manAssets=await claude.use('assets');
-  }catch(e){}
-  if(typeof claude==='undefined')$('manNote').textContent='Manuals you add stay on this iPad: they open and search offline and are never uploaded. Give one the model prefixes it covers and it shows up in lookups.';
-  renderManuals();
-})();
-$('manUpload').addEventListener('click',async()=>{
-  const f=$('manFile').files[0],title=$('manTitle').value.trim(),fams=$('manFams').value.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
-  const st=$('manStatus');
-  if(!f){st.textContent='Pick a PDF first.';return}
-  if(!title||!fams.length){st.textContent='Give it a title and at least one model prefix.';return}
-  if(f.size>20*1048576){st.textContent='That file is over 20 MB. Compress it or split it.';return}
-  st.textContent='Uploading '+(f.size/1048576).toFixed(1)+' MB…';$('manUpload').disabled=true;
-  try{
-    const up=await manAssets.upload(f,{type:'application/pdf'});
-    await manDb.collection('manuals').add({id:up.id,title,fams,size:up.sizeBytes,createdAt:new Date().toISOString()});
-    st.textContent='Added.';$('manTitle').value='';$('manFams').value='';$('manFile').value='';
-  }catch(e){st.textContent='Upload failed: '+(e&&e.code?e.code:'error')+(e&&e.code==='quota_or_state'?' (storage full: remove a manual first)':'')}
-  $('manUpload').disabled=false;
-});
+function manualsFor(prefix){const q=(prefix||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return LMAN.filter(m=>(m.fams||[]).some(f=>{const ff=f.toUpperCase().replace(/[^A-Z0-9]/g,'');return ff&&(q.startsWith(ff)||ff.startsWith(q))}))}
 /* saved runs (per device) */
 const RUNKEYS=['cfm','mat','dia','rw','rh','len','stretch','sag','cut','kinks','path','wyes','wyeLeg','tdia','tlen','tcfm','tcond','zdamp','damper','bend1','bend2','bend45','boot','avail','sup','ret','fdrop','cdrop','rated','tons','bcfm','cfmTon','zones','bypass','zcall','bset','satemp','refr','sysType','stages','meter','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','mode','bOrient','bHeat','bFilter','bFiltCond','bRet','bRetType','bTrans','bCoil','bTakeoffs','bDist','bRuns','bBlower','bFlow','bCabW','bPlenL','bPlenH','bRetL','bRetH','bFiltW','bFiltH','bFiltD','bCabSize','bPos','bSize','bRetD','bFlexR','bEff','bSec','bMeter','bDrainValve','bStat','bNote','bDuct','bWye','bLen','bCfm','bPsSrc','bAttic','bLoc','bRetChase','bChaseHook','bChase','bChaseMat','bRetAt','bLockDucts','bTopN','bTopS','bNearN','bNearS','bFarN','bFarS','bEndN','bEndS'];
 /* a saved run is only taken as far as it fits: a name, and a snapshot made of the run's own keys with the right types */
@@ -1521,8 +1487,8 @@ $('jobExport').addEventListener('click',()=>{const t='RUNOUTCHECK1 '+JSON.string
 $('jobImport').addEventListener('click',()=>{const t=$('jobPaste').value.trim();if(!t.startsWith('RUNOUTCHECK1 ')){$('jobStatus').textContent='That is not a RunoutCheck export.';return}
   try{const arr=JSON.parse(t.slice(13));if(!Array.isArray(arr))throw 0;let n=0;arr.forEach(j=>{const c=cleanJob(j);if(c&&!JOBS.some(x=>x.name===c.name&&x.at===c.at)){if(!c.at)c.at=Date.now();JOBS.push(c);n++}});JOBS.sort((a,b)=>b.at-a.at);JOBS=JOBS.slice(0,40);saveJobs();renderJobs();$('jobStatus').textContent='Added '+n+' run(s).';$('jobPaste').value=''}catch(e){$('jobStatus').textContent='Could not read that text.'}});
 renderJobs();
-/* in-app PDF viewer (pdf.js from cdnjs, main-thread worker) */
-const PDF={doc:null,page:1,scale:0,manual:null,bytes:null,lib:null,libP:null,rendering:false,pending:null,req:0};
+/* in-app PDF viewer (pdf.js) */
+const PDF={doc:null,page:1,scale:0,manual:null,lib:null,libP:null,rendering:false,pending:null,req:0};
 function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('script'));document.head.appendChild(sc)})}
 /* pdf.js, loaded once: two manuals opened back to back share the one load, and a failed load can be tried again */
 function pdfLib(){
@@ -1540,21 +1506,20 @@ function pdfLib(){
 }
 // opt (v168): keep — a search match is being followed (the search stays as it is); page — the page to show
 async function openManual(docId,opt){opt=opt||{};
-  const m=[...LMAN,...MANUALS].find(x=>x.docId===docId);if(!m||!m.id)return;
-  const v=$('pdfView');v.hidden=false;$('pdfTitle').textContent=String(m.title||'Manual');$('pdfSave').hidden=!!m.local;msViewer(m,opt.keep);
+  const m=LMAN.find(x=>x.docId===docId);if(!m||!m.id)return;
+  const v=$('pdfView');v.hidden=false;$('pdfTitle').textContent=String(m.title||'Manual');msViewer(opt.keep);
   if(PDF.manual!==docId)$('pdfStatus').textContent='Loading'+(fin(m.size)?' '+(m.size/1048576).toFixed(1)+' MB':'')+'…';
   $('pdfJumps').innerHTML=Object.entries(isObj(m.pages)?m.pages:{}).filter(([k,pg])=>fin(Number(pg))).map(([k,pg])=>`<button data-pg="${Number(pg)}">${esc(k)} · p.${Number(pg)}</button>`).join('');
   if(!opt.keep)v.scrollIntoView({behavior:'smooth',block:'start'});
   const my=++PDF.req;// the newest request wins: an older one still loading is let go when it lands
   try{
     const lib=await pdfLib();if(my!==PDF.req)return;
-    if(PDF.manual!==docId){let bytes;
-      if(m.local)bytes=await lmBytes(m.lid);else{const r=await fetch('/_blob/'+m.id);if(!r.ok)throw new Error('fetch '+r.status);bytes=await r.arrayBuffer()}if(my!==PDF.req)return;
-      const doc=await lib.getDocument({data:m.local?new Uint8Array(bytes):bytes.slice(0)}).promise;if(my!==PDF.req){try{doc.destroy()}catch(e){}return}
-      const old=PDF.doc;PDF.doc=doc;PDF.bytes=m.local?null:bytes;PDF.manual=docId;PDF.page=1;PDF.scale=0;PDF.pending=false;if(old&&old!==doc)try{old.destroy()}catch(e){}}
+    if(PDF.manual!==docId){const bytes=await lmBytes(m.lid);if(my!==PDF.req)return;
+      const doc=await lib.getDocument({data:new Uint8Array(bytes)}).promise;if(my!==PDF.req){try{doc.destroy()}catch(e){}return}
+      const old=PDF.doc;PDF.doc=doc;PDF.manual=docId;PDF.page=1;PDF.scale=0;PDF.pending=false;if(old&&old!==doc)try{old.destroy()}catch(e){}}
     if(opt.page){PDF.page=Math.max(1,Math.min(PDF.doc.numPages,opt.page));$('pdfWrap').scrollTop=0}
     $('pdfStatus').textContent='';renderPdfPage();
-  }catch(e){if(my!==PDF.req)return;$('pdfStatus').textContent='Could not open this PDF here ('+(e&&e.message||'error')+'). Use Copy link or Save to phone.'}
+  }catch(e){if(my!==PDF.req)return;$('pdfStatus').textContent='Could not open this PDF here ('+(e&&e.message||'error')+').'}
 }
 async function renderPdfPage(){
   if(!PDF.doc)return;if(PDF.rendering){PDF.pending=true;return}PDF.rendering=true;const doc=PDF.doc;
@@ -1579,25 +1544,11 @@ $('pdfJumps').addEventListener('click',e=>{const b=e.target.closest('[data-pg]')
 $('pdfZoomIn').addEventListener('click',()=>{const wrapW=$('pdfWrap').clientWidth-2;PDF.doc&&PDF.doc.getPage(PDF.page).then(pg=>{const fit=wrapW/pg.getViewport({scale:1}).width;PDF.scale=Math.min(8,(PDF.scale||fit)*1.25);renderPdfPage()}).catch(()=>{})});
 $('pdfZoomOut').addEventListener('click',()=>{const wrapW=$('pdfWrap').clientWidth-2;PDF.doc&&PDF.doc.getPage(PDF.page).then(pg=>{const fit=wrapW/pg.getViewport({scale:1}).width;const s=(PDF.scale||fit)/1.25;PDF.scale=s<=fit*1.01?0:s;renderPdfPage()}).catch(()=>{})});
 $('pdfClose').addEventListener('click',()=>{$('pdfView').hidden=true});
-$('pdfSave').addEventListener('click',async()=>{
-  const m=MANUALS.find(x=>x.docId===PDF.manual);if(!m||!PDF.bytes){$('pdfStatus').textContent='Open the manual first.';return}
-  try{const dl=await claude.use('downloads');if(!dl){$('pdfStatus').textContent='Saving is not available in this view; use Copy link.';return}
-    await dl.save({filename:(m.title.split(' — ')[0].replace(/[^\w\s.-]/g,'').trim().slice(0,80)||'manual')+'.pdf',data:PDF.bytes});$('pdfStatus').textContent='Saved.';
-  }catch(e){$('pdfStatus').textContent=e&&e.code==='declined'?'Save cancelled.':'Could not save ('+(e&&e.code||'error')+').'}
-});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openManual(b.dataset.open)});
 document.addEventListener('click',e=>{if(!e.target.closest('#sendDiag'))return;const q=($('q').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const lennox=q.length>=6&&/^(ML|EL|SL)\d\d[KX][CPL]/.test(q)?decodeLennox(q):null;const dec=lennox||decodeOther(q);if(!dec)return;
   const {o,label}=decodeToState(dec);Object.assign(S,o);if(o.gIn){$('foldGas').open=true}
   activeScreen='diagnose';location.hash='#diagnose';render();$('pasteDiagStatus').textContent='Set from '+$('q').value.toUpperCase()+': '+label.join(', ')+'.';window.scrollTo({top:0,behavior:'smooth'});tick()});
-window.__rc={setManuals:a=>{MANUALS=a;renderManuals();renderEquip()},open:openManual,state:()=>PDF};
-let pendingDel=null;
-$('manList').addEventListener('click',async e=>{
-  const c=e.target.closest('[data-copy]');if(c){const u=c.dataset.copy.startsWith('/')?location.origin+c.dataset.copy:c.dataset.copy;const done=()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy link',1500)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done).catch(()=>{c.textContent=u})}else c.textContent=u;return}
-  const b=e.target.closest('[data-del]');if(!b)return;
-  if(pendingDel!==b.dataset.del){pendingDel=b.dataset.del;b.textContent='Tap again to remove';return}
-  pendingDel=null;b.disabled=true;
-  try{await manDb.doc('manuals/'+b.dataset.del).delete();if(b.dataset.asset)await manAssets.delete(b.dataset.asset)}catch(err){b.textContent='Failed: '+(err&&err.code||'error');b.disabled=false}
-});
+window.__rc={open:openManual,state:()=>PDF};
 // (v167) a decoded model's key figures, the numbers a job is sized by, set big with their unit and label small (the dark look; css
 // shows them there and keeps them in the list in the light one, .kfig)
 const EQ_FIG=['Capacity','Input','Cooling airflow'];
@@ -1680,9 +1631,9 @@ function renderEquip(){
   const send=dec?decodeToState(dec):null;
   const lib=manLibFor(q),spec=spHTML(q);// (v172) component specs: under the unit on this job, above the ladder; on top when no family is settled
   $('hits').innerHTML=(dec?`<div class="hit"><h3><code>${$('q').value.toUpperCase()}</code> decoded</h3>${eqFigs(dec)}<div class="kv">${dec.map(x=>{const k=eqFig(x)?' class="kfig"':'';return `<b${k}>${x[0]}</b><span${k}>${x[1]}</span>`}).join('')}</div>${send&&send.label.length?`<button class="cta" id="sendDiag" style="margin:10px 0 0">Use on Diagnose: ${send.label.join(' · ')}</button>`:''}</div>`:'')+(sure?'':spec)+
-    (hits.length?(sure?'':`<p class="note eqmore">${hits.length>1?'More than one family starts with that. Keep typing the model number to settle on one.':'That is the start of one family’s prefix. Keep typing the model number to confirm it.'}</p>`)+hits.map(h=>{const ms=manualsFor(h.m),f=h.f;const mans=ms.length?'<p style="margin-top:6px">'+ms.map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p>':'';
+    (hits.length?(sure?'':`<p class="note eqmore">${hits.length>1?'More than one family starts with that. Keep typing the model number to settle on one.':'That is the start of one family’s prefix. Keep typing the model number to confirm it.'}</p>`)+hits.map(h=>{const ms=manualsFor(h.m),f=h.f;const mans=ms.length?'<p style="margin-top:6px">'+ms.map(m=>`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`).join('<br>')+'</p>':'';
       if(h!==sure)return `<div class="hit hit2"><h3><code>${h.m}</code> · ${f.c} · ${EQ_BN[f.b]} ${f.t}${f.v?' <em class="vtag">verify</em>':''}</h3><p>${f.n}</p>${mans}</div>`;
-      return `<div class="hit eqid"><h3><code>${h.m}</code> · ${f.c}${f.v?' <em class="vtag">verify</em>':''}</h3><p class="eqbr">${EQ_BF[f.b]}</p><div class="kv">${eqFacts(f,h.m).map(x=>`<b>${x[0]}</b><span>${x[1]}</span>`).join('')}</div>${mans}</div>`+spec+eqLadder(h)}).join(''):(q.length>=2?(manualsFor(q).length?'<div class="hit"><h3>Manuals</h3><p>'+manualsFor(q).map(m=>(m.id?`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`:`<a href="${m.url}" style="color:var(--accent);font-weight:700">📄 ${m.title}</a>`)).join('<br>')+'</p></div>':(lib.length||spec?'':'<p class="note">No family matches that prefix yet. Send the installer manual and it gets added.</p>')):''))+manLibHTML(lib);
+      return `<div class="hit eqid"><h3><code>${h.m}</code> · ${f.c}${f.v?' <em class="vtag">verify</em>':''}</h3><p class="eqbr">${EQ_BF[f.b]}</p><div class="kv">${eqFacts(f,h.m).map(x=>`<b>${x[0]}</b><span>${x[1]}</span>`).join('')}</div>${mans}</div>`+spec+eqLadder(h)}).join(''):(q.length>=2?(manualsFor(q).length?'<div class="hit"><h3>Manuals</h3><p>'+manualsFor(q).map(m=>`<button data-open="${m.docId}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">📄 ${m.title}</button>`).join('<br>')+'</p></div>':(lib.length||spec?'':'<p class="note">No family matches that prefix yet. Send the installer manual and it gets added.</p>')):''))+manLibHTML(lib);
   // (v169) fault codes: the codes printed in the manuals for this job's units (drawn only when what they depend on changed)
   try{fcRenderIf()}catch(e){}
   try{eqMsg()}catch(e){}// (v171) the Add to option sheet message: gone once its line is
@@ -12293,7 +12244,7 @@ const lmGet=id=>LM.list.find(m=>m.id===id);
 const lmPut=m=>lmTx(['meta'],'readwrite',s=>{s('meta').put(Object.assign({},m))});
 const lmRange=id=>IDBKeyRange.bound([id,0],[id,1e9]);
 async function lmBytes(id){const b=await lmTx(['files'],'readonly',s=>s('files').get(id));if(!b)throw new Error('file missing');return b.arrayBuffer()}
-// how a manual shows in lookups and opens in the viewer, beside the ones stored with the page
+// how a manual shows in lookups and opens in the viewer
 const lmShape=m=>({docId:'L:'+m.id,id:'L:'+m.id,lid:m.id,title:String(m.title||'Manual').replace(/[<>"]/g,''),fams:(m.fams||[]).map(f=>String(f).replace(/[^A-Z0-9-]/gi,'')),size:m.size,local:true});
 function lmSync(){LM.list.sort((a,b)=>String(a.title).localeCompare(String(b.title)));LMAN=LM.list.map(lmShape);lmRender();try{renderEquip()}catch(e){}}
 
@@ -12491,7 +12442,7 @@ async function lmMarks(page,vp){const box=$('pdfMarks'),c=$('pdfCanvas'),my=++MS
   rects.forEach(r=>{const d=document.createElement('i');d.className='msmark';d.dataset.k=r.k;d.style.cssText=`left:${(r.x-1.5).toFixed(1)}px;top:${(r.y-1.5).toFixed(1)}px;width:${(r.w+3).toFixed(1)}px;height:${(r.h+3).toFixed(1)}px`;box.appendChild(d)});
   const cur=MS.hits[MS.cur];if(cur&&cur.id===id&&cur.p===pn)msLight();else MS.scrollTo=false}
 // opening a manual: the search shows for the ones on this iPad, empty and on this manual unless a match is being followed
-function msViewer(m,keep){$('msBar').hidden=!m.local;if(keep)return;
+function msViewer(keep){$('msBar').hidden=false;if(keep)return;
   $('msQ').value='';MS.q='';MS.hits=[];MS.cur=-1;MS.terms=[];MS.scope='this';msScopePaint();msPaint()}
 function msScopePaint(){$('msScope').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===MS.scope)));$('msQ').placeholder=MS.scope==='all'?'Search all manuals':'Search this manual'}
 $('msQ').addEventListener('input',()=>{clearTimeout(MS.t);MS.t=setTimeout(msRun,220)});
