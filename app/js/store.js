@@ -7,7 +7,7 @@
   const phone = () => Math.min(screen.width, screen.height) < 600;
   const device = () => phone() ? 'phone' : /iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 ? 'iPad' : 'device';
 
-  let opening = null, onFull = () => {}, onOther = () => {}, failed = false;
+  let opening = null, onFull = () => {}, failed = false;
   const db = () => opening = opening || new Promise((ok, no) => {
     const q = indexedDB.open(NAME, 1);
     q.onupgradeneeded = () => { q.result.createObjectStore('now'); q.result.createObjectStore('done', { keyPath: 'id' }); };
@@ -22,9 +22,6 @@
       t.oncomplete = () => ok(r && r.result); t.onabort = t.onerror = () => no(t.error || new Error('not saved'));
     });
   };
-  const channel = 'BroadcastChannel' in window ? new BroadcastChannel(NAME) : null;
-  if (channel) channel.onmessage = e => { if (e.data.from !== me) onOther(e.data.key); };
-
   // Every change is written right away. While one is being written the newest waits, and the ones in between are skipped.
   let waiting = {}, busy = null;
   const drain = async () => {
@@ -32,14 +29,12 @@
       const todo = waiting; waiting = {};
       try {
         await run('now', 'readwrite', s => { for (const k in todo) s.put(JSON.parse(todo[k]), k); });
-        if (channel) for (const k in todo) channel.postMessage({ from: me, key: k });
         if (failed) { failed = false; onFull(false); }
-      } catch (e) { waiting = { ...todo, ...waiting }; failed = true; onFull(true, e); return false; }
+      } catch (e) { waiting = { ...todo, ...waiting }; if (!failed) { failed = true; onFull(true, e); } return false; }
     }
     return true;
   };
   const save = (key, value) => { waiting[key] = JSON.stringify(value); return busy = busy || drain().finally(() => { busy = null; }); };
-  const again = () => busy = busy || drain().finally(() => { busy = null; });
   const load = key => run('now', 'readonly', s => s.get(key));
 
   // Finished calls. On the phone one that was never sent stays until it's sent or deleted; everywhere else they go after 7 days.
@@ -50,11 +45,11 @@
     return list.filter(x => !old.includes(x)).sort((a, b) => b.at - a.at);
   };
   RC.store = {
-    save, load, again, device, phone, WEEK, DAY,
-    waiting: () => busy || Promise.resolve(true), failed: () => failed,
+    me, save, load, device, phone, WEEK, DAY,
+    waiting: () => busy || Promise.resolve(!failed), failed: () => failed,
     done: { all, put: x => run('done', 'readwrite', s => s.put(JSON.parse(JSON.stringify(x)))), take: id => run('done', 'readwrite', s => s.delete(id)) },
     // asks the browser not to clear this app when the device runs low
     keep: () => navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => false),
-    on: (full, other) => { onFull = full; onOther = other; }
+    on: full => { onFull = full; }
   };
 })(window.RC = window.RC || {});

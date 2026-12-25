@@ -33,7 +33,7 @@
     gasSupply: num('Supply air temp', '°F', 'Out of sight of the heat exchanger.'),
     riseFrom: num('Lowest temperature rise', '°F', 'On the furnace’s nameplate.'),
     riseTo: num('Highest temperature rise', '°F', 'On the furnace’s nameplate.'),
-    zoneExtra: pick('Where does the extra air go?', 'When only one zone is calling.', [['bypass', 'Bypass damper'], ['dump', 'Dump zone'], ['none', 'No bypass']], 'Extra air'),
+    zoneExtra: pick('Where does the extra air go?', '', [['bypass', 'Bypass damper'], ['dump', 'Dump zone'], ['none', 'No bypass']], 'Extra air'),
     zoneSet: num('Bypass setpoint', 'in', 'The pressure where the bypass starts to open.', { abs: true }),
     zoneSupply: num('Supply static', 'in', 'With only one zone calling.', { abs: true }),
     zoneReturn: num('Return static', 'in', 'With only one zone calling.', { abs: true }),

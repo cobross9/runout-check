@@ -23,6 +23,9 @@
     t.blur(); if (big && !big.classList.contains('dim')) big.click();
   });
 
+  root.addEventListener('scroll', () => A.edges(), { capture: true, passive: true });
+  addEventListener('resize', () => A.edges());
+
   // ---- the line between the old one and a new one follows the finger
   const slide = (el, to) => { const v = Math.max(3, Math.min(97, to)); A.now.pct = v; el.style.setProperty('--at', v + '%'); el.querySelector('[role=slider]').setAttribute('aria-valuenow', Math.round(v)); };
   let held = null;
@@ -64,15 +67,23 @@
   };
   (async () => {
     const kept = await open();
-    S.on((full, e) => { if (full) A.stuck(e); else { A.trouble = ''; } }, async key => {
-      // the same app open twice on this device: the one that isn't in use takes over what the other one saved
-      if (document.hidden) { const x = await S.load(key); if (key === 'call') { take(x); RC.nav.swap(x.place); } else if (key === 'learned') A.learned = x; else if (key === 'recent') A.recent = x; }
-    });
+    S.on((full, e) => { if (full) A.stuck(e); else A.trouble = ''; });
     const go = place => RC.nav.start(place, isNew => A.moved(isNew), () => { if (!A.now.sheet) return false; RC.acts.shut(); return true; });
     try { go(A.off ? '#/full' : take(kept)); }
     // a saved call this version can't show: it's put aside whole, and a new one starts
     catch (e) { console.error(e); if (kept) await S.save('aside', kept); A.call = RC.call.fresh(); A.now = A.blank(); go('#/call'); }
     S.keep();
+    // The same app open twice on this device: the one that comes back to the front takes over what the other one saved.
+    document.addEventListener('visibilitychange', async () => {
+      if (document.hidden || A.off || S.failed()) return;
+      try {
+        await S.waiting();
+        const x = await S.load('call'), theirs = x && x.by && x.by !== S.me;
+        if (theirs) { A.learned = { ...A.learned, ...(await S.load('learned') || {}) }; A.recent = await S.load('recent') || A.recent; }
+        A.done = await S.done.all();
+        if (theirs) RC.nav.swap(take(x) || '#/call'); else A.draw();
+      } catch (e) { /* the next change says so if it can't save */ }
+    });
     if (document.readyState === 'complete') keepUp(); else addEventListener('load', keepUp);
   })();
 })(window.RC = window.RC || {});

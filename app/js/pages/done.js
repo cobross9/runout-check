@@ -20,7 +20,7 @@
   P.next = () => {
     if (!RC.call.empty(A.call)) return { to: '#/call' };
     const n = A.now.learnt;
-    return { name: 'next', title: 'Ready for the next house.', step: 9, picture: U.one('outdoor-unit'), words: U.h('Ready for the next house.') + (n ? U.p(`It learned ${n === 1 ? 'one thing' : n + ' things'} from you on that call.`) : '') + (known() ? U.link('See what it learned', { act: 'learned' }) : ''), foot: U.big('Start the next call', { act: 'startNext' }) };
+    return { name: 'next', title: 'Ready for the next house.', bare: true, picture: U.one('outdoor-unit'), words: U.h('Ready for the next house.') + (n ? U.p(`It learned ${n === 1 ? 'one thing' : n + ' things'} from you on that call.`) : '') + (known() ? U.link('See what it learned', { act: 'learned' }) : ''), foot: U.big('Start the next call', { act: 'startNext' }) };
   };
   // a good moment to move to a newer version: nothing is on the screen that could be lost
   D.startNext = async () => { RC.nav.back('#/call'); if (A.newer) { A.keep(); await S.waiting(); location.reload(); } };
@@ -36,9 +36,9 @@
       ...Object.keys(M.own).flatMap(f => M.own[f].filter(t => t !== M.rec[f]).map(t => [nm(f), 'You added: ' + t, 'own', f + '|' + t])),
       ...Object.keys(M.price).map(n => [n, 'Your price: $' + M.price[n], 'price', n])
     ];
-    return { title: 'What it learned from you', wide: 560, words: (got.length ? `<div>${got.map(([a, b, box, k]) => `<div class="memory"><div><b>${U.say(a)}</b><span>${U.say(b)}</span></div>${U.link('Forget', { act: `forget:${box}:${k}` }, 'quiet')}</div>`).join('')}</div>` : U.p('Nothing yet. It learns when you finish a call.')) + (got.length > 1 ? U.link('Forget all of it', { act: 'forgetAll' }, 'quiet') : '') + U.link('Done', { act: 'shut' }) };
+    return { title: 'What it learned from you', wide: 560, words: (got.length ? `<div>${got.map(([a, b, box, k]) => `<div class="memory"><div><b>${U.say(a)}</b><span>${U.say(b)}</span></div>${U.link('Forget', { act: `forget:${box}:${k}` }, 'quiet')}</div>`).join('')}</div>` : U.p('Nothing yet. It learns when you finish a call.')) + (got.length > 1 ? U.link('Forget all of it', { act: 'forgetAll' }, 'quiet') : '') + U.link('Done', { act: 'shut' }, 'quiet') };
   };
-  D.forget = (box, ...rest) => { const k = rest.join(':'), M = A.learned; if (box === 'own') { const [f, t] = k.split('|'); M.own[f] = M.own[f].filter(x => x !== t); if (!M.own[f].length) delete M.own[f]; } else delete M[box][k]; A.keepLearned(); A.draw(); };
+  D.forget = (box, ...rest) => { const k = rest.join(':'), M = A.learned; if (box === 'own') { const i = k.indexOf('|'), f = k.slice(0, i), t = k.slice(i + 1); M.own[f] = M.own[f].filter(x => x !== t); if (!M.own[f].length) delete M.own[f]; } else delete M[box][k]; A.keepLearned(); A.draw(); };
   D.forgetAll = () => { A.learned = RC.call.nothing(); A.keepLearned(); A.draw(); };
 
   // ---- put a call back
@@ -75,7 +75,7 @@
     const who = { phone: 'This phone', iPad: 'This iPad', device: 'This device' }[S.device()];
     return { name: 'full', title: 'Not saved', step: 0, back: RC.nav.before() || '#/call', picture: U.one('outdoor-unit'), words: U.kicker('Not saved') + U.h(who + (A.trouble === 'full' ? ' is out of room' : ' isn’t saving')) + U.p('Your last change didn’t save. Everything before it did.'), foot: U.big('Try again', { act: 'tryAgain' }) };
   };
-  D.tryAgain = async () => { A.keep(); if (await S.waiting() && !A.off) { A.trouble = ''; D.up(); } };
+  D.tryAgain = async () => { if (A.off) return location.reload(); A.keep(); if (await S.waiting()) { A.trouble = ''; D.up(); } };
 
   // ---- several readings said or pasted in one go, looked over before they go in
   V.say = sheet => {
@@ -94,6 +94,6 @@
   I.pt = v => { A.now.sheet.p = Number(v); A.hold(); };
   V.pt = ({ r, p }) => {
     const dew = RC.pt.temp(r, p, 'dew'), bubble = RC.pt.temp(r, p, 'bubble');
-    return { title: 'Pressure and temperature', wide: 560, words: `<div class="refs">${RC.pt.ORDER.map(k => U.btn('row' + (k === r ? ' on' : ''), { act: 'ptRef:' + k }, `<span>${U.say(RC.pt.name(k))}</span>`, ` aria-pressed="${k === r}"`)).join('')}</div><p class="degrees"><span>${p} psi</span><b>${Math.round(dew)} °F</b></p>${Math.abs(dew - bubble) > .6 ? U.p(`Use ${Math.round(dew)} for superheat and ${Math.round(bubble)} for subcooling.`) : ''}<input type="range" class="range" data-in="pt" min="20" max="550" step="1" value="${p}" aria-label="Pressure">` + U.link('Done', { act: 'shut' }) };
+    return { title: 'Pressure and temperature', wide: 560, words: `<div class="refs">${RC.pt.ORDER.map(k => U.btn('row' + (k === r ? ' on' : ''), { act: 'ptRef:' + k }, `<span>${U.say(RC.pt.name(k))}</span>`, ` aria-pressed="${k === r}"`)).join('')}</div><p class="degrees"><span>${p} psi</span><b>${Math.round(dew)} °F</b></p>${Math.abs(dew - bubble) > .6 ? U.p(`Use ${Math.round(dew)} for superheat and ${Math.round(bubble)} for subcooling.`) : ''}<input type="range" class="range" data-in="pt" min="20" max="550" step="1" value="${p}" aria-label="Pressure">` + U.link('Done', { act: 'shut' }, 'quiet') };
   };
 })(window.RC = window.RC || {});

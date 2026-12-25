@@ -19,9 +19,9 @@
       const i = o.it.findIndex(twin(l)), m = o.it[i];
       return `<div class="cell${o === on ? ' on' : ''}${last ? ' last' : ''}">${!m ? '<i></i>' : has(m) ? U.icon('ok') + `<span>${money(RC.call.money(m.p))}</span>` : U.link('Price', { act: `price:${o.id}:${i}` })}</div>`;
     };
-    const table = `<div class="table" style="--n:${os.length}"><div class="table-title">${U.h('Options')}${U.link('Edit', { go: '#/options/edit' })}</div>`
+    const table = `<div class="wide-table"><div class="table" style="--n:${os.length}"><div class="table-title">${U.h('Options')}${U.link('Edit', { go: '#/options/edit' })}</div>`
       + os.map(o => U.btn('tier' + (o === on ? ' on' : ''), { act: 'choose:' + o.id }, (o.id === call.rec ? '<span class="ours">Our pick</span>' : '') + `<span>${U.esc(nameOf(o))}</span><b>${total(o)}</b>`, ` aria-pressed="${o === on}"`)).join('')
-      + rows.map((l, r) => { const o = on.it.some(twin(l)) ? on : os.find(x => x.it.some(twin(l))), p = pic(l); return U.btn('item', { go: `#/line/${o.id}/${o.it.findIndex(twin(l))}` }, (p ? U.img(p) : '') + `<span>${U.say(nameIn(l))}${which(l)}</span>`) + os.map(x => cell(l, x, r === rows.length - 1)).join(''); }).join('') + '</div>';
+      + rows.map((l, r) => { const o = on.it.some(twin(l)) ? on : os.find(x => x.it.some(twin(l))), p = pic(l); return U.btn('item', { go: `#/line/${o.id}/${o.it.findIndex(twin(l))}` }, (p ? U.img(p) : '') + `<span>${U.say(nameIn(l))}${which(l)}</span>`) + os.map(x => cell(l, x, r === rows.length - 1)).join(''); }).join('') + '</div></div>';
     return {
       name: 'options', title: 'Options', step: 9, back: A.lastProblem(), cls: 'options',
       body: `<div class="compare"><div class="band">${pics.map(p => U.img(p)).join('')}</div>${table}</div>`,
@@ -36,7 +36,7 @@
     const os = A.call.os, on = chosen(), any = os.some(o => o.it.length), pics = uniq(on.it.map(pic)).slice(0, 4), many = os.filter(o => o.t === on.t).length > 1;
     return {
       name: 'edit', title: 'Options', step: 9, back: any ? '#/options' : A.lastProblem(), picture: pics.length ? `<div class="bundle">${pics.map(p => U.img(p)).join('')}</div>` : U.one('outdoor-unit'),
-      words: U.h('Options') + `<div class="tiers" role="tablist">${os.map(o => U.btn('', { act: 'choose:' + o.id }, `<span>${U.esc(nameOf(o))}</span><b>${total(o)}</b>`, ` role="tab" aria-selected="${o === on}"`)).join('')}</div>`
+      words: U.h('Options') + `<div class="tiers${os.length > 4 ? ' three' : os.length > 3 ? ' two' : ''}" role="tablist">${os.map(o => U.btn('', { act: 'choose:' + o.id }, `<span>${U.esc(nameOf(o))}</span><b>${total(o)}</b>`, ` role="tab" aria-selected="${o === on}"`)).join('')}</div>`
         + `<div>${on.it.map((l, i) => `<div class="edit-line">${U.btn('', { go: `#/line/${on.id}/${i}` }, U.say(nameIn(l)) + which(l))}${U.link(has(l) ? money(RC.call.money(l.p)) : 'Price', { act: `price:${on.id}:${i}` })}${U.btn('remove', { act: `cutLine:${on.id}:${i}` }, U.icon('x'), ` aria-label="Remove ${U.esc(l.n)}"`)}</div>`).join('')}</div>`
         + `<div class="edit-more">${U.link('Add something', { act: 'add' })}${os.length < 6 ? U.link('+ Another ' + W.TIERS[on.t].toLowerCase(), { act: 'another' }, 'quiet') : ''}${many ? U.link('Remove ' + nameOf(on), { act: 'cutOption' }, 'quiet') : ''}${any ? U.link('Done editing', { act: 'back' }) : ''}</div>`,
       foot: U.big('Finish this call', { act: 'finish' }), cls: 'edit'
@@ -59,14 +59,15 @@
   };
   D.addLine = (id, s, k, ...n) => { const name = n.join(':'); A.now.sheet = null; byHand(c => { c.os.find(o => o.id === id).it.push({ n: name, p: A.learned.price[name] || '', k, s: Number(s) }); }); };
 
-  // ---- a price. It goes on every line with the same name, and it's kept for next time.
-  D.price = (id, i) => { const l = A.call.os.find(o => o.id === id).it[Number(i)]; A.now.sheet = { kind: 'price', n: l.n, v: String(l.p || ''), fresh: true }; A.hold(); };
+  // ---- a price. It goes on the same line in every option, and it's kept for next time. The other system's line with the same name
+  //      takes it too, but only when it has none yet.
+  D.price = (id, i) => { const l = A.call.os.find(o => o.id === id).it[Number(i)]; A.now.sheet = { kind: 'price', n: l.n, s: l.s, v: String(l.p || ''), fresh: true }; A.hold(); };
   RC.windows.price = sheet => ({
-    title: sheet.n, wide: 460,
+    title: A.on(nameIn(sheet), sheet.s + 1), wide: 460,
     words: `<p class="money" aria-live="polite">$${U.esc(sheet.v || '0')}</p>` + U.keys() + U.big('Done', { act: 'priced' })
   });
   D.priceKey = k => { const s = A.now.sheet, v = A.typed(s.v, k, s.fresh, 7); if (!/\.\d{3}$/.test(v)) s.v = v; s.fresh = false; A.hold(); };
-  D.priced = () => { const s = A.now.sheet, v = RC.call.money(s.v) ? String(RC.call.money(s.v)) : ''; A.now.sheet = null; A.change(c => { for (const o of c.os) for (const l of o.it) if (l.n === s.n) { l.p = v; l.typed = 1; } if (v) c.touched = true; }); };
+  D.priced = () => { const s = A.now.sheet, v = RC.call.money(s.v) ? String(RC.call.money(s.v)) : ''; A.now.sheet = null; A.change(c => { for (const o of c.os) for (const l of o.it) if (l.n === s.n && (l.s === s.s || v && !has(l))) { l.p = v; l.typed = 1; } if (v) c.touched = true; }); };
 
   // ---- one line, as the customer reads it: what we found or what it does, then what it is
   const wordsOf = (l, x) => { const w = W.LINES[l.n] || {}, T = t => RC.call.words(sysOf(l), t || ''); return { is: l.is !== undefined ? l.is : T(w.is), does: l.does !== undefined ? l.does : x ? x.reads : T(w.does) }; };

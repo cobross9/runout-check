@@ -13,7 +13,7 @@
   };
   const heat = { heatSuction: W.suction, heatHead: W.head, heatOutdoor: W.outdoor, heatReturn: W.returnAir };
   const SETS = {
-    cool: { list: ['suction', 'head', 'outdoor', 'suctionLine', 'liquidLine', 'returnAir', 'wetBulb', 'superheat', 'subcooling'], like: 'suction 118, head 332, outdoor 85, suction line 51, liquid line 92' },
+    cool: { list: ['suction', 'head', 'outdoor', 'suctionLine', 'liquidLine', 'returnAir', 'wetBulb', 'superheat', 'subcooling'], like: 'suction 105, head 300, outdoor 85, suction line 62, liquid line 92' },
     heat: { list: Object.keys(heat), like: 'suction 75, head 340, outdoor 38, return 70' },
     split: { list: ['returnAir', 'wetBulb', 'supplyAir', 'supplyWet'], like: 'return 77, wet bulb 65, supply 58, supply wet bulb 55' },
     comp: { list: ['rla', 'amps', 'lra', 'startAmps'], like: 'RLA 20, running 16, LRA 110, starting 104' },

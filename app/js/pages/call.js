@@ -10,7 +10,7 @@
   const bare = call => !call.sys.some(s => PLACES.some(p => s.units[p])) && nothingRead(call);
 
   // the small switch, only when there's a second system. It stays on the kind of page it's on.
-  A.which = to => A.call.sys.length < 2 ? '' : `<div class="which">${A.call.sys.map((s, i) => U.btn('', { act: 'system:' + i + ':' + to }, 'System ' + (i + 1), ` aria-pressed="${i === A.call.at}"`)).join('')}</div>`;
+  A.which = to => A.call.sys.length < 2 ? '' : `<div class="which${A.call.sys.length > 4 ? ' tight' : ''}">${A.call.sys.map((s, i) => U.btn('', { act: 'system:' + i + ':' + to }, `<span>System </span>${i + 1}`, ` aria-pressed="${i === A.call.at}"`)).join('')}</div>`;
   D.system = (i, to) => { A.change(c => { c.at = Number(i); }, true); RC.nav.swap(to === 'check' ? '#/check/' + (Number(i) + 1) : '#/call'); };
 
   P.call = () => {
@@ -22,7 +22,7 @@
     };
     const parts = RC.call.uniq(L.filter(x => x.si === si && !x.open).map(x => A.short(x.part, s))), marked = parts.join(', ');
     const fact = (l, v, go, m) => U.btn('fact', { go }, `<span>${l}</span><b>${U.say(v)}</b>${m ? `<em>${U.say(m)}</em>` : ''}`);
-    const who = `<div class="who">${U.btn('who-name', { go: '#/customer' }, U.say(call.name || (call.addr ? 'No name yet' : 'New call')))}${U.p(call.addr)}${call.name || call.addr ? '' : U.link('Add the customer', { go: '#/customer' })}${call.why ? U.btn('who-why', { go: '#/customer' }, U.say(call.why)) : ''}</div>`;
+    const who = `<div class="who${call.why.length > 16 ? ' long' : ''}">${U.btn('who-name', { go: '#/customer' }, U.esc(call.name || (call.addr ? 'No name yet' : 'New call')))}${U.p(call.addr)}${call.name || call.addr ? '' : U.link('Add the customer', { go: '#/customer' })}${call.why ? U.btn('who-why', { go: '#/customer' }, U.say(call.why)) : ''}</div>`;
     const blank = RC.call.empty(call), back = blank && A.done.length ? U.links([U.link(A.done.length === 1 ? `Put ${A.done[0].call.addr || A.done[0].call.name || 'the last call'} back` : 'Put a call back', { go: '#/back' }, 'quiet')]) : '';
     const first = A.gaps()[0];
     return {

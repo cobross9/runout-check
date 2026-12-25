@@ -152,9 +152,9 @@
     kept.set(key, o);
     return o;
   };
-  // The front of a model number, as far as the patterns know it: EL16XC1-048 out of EL16XC1-048-230A04
+  // The front of a model number, as far as the patterns know it: EL16XC1-048 out of EL16XC1-048-230A04, ML180UH090 out of ML180UH090P48C
   const short = model => {
-    const p = pattern(clean(model), false), n = p ? p.span : 0; let j = 0, out = '';
+    const q = clean(model), p = pattern(q, false), btu = p && p.kbtu ? [...q.slice(0, p.span).matchAll(new RegExp('0?' + p.kbtu, 'g'))].pop() : null, n = btu && btu.index > 2 ? btu.index + btu[0].length : p ? p.span : 0; let j = 0, out = '';
     if (!n) return String(model || '');
     for (const ch of model) { if (j >= n) break; out += ch; if (/[A-Z0-9]/i.test(ch)) j++; }
     return out.replace(/[-/ ]+$/, '');
@@ -165,8 +165,8 @@
   RC.plate = {
     KINDS, PLACE, read, name, year, clean,
     place: unit => PLACE[unit.kind] || '',
-    // One line for the call: Lennox EL16XC1-048, 4 ton
-    line: unit => { const t = read(unit).tons; return name(unit) + (t && unit.kind !== 'furnace' ? ', ' + t + ' ton' : ''); },
+    // One line for the call: Lennox EL16XC1-048, 4 ton. Lennox ML180UH090, 80 %
+    line: unit => { const i = read(unit), t = unit.kind === 'furnace' ? i.afue && i.afue + ' %' : i.tons && i.tons + ' ton'; return name(unit) + (t ? ', ' + t : ''); },
     // One line that says what it is: 4 ton condenser, R-410A, made in 2019.
     says: (unit, place) => {
       const i = read(unit, place), k = unit.kind || i.kind, t = i.tons ? i.tons + ' ton ' : '';

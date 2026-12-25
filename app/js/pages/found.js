@@ -16,8 +16,8 @@
     const marks = call.sys.flatMap((s, si) => Object.keys(s.marks).filter(p => s.marks[p] !== 'Good' && s.left['p:' + p]).map(p => ({ t: (two() ? `System ${si + 1}: ` : '') + RC.call.spec('part:' + p, s.marks[p] === 'Missing').name + ', left out', act: `bringBack:${si + 1}.${RC.call.partSlug(p)}` })));
     const all = [...rest, ...marks];
     return {
-      name: 'found', title: 'Found', step: 1, back: '#/call',
-      picture: L.length ? `<div class="things rows-${L.length > 6 ? 'more' : L.length}">${L.map((x, i) => `<div class="thing found">${U.btn('thing-go', { go: '#/about/' + x.key }, `<span class="thing-pic">${U.img(RC.pics.found(x, call.sys[x.si]))}</span>${two() ? `<span class="thing-kind">System ${x.si + 1}</span>` : ''}<b class="thing-name">${U.say(x.name)}</b>`)}</div>`).join('')}</div>` : U.one('outdoor-unit'),
+      name: 'found', title: 'Found', step: 1, back: '#/call', cls: L.length > 3 ? 'many-found' : '',
+      picture: L.length ? `<div class="things${L.length > 3 ? ' in-rows' : ''}${L.length > 6 ? ' long' : ''}" style="--across:${L.length === 4 ? 2 : 3}">${L.map((x, i) => `<div class="thing found">${U.btn('thing-go', { go: '#/about/' + x.key }, `<span class="thing-pic">${U.img(RC.pics.found(x, call.sys[x.si]))}</span>${two() ? `<span class="thing-kind">System ${x.si + 1}</span>` : ''}<b class="thing-name">${U.say(x.name)}</b>`)}</div>`).join('')}</div>` : U.one('outdoor-unit'),
       words: U.h(title) + (all.length ? `<div class="fine">${all.map(r => U.btn('', r, (r.ok ? U.icon('ok') : '') + `<span>${U.say(r.t)}</span>`)).join('')}</div>` : '') + U.link('Check something else', { go: `#/check/${call.at + 1}` }),
       foot: U.big(on.t, on)
     };
@@ -46,7 +46,7 @@
     const x = o.x, a = o.a, on = button(o), numbers = `#/about/${key}/numbers`, base = { name: 'about', title: x ? x.name : a.name, step: A.stepOf(o), back: behind(o), picture: U.one(pic(o)), foot: U.big(on.t, on) };
     if (x) A.now.far = o.at;
     // numbers with nothing said about them, like heating pressures
-    if (!x && a.numbersOnly) return { ...base, back: '#/found', cls: 'no-pic-phone', words: (two() ? U.kicker('System ' + o.n) : '') + U.h(RC.call.words(o.s, a.name)) + U.p(a.why) + values(o, true), foot: U.big('Check something else', { go: '#/check/' + o.n }) };
+    if (!x && a.numbersOnly) return { ...base, back: '#/found', cls: 'no-pic-phone', words: (two() ? U.kicker('System ' + o.n) : '') + U.h(RC.call.words(o.s, a.name)) + U.p(a.why) + values(o), foot: U.big('Check something else', { go: '#/check/' + o.n }) };
     if (!x) return { ...base, back: '#/found', words: (two() ? U.kicker('System ' + o.n) : '') + U.h(RC.call.words(o.s, a.name)) + U.p(a.why) + U.p(a.more, 'strong') + U.link('See the numbers', { go: numbers }) };
     if (x.open) {
       const few = A.now.all === key || a.look.length <= 4 ? a.look : a.look.slice(0, 3), more = a.look.length - few.length;
@@ -66,11 +66,12 @@
   D.none = () => {};
 
   // ---- its numbers: what was typed, what they work out to, and what it leaned on
-  const values = (o, single) => {
+  // one column, and two only when they'd run off the page
+  const values = o => {
     const ids = o.x && o.x.a && o.x.a.both ? ['cap', 'capf'] : [o.id], typed = ids.flatMap(id => RC.answers.typed(o.s, id).map(r => ({ ...r, id, side: ids.length > 1 ? (id === 'cap' ? 'compressor side' : 'fan side') : '' })));
     const row = r => `<span>${U.say(r.l)}${r.n || r.side ? `<small>${U.say(r.side || r.n)}</small>` : ''}</span><b>${U.say(r.v)}</b>`;
     const left = typed.map(r => U.btn('value' + (r.v === '—' ? ' empty' : ''), { go: `#/fix/${o.n}.${r.id}/${r.field}` }, row(r))), right = o.a.rows.map(r => `<div class="value ${r.tone}">${row(r)}</div>`);
-    return `<div class="numbers" style="--columns:${right.length && !single ? 2 : 1}"><div>${left.join('')}</div>${right.length ? `<div>${right.join('')}</div>` : ''}</div>`;
+    return `<div class="numbers" style="--columns:${right.length && typed.length + right.length > 13 ? 2 : 1}"><div>${left.join('')}</div>${right.length ? `<div>${right.join('')}</div>` : ''}</div>`;
   };
   const numbers = (key, o) => {
     if (!o.a) return { to: '#/about/' + key };

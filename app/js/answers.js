@@ -9,7 +9,7 @@
 //   rows   the numbers, worked out        notes  what it leaned on because it was skipped
 (RC => {
   const C = RC.checks, has = C.has, val = C.val, get = C.get;
-  const n0 = x => String(Math.round(x)), n1 = x => String(Math.round(x * 10) / 10), n2 = x => x.toFixed(2), group = x => Math.round(x).toLocaleString('en-US');
+  const minus = t => t.replace(/^-/, '−'), n0 = x => minus(String(Math.round(x) || 0)), n1 = x => minus(String(Math.round(x * 10) / 10 || 0)), n2 = x => x.toFixed(2), group = x => Math.round(x).toLocaleString('en-US');
   const nice = t => t.replace(/'/g, '’').replace(/(\d)–(\d)/g, '$1 to $2');
 
   // The names of a check-first, what could be found, and the part it's about
@@ -187,7 +187,7 @@
     if (rise != null) {
       rows.push({ l: 'Temperature rise', n: warm ? v('riseFrom') + ' to ' + v('riseTo') : '', v: n0(rise) + ' °F', tone: !warm ? '' : t.level === 'good' ? 'ok' : 'off' });
       const cfm = RC.rules.riseAir(v('gasInput') > 0 ? v('gasInput') : input, C.plate(s, 'in').afue, rise);
-      if (cfm) rows.push({ l: 'Air it moves in heat', n: '', v: 'about ' + group(cfm) + ' CFM', tone: '' });
+      if (cfm) rows.push({ l: 'Air it moves in heat', n: '', v: 'about ' + group(Math.round(cfm / 10) * 10) + ' CFM', tone: '' });
     }
     if (input && !has(s.v.gasDial)) notes.push('Counted as the 1 cubic foot dial, because you skipped it.');
     const x = { rows, notes }, burning = judged ? 'It’s burning ' + n0(r.percent) + ' % of its nameplate input.' : '', riseIs = warm ? 'The rise is ' + n0(rise) + ' °F, and its plate says ' + v('riseFrom') + ' to ' + v('riseTo') + '.' : '';
@@ -239,7 +239,7 @@
     if (F.choices) return (F.choices.find(c => c[0] === String(x)) || [])[1] || '—';
     if (f === 'rated' && !has(x)) return '0.50 in';
     if (!has(x)) return '—';
-    return (F.unit === 'BTU' ? group(Number(x)) : x) + ' ' + F.unit;
+    return (F.unit === 'BTU' ? group(Number(x)) : minus(String(x).replace(/^(-?)\./, '$10.'))) + ' ' + F.unit;
   };
   RC.answers = {
     FIRST, get: (s, id) => ({ check: id, look: [], rows: [], notes: [], finds: [], why: '', say: '', more: '', ...RUN[id](s, id) }),
