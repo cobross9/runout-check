@@ -1,0 +1,139 @@
+// What was found: the list, one problem, its numbers, and changing what the app says about it.
+(RC => {
+  const A = RC.app, U = RC.ui, C = RC.checks, W = RC.words, P = RC.pages, D = RC.acts, I = RC.inputs, uniq = RC.call.uniq;
+  const two = () => A.call.sys.length > 1;
+
+  P.found = () => {
+    const call = A.call, L = A.list(), first = L.filter(x => x.open).length, real = L.length - first, on = A.onward(Math.min(A.now.far, L.length));
+    const title = !L.length ? 'All good so far' : real ? (real === 1 ? 'Found 1 problem' : `Found ${real} problems`) + (first ? ` and ${first} to check` : '') : first === 1 ? 'One thing to check' : first + ' things to check';
+    // the checks that aren't in a picture: fine, left out, just a number, or still missing one
+    const rest = call.sys.flatMap((s, si) => C.taken(s).map(id => {
+      if (L.some(x => x.si === si && x.checks.includes(id))) return null;
+      const a = RC.answers.get(s, id), left = s.left[id] && (a.kind === 'fault' || a.kind === 'check'), pre = two() ? `System ${si + 1}: ` : '', name = RC.call.words(s, a.name);
+      const gap = a.kind === 'wait' ? C.gaps(s, id)[0] : '';
+      return { t: pre + (left ? name + ', left out' : gap ? RC.call.words(s, C.LIST[id].name) + ' needs a number' : name), ok: a.kind === 'ok', ...(left ? { act: `bringBack:${si + 1}.${id}` } : { go: gap ? `#/ask/${si + 1}.${id}/${gap}` : `#/about/${si + 1}.${id}` }) };
+    }).filter(Boolean));
+    const marks = call.sys.flatMap((s, si) => Object.keys(s.marks).filter(p => s.marks[p] !== 'Good' && s.left['p:' + p]).map(p => ({ t: (two() ? `System ${si + 1}: ` : '') + RC.call.spec('part:' + p, s.marks[p] === 'Missing').name + ', left out', act: `bringBack:${si + 1}.${RC.call.partSlug(p)}` })));
+    const all = [...rest, ...marks];
+    return {
+      name: 'found', title: 'Found', step: 1, back: '#/call',
+      picture: L.length ? `<div class="things rows-${L.length > 6 ? 'more' : L.length}">${L.map((x, i) => `<div class="thing found">${U.btn('thing-go', { go: '#/about/' + x.key }, `<span class="thing-pic">${U.img(RC.pics.found(x, call.sys[x.si]))}</span>${two() ? `<span class="thing-kind">System ${x.si + 1}</span>` : ''}<b class="thing-name">${U.say(x.name)}</b>`)}</div>`).join('')}</div>` : U.one('outdoor-unit'),
+      words: U.h(title) + (all.length ? `<div class="fine">${all.map(r => U.btn('', r, (r.ok ? U.icon('ok') : '') + `<span>${U.say(r.t)}</span>`)).join('')}</div>` : '') + U.link('Check something else', { go: `#/check/${call.at + 1}` }),
+      foot: U.big(on.t, on)
+    };
+  };
+  D.bringBack = key => {
+    const k = A.part(key), p = RC.call.PART_OF[k.id];
+    A.change(() => { delete k.s.left[p ? 'p:' + p : k.id]; }, true);
+    RC.nav.go('#/about/' + key);
+  };
+
+  // ---- one of them. The same address whether it's a problem, a check-first or fine.
+  const look = key => {
+    const k = A.part(key); if (!k) return null;
+    const L = A.list(), at = L.findIndex(x => x.key === key || x.si === k.si && x.checks.includes(k.id)), x = L[at];
+    if (x) return { ...k, L, at, x, a: x.a };
+    return C.LIST[k.id] && k.s.did[k.id] && !k.s.left[k.id] ? { ...k, L, at: -1, x: null, a: RC.answers.get(k.s, k.id) } : null;
+  };
+  // where a problem stands among the others: Problem 1 of 3
+  const place = (o, x) => { const real = o.L.filter(y => !y.open); return (real.length > 1 ? `Problem ${real.indexOf(x) + 1} of ${real.length}` : 'The problem') + (two() ? ', System ' + o.n : '') + (x.mine ? ', in your words' : ''); };
+  const button = o => { const x = o.x; if (!x) return A.onward(Math.max(0, A.now.far)); return x.open ? { t: 'What did you find?', go: `#/about/${x.key}/change` } : { t: 'Show the customer', go: '#/show/' + x.key }; };
+  const behind = o => o.at > 0 ? '#/about/' + o.L[o.at - 1].key : '#/found';
+  const pic = o => o.x ? RC.pics.found(o.x, o.s) : C.LIST[o.id].pic;
+  const gauge = g => { const cap = g.of !== undefined && g.unit !== 'A', span = cap ? 1.2 : 1.4, mark = cap ? .94 : 1; return `<div class="gauge"><span style="width:${Math.min(100, g.share / span * 100).toFixed(1)}%"></span><i style="left:${(mark / span * 100).toFixed(1)}%"></i></div>`; };
+
+  const main = (key, o) => {
+    const x = o.x, a = o.a, on = button(o), numbers = `#/about/${key}/numbers`, base = { name: 'about', title: x ? x.name : a.name, step: A.stepOf(o), back: behind(o), picture: U.one(pic(o)), foot: U.big(on.t, on) };
+    if (x) A.now.far = o.at;
+    if (!x) return { ...base, back: '#/found', words: (two() ? U.kicker('System ' + o.n) : '') + U.h(RC.call.words(o.s, a.name)) + U.p(a.why) + U.p(a.more, 'strong') + (a.numbersOnly ? values(o) : U.link('See the numbers', { go: numbers })) };
+    if (x.open) {
+      const few = A.now.all === key || a.look.length <= 4 ? a.look : a.look.slice(0, 3), more = a.look.length - few.length;
+      return { ...base, words: U.kicker('Check first' + (two() ? ', System ' + o.n : '')) + U.h(x.name) + U.p(RC.call.words(o.s, a.why)) + U.lines(few.map(t => RC.call.words(o.s, t))) + U.links([more ? U.link(more + ' more to look at', { act: 'allLines:' + key }) : '', U.link('See the numbers', { go: numbers })]) };
+    }
+    const says = !a ? started(o.s, x) : a.gauge ? '' : a.say || a.why;
+    return { ...base, words:
+      U.titled(U.kicker(place(o, x)), U.link('Change', { go: `#/about/${x.key}/change` }), true) + U.h(x.name) + (x.reads ? U.p(x.reads, 'for-customer') : '')
+      + (a && a.gauge ? U.btn('reading', { go: numbers }, `<span class="reading-big"><span><b>${U.esc(a.gauge.value)}</b> of ${U.esc(a.gauge.of)} ${a.gauge.unit === 'A' ? 'A' : 'µF'}</span><em>See the numbers</em></span>${gauge(a.gauge)}`) : says ? U.btn('reading', a ? { go: numbers } : { act: 'none' }, `<span class="reading-says">${U.say(RC.call.words(o.s, says))}</span>${a ? '<em>See the numbers</em>' : ''}`) : '')
+      + (a && a.lead ? U.p(a.lead, 'strong') : '')
+      + recommend(o, x) };
+  };
+  const recommend = (o, x) => { const n = x.rec, p = n ? RC.pics.line(n, o.s, x.part) : ''; return U.btn('recommend' + (p ? '' : ' no-pic'), { go: `#/about/${x.key}/recommend` }, (p ? U.img(p) : '') + `<span>${n ? `<small>${x.same ? 'You recommend, like last time' : 'You recommend'}</small>${U.say(RC.call.words(o.s, n))}` : 'Pick what to recommend'}</span>${U.icon('next')}`); };
+  // a compressor marked by hand: what it pulled to start, when that was read
+  const started = (s, x) => { const v = C.val(s, 'startAmps'), l = C.val(s, 'lra'); return x.part === 'Compressor' && v ? `It pulled ${v} amps to start.` + (l ? ` Its nameplate LRA is ${l}.` : '') : ''; };
+  D.allLines = key => { A.now.all = key; A.hold(); };
+  D.none = () => {};
+
+  // ---- its numbers: what was typed, what they work out to, and what it leaned on
+  const values = o => {
+    const ids = o.x && o.x.a && o.x.a.both ? ['cap', 'capf'] : [o.id], typed = ids.flatMap(id => RC.answers.typed(o.s, id).map(r => ({ ...r, id, side: ids.length > 1 ? (id === 'cap' ? 'compressor side' : 'fan side') : '' })));
+    const row = r => `<span>${U.say(r.l)}${r.n || r.side ? `<small>${U.say(r.side || r.n)}</small>` : ''}</span><b>${U.say(r.v)}</b>`;
+    const left = typed.map(r => U.btn('value' + (r.v === '—' ? ' empty' : ''), { go: `#/fix/${o.n}.${r.id}/${r.field}` }, row(r))), right = o.a.rows.map(r => `<div class="value ${r.tone}">${row(r)}</div>`);
+    return `<div class="numbers" style="--columns:${right.length ? 2 : 1}"><div>${left.join('')}</div>${right.length ? `<div>${right.join('')}</div>` : ''}</div>`;
+  };
+  const numbers = (key, o) => {
+    if (!o.a) return { to: '#/about/' + key };
+    const x = o.x, a = o.a, on = button(o), why = x && !x.open ? a.why : '';
+    return { name: 'numbers', title: 'See the numbers', step: A.stepOf(o), back: '#/about/' + key, cls: 'no-pic-phone', picture: U.one(pic(o)),
+      words: (two() ? U.kicker('System ' + o.n) : '') + U.titled(U.h(x ? x.name : RC.call.words(o.s, a.name)), U.link('Hide them', { act: 'back' })) + U.p(RC.call.words(o.s, why)) + values(o) + (a.notes.length ? `<div class="notes">${a.notes.map(t => U.p(t)).join('')}</div>` : '')
+        + (x && !x.open && a.look.length ? U.p('What to look at', 'strong') + U.lines(a.look.map(t => RC.call.words(o.s, t))) : ''),
+      foot: U.big(on.t, on) };
+  };
+
+  // ---- change it: what's wrong, or for a check-first, what was found
+  const nameOf = (id, s, x) => (A.learned.words[id] || {}).name || RC.call.words(s, RC.call.spec(id, x && x.missing).name);
+  const change = (key, o) => {
+    const x = o.x; if (!x) return { to: '#/about/' + key };
+    const last = x.last, says = x.mark ? 'What you marked' : 'What the readings say', mine = last && last.name ? [{ t: last.name, m: 'What you picked last time', act: 'lastWords' }] : [];
+    const list = x.open ? [...mine, ...x.others.slice(0, 5).map(id => ({ t: nameOf(id, o.s, x), m: last && last.id === id ? 'What you picked last time' : '', act: 'cause:' + id })), { t: 'Say it my way', pen: true, go: `#/about/${key}/words` }]
+      : [{ t: x.name, m: x.id === x.f && !x.ownName && !x.mine ? says : '', on: true, act: 'keep' }, ...mine.filter(r => r.t !== x.name), ...x.others.slice(0, 3).map(id => ({ t: nameOf(id, o.s, x), m: id === x.f ? says : last && last.id === id ? 'What you picked last time' : '', act: 'cause:' + id })), { t: 'Say it my way', pen: true, go: `#/about/${key}/words` }];
+    return { name: 'change', title: x.open ? 'What did you find?' : 'What’s wrong?', step: A.stepOf(o), back: '#/about/' + key, picture: U.one(pic(o)),
+      words: U.titled(U.h(x.open ? 'What did you find?' : 'What’s wrong?'), U.link(x.open ? 'Nothing wrong' : 'Leave it out', { act: 'leaveOut' }, 'quiet')) + U.rows(list), foot: x.open ? U.big('Not sure yet', { act: 'back', dim: true }) : U.big('Keep it', { act: 'keep' }) };
+  };
+  const now = () => { const [, , key, part] = RC.nav.here().split('/'); return { key, part, o: look(key) }; };
+  const fix = (o, with_) => A.change(() => { o.s.fixes[o.x.k] = { ...(o.s.fixes[o.x.k] || {}), ...with_ }; for (const n in o.s.fixes[o.x.k]) if (o.s.fixes[o.x.k][n] === undefined) delete o.s.fixes[o.x.k][n]; }, true);
+  // back to the problem, which may have moved among the others
+  const home = (key, si, k) => { const x = A.list().find(y => y.si === si && (y.k === k || y.also.includes(k))); RC.nav.back('#/about/' + (x ? x.key : key)); };
+  D.keep = () => { const { key } = now(); RC.nav.back('#/about/' + key); };
+  D.cause = id => { const { key, o } = now(); fix(o, { id, name: undefined, reads: undefined, rec: undefined }); home(key, o.si, o.x.k); };
+  D.lastWords = () => { const { key, o } = now(), l = o.x.last; fix(o, { id: undefined, name: l.name, reads: l.reads, rec: undefined }); home(key, o.si, o.x.k); };
+  D.leaveOut = () => {
+    const { o } = now(), x = o.x;
+    A.change(() => { for (const c of uniq([x.k, ...x.checks, ...x.also])) o.s.left[c] = 1; }, true);
+    const L = A.list(), next = L[o.at];
+    A.now.far = Math.min(o.at, L.length);
+    RC.nav.go(next ? '#/about/' + next.key : L.length ? '#/options' : '#/found');
+  };
+
+  // ---- the technician's own words
+  const draft = o => { const x = o.x, id = x.key + (x.open ? '?' : ''); if (!A.now.words || A.now.words.id !== id) A.now.words = { id, name: x.open ? '' : x.name, reads: x.open ? '' : x.reads }; return A.now.words; };
+  const words = (key, o) => {
+    const x = o.x; if (!x) return { to: '#/about/' + key };
+    const d = draft(o), changed = !x.open && x.id && (x.name !== x.app.name || x.reads !== x.app.reads);
+    return { name: 'words', title: 'Say it your way', step: A.stepOf(o), back: `#/about/${key}/change`, picture: U.one(pic(o)),
+      words: U.titled(U.h('Say it your way'), changed ? U.link('Use the app’s words', { act: 'appWords' }, 'quiet') : '') + U.field('What it’s called', 'words:name', d.name, { focus: !d.name, set: 'autocapitalize="sentences"' }) + U.area('What the customer reads', 'words:reads', d.reads) + U.p('Type it, or tap the microphone on your keyboard and talk.', 'hint'), foot: U.big('Use it', { act: 'useWords', dim: !d.name.trim() }) };
+  };
+  I.words = (v, k) => { A.now.words[k] = v; A.hold(); };
+  D.useWords = () => {
+    const { key, o } = now(), d = A.now.words, name = d.name.trim(), reads = d.reads.trim(); if (!name) return;
+    if (o.x.open || name !== o.x.name || reads !== o.x.reads) fix(o, { name, reads });
+    A.now.words = null; home(key, o.si, o.x.k);
+  };
+  D.appWords = () => { const { key, o } = now(), x = o.x; fix(o, { name: x.app.name, reads: x.app.reads }); A.now.words = null; home(key, o.si, x.k); };
+
+  // ---- what to recommend
+  const pickRec = (key, o) => {
+    const x = o.x; if (!x || x.open) return { to: '#/about/' + key };
+    return { name: 'recommend', title: 'What do you recommend?', step: A.stepOf(o), back: '#/about/' + key, picture: U.one(pic(o)), words: U.h('What do you recommend?') + U.rows([...x.recs.slice(0, 5).map((r, i) => ({ t: RC.call.words(o.s, r), m: r === x.rec && x.same ? 'What you picked last time' : '', on: r === x.rec, act: 'rec:' + i })), { t: 'Something else', pen: true, go: `#/about/${key}/own` }]), foot: x.rec ? U.big('Keep it', { act: 'keep' }) : U.big('Skip this one', { act: 'keep', dim: true }) };
+  };
+  D.rec = i => { const { key, o } = now(), r = o.x.recs[Number(i)]; if (r !== o.x.rec) fix(o, { rec: r }); home(key, o.si, o.x.k); };
+  const own = (key, o) => {
+    const x = o.x; if (!x || x.open) return { to: '#/about/' + key };
+    const t = A.now.own || '';
+    return { name: 'own', title: 'What do you recommend?', step: A.stepOf(o), back: `#/about/${key}/recommend`, picture: U.one(pic(o)), words: U.h('What do you recommend?') + `<input type="text" class="field" data-in="own" aria-label="What you recommend" value="${U.esc(t)}" placeholder="What you recommend" autocomplete="off" enterkeyhint="done" data-focus>` + U.p('Type it, or tap the microphone on your keyboard and talk. It stays on this list for next time.'), foot: U.big('Use it', { act: 'useOwn', dim: !t.trim() }) };
+  };
+  I.own = v => { A.now.own = v; A.hold(); };
+  D.useOwn = () => { const { key, o } = now(), t = (A.now.own || '').trim(); if (!t) return; fix(o, { rec: t[0].toUpperCase() + t.slice(1) }); A.now.own = ''; home(key, o.si, o.x.k); };
+
+  const PART = { numbers, change, words, recommend: pickRec, own };
+  P.about = (key, part) => { const o = look(key); if (!o) return { to: '#/found' }; if (o.x && o.x.key !== key) return { to: '#/about/' + o.x.key + (part ? '/' + part : '') }; return part ? (PART[part] ? PART[part](key, o) : null) : main(key, o); };
+})(window.RC = window.RC || {});

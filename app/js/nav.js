@@ -1,0 +1,34 @@
+// Moving around. Every page has its own address after the #, so the device's own Back works and the app reopens where it was left.
+// The app's Back arrow goes one step back in the flow: when that page was already passed it goes back to it, and never in circles.
+(RC => {
+  const KEY = 'rc2-trail';
+  let trail = [], at = 0, onMove = () => {};
+  const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(trail.slice(-60))); } catch (e) { /* only for a reload */ } };
+  const here = () => trail[at] || '#/call';
+  const go = to => {
+    if (to === here()) return onMove(here(), false);
+    trail = trail.slice(0, at + 1); trail.push(to); at = trail.length - 1;
+    history.pushState({ rc2: at }, '', to); keep(); onMove(to, true);
+  };
+  // the page isn't possible any more, or has done its work: put the other one in its place
+  const swap = to => { const same = to === here(); trail[at] = to; history.replaceState({ rc2: at }, '', to); keep(); onMove(to, !same); };
+  const back = to => { for (let i = at - 1; i >= 0; i--) if (trail[i] === to) return history.go(i - at); swap(to); };
+  addEventListener('popstate', e => {
+    const to = location.hash || '#/call', i = e.state && e.state.rc2;
+    if (typeof i === 'number') { at = i; trail[i] = to; } else { trail = trail.slice(0, at + 1); trail.push(to); at = trail.length - 1; history.replaceState({ rc2: at }, '', to); }
+    keep(); onMove(to, true);
+  });
+  // opened fresh: the call page is always underneath, so the device's Back leads there and not out of the app
+  const start = (left, move) => {
+    onMove = move;
+    const i = history.state && history.state.rc2;
+    if (typeof i === 'number' && location.hash) { try { trail = JSON.parse(sessionStorage.getItem(KEY)) || []; } catch (e) { trail = []; } at = i; trail[at] = location.hash; for (let j = 0; j < at; j++) trail[j] = trail[j] || '#/call'; }
+    else {
+      const to = location.hash || left || '#/call';
+      trail = ['#/call']; at = 0; history.replaceState({ rc2: 0 }, '', '#/call');
+      if (to !== '#/call') { trail.push(to); at = 1; history.pushState({ rc2: 1 }, '', to); }
+    }
+    keep(); onMove(here(), true);
+  };
+  RC.nav = { go, swap, back, start, here, before: () => trail[at - 1] || '' };
+})(window.RC = window.RC || {});

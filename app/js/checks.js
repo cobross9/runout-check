@@ -51,7 +51,8 @@
     [id + 'Volts']: num('Volts across it', 'V', 'Across that side, while it runs.')
   });
 
-  const n = x => Number(x), has = x => x !== undefined && x !== null && x !== '';
+  // a lone point or minus isn't a number yet
+  const n = x => Number(x), has = x => x !== undefined && x !== null && !/^-?\.?$/.test(x);
   const unit = (s, place) => s.units[place], plate = (s, place) => unit(s, place) ? RC.plate.read(unit(s, place), place) : {};
   const isHP = s => !!unit(s, 'out') && unit(s, 'out').kind === 'hp', gasIn = s => !unit(s, 'in') || unit(s, 'in').kind === 'furnace';
 
@@ -130,7 +131,15 @@
     // the checks that make sense on this system
     fits: (s, id) => id === 'gas' || id === 'capi' ? gasIn(s) : id === 'heat' ? isHP(s) : true,
     taken: s => Object.keys(LIST).filter(id => s.did[id]),
-    // the numbers still missing, over every check that was started
-    missing: s => Object.keys(LIST).filter(id => s.did[id]).flatMap(id => open(s, id).map(f => ({ check: id, field: f })))
+    // the first number a check still wants, a skipped one too when it can't answer without it
+    gaps: (s, id) => { const need = open(s, id); if (RC.answers.get(s, id).kind !== 'wait') return need; return FLOW[id](s).filter(f => need.includes(f) || !has(s.v[f])); },
+    // the numbers still missing, over every check that was started, in order
+    missing: s => Object.keys(LIST).filter(id => s.did[id]).flatMap(id => RC.checks.gaps(s, id).map(f => ({ check: id, field: f }))),
+    // one answer goes in: typed, picked or left blank. A check counts as taken once something was typed for it.
+    put: (s, id, f, value) => {
+      if (value !== undefined) { if (value === '') delete s.v[f]; else s.v[f] = value; }
+      if (has(s.v[f])) { s.did[id] = 1; delete s.skip[id + '.' + f]; }
+      else { delete s.v[f]; s.skip[id + '.' + f] = 1; if (!FLOW[id](s).some(x => has(s.v[x]))) { delete s.did[id]; Object.keys(s.skip).filter(k => k.startsWith(id + '.')).forEach(k => { delete s.skip[k]; }); } }
+    }
   };
 })(window.RC = window.RC || {});

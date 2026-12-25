@@ -1,0 +1,61 @@
+// Drawing. A page is a piece of HTML. A new page takes the old one's place; on the same page only what changed is touched, so a
+// field keeps its cursor and a picture doesn't start its entrance again. A piece with data-k is only kept while its data-k stays.
+(RC => {
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // a model number stays in one piece, unless it has to break to fit
+  const say = t => esc(t).replace(/(\w)-(?=\w)/g, '$1\u2060-\u2060');
+  const svg = (box, w, h, stroke, d) => `<svg width="${w}" height="${h}" viewBox="0 0 ${box}" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICONS = {
+    back: svg('12 20', 12, 20, 2.6, '<path d="M10 2 2 10 10 18"/>'),
+    next: svg('12 20', 9, 15, 2.6, '<path d="M2 2 10 10 2 18"/>'),
+    pen: svg('24 24', 22, 22, 2, '<path d="M4 20l1.2-4.8L16.5 3.9a1.8 1.8 0 0 1 2.6 0l1 1a1.8 1.8 0 0 1 0 2.6L8.8 18.8 4 20Z"/>'),
+    mic: svg('34 34', 22, 22, 2.8, '<rect x="12" y="3.5" width="10" height="17" rx="5"/><path d="M7 16a10 10 0 0 0 20 0M17 26v5"/>'),
+    ok: svg('16 13', 18, 15, 2.4, '<path d="M1.5 6.5 6 11 14.5 1.5"/>'),
+    x: svg('18 18', 18, 18, 2, '<path d="M4 4 14 14M14 4 4 14"/>'),
+    slide: svg('26 18', 26, 18, 2.4, '<path d="M8 2 2 9 8 16M18 2 24 9 18 16"/>'),
+    play: '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2.8v14.4L17 10Z"/></svg>',
+    stop: '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="1.5"/></svg>'
+  };
+  // what a tap does: go is an address, act is one of RC.acts
+  const tap = o => o.go ? ` data-go="${esc(o.go)}"` : o.act ? ` data-act="${esc(o.act)}"` : '';
+  const btn = (cls, o, inside, more) => `<button type="button"${cls ? ` class="${cls}"` : ''}${tap(o)}${more || ''}>${inside}</button>`;
+  const ui = {
+    esc, say, tap, btn, icon: n => ICONS[n],
+    img: (n, alt) => `<img src="pictures/${n}.webp" alt="${esc(alt || '')}" draggable="false">`,
+    h: t => `<h1 class="h" tabindex="-1">${say(t)}</h1>`,
+    kicker: t => `<p class="kicker">${say(t)}</p>`,
+    p: (t, cls) => t ? `<p class="p${cls ? ' ' + cls : ''}">${say(t)}</p>` : '',
+    link: (t, o, cls) => btn('link' + (cls ? ' ' + cls : ''), o, say(t)),
+    // a heading, or a small line, with a link at its right end
+    titled: (first, link, over) => link ? `<div class="titled${over ? ' over' : ''}">${first}${link}</div>` : first,
+    links: list => { const l = list.filter(Boolean); return l.length ? `<div class="links">${l.join('')}</div>` : ''; },
+    big: (t, o) => btn('big' + (o.dim ? ' dim' : ''), o, say(t)),
+    one: n => `<div class="one">${ui.img(n)}</div>`,
+    // rows to tap: { t, m (a small line under it), go or act, on, pen }
+    rows: (list, two) => `<div class="rows${two ? ' two' : ''}">${list.map(r => btn('row' + (r.on ? ' on' : ''), r, `<span>${say(r.t)}${r.m ? `<small>${say(r.m)}</small>` : ''}</span>${r.pen ? `<span class="pen">${ICONS.pen}</span>` : ICONS.next}`, r.on === undefined ? '' : ` aria-pressed="${!!r.on}"`)).join('')}</div>`,
+    lines: list => list.length ? `<div class="lines">${list.map(t => `<p>${say(t)}</p>`).join('')}</div>` : '',
+    chips: list => `<div class="chips">${list.map(c => btn('chip' + (c.on ? ' on' : ''), c, say(c.t), ` aria-pressed="${!!c.on}"`)).join('')}</div>`,
+    field: (label, name, value, o) => `<label class="label${o && o.wide ? ' wide' : ''}">${esc(label)}<input type="text" class="field" data-in="${name}" value="${esc(value)}" autocomplete="off" enterkeyhint="${o && o.last ? 'done' : 'next'}" ${o && o.set || 'autocapitalize="words"'}${o && o.focus ? ' data-focus' : ''}></label>`,
+    area: (label, name, value) => `<label class="label">${esc(label)}<textarea class="field" rows="3" data-in="${name}">${esc(value)}</textarea></label>`
+  };
+
+  const same = (a, b) => a.nodeName === b.nodeName && (a.nodeType !== 1 || a.getAttribute('data-k') === b.getAttribute('data-k'));
+  const patch = (now, next) => {
+    if (now.nodeType !== 1) { if (now.nodeValue !== next.nodeValue) now.nodeValue = next.nodeValue; return; }
+    for (const a of [...now.attributes]) if (!next.hasAttribute(a.name)) now.removeAttribute(a.name);
+    for (const a of next.attributes) if (now.getAttribute(a.name) !== a.value) now.setAttribute(a.name, a.value);
+    if (now.nodeName === 'INPUT' || now.nodeName === 'TEXTAREA') { if (now.value !== next.value) now.value = next.value; return; }
+    children(now, next);
+  };
+  const children = (now, next) => {
+    let a = now.firstChild;
+    for (const b of [...next.childNodes]) {
+      const after = a && a.nextSibling;
+      if (!a) now.appendChild(b); else if (same(a, b)) patch(a, b); else now.replaceChild(b, a);
+      a = after;
+    }
+    while (a) { const after = a.nextSibling; a.remove(); a = after; }
+  };
+  ui.fill = (el, html) => { const t = document.createElement('template'); t.innerHTML = html; children(el, t.content); };
+  RC.ui = ui;
+})(window.RC = window.RC || {});
