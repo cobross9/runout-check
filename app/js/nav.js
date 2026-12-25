@@ -2,9 +2,11 @@
 // The app's Back arrow goes one step back in the flow: when that page was already passed it goes back to it, and never in circles.
 (RC => {
   const KEY = 'rc2-trail';
-  let trail = [], at = 0, onMove = () => {}, onHold = () => false, then = '';
+  let trail = [], at = 0, onMove = () => {}, onHold = () => false, then = '', left = 0;
   const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(trail.slice(-60))); } catch (e) { /* only for a reload */ } };
   const here = () => trail[at] || '#/call';
+  // Going back takes the browser a moment. Until it's there the old page is still up, and nothing on it counts any more.
+  const leave = n => { left = performance.now(); history.go(n); }, moving = () => left > 0 && performance.now() - left < 500;
   const go = to => {
     if (to === here()) return onMove(here(), false);
     trail = trail.slice(0, at + 1); trail.push(to); at = trail.length - 1;
@@ -12,10 +14,11 @@
   };
   // the page isn't possible any more, or has done its work: put the other one in its place
   const swap = to => { const same = to === here(); trail[at] = to; history.replaceState({ rc2: at }, '', to); keep(); onMove(to, !same); };
-  const back = to => { for (let i = at - 1; i >= 0; i--) if (trail[i] === to) return history.go(i - at); swap(to); };
+  const back = to => { for (let i = at - 1; i >= 0; i--) if (trail[i] === to) return leave(i - at); swap(to); };
   // the call is over: the pages behind it are gone, and to stands right on top of the call page
-  const restart = to => { if (!at) { trail = ['#/call']; return go(to); } then = to; history.go(-at); };
+  const restart = to => { if (!at) { trail = ['#/call']; return go(to); } then = to; leave(-at); };
   addEventListener('popstate', e => {
+    left = 0;
     if (then) { const to = then; then = ''; trail = ['#/call']; at = 0; history.replaceState({ rc2: 0 }, '', '#/call'); return go(to); }
     // the device's Back closes an open window first
     if (onHold()) { history.pushState({ rc2: at }, '', here()); return; }
@@ -37,5 +40,5 @@
   };
   // the nearest page behind this one out of the ones asked for
   const last = (...pages) => { for (let i = at - 1; i >= 0; i--) if (pages.includes(trail[i])) return trail[i]; return ''; };
-  RC.nav = { go, swap, back, restart, start, last, here, before: () => trail[at - 1] || '' };
+  RC.nav = { go, swap, back, restart, start, last, here, moving, before: () => trail[at - 1] || '' };
 })(window.RC = window.RC || {});

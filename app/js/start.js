@@ -2,15 +2,17 @@
 (RC => {
   const A = RC.app, S = RC.store, root = document.getElementById('app');
 
-  // ---- taps
+  // ---- taps. While the last one is still being done (a call put away or put back, the browser going back), another one doesn't count.
+  const wait = () => A.busy || RC.nav.moving();
   root.addEventListener('click', e => {
-    const b = e.target.closest('[data-go], [data-act]'); if (!b || b.classList.contains('big') && A.tooSoon()) return;
+    const b = e.target.closest('[data-go], [data-act]'); if (!b || wait() || b.classList.contains('big') && A.tooSoon()) return;
     A.event = e;
     if (b.dataset.go) return RC.nav.go(b.dataset.go);
-    const [name, ...rest] = b.dataset.act.split(':'); RC.acts[name](...rest);
+    const [name, ...rest] = b.dataset.act.split(':'), work = RC.acts[name](...rest);
+    if (work instanceof Promise) { A.busy = true; work.finally(() => { A.busy = false; }); }
   });
   // ---- typing. data-in is the field's group and its name: plate:model
-  root.addEventListener('input', e => { const at = e.target.dataset.in; if (!at) return; const [group, name] = at.split(':'); RC.inputs[group](e.target.value, name); });
+  root.addEventListener('input', e => { const at = e.target.dataset.in; if (!at || wait()) return; const [group, name] = at.split(':'); RC.inputs[group](e.target.value, name); });
   // the keyboard's Next goes to the next field, and its Done does what the big button does
   root.addEventListener('keydown', e => {
     const t = e.target;

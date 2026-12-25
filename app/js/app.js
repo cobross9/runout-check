@@ -9,7 +9,7 @@
   let list = null, page = null, shown = '', moved = 0;
 
   const A = RC.app = {
-    version: document.querySelector('meta[name="version"]').content, ready: false, newer: false, off: false, trouble: '', guard: 300,
+    version: document.querySelector('meta[name="version"]').content, ready: false, newer: false, off: false, busy: false, trouble: '', guard: 300,
     call: RC.call.fresh(), learned: RC.call.nothing(), recent: [], done: [], now: blank(), blank, leave: [], event: null,
 
     // ---- changing and saving. Every change is saved right away, together with the page it was made on.
