@@ -6,7 +6,7 @@
 <div class="space" aria-hidden="true"></div>
 <header class="hud" id="hud">
   <div class="hud-l">
-    <div class="brandchip"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--accent)"/><path d="M5.2 12h5.3c2.1 0 3-3.6 5.2-3.6h3.1M10.5 12c2.1 0 3 3.6 5.2 3.6h3.1" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg><h1>Runout<span>Check</span></h1><span class="ver">v204</span></div>
+    <div class="brandchip"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--accent)"/><path d="M5.2 12h5.3c2.1 0 3-3.6 5.2-3.6h3.1M10.5 12c2.1 0 3 3.6 5.2 3.6h3.1" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg><h1>Runout<span>Check</span></h1><span class="ver">v205</span></div>
     <button class="scnchip" id="scnChip" type="button" hidden title="Back to your system as found"><i class="sdot"></i><span>Our Design</span><small>recommended</small></button>
     <div class="bsub">
     <div class="ubar" data-ubar hidden></div>
@@ -47,7 +47,7 @@
 
   <section>
     <h2>Bring readings in</h2>
-    <textarea id="pasteSys" rows="2" placeholder="Paste or dictate: supply 0.22, return 0.31, filter 0.12, coil 0.2, rated 0.5, 3 ton" style="width:100%;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);color:var(--ink);padding:8px"></textarea>
+    <textarea id="pasteSys" rows="3" placeholder="Paste or dictate: supply 0.22, return 0.31, filter 0.12, coil 0.2, rated 0.5, 3 ton" style="width:100%;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);color:var(--ink);padding:8px"></textarea>
     <div style="display:flex;gap:8px;margin-top:8px"><button class="cta" id="parseSys" style="margin:0">Fill from text</button></div>
     <p class="note" id="pasteSysStatus">Tip: in Job Link, share the job as text and paste it here, or tap the mic on your keyboard and read the probes out.</p>
   </section>
@@ -363,7 +363,7 @@
 <div class="screen" id="scrDiag" hidden>
   <div class="ubar" data-ubar hidden></div>
   <details class="howto" id="howDiag"><summary>How to use this screen</summary>
-    <ol><li>System running at least 10 minutes, airflow already checked.</li><li>Enter gauge pressures, outdoor temp, line temps and compressor amps. Leave what you didn't measure at 0.</li><li>Read the pattern and the ranked causes; each one says what to measure next.</li></ol>
+    <ol><li>System running at least 10 minutes, airflow already checked.</li><li>Enter both gauge pressures and the outdoor temp: the answer waits for all three. Then line temps and compressor amps, and leave what you didn't measure at 0.</li><li>Read the pattern and the ranked causes; each one says what to measure next.</li></ol>
   </details>
   <div class="readout" aria-live="polite">
     <div class="top"><div class="big" style="font-family:var(--display);font-size:30px;letter-spacing:.01em"><span id="dPattern">—</span><small>Pressure pattern</small></div><span class="pill good" id="dPill">—</span></div>
@@ -373,7 +373,7 @@
   </div>
   <section>
     <h2>Bring readings in</h2>
-    <textarea id="pasteDiag" rows="2" placeholder="Paste or dictate: suction 160, head 300, OD 95, return 78, SH 20, SC 6, amps 8, RLA 16" style="width:100%;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);color:var(--ink);padding:8px"></textarea>
+    <textarea id="pasteDiag" rows="3" placeholder="Paste or dictate: suction 160, head 300, OD 95, return 78, SH 20, SC 6, amps 8, RLA 16" style="width:100%;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);color:var(--ink);padding:8px"></textarea>
     <div style="display:flex;gap:8px;margin-top:8px"><button class="cta" id="parseDiag" style="margin:0">Fill from text</button></div>
     <p class="note" id="pasteDiagStatus">Tip: in Job Link, share the job as text and paste it here, or tap the mic on your keyboard and read the probes out.</p>
   </section>
@@ -384,9 +384,9 @@
     <div class="group" id="modeGroup"><label>Running in</label><div class="chips" data-key="mode"><button data-v="cool">Cooling</button><button data-v="heat">Heating</button></div></div>
     <div class="group"><label>Compressor</label><div class="chips" data-key="stages"><button data-v="1">Single-stage</button><button data-v="2">Two-stage</button><button data-v="v">Inverter</button><button data-v="u">Not sure</button></div></div>
     <div class="group"><label>Metering device</label><div class="chips" data-key="meter"><button data-v="txv">TXV / EEV</button><button data-v="piston">Piston</button></div></div>
-    <div class="field"><label for="psuc">Suction pressure, psig</label><input type="number" enterkeyhint="done" id="psuc" inputmode="numeric" step="1" min="0" max="400" value="160"></div>
-    <div class="field"><label for="phead">Head pressure, psig</label><input type="number" enterkeyhint="done" id="phead" inputmode="numeric" step="1" min="0" max="700" value="300"></div>
-    <div class="field"><label for="odt">Outdoor air temp, °F</label><input type="number" enterkeyhint="done" id="odt" inputmode="numeric" step="1" min="20" max="130" value="95"></div>
+    <div class="field"><label for="psuc">Suction pressure, psig</label><input type="number" enterkeyhint="done" id="psuc" inputmode="numeric" step="1" min="0" max="400"></div>
+    <div class="field"><label for="phead">Head pressure, psig</label><input type="number" enterkeyhint="done" id="phead" inputmode="numeric" step="1" min="0" max="700"></div>
+    <div class="field"><label for="odt">Outdoor air temp, °F</label><input type="number" enterkeyhint="done" id="odt" inputmode="numeric" step="1" min="20" max="130"></div>
     <div class="field"><label for="rat">Return air temp, °F<span class="hint">Dry bulb at the return</span></label><input type="number" enterkeyhint="done" id="rat" inputmode="numeric" step="1" min="50" max="100" value="78"></div>
     <div class="field"><label for="rwb">Return air wet bulb, °F<button class="q" data-q="wb" aria-expanded="false" aria-label="what is wet bulb">?</button><span class="hint">Sets the piston superheat target and the ΔT target. 0 = not measured</span></label><input type="number" enterkeyhint="done" id="rwb" inputmode="numeric" step="1" min="0" max="85" value="0"></div>
     <div class="field"><label for="tsuc">Suction line temp, °F<button class="q" data-q="sh" aria-expanded="false" aria-label="what is superheat">?</button><span class="hint">At the condenser service valve. 0 = not measured</span></label><input type="number" enterkeyhint="done" id="tsuc" inputmode="numeric" step="1" min="0" max="120" value="0"></div>
@@ -441,7 +441,7 @@
   </section>
   <section>
     <h2>About this screen</h2>
-    <p class="src">Saturation temperatures come from published PT charts for each refrigerant: Arkema Forane wall chart (R-22, R-410A, R-407C), Hudson Technologies (R-32) and Chemours Opteon XL41 properties (R-454B). Blends use dew point for superheat and bubble point for subcooling. Use the unit's own charging chart for the final charge. Thresholds are the common field rules: evaporator saturation 35–45 °F, condensing 15–30 °F over ambient, superheat 8–14 °F on a TXV, subcooling 8–14 °F, compressor amps 60–90% of RLA, discharge line 150–220 °F. The communicating-system notes are general brand practice; the installer manual and the thermostat's installer menu are the authority.</p>
+    <p class="src">Saturation temperatures come from published PT charts for each refrigerant: Arkema Forane wall chart (R-22, R-410A, R-407C), Hudson Technologies (R-32) and Chemours Opteon XL41 properties (R-454B). Blends use dew point for superheat and bubble point for subcooling; in cooling, their coil and condensing temperatures are the middle of the two. Use the unit's own charging chart for the final charge. What is normal goes by the readings, so the Derived table shows the limits that fit the ones on screen. In cooling, the least lift climbs with the outdoor temperature and the least compressor amps climb with the condensing temperature. On a TXV the superheat and subcooling targets are 8–14 °F. The communicating-system notes are general brand practice; the installer manual and the thermostat's installer menu are the authority.</p>
   </section>
 </div>
 </div>

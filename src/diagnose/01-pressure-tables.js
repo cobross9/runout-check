@@ -11,3 +11,10 @@ const refKey=()=>PTD[String(S.refr)]?String(S.refr):'410';
 const ptTable=side=>{const r=PTD[refKey()];return side==='dew'&&r.d?r.d:r.b};
 function satP(T,side='dew'){const t=ptTable(side);if(T<=t[0][1])return t[0][0];for(let i=1;i<t.length;i++){if(T<=t[i][1]){const a=t[i-1],b=t[i];return a[0]+(b[0]-a[0])*(T-a[1])/(b[1]-a[1])}}return t[t.length-1][0]}
 function satT(psig,side='dew'){const t=ptTable(side);if(psig<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++){if(psig<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(psig-a[0])/(b[0]-a[0])}}return t[t.length-1][1]}
+/* (v205) the middle of dew and bubble. At one pressure a blend's two are apart (R-407C by about 10 °F), so in cooling the coil, the condenser, the lift
+   and the amps are judged there; superheat stays on dew and subcooling on bubble. The refrigerants with one line come out exactly as before */
+const satM=psig=>(satT(psig,'dew')+satT(psig,'bubble'))/2;
+function satPM(T){if(!PTD[refKey()].d)return satP(T);let a=satP(T,'dew'),b=satP(T,'bubble');for(let i=0;i<50;i++){const m=(a+b)/2;if(satM(m)<T)a=m;else b=m}return (a+b)/2}
+/* the saturation temperatures the readings come to, as they are judged, shown and copied; and superheat and subcooling, null when their line isn't measured */
+function satNow(){const heat=S.sysType==='hp'&&S.mode==='heat',dew=satT(S.psuc,'dew'),bub=satT(S.phead,'bubble');
+  return {heat,est:heat?dew:satM(S.psuc),cst:heat?bub:satM(S.phead),sh:S.tsuc>0?S.tsuc-dew:null,sc:S.tliq>0?bub-S.tliq:null}}

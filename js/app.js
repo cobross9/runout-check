@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v204 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v205 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -16,6 +16,9 @@
      the defaults (loadSaved / fixInto / fixEnums); anything that doesn't fit falls back, so junk, missing or unreachable storage still
      opens the standard default system: a horizontal gas furnace with no ducts yet (since v118 a house, like a new system, starts with the
      equipment only and the tech adds the ducts that are really there; the samples still come with theirs). Every recorded change is stored at once.
+     (v205) Diagnose's two pressures and the outdoor temperature start empty (null): until all three are in, the screen asks for them, the copied texts
+     leave the refrigerant part out and a job counts none of it. A save from before v205 that still holds the old starting numbers with no
+     other Diagnose reading opens empty (rdStart, RD_MARK).
    SHELL ............................. the studio HUD (hudFit fits it to the width), screens (route), the Build stage with its floating
      bars, safeIn/fitView (the clear area every fit and zoom frames inside), the inspector sheet, the static report, help, the point-out
      list, and Client Presentation View (SHOW), which only masks: the mask hides panels and swaps the tags' words; S is never touched.
@@ -563,7 +566,7 @@
 const $=id=>document.getElementById(id);
 const S={cfm:100,mat:'flex',dia:6,rw:8,rh:8,len:25,stretch:1,sag:0,cut:0,kinks:0,collar:'plenum',path:'plenum',wyes:1,wyeLeg:'branch',tdia:12,tlen:20,tcfm:0,tcond:1,zdamp:0,down:2,damper:0.03,bend1:0,bend2:0,bend45:0,boot:'ceil',fr:0.08,avail:0.16,kink:40,boardf:1.2,reg:0.03,cfmTon:350,
          sup:0.10,ret:0.25,fdrop:0,cdrop:0,rated:0.50,tons:3,bcfm:0,zones:1,bypass:'baro',zcall:'all',bset:0.40,satemp:0,
-         refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0,gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65,bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:0,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc',bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bPlenStock:'',bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bFiltD:5,bCabSize:'20x25',bPos:{},bSize:{},bRetD:0,bFlexR:'8',bEff:'80',bSec:'pan',bMeter:'txv',bDrainValve:0,bVent:'gap',bStand:9,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bPsSrc:'est',bAttic:{head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'},bLoc:'attic',bRetChase:0,bChaseHook:'butt',bChase:'10x24',bChaseMat:'metal',bRetAt:{},bLockDucts:0,uName:'',uBrand:'',uBrandX:'',uBrandO:'',uModelI:'',uSerialI:'',uYearI:0,uModelO:'',uSerialO:'',uYearO:0,uBrandC:'',uModelC:'',uSerialC:'',uYearC:0,uFinish:'',brandFin:{lennox:'lgray',goodman:'ggray',carrier:'cgray',trane:'tgray',amana:'agray',rheem:'charcoal',ruud:'rgray'},bOut:{fin:'',pad:'concrete',wall:12,gut:1,cov:'foam',run:'wall',disc:'pull',surge:'none',hs:'none',wind:0,tie:0,comp:'scroll',side:'louver',cH:'',cF:'',cTol:6,cV:440,rH:'',rF:'',cM:0,aH:'',vH:'',aF:'',vF:'',cAuto:'',q:{}},bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1},units:null,unitIx:0,bTopN:0,bTopS:6,bNearN:0,bNearS:7,bFarN:0,bFarS:7,bEndN:0,bEndS:8,bUid:'',hid:'',jobName:'',callN:'',callA:'',callR:''};
+         refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:null,phead:null,odt:null,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0,gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65,bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:0,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc',bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bPlenStock:'',bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bFiltD:5,bCabSize:'20x25',bPos:{},bSize:{},bRetD:0,bFlexR:'8',bEff:'80',bSec:'pan',bMeter:'txv',bDrainValve:0,bVent:'gap',bStand:9,bStat:{},bNote:{},bCodes:{},bDuct:{},bWye:{},bLen:{},bCfm:{},bPsSrc:'est',bAttic:{head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'},bLoc:'attic',bRetChase:0,bChaseHook:'butt',bChase:'10x24',bChaseMat:'metal',bRetAt:{},bLockDucts:0,uName:'',uBrand:'',uBrandX:'',uBrandO:'',uModelI:'',uSerialI:'',uYearI:0,uModelO:'',uSerialO:'',uYearO:0,uBrandC:'',uModelC:'',uSerialC:'',uYearC:0,uFinish:'',brandFin:{lennox:'lgray',goodman:'ggray',carrier:'cgray',trane:'tgray',amana:'agray',rheem:'charcoal',ruud:'rgray'},bOut:{fin:'',pad:'concrete',wall:12,gut:1,cov:'foam',run:'wall',disc:'pull',surge:'none',hs:'none',wind:0,tie:0,comp:'scroll',side:'louver',cH:'',cF:'',cTol:6,cV:440,rH:'',rF:'',cM:0,aH:'',vH:'',aF:'',vF:'',cAuto:'',q:{}},bPlenC:{q:'',at:'',amt:''},bOpt:{o:[],lp:1},units:null,unitIx:0,bTopN:0,bTopS:6,bNearN:0,bNearS:7,bFarN:0,bFarS:7,bEndN:0,bEndS:8,bUid:'',hid:'',jobName:'',callN:'',callA:'',callR:''};
 /* what belongs to one system (its drawing, readings and labels), as opposed to the Runout screen's single duct */
 const S_INIT=JSON.parse(JSON.stringify(S));
 const UNITKEYS=['avail','sup','ret','fdrop','cdrop','rated','tons','bcfm','cfmTon','zones','bypass','zcall','bset','satemp','refr','sysType','stages','meter','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','mode','cRated','cMeas','cAmps','cVolts','gIn','gDial','gSec','gHv','gAfue','gRise','gRiseLo','gRiseHi'].concat(Object.keys(S_INIT).filter(k=>/^[bu][A-Z]/.test(k)&&k!=='bLockDucts'));
@@ -573,7 +576,9 @@ let saved={};try{saved=JSON.parse(localStorage.getItem('runout-check')||'{}')||{
    a string where a string goes, a plain object where one goes, and the few prototype-shaped keys never copied. Anything else falls back to the
    default, so a save from another version, a half-written one, or a hand-edited one can't take the app down */
 const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),NOKEY=new Set(['__proto__','constructor','prototype']);
-function fixVal(k,v,d){if(d==null)return v;if(typeof d==='number'){const n=typeof v==='number'?v:typeof v==='string'&&v.trim()!==''?Number(v):typeof v==='boolean'?+v:NaN;return Number.isFinite(n)?n:d}
+/* (v205) the three readings that start empty: a number, or null until it's entered (0 °F outside is a real reading). The refrigerant part isn't answered, copied or counted before all three are in */
+const RD3=['psuc','phead','odt'],rdIn=u=>RD3.every(k=>u[k]!=null);
+function fixVal(k,v,d){const e=RD3.includes(k);if(d==null&&!e)return v;if(e||typeof d==='number'){const n=typeof v==='number'?v:typeof v==='string'&&v.trim()!==''?Number(v):typeof v==='boolean'?+v:NaN;return Number.isFinite(n)?n:e?null:d}
   if(typeof d==='string')return typeof v==='string'?v.slice(0,400):typeof v==='number'||typeof v==='boolean'?String(v):d;
   if(typeof d==='boolean')return !!v;if(Array.isArray(d))return Array.isArray(v)?v:d.slice();if(isObj(d))return isObj(v)?v:JSON.parse(JSON.stringify(d));return v}
 function fixInto(t,o,defs){if(!isObj(o))return t;for(const k of Object.keys(o)){if(NOKEY.has(k))continue;t[k]=fixVal(k,o[k],defs[k])}return t}
@@ -630,11 +635,18 @@ const ATT_ENUMS={head:['vlow','tight','avg','roomy','spacious'],ins:['fg','cell'
    scenario's copy (AppCore) goes through exactly the same steps as the house as found */
 // a save (or a system in one) that says nothing about its ducts was made when a house started with six runs and a return: it opens with them
 const OLD_DUCTS={bTopN:4,bNearN:1,bFarN:1,bEndN:0,bRet:1},ductless=o=>isObj(o)&&Object.keys(o).length>0&&!['bTopN','bNearN','bFarN','bEndN','bRet'].some(k=>k in o);
+/* (v205) up to v204 a system started at 160 and 300 psig, 95 °F outside and 78 °F return, and saved them as if they had been measured. In a house an older version saved, a system with exactly those four and
+   no other reading taken on Diagnose had none, so it comes in empty. A number off a plate (RLA, LRA, the gas input, a capacitor's rated µF) is no reading: the label reader and a model number fill some in.
+   RD_MARK is on every house this version has loaded: from there on, whatever is in the boxes was put there. It goes by the name hang, a setting from long ago that every older version throws away as it loads
+   a house, so a house an older version saved last never carries it */
+const RD_MARK='v205',RD_OLD={psuc:160,phead:300,odt:95,rat:78},RD_TAKEN=['rwb','tsuc','tliq','tdis','camp','inrush','dt','cMeas','cAmps','cVolts','gSec','gRise'];
+const rdStart=u=>{if(isObj(u)&&Object.keys(RD_OLD).every(k=>u[k]===RD_OLD[k])&&!RD_TAKEN.some(k=>u[k]>0))RD3.forEach(k=>{u[k]=null});return u};
+function rdOld(h){if(isObj(h)&&h.hang!==RD_MARK){rdStart(h);if(Array.isArray(h.units))h.units.forEach(rdStart)}return h}
 function loadSaved(saved){for(const k of Object.keys(S))delete S[k];Object.assign(S,JSON.parse(JSON.stringify(S_INIT)));if(!isObj(saved))saved={};
 const base=ductless(saved)?{...S_INIT,...OLD_DUCTS}:S_INIT;if(base!==S_INIT)Object.assign(S,OLD_DUCTS);
 fixInto(S,saved,base);fixEnums(S);if(Array.isArray(S.units))S.units=S.units.filter(isObj).map(u=>fixEnums(fixInto(ductless(u)?{...OLD_DUCTS}:{},u,ductless(u)?{...S_INIT,...OLD_DUCTS}:S_INIT)));
 if(![1,2,3.4,5.2].includes(S.stretch))S.stretch=1;if(S.sag==null)S.sag=0;if(S.cut==null)S.cut=0;if(saved.path==null){S.path=saved.collar==='jbox'?'sub':saved.collar==='trunk'?'trunk':'plenum'}if(S.cfmTon==null)S.cfmTon=350;if(S.zones==null){S.zones=1;S.bypass='baro';S.zcall='all';S.bset=0.40;S.satemp=0}
-if(S.refr==null)Object.assign(S,{refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0});if(S.rwb==null)S.rwb=0;if(S.mode==null)Object.assign(S,{mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0});if(S.gIn==null)Object.assign(S,{gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65});if(S.bCabSize==null)S.bCabSize='20x25';if(S.bFiltD==null)S.bFiltD=5;if(!S.bPos||typeof S.bPos!=='object')S.bPos={};if(!S.bSize||typeof S.bSize!=='object')S.bSize={};if(S.bRetD==null)S.bRetD=0;if(S.bFlexR==null)S.bFlexR='8';if(S.bEff==null)S.bEff='80';if(S.bSec==null)S.bSec='pan';if(saved.bMeter==null)S.bMeter=S.meter==='piston'?'piston':'txv';if(S.bDrainValve==null)S.bDrainValve=0;if(!S.bStat||typeof S.bStat!=='object')S.bStat={};if(!S.bNote||typeof S.bNote!=='object')S.bNote={};if(!S.bDuct||typeof S.bDuct!=='object')S.bDuct={};['bWye','bLen','bCfm'].forEach(k=>{if(!S[k]||typeof S[k]!=='object')S[k]={}});if(S.bPsSrc==null)S.bPsSrc='est';if(!S.bAttic||typeof S.bAttic!=='object')S.bAttic={head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'};if(S.bLoc==null)S.bLoc=S.bOrient==='horiz'?'attic':'closet';if(S.bRetChase==null)S.bRetChase=0;if(!S.bChaseHook)S.bChaseHook='butt';if(!S.bChase)S.bChase='10x24';if(!S.bChaseMat)S.bChaseMat='metal';if(!S.bRetAt||typeof S.bRetAt!=='object')S.bRetAt={};if(S.bDuctV!==2){if(S.bDuct&&(S.bAttic||{}).head==='tight')for(const k in S.bDuct){const r=S.bDuct[k];if(r&&r.x==='ok'&&r.q==null)r.q='round'}S.bDuctV=2}if(S.bLockDucts==null)S.bLockDucts=0;if(S.bCoil==='uncasedA')S.bCoil='casedA';if(/^cab[145]$/.test(S.bFilter)){S.bFiltD=Number(S.bFilter.slice(3));S.bFilter='cab';if(S.bFiltD>1){S.bFiltW=S.bCabSize==='16x25'?16:S.bCabSize==='24x25'?24:20;S.bFiltH=25}}if(S.bFlow==null)Object.assign(S,{bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bTopN:4,bTopS:6,bNearN:1,bNearS:7,bFarN:1,bFarS:7,bEndN:0,bEndS:8});if(S.bOrient==null)Object.assign(S,{bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:1,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc'});delete S.hang;
+if(S.refr==null)Object.assign(S,{refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:null,phead:null,odt:null,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0});if(S.rwb==null)S.rwb=0;if(S.mode==null)Object.assign(S,{mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0});if(S.gIn==null)Object.assign(S,{gIn:0,gDial:1,gSec:0,gHv:1030,gAfue:80,gRise:0,gRiseLo:35,gRiseHi:65});if(S.bCabSize==null)S.bCabSize='20x25';if(S.bFiltD==null)S.bFiltD=5;if(!S.bPos||typeof S.bPos!=='object')S.bPos={};if(!S.bSize||typeof S.bSize!=='object')S.bSize={};if(S.bRetD==null)S.bRetD=0;if(S.bFlexR==null)S.bFlexR='8';if(S.bEff==null)S.bEff='80';if(S.bSec==null)S.bSec='pan';if(saved.bMeter==null)S.bMeter=S.meter==='piston'?'piston':'txv';if(S.bDrainValve==null)S.bDrainValve=0;if(!S.bStat||typeof S.bStat!=='object')S.bStat={};if(!S.bNote||typeof S.bNote!=='object')S.bNote={};if(!S.bDuct||typeof S.bDuct!=='object')S.bDuct={};['bWye','bLen','bCfm'].forEach(k=>{if(!S[k]||typeof S[k]!=='object')S[k]={}});if(S.bPsSrc==null)S.bPsSrc='est';if(!S.bAttic||typeof S.bAttic!=='object')S.bAttic={head:'avg',ins:'fg',inch:14,vent:{soffit:1,box:1},rb:'none',foam:'none',target:38,joist:'2x4'};if(S.bLoc==null)S.bLoc=S.bOrient==='horiz'?'attic':'closet';if(S.bRetChase==null)S.bRetChase=0;if(!S.bChaseHook)S.bChaseHook='butt';if(!S.bChase)S.bChase='10x24';if(!S.bChaseMat)S.bChaseMat='metal';if(!S.bRetAt||typeof S.bRetAt!=='object')S.bRetAt={};if(S.bDuctV!==2){if(S.bDuct&&(S.bAttic||{}).head==='tight')for(const k in S.bDuct){const r=S.bDuct[k];if(r&&r.x==='ok'&&r.q==null)r.q='round'}S.bDuctV=2}if(S.bLockDucts==null)S.bLockDucts=0;if(S.bCoil==='uncasedA')S.bCoil='casedA';if(/^cab[145]$/.test(S.bFilter)){S.bFiltD=Number(S.bFilter.slice(3));S.bFilter='cab';if(S.bFiltD>1){S.bFiltW=S.bCabSize==='16x25'?16:S.bCabSize==='24x25'?24:20;S.bFiltH=25}}if(S.bFlow==null)Object.assign(S,{bFlow:'left',bCabW:0,bPlenL:36,bPlenH:20,bRetL:24,bRetH:20,bFiltW:20,bFiltH:25,bTopN:4,bTopS:6,bNearN:1,bNearS:7,bFarN:1,bFarS:7,bEndN:0,bEndS:8});if(S.bOrient==null)Object.assign(S,{bOrient:'horiz',bHeat:'gas',bFilter:'grille1',bFiltCond:'clean',bRet:1,bRetType:'flex',bTrans:1,bCoil:'casedA',bTakeoffs:6,bDist:'spider',bRuns:8,bBlower:'psc'});delete S.hang;
 if((S.brandFinV||0)<3){const bf={...(S.brandFin||{})};if((S.brandFinV||0)<2)bf.goodman='dblue';[['carrier','taupe'],['trane','green2'],['amana','dblue']].forEach(([b,f])=>{if(!bf[b])bf[b]=f});S.brandFin=bf;S.brandFinV=3}
 if((S.brandFinV||0)<4){const bf={...(S.brandFin||{})};['rheem','ruud'].forEach(b=>{if(!bf[b])bf[b]='charcoal'});S.brandFin=bf;S.brandFinV=4}// Rheem and Ruud: the warm dark gray of their factory touch-up paint
 if((S.brandFinV||0)<5){const bf={...(S.brandFin||{})};if(!bf.lennox||bf.lennox==='dbeige')bf.lennox='lgray';S.brandFin=bf;S.brandFinV=5}// (v164) Lennox gray, from the user's photos
@@ -642,6 +654,7 @@ if((S.brandFinV||0)<6){const bf={...(S.brandFin||{})};[['goodman','dblue','ggray
 {const feet=u=>{if(u&&u.bStand!=null&&![0,6,9].includes(Number(u.bStand)))u.bStand=9};feet(S);if(Array.isArray(S.units))S.units.forEach(feet)}// heater feet come 6" or 9"
 {const noDown=u=>{if(u&&u.bOrient==='down'){u.bOrient='up';u.bLoc='closet'}};noDown(S);if(Array.isArray(S.units))S.units.forEach(noDown)}// no downflows: a saved one comes back as an upflow in the closet
 if(Array.isArray(S.units))S.units=S.units.filter(isObj).slice(0,6);if(!Array.isArray(S.units)||!S.units.length){S.units=[unitSnap()];S.unitIx=0}S.unitIx=Math.max(0,Math.min(S.units.length-1,S.unitIx|0));
+if(saved.hang!==RD_MARK)rdOld(S);S.hang=RD_MARK;
 S.jobName=jobNameClean(S.jobName);callTidy(S);}// (v199) the call card: three plain lines// (v194) the job's own name, typed by the tech
 // (v194) a job name: plain words on one line, no markup, at most 60 characters
 /* (v199) the call card's three fields: plain words, no markup; the reason may run longer */
@@ -1462,7 +1475,8 @@ function manualsFor(prefix){const q=(prefix||'').toUpperCase().replace(/[^A-Z0-9
 const RUNKEYS=['cfm','mat','dia','rw','rh','len','stretch','sag','cut','kinks','path','wyes','wyeLeg','tdia','tlen','tcfm','tcond','zdamp','damper','bend1','bend2','bend45','boot','avail','sup','ret','fdrop','cdrop','rated','tons','bcfm','cfmTon','zones','bypass','zcall','bset','satemp','refr','sysType','stages','meter','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','mode','bOrient','bHeat','bFilter','bFiltCond','bRet','bRetType','bTrans','bCoil','bTakeoffs','bDist','bRuns','bBlower','bFlow','bCabW','bPlenL','bPlenH','bRetL','bRetH','bFiltW','bFiltH','bFiltD','bCabSize','bPos','bSize','bRetD','bFlexR','bEff','bSec','bMeter','bDrainValve','bStat','bNote','bDuct','bWye','bLen','bCfm','bPsSrc','bAttic','bLoc','bRetChase','bChaseHook','bChase','bChaseMat','bRetAt','bLockDucts','bTopN','bTopS','bNearN','bNearS','bFarN','bFarS','bEndN','bEndS'];
 /* a saved run is only taken as far as it fits: a name, and a snapshot made of the run's own keys with the right types */
 const RUNSET=new Set(RUNKEYS),cleanRunSnap=o=>{const out={};if(!isObj(o))return out;for(const k of Object.keys(o)){if(!RUNSET.has(k)||NOKEY.has(k))continue;out[k]=fixVal(k,o[k],S_INIT[k])}return fixEnums(out)};
-const cleanJob=j=>isObj(j)&&typeof j.name==='string'&&isObj(j.s)?{name:j.name.replace(/[<>]/g,'').slice(0,120),at:Number(j.at)||0,s:cleanRunSnap(j.s),sum:String(j.sum||'').replace(/[<>]/g,'').slice(0,200)}:null;
+// (v205) rd: the run was saved by a version whose pressures start empty. In an older one, the old starting numbers with no other reading come in empty, as in an older house (rdStart)
+const cleanJob=j=>isObj(j)&&typeof j.name==='string'&&isObj(j.s)?{name:j.name.replace(/[<>]/g,'').slice(0,120),at:Number(j.at)||0,rd:1,s:j.rd===1?cleanRunSnap(j.s):rdStart(cleanRunSnap(j.s)),sum:String(j.sum||'').replace(/[<>]/g,'').slice(0,200)}:null;
 let JOBS=[];try{JOBS=JSON.parse(localStorage.getItem('runout-jobs')||'[]')||[]}catch(e){JOBS=[]}JOBS=(Array.isArray(JOBS)?JOBS:[]).map(cleanJob).filter(Boolean).slice(0,40);
 const saveJobs=()=>{try{localStorage.setItem('runout-jobs',JSON.stringify(JOBS))}catch(e){}};
 function renderHouses(){
@@ -1480,7 +1494,7 @@ function renderJobs(){renderHouses();
   $('jobList').innerHTML=JOBS.length?JOBS.map((j,i)=>`<div class="fix"><span><button data-load="${i}" style="font:inherit;font-weight:700;font-size:14px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left">▶ ${j.name}</button><br><span style="font-size:12px;color:var(--muted)">${j.sum}</span></span><button data-jdel="${i}" style="font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--ink);cursor:pointer">Remove</button></div>`).join(''):'<p class="note">Nothing saved yet.</p>';
 }
 $('jobSave').addEventListener('click',()=>{const name=($('jobName').value.trim()||('Run '+(JOBS.length+1))).replace(/[<>]/g,'');const snap={};RUNKEYS.forEach(k=>snap[k]=S[k]);const inst=solve(true);
-  JOBS.unshift({name,at:Date.now(),s:snap,sum:`${S.mat==='rect'?S.rw+'x'+S.rh:S.dia+'"'} ${S.mat} · ${S.len} ft · ${fmt(inst.Q)} of ${S.cfm} CFM`});JOBS=JOBS.slice(0,40);saveJobs();$('jobName').value='';renderJobs()});
+  JOBS.unshift({name,at:Date.now(),rd:1,s:snap,sum:`${S.mat==='rect'?S.rw+'x'+S.rh:S.dia+'"'} ${S.mat} · ${S.len} ft · ${fmt(inst.Q)} of ${S.cfm} CFM`});JOBS=JOBS.slice(0,40);saveJobs();$('jobName').value='';renderJobs()});
 $('jobList').addEventListener('click',e=>{const l=e.target.closest('[data-load]');if(l){const j=JOBS[Number(l.dataset.load)];if(!j)return;runUndoOff();Object.assign(S,cleanRunSnap(j.s));render();window.scrollTo({top:0,behavior:'smooth'});return}
   const d=e.target.closest('[data-jdel]');if(d){JOBS.splice(Number(d.dataset.jdel),1);saveJobs();renderJobs()}});
 $('jobExport').addEventListener('click',()=>{const t='RUNOUTCHECK1 '+JSON.stringify(JOBS);const done=()=>{$('jobStatus').textContent='Copied '+JOBS.length+' run(s). Paste into a message to yourself.'};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(()=>{$('jobPaste').value=t;$('jobStatus').textContent='Select the text below and copy it.'})}else{$('jobPaste').value=t;$('jobStatus').textContent='Select the text below and copy it.'}});
@@ -1765,6 +1779,13 @@ const refKey=()=>PTD[String(S.refr)]?String(S.refr):'410';
 const ptTable=side=>{const r=PTD[refKey()];return side==='dew'&&r.d?r.d:r.b};
 function satP(T,side='dew'){const t=ptTable(side);if(T<=t[0][1])return t[0][0];for(let i=1;i<t.length;i++){if(T<=t[i][1]){const a=t[i-1],b=t[i];return a[0]+(b[0]-a[0])*(T-a[1])/(b[1]-a[1])}}return t[t.length-1][0]}
 function satT(psig,side='dew'){const t=ptTable(side);if(psig<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++){if(psig<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(psig-a[0])/(b[0]-a[0])}}return t[t.length-1][1]}
+/* (v205) the middle of dew and bubble. At one pressure a blend's two are apart (R-407C by about 10 °F), so in cooling the coil, the condenser, the lift
+   and the amps are judged there; superheat stays on dew and subcooling on bubble. The refrigerants with one line come out exactly as before */
+const satM=psig=>(satT(psig,'dew')+satT(psig,'bubble'))/2;
+function satPM(T){if(!PTD[refKey()].d)return satP(T);let a=satP(T,'dew'),b=satP(T,'bubble');for(let i=0;i<50;i++){const m=(a+b)/2;if(satM(m)<T)a=m;else b=m}return (a+b)/2}
+/* the saturation temperatures the readings come to, as they are judged, shown and copied; and superheat and subcooling, null when their line isn't measured */
+function satNow(){const heat=S.sysType==='hp'&&S.mode==='heat',dew=satT(S.psuc,'dew'),bub=satT(S.phead,'bubble');
+  return {heat,est:heat?dew:satM(S.psuc),cst:heat?bub:satM(S.phead),sh:S.tsuc>0?S.tsuc-dew:null,sc:S.tliq>0?bub-S.tliq:null}}
 function renderGas(){
   const el=$('gasOut');const out=[];
   const input=S.gSec>0?Number(S.gDial)*S.gHv*3600/S.gSec:null;
@@ -1789,18 +1810,21 @@ function renderCapTest(){
   el.innerHTML=`<div class="cause ${cls}"><h3>${fmt(meas,1)} µF ${live!=null?'under load':'on the meter'} · ${fmt(pct)} % of ${fmt(r,1)} µF</h3><p>${verdict}.${live!=null?' 2652 × '+S.cAmps+' A ÷ '+S.cVolts+' V.':''}${dev>8?' Reading high under load usually means the clamp caught the common wire; clamp only the start wire.':''}</p></div>`;
 }
 function renderDiag(){
-  ['psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','cRated','cMeas','cAmps','cVolts','gIn','gSec','gHv','gRise','gRiseLo','gRiseHi'].forEach(k=>{if(document.activeElement!==$(k))$(k).value=S[k]});
+  ['psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','cRated','cMeas','cAmps','cVolts','gIn','gSec','gHv','gRise','gRiseLo','gRiseHi'].forEach(k=>{if(document.activeElement!==$(k))$(k).value=S[k]??''});
   renderGas();
   $('modeGroup').style.display=S.sysType==='hp'?'':'none';
-  {const r=PTD[refKey()];$('refrNote').textContent=r.name+': '+r.hint+'. '+(r.d?'Blend with glide — superheat uses the dew point, subcooling uses the bubble point; the app does that for you.':'Near-azeotropic, one PT line.')+' Read the refrigerant off the outdoor unit data plate, never assume by age alone.'}
+  const {heat,est,cst,sh,sc}=satNow(),lift=cst-est;
+  {const r=PTD[refKey()];$('refrNote').textContent=r.name+': '+r.hint+'. '+(r.d?'Blend with glide — superheat uses the dew point, subcooling uses the bubble point'+(heat?'':', and the coil and condensing temperatures shown are the middle of the two')+'; the app does that for you.':'Near-azeotropic, one PT line.')+' Read the refrigerant off the outdoor unit data plate, never assume by age alone.'}
   if(!renderDiag.folded){renderDiag.folded=1;if(S.cRated>0)$('foldCap').open=true;if(S.gIn>0||S.gSec>0||S.gRise>0)$('foldGas').open=true}
-  const heat=S.sysType==='hp'&&S.mode==='heat';
   renderCapTest();
-  if(S.psuc<20||S.phead<60){$('dPattern').textContent='Enter pressures';$('dPill').className='pill warn';$('dPill').textContent='Waiting';$('dEst').textContent='—';$('dCst').textContent='—';$('dLift').textContent='—';$('dNums').innerHTML='';$('dDiag').innerHTML='<p class="note">Suction and head pressure are needed first.</p>';$('gauges').innerHTML='';$('shsc').innerHTML='';renderComm();renderPT();return}
-  const est=satT(S.psuc,'dew'),cst=satT(S.phead,'bubble'),lift=cst-est;
+  // (v205) both pressures and the outdoor temperature start empty: until all three are in, the screen asks for them and gives no answer (the needles rest at 0)
+  const ask=[S.psuc<20?'suction pressure':null,S.phead<60?'head pressure':null,S.odt==null?'outdoor temperature':null].filter(Boolean); // an empty pressure counts as under its least
+  if(ask.length){const w=ask.join(', ').replace(/, ([^,]*)$/,' and $1').replace('suction pressure and head','suction and head'),P=ask.some(x=>/press/.test(x)),O=S.odt==null;
+    $('dPattern').textContent='Enter '+(P?'pressures':'')+(P&&O?' and ':'')+(O?'outdoor temp':'');$('dPill').className='pill warn';$('dPill').textContent='Waiting';['dEst','dCst','dLift'].forEach(k=>{$(k).textContent='—'});
+    $('dNums').innerHTML='';$('dDiag').innerHTML=`<p class="note">${w[0].toUpperCase()+w.slice(1)} ${ask.length>1?'are':'is'} needed first.</p>`;drawGauges(S.psuc,null,S.phead,null);$('shsc').innerHTML='';renderComm();renderPT();return}
   // In heating the outdoor coil evaporates and the indoor coil condenses, so the air references swap.
   const coa=heat?cst-S.rat:cst-S.odt, split=heat?S.odt-est:S.rat-est;
-  const sh=S.tsuc>0?S.tsuc-est:null,sc=S.tliq>0?cst-S.tliq:null,ap=(S.camp>0&&S.rla>0)?S.camp/S.rla*100:null;
+  const ap=(S.camp>0&&S.rla>0)?S.camp/S.rla*100:null;
   const wb=!heat&&S.rwb>0&&S.rwb<S.rat?S.rwb:null;
   // Piston target superheat (fixed-orifice chart approximation): (3·WB − 80 − OD)/2. Under 5 means it is too dry inside or hot outside to charge by superheat.
   const tshRaw=wb!=null?(3*wb-80-S.odt)/2:null, tsh=tshRaw==null?null:Math.min(40,Math.max(5,Math.round(tshRaw)));
@@ -1808,19 +1832,26 @@ function renderDiag(){
   // Target ΔT from return dry bulb / wet bulb (fit of the standard 400 cfm/ton chart): 12.2 + 0.66·DB − 0.70·WB
   const tdt=wb!=null?Math.min(26,Math.max(12,12.2+0.66*S.rat-0.7*wb)):null, dtLo=heat?20:tdt!=null?tdt-3:14, dtHi=heat?35:tdt!=null?tdt+3:20;
   $('dEst').textContent=fmt(est);$('dCst').textContent=fmt(cst);$('dLift').textContent=fmt(lift);
-  const expS=heat?[satP(S.odt-30,'dew'),satP(S.odt-18,'dew')]:[satP(S.rat-40,'dew'),satP(S.rat-33,'dew')],expH=heat?[satP(S.rat+32,'bubble'),satP(S.rat+48,'bubble')]:[satP(S.odt+15,'bubble'),satP(S.odt+30,'bubble')];
+  /* (v205) What is normal in cooling, set so a good unit's normal pressures never read as a problem. It goes by the whole numbers on the screen, so the page and its answer can't disagree.
+     Coil 33 to 57 °F. Condensing 6 to 30 °F over outdoor, or 14 to 30 with the coil more than 42 °F under the return air (cold): a low charge can run there, a good unit doesn't.
+     Lift lifN or more: it climbs with the outdoor temperature. Amps apN to 100% of RLA: the low end climbs with the condensing temperature.
+     A weak compressor shows as a coil over 48 with the head under 14 over outdoor. With the lift low there too (far) the pressures are enough by themselves. With the lift normal (near) many
+     good units look the same, so another reading has to back it up: low amps, or high superheat together with high subcooling (pair). */
+  const n0=v=>+fmt(v),lifN=Math.max(0,n0(50.6+.87*(S.odt-95))),apN=Math.max(0,n0(42+.8*(cst-100))),short=!heat&&n0(lift)<lifN,lowL=short&&n0(est)>48,far=lowL&&n0(coa)<14,near=!heat&&!short&&n0(est)>48&&n0(coa)<14,
+    cold=!heat&&n0(split)>42,overLo=cold?14:6,coaLo=Math.max(overLo,Math.min(29,lifN+Math.min(est,57.49)-S.odt));// coaLo: the head it takes for a normal lift on this coil
+  const expS=heat?[satP(S.odt-30,'dew'),satP(S.odt-18,'dew')]:[Math.ceil(satPM(32.5)),Math.floor(satPM(57.49))],expH=heat?[satP(S.rat+32,'bubble'),satP(S.rat+48,'bubble')]:[Math.ceil(satPM(S.odt+coaLo-.5)),Math.floor(satPM(S.odt+30.49))];
   const rows=heat
     ?[['Expected in heating at '+S.odt+' °F out / '+S.rat+' °F return',fmt(expS[0])+'–'+fmt(expS[1])+' / '+fmt(expH[0])+'–'+fmt(expH[1])+' psig'],['Outdoor coil saturation (18–30 below outdoor)',fmt(est)+' °F'],['Outdoor air minus evap sat (18–30 normal)',fmt(split)+' °F'],['Indoor condensing over return air (30–50 normal)',fmt(coa)+' °F'],['Lift, cond minus evap (70–100 normal)',fmt(lift)+' °F']]
-    :[['Expected at '+S.odt+' °F out / '+S.rat+' °F return',fmt(expS[0])+'–'+fmt(expS[1])+' / '+fmt(expH[0])+'–'+fmt(expH[1])+' psig'],['Evaporator saturation (35–45 normal)',fmt(est)+' °F'],['Return air minus evap sat (30–40 normal)',fmt(split)+' °F'],['Condensing over ambient (15–30 normal)',fmt(coa)+' °F'],['Lift, cond minus evap (60–80 normal)',fmt(lift)+' °F']];
-  if(tsh!=null&&S.meter==='piston')rows.push(['Target superheat at '+wb+' °F WB / '+S.odt+' °F out',(tshRaw<5?'under 5 — too dry/hot to charge by superheat; charge by weight':fmt(tsh)+' °F (±5)')]);
-  if(sh!=null)rows.push(['Superheat ('+(S.meter==='txv'?'8–14':tsh!=null?(tshRaw<5?'chart target under 5':'target '+fmt(tsh)):'enter wet bulb for a target')+')',fmt(sh)+' °F']);
+    :[['Expected at '+S.odt+' °F out',fmt(expS[0])+'–'+fmt(expS[1])+' / '+fmt(expH[0])+'–'+fmt(expH[1])+' psig'],['Evaporator saturation (33–57 normal)',fmt(est)+' °F'],['Return air minus evap sat ('+fmt(S.rat-57)+'–'+fmt(S.rat-33)+' normal)',fmt(split)+' °F'],['Condensing over ambient ('+overLo+'–30 normal'+(cold?' with a coil this cold':'')+')',fmt(coa)+' °F'],['Lift, cond minus evap ('+lifN+' or more normal)',fmt(lift)+' °F']];
+  if(tsh!=null&&S.meter==='piston')rows.push(['Target superheat at '+wb+' °F WB / '+S.odt+' °F out',(tshRaw<5?'<span class="tdw">under 5 — too dry/hot to charge by superheat; charge by weight</span>':fmt(tsh)+' °F (±5)')]);
+  if(sh!=null)rows.push(['Superheat ('+(S.meter==='txv'?(heat?'':'target ')+'8–14':tsh!=null?(tshRaw<5?'chart target under 5':'target '+fmt(tsh)):'enter wet bulb for a target')+')',fmt(sh)+' °F']);
   if(tdt!=null)rows.push(['Target ΔT at '+S.rat+' °F DB / '+wb+' °F WB',fmt(tdt)+' °F (±3)']);
-  if(sc!=null)rows.push(['Subcooling (8–14 on a TXV)',fmt(sc)+' °F']);
-  if(ap!=null)rows.push(['Compressor amps vs RLA (60–90%)',fmt(ap)+'%']);if(S.inrush>0)rows.push([S.lra>0?'Starting amps vs nameplate LRA':'Starting amps (inrush)',fmt(S.inrush,S.inrush<20?1:0)+' A'+(S.lra>0?' · '+fmt(S.inrush/S.lra*100)+'%':'')]);// (v161)
-  if(S.tdis>0)rows.push(['Discharge line (150–220)',fmt(S.tdis)+' °F']);
+  if(sc!=null)rows.push(['Subcooling ('+(heat?'':'target ')+'8–14 on a TXV)',fmt(sc)+' °F']);
+  if(ap!=null)rows.push(['Compressor amps vs RLA ('+(heat?'60–90%':apN+'–100% at '+S.phead+' psig head')+')',fmt(ap)+'%']);if(S.inrush>0)rows.push([S.lra>0?'Starting amps vs nameplate LRA':'Starting amps (inrush)',fmt(S.inrush,S.inrush<20?1:0)+' A'+(S.lra>0?' · '+fmt(S.inrush/S.lra*100)+'%':'')]);// (v161)
+  if(S.tdis>0)rows.push(['Discharge line ('+(heat?'150–220':'225 or less')+')',fmt(S.tdis)+' °F']);
   if(S.dt>0)rows.push([(heat?'Temperature rise (':'Supply/return ΔT (')+fmt(dtLo)+'–'+fmt(dtHi)+')',fmt(S.dt)+' °F']);
   $('dNums').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
-  const hiS=heat?split<12:est>48,loS=heat?split>35:est<33,hiH=heat?coa>52:coa>30,loH=heat?coa<25:coa<14,shHi=sh!=null&&sh>shHiT+4,shLo=sh!=null&&sh<shLoT-3,scHi=sc!=null&&sc>16,scLo=sc!=null&&sc<5,apLo=ap!=null&&ap<60,apHi=ap!=null&&ap>100,disLo=S.tdis>0&&S.tdis<150,disHi=S.tdis>0&&S.tdis>225;
+  const hiS=heat?split<12:n0(est)>57||lowL,loS=heat?split>35:n0(est)<33,hiH=heat?coa>52:n0(coa)>30,loH=heat?coa<25:n0(coa)<overLo||short&&!lowL,shHi=sh!=null&&sh>shHiT+4,shLo=sh!=null&&sh<shLoT-3,scHi=sc!=null&&sc>16,scLo=sc!=null&&sc<5,apLo=ap!=null&&(heat?ap<60:n0(ap)<apN),apHi=ap!=null&&ap>100,disLo=S.tdis>0&&S.tdis<150,disHi=S.tdis>0&&S.tdis>225;
   const C=[];let pat='Normal',pill='good';
   const push=(sev,title,why,checks)=>C.push([sev,title,why,checks]);
   const leak=['Leak search: Schraders, flares, coil U-bends, line set','Weigh the charge in after the repair, never top off by pressure alone'];
@@ -1830,7 +1861,8 @@ function renderDiag(){
   const txv=S.meter==='txv',shN=sh==null?null:+fmt(sh),scN=sc==null?null:+fmt(sc),under=scN!=null&&scN<5,over=scN!=null&&scN>16;
   const nHi=!heat&&shN!=null&&(loS?shHi:shN>shHiT+4),nLo=!heat&&shN!=null&&(shN<shLoT-3||!txv&&shN<5),up=nHi&&!hiS&&(loS||!hiH);
   const lone=!heat&&txv&&loS&&sh==null&&under; // low suction, low subcooling, no suction line temperature
-  const wrong=shN!=null&&shN<0?'Superheat below 0 can\'t be right: check the clamp, the gauge and the refrigerant picked':scN!=null&&scN<0?'Subcooling below 0 can\'t be right: check the clamp, the gauge and the refrigerant picked':S.tliq>0&&S.tliq<S.odt-2?'Liquid line reads colder than the outdoor air: check the clamp, and take the outdoor temperature in the shade at the condenser':null;
+  const clamp='Liquid line reads colder than the outdoor air: check the clamp, and take the outdoor temperature in the shade at the condenser';
+  const wrong=shN!=null&&shN<0?'Superheat below 0 can\'t be right: check the clamp, the gauge and the refrigerant picked':scN!=null&&scN<0?'Subcooling below 0 can\'t be right: check the clamp, the gauge and the refrigerant picked':S.tliq>0&&S.tliq<S.odt-2?clamp:null;
   const cool=txv&&S.odt<70?'Under 70 °F outside: check this unit\'s lowest outdoor temperature for charging':null;
   const warm=S.rat>80&&(txv||wb==null)?'House over 80 °F raises superheat by itself: let it cool, then read again':null; // with a wet bulb, a piston's target already follows the house
   const fault=wrong||cool||!txv&&wb==null?'warn':'bad'; // these three can fool superheat, so Low charge and Restriction are only a Check then
@@ -1838,11 +1870,18 @@ function renderDiag(){
   const notOver=under||loS||loH; // too much refrigerant would push both pressures and subcooling up, so low superheat is something else
   const unsure='Likely a starved coil: add the wet bulb to be sure.',coil='Superheat at the evaporator coil: 15 °F or less means the suction line added the rest',air='Filter, blower wheel, evaporator coil, blower speed tap',addS='Add suction line temperature';
   // The headline names what is off, pressures first. The compressor answer goes under these where it used to come ahead of them.
-  const say=(sev,off,title,why,checks)=>{pill=sev;pat=[loS?'low suction':hiS?'high suction':null,loH?'low head':null,off].filter(Boolean).join(' · ');pat=pat[0].toUpperCase()+pat.slice(1);
+  const head=(...x)=>{const h=x.filter(Boolean).join(' · ');return h[0].toUpperCase()+h.slice(1)},offP=[loS?'low suction':lowL&&n0(est)<58?'low lift':hiS?'high suction':null,loH?'low head':null];
+  const say=(sev,off,title,why,checks)=>{pill=sev;pat=head(...offP,off);
     push(sev,title,why,[wrong,...checks].filter(Boolean));if((apHi||disHi)&&!(loS&&(nHi||sh==null)))motor('Settle the answer above first, then look at voltage and the compressor itself.')};
-  if(hiS&&loH){ pat='High suction · low head';pill='bad';
-    push('bad','Compressor is not doing full work',`Evap sat ${fmt(est)} °F with only ${fmt(lift)} °F of lift. Refrigerant is moving but not being compressed hard enough. A TXV cannot cause or fix this.${apLo?' Amps at '+fmt(ap)+'% of RLA confirm it.':''}${disLo?' Discharge line is cool, which confirms it.':''}`,
-      [String(S.stages)==='2'||S.stages==='u'?'Two-stage unit stuck in low stage: solenoid plug on the compressor, 24 V to it on a full call, Y2 wired, board set for the thermostat type':null,
+  /* (v205) the compressor in cooling (the limits are above). Slow, a two-stage or inverter unit has low lift anyway, and a hot house brings the suction up, so with either picked or read it is a Check that says
+     what to do first; in a hot house low amps still make it a Fault. High superheat with high subcooling at these pressures means the liquid line reads colder than the outdoor air, so one of the readings
+     can't be right: by itself that pair is a Check too. The same two first lines go on Mixed pattern */
+  const pair=near&&shN>18&&scN>14,comp=heat?hiS&&loH:far||near&&(apLo||pair),slow=!heat&&/^[2v]$/.test(String(S.stages)),hotH=!heat&&S.rat>80,
+    again=[slow?'Run it at full speed, then read again':null,hotH?'House over 80 °F: let it cool, then read again':null];
+  if(comp){ pat=heat?'High suction · low head':far?'Low lift':head(...offP,apLo?'low amps':null,pair?'high superheat · high subcooling':null);pill=heat||!slow&&(apLo||far&&!hotH)?'bad':'warn';
+    push(pill,'Compressor is not doing full work',(near?`Evap sat ${fmt(est)} °F and condensing ${fmt(coa)} °F over ambient${hiS||loH?', with':' can be normal, but not with'} ${[apLo?`amps at ${fmt(ap)}% of RLA`:null,pair?`superheat at ${shN} °F and subcooling at ${scN} °F`:null].filter(Boolean).join(', ')}.`
+        :`Evap sat ${fmt(est)} °F with only ${fmt(lift)} °F of lift${far?`; ${lifN} or more is normal at ${S.odt} °F outside`:''}.`)+` Refrigerant is moving but not being compressed hard enough. A TXV cannot cause or fix this.${apLo&&!near?' Amps at '+fmt(ap)+'% of RLA confirm it.':''}${heat&&disLo?' Discharge line is cool, which confirms it.':''}`,
+      [...(heat?[]:[...again,pair?clamp:wrong]),String(S.stages)==='2'||S.stages==='u'?'Two-stage unit stuck in low stage: solenoid plug on the compressor, 24 V to it on a full call, Y2 wired, board set for the thermostat type':null,
        S.stages==='v'||S.stages==='u'?'Inverter limited to low speed: drive fault code, outdoor sensor, thermostat max-capacity setting':null,
        'Wrong or undersized replacement compressor: model on the compressor vs the unit data plate',
        'Internal relief stuck open after a high-head event: amps low, discharge cool, pressures equalize in seconds at shutdown',
@@ -1864,7 +1903,7 @@ function renderDiag(){
   } else if(loS&&(shLo||sh==null)&&!hiH&&!lone){ pat='Low suction · low superheat';pill='warn';
     if(heat)push('warn','Outdoor coil starved of air',`Outdoor coil sat ${fmt(est)} °F, ${fmt(split)} °F below the outdoor air. The outdoor coil is the evaporator in heating and it is not picking up heat.`,['Frost or ice on the outdoor coil: defrost board, defrost sensor/thermostat, time setting','Outdoor fan: capacitor, motor, blade','Dirty outdoor coil, snow or leaves against it','Never read a heat pump in heating during or right after a defrost cycle']);
     else push('warn','Low airflow across the coil',`Evap sat ${fmt(est)} °F with return-to-coil split of ${fmt(split)} °F. The coil is cold but not enough air is crossing it.`,['Filter, blower wheel, evaporator coil, blower speed tap','Coil iced: shut down and thaw before any refrigerant reading means anything','Closed registers, collapsed flex, undersized return','Then re-check with the Runout and System screens']);
-  } else if(hiS&&shLo&&scHi){ pat='High suction · low superheat · high subcooling';pill='warn';
+  } else if(hiS&&shLo&&scHi){ pat=head(...offP,'low superheat · high subcooling');pill='warn';
     push('warn','Overcharged or TXV flooding',`Liquid is reaching the compressor. Subcooling ${fmt(sc)} °F, superheat ${fmt(sh)} °F.`,['Recover to the nameplate charge by weight','TXV bulb loose, uninsulated, or external equalizer not connected','Blower on too high a speed for the coil']);
   } else if(hiH&&scHi){ pat='High head · high subcooling';pill='bad';
     push('bad','Overcharge or non-condensables',`Condensing ${fmt(coa)} °F over ambient with ${fmt(sc)} °F subcooling.`,['Air in the system: with the unit off and equalized to ambient, pressure above the PT value for ambient temp = non-condensables','Overcharge: recover to nameplate weight','Was the system evacuated to 500 microns?']);
@@ -1885,15 +1924,15 @@ function renderDiag(){
   } else if(!heat&&txv&&!nHi&&over&&!loH){
     say('warn','high subcooling','Subcooling is high',`Subcooling ${scN} °F. Compare it with the subcooling number on the unit first, each unit has its own. ${loS?'With low suction too, check airflow and the filter drier before taking refrigerant out.':'Well over it usually means too much refrigerant.'}`,[sh==null?addS:null,loS?air:null,cool,drier[0],loS?null:'Recover to the nameplate charge by weight']);
   } else if(apHi||disHi){ pat='Compressor overloaded';pill='warn';motor('Pressures are close to normal, so look at voltage and the compressor itself.');
-  } else if(loS||hiS||loH){ pat=[loS?'Low suction':hiS?'High suction':null,loH?'Low head':null].filter(Boolean).join(' · ');pill='warn';
-    push('warn','Mixed pattern',`Evap sat ${fmt(est)} °F, condensing ${fmt(coa)} °F over ambient. The pressures are off but superheat and subcooling don\'t point one way yet.`,[sh==null?'Add suction line temperature':null,sc==null?'Add liquid line temperature':null,'Re-check after 15 minutes of steady run with the condenser clean and the filter in','Confirm outdoor temperature was taken in the shade at the condenser inlet'].filter(Boolean));
+  } else if(loS||hiS||loH){ pat=head(...offP);pill='warn';
+    push('warn','Mixed pattern',`Evap sat ${fmt(est)} °F, condensing ${fmt(coa)} °F over ambient. The pressures are off but superheat and subcooling don\'t point one way yet.`,[...again,sh==null?'Add suction line temperature':null,sc==null?'Add liquid line temperature':null,'Re-check after 15 minutes of steady run with the condenser clean and the filter in','Confirm outdoor temperature was taken in the shade at the condenser inlet'].filter(Boolean));
   } else { pat='Pressures in range';pill='good';
-    push('good','Refrigerant side looks normal',`Evap ${fmt(est)} °F, condensing ${fmt(coa)} °F over ambient, lift ${fmt(lift)} °F.${S.dt>0&&S.dt<dtLo?' ΔT of '+S.dt+' °F is low for these pressures'+(wb!=null?' even after the humidity correction':'')+', so look at airflow and duct losses, not the charge.':S.dt>0&&S.dt>dtHi?' ΔT of '+S.dt+' °F is high, which usually means low airflow across the coil.':''}`,['If the complaint is comfort, go to the System and Runout screens','If it short-cycles, check thermostat location, pressure switches, float switch','Verify with superheat and subcooling if they were not entered']);
+    push('good','Refrigerant side looks normal',`Evap ${fmt(est)} °F, condensing ${fmt(coa)} °F over ambient, lift ${fmt(lift)} °F.${S.dt>0&&S.dt<dtLo?' ΔT of '+S.dt+' °F is low for these pressures'+(wb!=null?' even after the humidity correction':'')+', so look at airflow and duct losses, not the charge.':S.dt>0&&S.dt>dtHi?' ΔT of '+S.dt+' °F is high, which usually means low airflow across the coil.':''}${!heat&&apLo?` Amps at ${fmt(ap)}% of RLA are low for this head pressure, ${slow?'as they can be at low speed':'so check the clamp and the RLA'}.`:''}`,[near&&ap==null?'If it isn\'t keeping up, add compressor amps and RLA':null,'If the complaint is comfort, go to the System and Runout screens','If it short-cycles, check thermostat location, pressure switches, float switch','Verify with superheat and subcooling if they were not entered'].filter(Boolean));
   }
   if(heat)push('warn','Heating-mode readings','Charge a heat pump in heating only by the manufacturer\'s heating chart (or weigh it in). Superheat and subcooling targets here are rough; the pressure pattern and the temperature rise are the useful part.');
   if(S.meter==='piston'&&wb==null&&!heat)push('warn','Add return wet bulb','On a piston, the right superheat depends on indoor wet bulb and outdoor temp. Without it the app can only use a wide 5–25 window.');
   if(sh==null||sc==null)push('warn','Add line temperatures','Suction and liquid line temperatures turn this from a pattern into a diagnosis. Clamp both at the condenser service valves.');
-  if(ap==null&&(hiS&&loH))push('warn','Add compressor amps and RLA','Amps against RLA is the single reading that proves a compressor is or is not working.');
+  if(ap==null&&comp)push('warn','Add compressor amps and RLA','Amps against RLA is the single reading that proves a compressor is or is not working.');
   drawGauges(S.psuc,expS,S.phead,expH);
   const hbar=(label,val,lo,hi,max)=>val==null?'':`<div class="hbar"><div class="t"><span>${label}</span><b>${fmt(val)} °F</b></div><div class="r"><i class="z" style="left:${lo/max*100}%;width:${(hi-lo)/max*100}%"></i><i class="m" style="left:${Math.min(99,Math.max(0,val/max*100))}%"></i></div></div>`;
   $('shsc').innerHTML=hbar('Superheat'+(S.meter==='txv'?' · target 8–14':tsh!=null?' · target '+fmt(tsh)+' ±5':' · piston: enter wet bulb'),sh,shLoT,shHiT,40)+hbar('Subcooling · target 8–14',sc,8,14,30)+(S.dt>0?hbar('ΔT · target '+fmt(dtLo)+'–'+fmt(dtHi),S.dt,dtLo,dtHi,30):'');
@@ -1901,17 +1940,17 @@ function renderDiag(){
   $('dDiag').innerHTML=C.map(c=>`<div class="cause ${c[0]}"><h3>${c[1]}</h3><p>${c[2]}</p>${c[3]?'<ul>'+c[3].map(x=>'<li>'+x+'</li>').join('')+'</ul>':''}</div>`).join('');
   renderComm();renderPT();
 }
-function gauge(label,val,lo,hi,max){
+function gauge(label,val,zone,max){// zone: the normal range, or null while the answer waits (v205); val null: nothing entered, the needle rests at 0
   const cx=70,cy=64,r=52;const a=v=>Math.PI*(1-Math.min(1,Math.max(0,v/max)));const pt=(v,rr)=>[cx+rr*Math.cos(a(v)),cy-rr*Math.sin(a(v))];
   const arc=(v0,v1,rr)=>{const [x0,y0]=pt(v0,rr),[x1,y1]=pt(v1,rr);return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${rr} ${rr} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
-  const [nx,ny]=pt(val,r-6);
-  return `<svg viewBox="0 0 140 104" data-gauge="${label.startsWith('suction')?'psuc':'phead'}" data-max="${max}" style="touch-action:none;cursor:grab"><path d="${arc(0,max,r)}" stroke="var(--line2)" stroke-width="8" fill="none"/><path d="${arc(lo,hi,r)}" stroke="var(--good)" stroke-width="8" fill="none" opacity=".7"/><line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="3" fill="var(--ink)"/><text x="${cx}" y="${cy+16}" text-anchor="middle" style="font-weight:700;font-size:14px">${fmt(val)}</text><text x="${cx}" y="${cy+28}" text-anchor="middle" class="lab">${label}</text><text x="10" y="${cy+8}">0</text><text x="130" y="${cy+8}" text-anchor="end">${max}</text><text x="${cx}" y="${cy+42}" text-anchor="middle" class="lab" style="fill:var(--accent)">drag the needle</text></svg>`;
+  const [nx,ny]=pt(val||0,r-6);
+  return `<svg viewBox="0 0 140 104" data-gauge="${label.startsWith('suction')?'psuc':'phead'}" data-max="${max}" style="touch-action:none;cursor:grab"><path d="${arc(0,max,r)}" stroke="var(--line2)" stroke-width="8" fill="none"/>${zone?`<path d="${arc(zone[0],zone[1],r)}" stroke="var(--good)" stroke-width="8" fill="none" opacity=".7"/>`:''}<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="3" fill="var(--ink)"/><text x="${cx}" y="${cy+16}" text-anchor="middle" style="font-weight:700;font-size:14px">${fmt(val)}</text><text x="${cx}" y="${cy+28}" text-anchor="middle" class="lab">${label}</text><text x="10" y="${cy+8}">0</text><text x="130" y="${cy+8}" text-anchor="end">${max}</text><text x="${cx}" y="${cy+42}" text-anchor="middle" class="lab" style="fill:var(--accent)">drag the needle</text></svg>`;
 }
-function drawGauges(ps,es,ph,eh){const r22=String(S.refr)==='22';$('gauges').innerHTML=gauge('suction psig',ps,es[0],es[1],r22?150:250)+gauge('head psig',ph,eh[0],eh[1],r22?400:600)}
+function drawGauges(ps,es,ph,eh){const r22=String(S.refr)==='22';$('gauges').innerHTML=gauge('suction psig',ps,es,r22?150:250)+gauge('head psig',ph,eh,r22?400:600)}
 (function(){
-  let drag=null;
-  const setFromEvent=(key,e)=>{const svg=$('gauges').querySelector('[data-gauge="'+key+'"]');if(!svg)return;const r=svg.getBoundingClientRect();if(!r.width)return;const sx=140/r.width,sy=104/r.height;const x=(e.clientX-r.left)*sx-70,y=64-(e.clientY-r.top)*sy;let ang=Math.atan2(Math.max(0.01,y),x);ang=Math.min(Math.PI,Math.max(0,ang));const max=Number(svg.dataset.max);const v=Math.round((1-ang/Math.PI)*max/5)*5;const nv=Math.max(key==='psuc'?20:60,v);if(nv===S[key])return;S[key]=nv;$(key).value=nv;render()};
-  $('gauges').addEventListener('pointerdown',e=>{const svg=e.target.closest('[data-gauge]');if(!svg)return;drag=svg.dataset.gauge;setFromEvent(drag,e);e.preventDefault()});
+  let drag=null;// the gauge, and where it stood when the finger landed (r): the headline over it can lose a line mid-drag, and the needle would jump (v205)
+  const setFromEvent=({k:key,r},e)=>{const svg=$('gauges').querySelector('[data-gauge="'+key+'"]');if(!svg||!r.width)return;const sx=140/r.width,sy=104/r.height;const x=(e.clientX-r.left)*sx-70,y=64-(e.clientY-r.top)*sy;let ang=Math.atan2(Math.max(0.01,y),x);ang=Math.min(Math.PI,Math.max(0,ang));const max=Number(svg.dataset.max);const v=Math.round((1-ang/Math.PI)*max/5)*5;const nv=Math.max(key==='psuc'?20:60,v);if(nv===S[key])return;S[key]=nv;$(key).value=nv;render()};
+  $('gauges').addEventListener('pointerdown',e=>{const svg=e.target.closest('[data-gauge]');if(!svg)return;drag={k:svg.dataset.gauge,r:svg.getBoundingClientRect()};setFromEvent(drag,e);e.preventDefault()});
   document.addEventListener('pointermove',e=>{if(drag){setFromEvent(drag,e);e.preventDefault()}},{passive:false});
   ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{drag=null}));
   // schematic taps: cycle conditions
@@ -1941,7 +1980,8 @@ const COMM={
 };
 let commBrand=Object.keys(COMM)[0];
 document.querySelector('.chips[data-key="commBrand"]').addEventListener('click',e=>{const b=e.target.closest('button');if(b){commBrand=b.dataset.v;renderDiag()}});
-$('resetDiag').addEventListener('click',()=>{Object.assign(S,{refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0});render()});
+$('resetDiag').addEventListener('click',()=>{Object.assign(S,{refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:null,phead:null,odt:null,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0});
+  const a=document.activeElement;if(a&&a.type==='number'&&a.id in S)a.value=S[a.id]??'';render()});// (v205) a box still being typed in is cleared too
 
 
 /* ---------------- Build: whole-system drawing and static budget ---------------- */
@@ -10075,7 +10115,7 @@ if($('lsBox')){$('lsBox').addEventListener('click',e=>{const b=e.target.closest(
    so a Put back can itself be put back), or (v198) Add what's new, which took the place of Add photos only (only for the same house:
    what the file has that this device doesn't, photos included, keeping what was done here; see its own notes below). 'runout-putback' holds the job kept for Put back until the
    next Replace or Put back takes its place */
-const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v204',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v205',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
 const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null,M:null,sub:'',picks:null,undo:null};// (v198) M, sub, picks: Add what's new's plan, its list and the picks on it; undo: what its Undo takes back
 const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -10088,11 +10128,12 @@ function jobLabel(o){if(!isObj(o))return 'A job with no name';const n=jobNameCle
   return t.slice(0,120)||'A job with no name'}
 const jobLabelJ=j=>{try{return jobLabel(JSON.parse(j))}catch(e){return 'A job with no name'}};
 /* what the summary counts: systems, readings entered (a reading not at its starting value, and the outdoor unit's capacitor, amps and
-   volts as read), and the model and serial numbers on the cards */
+   volts as read), and the model and serial numbers on the cards. (v205) JOB_RF, the refrigerant part, counts once both pressures and
+   the outdoor temperature are in */
 const JOB_RD=['sup','ret','fdrop','cdrop','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','cRated','cMeas','cAmps','cVolts','gIn','gSec','gRise'],
-  JOB_RDO=['rH','rF','aH','aF','vH','vF'],JOB_SC=['uModelI','uSerialI','uModelO','uSerialO','uModelC','uSerialC'];
+  JOB_RF=new Set(['psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','dt']),JOB_RDO=['rH','rF','aH','aF','vH','vF'],JOB_SC=['uModelI','uSerialI','uModelO','uSerialO','uModelC','uSerialC'];
 function jobCount(o){const U=isObj(o)&&Array.isArray(o.units)&&o.units.length?o.units:[o];let rd=0,sc=0;
-  U.forEach(u=>{if(!isObj(u))return;JOB_RD.forEach(k=>{if(k in u&&u[k]!==S_INIT[k])rd++});if(isObj(u.bOut))JOB_RDO.forEach(k=>{if(u.bOut[k]!==''&&u.bOut[k]!=null)rd++});
+  U.forEach(u=>{if(!isObj(u))return;const rf=rdIn(u);JOB_RD.forEach(k=>{if(k in u&&u[k]!==S_INIT[k]&&(rf||!JOB_RF.has(k)))rd++});if(isObj(u.bOut))JOB_RDO.forEach(k=>{if(u.bOut[k]!==''&&u.bOut[k]!=null)rd++});
     JOB_SC.forEach(k=>{if(typeof u[k]==='string'&&u[k].trim())sc++})});return {sys:U.length,rd,sc}}
 /* brand colours are this device's own: the house that comes in takes them from the one on screen */
 function jobBrand(j){if(!j)return j;const o=JSON.parse(j);o.brandFin=JSON.parse(JSON.stringify(S.brandFin||{}));o.brandFinV=S.brandFinV;return JSON.stringify(o)}
@@ -10234,7 +10275,7 @@ const AW_LAB={cRated:'Capacitor check: rated µF',cMeas:'Capacitor check: measur
 const AW_STAT={ok:'Good',attn:'Needs attention',missing:'Missing'};
 /* the saved copy */
 const awBaseRaw=h=>{try{return localStorage.getItem(AW_BASE+h)}catch(e){return null}};
-function awBaseGet(h){const r=awBaseRaw(h);if(!r)return null;try{const o=JSON.parse(r),H=isObj(o)&&typeof o.house==='string'?JSON.parse(o.house):null;
+function awBaseGet(h){const r=awBaseRaw(h);if(!r)return null;try{const o=JSON.parse(r),H=rdOld(isObj(o)&&typeof o.house==='string'?JSON.parse(o.house):null);// (v205) the old starting numbers count as empty here too
   return isObj(H)&&H.hid===h?{made:typeof o.made==='string'?o.made:'',at:+o.at||0,H,tags:isObj(o.tags)?o.tags:{},size:r.length}:null}catch(e){return null}}
 function awBasePut(h,P){const tags={};P.photos.forEach(p=>{if(p.k==='job')tags[p.id]=[p.u,p.sel,p.sub,p.tn]});
   try{localStorage.setItem(AW_BASE+h,JSON.stringify({v:1,at:Date.now(),made:P.made||'',house:P.bj,tags}));return true}catch(e){return false}}
@@ -11476,7 +11517,7 @@ const GLOSS={
  cap:['Capacitor under load','µF = 2652 × amps ÷ volts, with the amps clamped on the start wire only (HERM for the compressor, FAN for the fan motor) and the volts read across the capacitor terminals while running. Most run capacitors are rated ±6 %. A dual cap is two checks: HERM side and FAN side.'],
  wb:['Wet bulb','Return air temperature read with a wet sock or a psychrometer. Lower than dry bulb; the gap tells you the humidity. Piston superheat targets and the ΔT chart both key off it. In Houston a 78 °F return is often 65–67 °F wet bulb.'],
  sc:['Subcooling','Degrees the liquid leaving the condenser is below its condensing temperature. Proves solid liquid reaches the metering device. High = liquid backing up; low = short on liquid.'],
- lift:['Lift','Condensing temperature minus evaporating temperature: the work the compressor is doing. A healthy residential system runs 60–80 °F of lift; 40 means it is not compressing.'],
+ lift:['Lift','Condensing temperature minus evaporating temperature: the work the compressor is doing. What is normal is in the Derived table for the readings on screen: in cooling it climbs with the outdoor temperature. Less than that with a warm coil usually means the compressor is not doing full work.'],
  bypass:['Bypass damper','On a zoned system, a barometric damper from supply to return that opens when one zone calls and the static rises. It keeps the blower in range but sends cold air back across the coil, so supply temps drop and coils can ice.'],
  comp:['Flex compression','Extra flex squeezed into a span. Manual D Table A16-2: 15% compression doubles the straight-length loss, 30% triples it, 45% is 5×. Cut flex to the span and pull it tight.'],
  sag:['Sag','Flex drooping between supports. ADC allows ½" per foot. Manual D A16-1 multiplies the straight length by 1.05–1.8 depending on sag and diameter; worse than 2" per foot counts as bends.'],
@@ -12228,7 +12269,19 @@ $('toRunout').addEventListener('click',()=>{S.avail=Math.round(S.sup*100)/100;ac
 document.querySelector('[data-presets]').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(!b)return;runUndoOff();Object.assign(S,PRESETS[b.dataset.preset]);tick();render()});
 document.querySelectorAll('.chips').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=c.dataset.key;if(!(k in S))return;tick();S[k]=isNaN(b.dataset.v)?b.dataset.v:Number(b.dataset.v);if(k==='meter'){if(S.meter==='piston')S.bMeter='piston';else if(S.bMeter==='piston')S.bMeter='txv'}/* one system, one metering device (Diagnose's TXV / EEV covers both) */render()}));
 document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.step;S[k]=Math.max(0,Math.min(9,S[k]+Number(b.dataset.d)));render()}));
-['cfm','len','cut','rw','rh','fr','avail','kink','boardf','reg','tlen','tcfm','sup','ret','fdrop','cdrop','rated','tons','bcfm','bset','satemp','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','cRated','cMeas','cAmps','cVolts','gIn','gSec','gHv','gRise','gRiseLo','gRiseHi'].forEach(k=>$(k).addEventListener('input',()=>{const v=parseFloat($(k).value);const min={cfm:10,len:1,rw:4,rh:4,fr:0.02,avail:0.02,rated:0.2,tons:1}[k]??0;if(Number.isFinite(v)&&v>=min){const st=S.avail;S[k]=v;if(k==='fr')S.avail=Math.round(v*200)/100;runTyped(k,st);if(k==='sup')S.avail=Math.round(v*100)/100;render()}}));
+/* (v205) the number boxes: the app always works with what the box shows. Emptied, a box means what its 0 means (not measured, none), or that a reading that starts empty is empty again (RD3).
+   A box that needs a number goes back to the one it had when the typing began, and shows it once you leave the box. A number under a box's least counts as emptied. Up to v204 an emptied box kept its last digit */
+const BOX_MIN={cfm:10,len:1,rw:4,rh:4,fr:0.02,avail:0.02,rated:0.2,tons:1},
+  BOX_NEED=new Set(['cfm','len','rw','rh','fr','avail','kink','boardf','reg','tlen','sup','ret','rated','tons','bset','rat','gHv','gRiseLo','gRiseHi']);
+function boxPut(k,v,av){const st=S.avail;S[k]=v;if(k==='fr')S.avail=av??Math.round(v*200)/100;runTyped(k,st);if(k==='sup')S.avail=av??Math.round(v*100)/100;render()}
+['cfm','len','cut','rw','rh','fr','avail','kink','boardf','reg','tlen','tcfm','sup','ret','fdrop','cdrop','rated','tons','bcfm','bset','satemp','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','cRated','cMeas','cAmps','cVolts','gIn','gSec','gHv','gRise','gRiseLo','gRiseHi'].forEach(k=>{const b=$(k);let was=null;// was: the number (and the plenum static) before this typing, and what the typing last put in
+  b.addEventListener('input',()=>{const v=parseFloat(b.value);if(b.value===''&&b.validity&&b.validity.badInput)return;// half typed, like a lone minus sign
+    if(!was||was.put!==S[k])was={v:S[k],av:S.avail};
+    if(Number.isFinite(v)&&v>=(BOX_MIN[k]??0))boxPut(k,v);
+    else if(!BOX_NEED.has(k))boxPut(k,RD3.includes(k)?null:0);
+    else if(S[k]!==was.v||S.avail!==was.av&&(k==='fr'||k==='sup'))boxPut(k,was.v,was.av);
+    was.put=S[k]});
+  b.addEventListener('focus',()=>{was=null});b.addEventListener('blur',()=>{b.value=S[k]??''})});
 [['cfmR','cfm'],['lenR','len'],['cutR','cut'],['supR','sup'],['retR','ret']].forEach(([r,k])=>$(r).addEventListener('input',()=>{S[k]=Number($(r).value);$(k).value=S[k];if(k==='sup')S.avail=Math.round(S.sup*100)/100;render()}));
 $('ptR').addEventListener('input',()=>{renderPT()});
 document.querySelectorAll('input[type=number]').forEach(i=>i.addEventListener('focus',()=>{try{i.select()}catch(e){}}));
@@ -12241,10 +12294,11 @@ function copyText(btn,t,fallback){const done=()=>{btn.textContent='Copied';setTi
 $('copyRun').addEventListener('click',()=>copyText($('copyRun'),$('summary').textContent,selectSummary));
 $('copySys').addEventListener('click',()=>{const tesp=S.sup+S.ret;const heads=[...document.querySelectorAll('#sDiag .cause h3')].map(h=>h.textContent).join('; ');copyText($('copySys'),`System: supply ${fmt(S.sup,2)}", return ${fmt(S.ret,2)}", TESP ${fmt(tesp,2)}" (${fmt(tesp/S.rated*100)}% of ${fmt(S.rated,2)} rated)${S.fdrop?', filter '+fmt(S.fdrop,2)+'"':''}${S.cdrop?', coil '+fmt(S.cdrop,2)+'"':''}. ${S.tons} ton at ${S.cfmTon}/ton${S.bcfm?', blower table '+fmt(S.bcfm)+' CFM':''}.${S.zones>1?' '+S.zones+' zones, '+{baro:'bypass damper',dump:'dump zone',none:'no bypass'}[S.bypass]+', readings with '+(S.zcall==='one'?'one zone':'all zones')+' calling.':''} Findings: ${heads}.`)});
 function sysSummary(){const tesp=S.sup+S.ret;const heads=[...document.querySelectorAll('#sDiag .cause h3')].map(h=>h.textContent).join('; ');return `SYSTEM: supply ${fmt(S.sup,2)}", return ${fmt(S.ret,2)}", TESP ${fmt(tesp,2)}" (${fmt(tesp/S.rated*100)}% of ${fmt(S.rated,2)} rated)${S.fdrop?', filter '+fmt(S.fdrop,2)+'"':''}${S.cdrop?', coil '+fmt(S.cdrop,2)+'"':''}. ${S.tons} ton at ${S.cfmTon}/ton${S.bcfm?', blower table '+fmt(S.bcfm)+' CFM':''}.${S.zones>1?' '+S.zones+' zones, '+{baro:'bypass damper',dump:'dump zone',none:'no bypass'}[S.bypass]+', readings with '+(S.zcall==='one'?'one zone':'all zones')+' calling.':''} Findings: ${heads}.`}
-function diagSummary(){const est=satT(S.psuc,'dew'),cst=satT(S.phead,'bubble');const sh=S.tsuc>0?S.tsuc-est:null,sc=S.tliq>0?cst-S.tliq:null;const heads=[...document.querySelectorAll('#dDiag .cause h3')].map(h=>h.textContent).join('; ');return `REFRIGERANT (${{410:'R-410A',454:'R-454B/R-32',22:'R-22'}[String(S.refr)]}): suction ${S.psuc} psig (${fmt(est)} °F sat), head ${S.phead} psig (${fmt(cst)} °F sat), outdoor ${S.odt} °F, return ${S.rat} °F${sh!=null?', superheat '+fmt(sh)+' °F':''}${sc!=null?', subcooling '+fmt(sc)+' °F':''}${S.camp&&S.rla?', compressor '+S.camp+' A of '+S.rla+' RLA ('+fmt(S.camp/S.rla*100)+'%)':''}${S.tdis?', discharge '+S.tdis+' °F':''}${S.dt?', ΔT '+S.dt+' °F':''}. Pattern: ${$('dPattern').textContent}. ${heads}.`}
+// (v205) the refrigerant part, one text for both buttons: the temperatures are the ones on the page (satNow), and there is no part until both pressures and the outdoor temperature are in (rdIn)
+function diagText(head){if(!rdIn(S))return '';const {est,cst,sh,sc}=satNow();const heads=[...document.querySelectorAll('#dDiag .cause h3')].map(h=>h.textContent).join('; ');return `${head} (${PTD[refKey()].name}): suction ${S.psuc} psig (${fmt(est)} °F sat), head ${S.phead} psig (${fmt(cst)} °F sat), outdoor ${S.odt} °F, return ${S.rat} °F${sh!=null?', superheat '+fmt(sh)+' °F':''}${sc!=null?', subcooling '+fmt(sc)+' °F':''}${S.camp&&S.rla?', compressor '+S.camp+' A of '+S.rla+' RLA ('+fmt(S.camp/S.rla*100)+'%)':''}${S.tdis?', discharge '+S.tdis+' °F':''}${S.dt?', ΔT '+S.dt+' °F':''}. Pattern: ${$('dPattern').textContent}. ${heads}.`}
 // (v202) the ducts' drawn lengths are measured for the report itself, so it reads the same whichever screens were opened before it
-$('callReport').addEventListener('click',()=>{renderSystem();renderDiag();const name=$('jobName').value.trim();const L0=bDrawSVG.len,lens=measureLens();if(lens)bDrawSVG.len=lens;let sheet;try{sheet=buildSheet()}finally{bDrawSVG.len=L0}const t=sheet+'\n\n'+`RunoutCheck call report${name?' — '+name:''} — ${new Date().toLocaleString()}\n\n${sysSummary()}\n\n${diagSummary()}\n\nRUNOUT: ${$('summary').textContent}`;copyText($('callReport'),t);$('callStatus').textContent='Three-screen report copied; paste it into the work order.';setTimeout(()=>{$('callReport').textContent='Copy call report (all three screens)'},1600)});
-$('copyDiag').addEventListener('click',()=>{const est=satT(S.psuc,'dew'),cst=satT(S.phead,'bubble');const sh=S.tsuc>0?S.tsuc-est:null,sc=S.tliq>0?cst-S.tliq:null;const heads=[...document.querySelectorAll('#dDiag .cause h3')].map(h=>h.textContent).join('; ');copyText($('copyDiag'),`Refrigerant (${{410:'R-410A',454:'R-454B/R-32',22:'R-22'}[String(S.refr)]}): suction ${S.psuc} psig (${fmt(est)} °F sat), head ${S.phead} psig (${fmt(cst)} °F sat), outdoor ${S.odt} °F, return ${S.rat} °F${sh!=null?', superheat '+fmt(sh)+' °F':''}${sc!=null?', subcooling '+fmt(sc)+' °F':''}${S.camp&&S.rla?', compressor '+S.camp+' A of '+S.rla+' RLA ('+fmt(S.camp/S.rla*100)+'%)':''}${S.tdis?', discharge '+S.tdis+' °F':''}${S.dt?', ΔT '+S.dt+' °F':''}. Pattern: ${$('dPattern').textContent}. ${heads}.`)});
+$('callReport').addEventListener('click',()=>{renderSystem();renderDiag();const name=$('jobName').value.trim();const L0=bDrawSVG.len,lens=measureLens();if(lens)bDrawSVG.len=lens;let sheet;try{sheet=buildSheet()}finally{bDrawSVG.len=L0}const t=sheet+'\n\n'+`RunoutCheck call report${name?' — '+name:''} — ${new Date().toLocaleString()}\n\n${[sysSummary(),diagText('REFRIGERANT'),'RUNOUT: '+$('summary').textContent].filter(Boolean).join('\n\n')}`;copyText($('callReport'),t);$('callStatus').textContent='Three-screen report copied; paste it into the work order.';setTimeout(()=>{$('callReport').textContent='Copy call report (all three screens)'},1600)});
+$('copyDiag').addEventListener('click',()=>{const b=$('copyDiag'),t=diagText('Refrigerant');if(t)copyText(b,t);else{b.textContent='Nothing to copy yet';setTimeout(()=>b.textContent='Copy summary',1500)}});
 function selectSummary(){const el=$('summary');el.hidden=false;try{const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();if(sel){sel.removeAllRanges();sel.addRange(r)}}catch(e){}}
 $('dia').addEventListener('change',()=>{S.dia=Number($('dia').value);render()});
 $('tdia').addEventListener('change',()=>{S.tdia=Number($('tdia').value);render()});

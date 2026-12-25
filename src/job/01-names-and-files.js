@@ -18,7 +18,7 @@
    so a Put back can itself be put back), or (v198) Add what's new, which took the place of Add photos only (only for the same house:
    what the file has that this device doesn't, photos included, keeping what was done here; see its own notes below). 'runout-putback' holds the job kept for Put back until the
    next Replace or Put back takes its place */
-const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v204',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v205',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
 const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null,M:null,sub:'',picks:null,undo:null};// (v198) M, sub, picks: Add what's new's plan, its list and the picks on it; undo: what its Undo takes back
 const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -31,11 +31,12 @@ function jobLabel(o){if(!isObj(o))return 'A job with no name';const n=jobNameCle
   return t.slice(0,120)||'A job with no name'}
 const jobLabelJ=j=>{try{return jobLabel(JSON.parse(j))}catch(e){return 'A job with no name'}};
 /* what the summary counts: systems, readings entered (a reading not at its starting value, and the outdoor unit's capacitor, amps and
-   volts as read), and the model and serial numbers on the cards */
+   volts as read), and the model and serial numbers on the cards. (v205) JOB_RF, the refrigerant part, counts once both pressures and
+   the outdoor temperature are in */
 const JOB_RD=['sup','ret','fdrop','cdrop','psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','inrush','dt','cRated','cMeas','cAmps','cVolts','gIn','gSec','gRise'],
-  JOB_RDO=['rH','rF','aH','aF','vH','vF'],JOB_SC=['uModelI','uSerialI','uModelO','uSerialO','uModelC','uSerialC'];
+  JOB_RF=new Set(['psuc','phead','odt','rat','rwb','tsuc','tliq','tdis','camp','rla','lra','dt']),JOB_RDO=['rH','rF','aH','aF','vH','vF'],JOB_SC=['uModelI','uSerialI','uModelO','uSerialO','uModelC','uSerialC'];
 function jobCount(o){const U=isObj(o)&&Array.isArray(o.units)&&o.units.length?o.units:[o];let rd=0,sc=0;
-  U.forEach(u=>{if(!isObj(u))return;JOB_RD.forEach(k=>{if(k in u&&u[k]!==S_INIT[k])rd++});if(isObj(u.bOut))JOB_RDO.forEach(k=>{if(u.bOut[k]!==''&&u.bOut[k]!=null)rd++});
+  U.forEach(u=>{if(!isObj(u))return;const rf=rdIn(u);JOB_RD.forEach(k=>{if(k in u&&u[k]!==S_INIT[k]&&(rf||!JOB_RF.has(k)))rd++});if(isObj(u.bOut))JOB_RDO.forEach(k=>{if(u.bOut[k]!==''&&u.bOut[k]!=null)rd++});
     JOB_SC.forEach(k=>{if(typeof u[k]==='string'&&u[k].trim())sc++})});return {sys:U.length,rd,sc}}
 /* brand colours are this device's own: the house that comes in takes them from the one on screen */
 function jobBrand(j){if(!j)return j;const o=JSON.parse(j);o.brandFin=JSON.parse(JSON.stringify(S.brandFin||{}));o.brandFinV=S.brandFinV;return JSON.stringify(o)}
