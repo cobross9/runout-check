@@ -26,7 +26,7 @@ export class Look {
     this.surfaces = new Surfaces(r);
     this.key = new THREE.DirectionalLight('#ffefd9', 4.3); this.key.castShadow = true; this.key.shadow.mapSize.set(4096, 4096); this.key.shadow.normalBias = .05; this.key.shadow.camera.layers.enableAll();      // its picture sees every layer
     this.key.layers.enableAll(); this.scene.add(this.key, this.key.target);
-    this.brow = new THREE.DirectionalLight('#f4f6ff', 0.3); this.brow.layers.enableAll(); this.scene.add(this.brow, this.brow.target);      // the small lamp on the viewer's forehead: it goes where the eye goes, so it needs no shadows
+    this.brow = new THREE.DirectionalLight('#fbf8f4', 0.3); this.brow.layers.enableAll(); this.scene.add(this.brow, this.brow.target);      // the small lamp on the viewer's forehead: it goes where the eye goes, so it needs no shadows
     this.world = null; this.lay = []; this.shadowKey = '';
     /* depth of a faded thing first, so that only its nearest surface shows, not everything behind it */
     this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
@@ -44,13 +44,13 @@ export class Look {
   /** The attic, ready for mirroring at every roughness. The work lamp is not in it: its light, its gleam and its shadows come from the lamp itself. */
   surroundings() {
     const room = this.room = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(500, 64, 32), new THREE.MeshBasicMaterial({ map: this.sky, side: THREE.BackSide, toneMapped: false }));
-    ball.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 d=normalize(vDir);diffuseColor.rgb=texture2D(map,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb;float g=max(0.,-d.y);vec2 q=d.xz/max(g,.02)*30.;diffuseColor.rgb+=mix(vec3(.60,.46,.31),vec3(.76,.73,.69),smoothstep(38.,60.,abs(q.y)))*(.045+.2*exp(-dot(q-vec2(-32.,30.),q-vec2(-32.,30.))/2200.))*smoothstep(0.,.08,g);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),diffuseColor.rgb,.5);').replace('#include <common>', '#include <common>\nvarying vec3 vDir;');
+    ball.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 d=normalize(vDir);diffuseColor.rgb=texture2D(map,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb;diffuseColor.rgb=min(diffuseColor.rgb,vec3(2.));float g=max(0.,-d.y);vec2 q=d.xz/max(g,.02)*30.;diffuseColor.rgb+=mix(vec3(.60,.46,.31),vec3(.76,.73,.69),smoothstep(38.,60.,abs(q.y)))*(.045+.2*exp(-dot(q-vec2(-32.,30.),q-vec2(-32.,30.))/2200.))*smoothstep(0.,.08,g);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),diffuseColor.rgb,.5);').replace('#include <common>', '#include <common>\nvarying vec3 vDir;');
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir=position;'); };
     const sheet = (w, h, dir, far, color, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(...dir).normalize().multiplyScalar(far); m.lookAt(0, 0, 0); room.add(m); };
     room.add(ball);
     sheet(230, 120, [-.75, .42, .8], 210, '#eef1fb', .62); sheet(150, 90, [.55, .30, 1], 230, '#fff0dd', .42);      // two pale sheets behind the viewer, as a photographer hangs them, so that metal has something to mirror
     sheet(150, 110, [-.42, -.04, 1], 235, '#f2f1ee', .3);      // at eye height, for upright doors
-    sheet(210, 80, [-.1, .55, -1], 230, '#ecebe8', .45); sheet(26, 200, [.12, .55, -1], 215, '#fff', .012); sheet(150, 150, [1, .12, -.5], 230, '#ecebe8', .24);      // one behind the units with a dark upright before it, for the tops; one at the far right, for the plates that face that way
+    sheet(210, 80, [-.1, .55, -1], 230, '#ecebe8', .45); sheet(26, 200, [.12, .55, -1], 215, '#fff', .012); sheet(150, 150, [1, .12, -.5], 230, '#ecebe8', .24); sheet(70, 170, [-.5, -.12, -1], 230, '#f2ede6', .22); sheet(60, 170, [.42, -.15, -1], 230, '#eef1fb', .2); for (const x of [-.95, -.18, .16, .8]) sheet(34, 500, [x, -.1, -1], 205, '#fff', .012);      // one behind the units with a dark upright before it, for the tops; one at the far right, for the plates that face that way
     for (const [w, d] of [[30, [.17, -.02, 1]], [26, [-.30, 0, 1]], [40, [-.95, 0, .8]], [40, [.8, 0, .7]]]) sheet(w, 700, d, 205, '#fff', .012);                  // and dark uprights between them: bare metal runs from nearly black to nearly white
     this.envMap?.dispose(); this.envMap = new THREE.PMREMGenerator(this.renderer).fromScene(room, .012, 1, 1000, { size: 256 });      // a touch soft, so that the grain of the roof boards does not streak the foil
     this.scene.environment = this.envMap.texture; this.surfaces.all.uSky.value = this.envMap.texture;
@@ -249,7 +249,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   draw(fine = false) {
     this.surfaces.all.uFew.value = fine ? 0 : 1;
     const r = this.renderer, c = this.camera, S = this.scene, W = this.world; if (!W) { r.setRenderTarget(null); r.render(S, c); return; }
-    { const e = c.matrixWorld.elements, d = this.brow.position; c.updateMatrixWorld(); for (let k = 0; k < 3; k++) d.setComponent(k, e[8 + k] + .16 * e[4 + k] - .1 * e[k]); }      // from just above the eye
+    { const e = c.matrixWorld.elements, d = this.brow.position; c.updateMatrixWorld(); for (let k = 0; k < 3; k++) d.setComponent(k, e[8 + k] + .16 * e[4 + k] - .1 * e[k]); const w = THREE.MathUtils.smoothstep(-(e[8] * LAMP.x + e[9] * LAMP.y + e[10] * LAMP.z), -.2, .45); this.brow.intensity = .6 + .9 * w; }      // from just above the eye
     r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     r.setRenderTarget(null); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
     if (W.clear || W.things.some(t => !t.solid && !t.hidden)) {

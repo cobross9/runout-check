@@ -17,7 +17,7 @@ export const SURFACES = {
   paint: { c: 'job', r: .3, m: 0, n: ['wrinkle-n', .27], tile: 3, dust: .34, smudge: .45 },   // baked enamel over a fine wrinkle
   embossed: { c: 'job', r: .32, m: 0, n: ['wrinkle-n', .26], tile: 3.4, dust: .4, smudge: .4 },   // the coil case's paint, wrinkled deeper
   galv: { c: '#ccd1d5', r: .26, m: .76, map: ['galv-c', ZINC, .15], n: ['galv-n', .13], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
-  galvnew: { c: '#d2dce6', r: .33, m: .7, map: ['galv-c', ZINC, .5], n: ['galv-n', .14], rm: ['galv-r', .5, .4], tile: 7.5, dust: .2, smudge: .25, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
+  galvnew: { c: '#dde2e6', r: .19, m: .92, map: ['galv-c', ZINC, .5], n: ['galv-n', .1], rm: ['galv-r', .5, 1.5], tile: 7.5, dust: .2, smudge: .4, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
   galvold: { c: '#a8b1ba', r: .3, m: .9, map: ['galv-c', ZINC, .25], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
   sheet: { c: '#969a9c', r: .32, m: .82, map: ['galv-c', ZINC, 1.0], n: ['galv-n', .28], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
@@ -61,8 +61,8 @@ export const SURFACES = {
   gasket: { c: '#55565a', r: .95, m: 0, n: ['fiberboard-n', .5], tile: 5, dust: .2, smudge: 0 },
   lens: { c: '#d9dedf', r: .14, m: 0, dust: .1, smudge: .5, clear: .26 },      // clear plastic: one looks through it, its gleam stays whole
   glass: { c: '#9fb3b8', r: .08, m: 0, dust: .2, smudge: .3 },
-  facing: { c: '#e6e8ea', r: .26, m: .95, n: ['facing-n', .26, [7.464, 8]], dust: .35, smudge: .3, wave: .045, fade: 80 },        // duct board's foil, glass threads under it
-  facetape: { c: '#e6e8ea', r: .24, m: 1, n: ['tape-n', .333, [12, 3]], dust: .35, smudge: .15, wave: .08 },       // foil tape rubbed down; v across it
+  facing: { c: '#e6e8ea', r: .15, m: .97, n: ['facing-n', .26, [7.464, 8]], dust: .2, smudge: .4, wave: .07, fade: 80 },        // duct board's foil, glass threads under it
+  facetape: { c: '#e6e8ea', r: .13, m: 1, n: ['tape-n', .45, [12, 3]], dust: .2, smudge: .3, wave: .10 },       // foil tape rubbed down; v across it
   // duct board's cut edge; u along the wall
   boardwool: { c: '#f0df90', glow: .5, r: .95, m: 0, map: ['boardwool-c', [214, 199, 121], 1.5, [6, 2.5]], n: ['boardwool-n', .42, [6, 2.5]], dust: .06, smudge: 0 },
   boardmat: { c: '#4a443d', r: .95, m: 0, n: ['boardwool-n', .3, [6, 2.5]], dust: .3, smudge: 0 },           // the dark skin inside
@@ -214,8 +214,12 @@ function patch(sh, faded, fins, clear) {
     + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );
 #if UNROLLED_LOOP_INDEX == 0
   directLight.direction = normalize((viewMatrix * vec4(uPool.xyz - vAt, 0.)).xyz);      // the lamp's light comes from where it hangs
+#endif
+#if UNROLLED_LOOP_INDEX == 1
+  directLight.direction = normalize(vViewPosition + vec3(-3., 7., 0.));      // the lamp on the viewer's forehead: a hand above the eye, so it draws a hot spot and falls off to the sides
+  directLight.color *= mix(.3, 1., smoothstep(.90, .995, normalize(vViewPosition).z));
 #endif`)
-    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, 'lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] )') + '\nmaterial.roughness = rough_;');
+    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, 'lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] )') + '\nmaterial.roughness = rough_;\n{ float hot_ = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular *= 1. / (1. + hot_ / 2.); }      // as film does: the brightest gleam still keeps its drawing');
   // the picture's pattern round the surface's own color and roughness
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
