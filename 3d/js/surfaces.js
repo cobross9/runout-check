@@ -53,7 +53,7 @@ export const SURFACES = {
   plywood: { c: '#cfb085', r: .74, m: 0, map: ['plysheet-c', PLY, 1, [96, 48]], n: ['woodfiber-n', .55, 9], dust: .35, smudge: .1 },   // one whole 4 x 8 ft sheet: u along its 96 inches
   drywall: { c: '#d8d5cd', r: .8, m: 0, n: ['drywall-n', .6], tile: 36, dust: .3, smudge: 0 },
   mastic: { c: '#9b9d9e', r: .62, m: 0, n: ['mastic-n', 1.2], rm: ['mastic-r', .51, .6], tile: 9, dust: .2, smudge: .2 },
-  vinyl: { c: '#ffffff', r: .28, m: 0, dust: .1, smudge: .15, clear: .62 },      // the half clear sleeve of a push-on terminal, its color in the tint
+  vinyl: { c: '#ffffff', r: .28, m: 0, dust: .1, smudge: .15, clear: .74 },      // the half clear sleeve of a push-on terminal, its color in the tint
   cloth: { c: '#ffffff', r: .85, m: 0, n: ['web-n', .6, .4], dust: .2, smudge: 0 },      // woven sleeve
   enamel: { c: '#ffffff', r: .24, m: 0, dust: .15, smudge: .1 },      // plain and glossy: vinyl sleeves, varnished windings
   porcelain: { c: '#ece8de', r: .35, m: 0, dust: .15, smudge: .1 },
