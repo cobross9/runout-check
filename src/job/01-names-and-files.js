@@ -18,7 +18,7 @@
    so a Put back can itself be put back), or (v198) Add what's new, which took the place of Add photos only (only for the same house:
    what the file has that this device doesn't, photos included, keeping what was done here; see its own notes below). 'runout-putback' holds the job kept for Put back until the
    next Replace or Put back takes its place */
-const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v203',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
+const JOB_KIND='runout-job',JOB_V=1,JOB_APP='v204',JOB_MAX=60*1048576,JOB_EMAIL=25*1048576,PB_KEY='runout-putback';
 const JV={mode:'',file:null,packing:0,P:null,msg:'',err:'',busy:false,back:null,M:null,sub:'',picks:null,undo:null};// (v198) M, sub, picks: Add what's new's plan, its list and the picks on it; undo: what its Undo takes back
 const jobMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const jobDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};

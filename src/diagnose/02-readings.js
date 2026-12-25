@@ -35,7 +35,7 @@ function renderDiag(){
   const coa=heat?cst-S.rat:cst-S.odt, split=heat?S.odt-est:S.rat-est;
   const sh=S.tsuc>0?S.tsuc-est:null,sc=S.tliq>0?cst-S.tliq:null,ap=(S.camp>0&&S.rla>0)?S.camp/S.rla*100:null;
   const wb=!heat&&S.rwb>0&&S.rwb<S.rat?S.rwb:null;
-  // Piston target superheat (fixed-orifice chart approximation): (3·WB − 80 − OD)/2. Under 5 means conditions are too humid-cold to charge by superheat.
+  // Piston target superheat (fixed-orifice chart approximation): (3·WB − 80 − OD)/2. Under 5 means it is too dry inside or hot outside to charge by superheat.
   const tshRaw=wb!=null?(3*wb-80-S.odt)/2:null, tsh=tshRaw==null?null:Math.min(40,Math.max(5,Math.round(tshRaw)));
   const shLoT=S.meter==='txv'?8:(tsh!=null?tsh-5:5), shHiT=S.meter==='txv'?14:(tsh!=null?tsh+5:25);
   // Target ΔT from return dry bulb / wet bulb (fit of the standard 400 cfm/ton chart): 12.2 + 0.66·DB − 0.70·WB
@@ -45,7 +45,7 @@ function renderDiag(){
   const rows=heat
     ?[['Expected in heating at '+S.odt+' °F out / '+S.rat+' °F return',fmt(expS[0])+'–'+fmt(expS[1])+' / '+fmt(expH[0])+'–'+fmt(expH[1])+' psig'],['Outdoor coil saturation (18–30 below outdoor)',fmt(est)+' °F'],['Outdoor air minus evap sat (18–30 normal)',fmt(split)+' °F'],['Indoor condensing over return air (30–50 normal)',fmt(coa)+' °F'],['Lift, cond minus evap (70–100 normal)',fmt(lift)+' °F']]
     :[['Expected at '+S.odt+' °F out / '+S.rat+' °F return',fmt(expS[0])+'–'+fmt(expS[1])+' / '+fmt(expH[0])+'–'+fmt(expH[1])+' psig'],['Evaporator saturation (35–45 normal)',fmt(est)+' °F'],['Return air minus evap sat (30–40 normal)',fmt(split)+' °F'],['Condensing over ambient (15–30 normal)',fmt(coa)+' °F'],['Lift, cond minus evap (60–80 normal)',fmt(lift)+' °F']];
-  if(tsh!=null&&S.meter==='piston')rows.push(['Target superheat at '+wb+' °F WB / '+S.odt+' °F out',(tshRaw<5?'under 5 — too humid/cool to charge by superheat; charge by weight':fmt(tsh)+' °F (±5)')]);
+  if(tsh!=null&&S.meter==='piston')rows.push(['Target superheat at '+wb+' °F WB / '+S.odt+' °F out',(tshRaw<5?'under 5 — too dry/hot to charge by superheat; charge by weight':fmt(tsh)+' °F (±5)')]);
   if(sh!=null)rows.push(['Superheat ('+(S.meter==='txv'?'8–14':tsh!=null?(tshRaw<5?'chart target under 5':'target '+fmt(tsh)):'enter wet bulb for a target')+')',fmt(sh)+' °F']);
   if(tdt!=null)rows.push(['Target ΔT at '+S.rat+' °F DB / '+wb+' °F WB',fmt(tdt)+' °F (±3)']);
   if(sc!=null)rows.push(['Subcooling (8–14 on a TXV)',fmt(sc)+' °F']);
@@ -56,6 +56,23 @@ function renderDiag(){
   const hiS=heat?split<12:est>48,loS=heat?split>35:est<33,hiH=heat?coa>52:coa>30,loH=heat?coa<25:coa<14,shHi=sh!=null&&sh>shHiT+4,shLo=sh!=null&&sh<shLoT-3,scHi=sc!=null&&sc>16,scLo=sc!=null&&sc<5,apLo=ap!=null&&ap<60,apHi=ap!=null&&ap>100,disLo=S.tdis>0&&S.tdis<150,disHi=S.tdis>0&&S.tdis>225;
   const C=[];let pat='Normal',pill='good';
   const push=(sev,title,why,checks)=>C.push([sev,title,why,checks]);
+  const leak=['Leak search: Schraders, flares, coil U-bends, line set','Weigh the charge in after the repair, never top off by pressure alone'];
+  const drier=['Temperature drop across the filter drier (more than 3 °F = plugged)','TXV screen, stuck valve, lost bulb charge (warm bulb, valve closed)','Kinked or crushed liquid line, piston installed backward'];
+  const motor=end=>push('warn','Compressor running hot or high amps',`${apHi?'Amps '+fmt(ap)+'% of RLA. ':''}${disHi?'Discharge '+fmt(S.tdis)+' °F. ':''}${end}`,['Supply voltage under load, loose lugs, bad contactor pole','Run capacitor out of tolerance','Low superheat with liquid return washing out oil, or very high superheat overheating the motor','Hard-start kit masking a failing compressor']);
+  // (v204) In cooling, superheat and subcooling count even when the pressures look fine. These answers go by the whole numbers on the screen.
+  const txv=S.meter==='txv',shN=sh==null?null:+fmt(sh),scN=sc==null?null:+fmt(sc),under=scN!=null&&scN<5,over=scN!=null&&scN>16;
+  const nHi=!heat&&shN!=null&&(loS?shHi:shN>shHiT+4),nLo=!heat&&shN!=null&&(shN<shLoT-3||!txv&&shN<5),up=nHi&&!hiS&&(loS||!hiH);
+  const lone=!heat&&txv&&loS&&sh==null&&under; // low suction, low subcooling, no suction line temperature
+  const wrong=shN!=null&&shN<0?'Superheat below 0 can\'t be right: check the clamp, the gauge and the refrigerant picked':scN!=null&&scN<0?'Subcooling below 0 can\'t be right: check the clamp, the gauge and the refrigerant picked':S.tliq>0&&S.tliq<S.odt-2?'Liquid line reads colder than the outdoor air: check the clamp, and take the outdoor temperature in the shade at the condenser':null;
+  const cool=txv&&S.odt<70?'Under 70 °F outside: check this unit\'s lowest outdoor temperature for charging':null;
+  const warm=S.rat>80&&(txv||wb==null)?'House over 80 °F raises superheat by itself: let it cool, then read again':null; // with a wet bulb, a piston's target already follows the house
+  const fault=wrong||cool||!txv&&wb==null?'warn':'bad'; // these three can fool superheat, so Low charge and Restriction are only a Check then
+  const tgt=txv||tsh==null?'':tshRaw<5?' against a target under 5':' against a target of '+tsh,tgtLo=tshRaw<5?'':tgt;
+  const notOver=under||loS||loH; // too much refrigerant would push both pressures and subcooling up, so low superheat is something else
+  const unsure='Likely a starved coil: add the wet bulb to be sure.',coil='Superheat at the evaporator coil: 15 °F or less means the suction line added the rest',air='Filter, blower wheel, evaporator coil, blower speed tap',addS='Add suction line temperature';
+  // The headline names what is off, pressures first. The compressor answer goes under these where it used to come ahead of them.
+  const say=(sev,off,title,why,checks)=>{pill=sev;pat=[loS?'low suction':hiS?'high suction':null,loH?'low head':null,off].filter(Boolean).join(' · ');pat=pat[0].toUpperCase()+pat.slice(1);
+    push(sev,title,why,[wrong,...checks].filter(Boolean));if((apHi||disHi)&&!(loS&&(nHi||sh==null)))motor('Settle the answer above first, then look at voltage and the compressor itself.')};
   if(hiS&&loH){ pat='High suction · low head';pill='bad';
     push('bad','Compressor is not doing full work',`Evap sat ${fmt(est)} °F with only ${fmt(lift)} °F of lift. Refrigerant is moving but not being compressed hard enough. A TXV cannot cause or fix this.${apLo?' Amps at '+fmt(ap)+'% of RLA confirm it.':''}${disLo?' Discharge line is cool, which confirms it.':''}`,
       [String(S.stages)==='2'||S.stages==='u'?'Two-stage unit stuck in low stage: solenoid plug on the compressor, 24 V to it on a full call, Y2 wired, board set for the thermostat type':null,
@@ -65,11 +82,19 @@ function renderDiag(){
        S.sysType==='hp'?'Reversing valve bypassing: more than 3–5 °F between the suction line from the coil and the line leaving the valve':null,
        'Capacity mismatch: condenser tonnage vs coil and blower setting',
        '3-phase scroll running backward (light commercial): loud, swap two legs'].filter(Boolean));
-  } else if(loS&&shHi&&!scHi){ pat='Low suction · high superheat';pill='bad';
-    push('bad','Low charge',`Evap sat ${fmt(est)} °F, superheat ${sh!=null?fmt(sh):'—'} °F${sc!=null?', subcooling '+fmt(sc):''}. Starved coil with little liquid in the condenser.`,['Leak search: Schraders, flares, coil U-bends, line set','Weigh the charge in after the repair, never top off by pressure alone']);
+  } else if(loS&&shHi&&!scHi&&!(!heat&&txv&&scN>=8)){ pat='Low suction · high superheat';pill='bad';
+    push('bad','Low charge',`Evap sat ${fmt(est)} °F, superheat ${sh!=null?fmt(sh):'—'} °F${sc!=null?', subcooling '+fmt(sc):''}. Starved coil with little liquid in the condenser.`,[!heat&&sc==null?'Add liquid line temperature: it tells a low charge from a restriction':null,...leak].filter(Boolean));
   } else if(loS&&shHi&&scHi){ pat='Low suction · high superheat · high subcooling';pill='bad';
-    push('bad','Restriction',`Liquid is backing up behind something. Subcooling ${fmt(sc)} °F with superheat ${fmt(sh)} °F.`,['Temperature drop across the filter drier (more than 3 °F = plugged)','TXV screen, stuck valve, lost bulb charge (warm bulb, valve closed)','Kinked or crushed liquid line, piston installed backward']);
-  } else if(loS&&(shLo||sh==null)&&!hiH){ pat='Low suction · low superheat';pill='warn';
+    push('bad','Restriction',`Liquid is backing up behind something. Subcooling ${fmt(sc)} °F with superheat ${fmt(sh)} °F.`,drier);
+  } else if(up&&scN==null){
+    say('warn','high superheat','Superheat is high',`Superheat ${shN} °F${tgt}. It takes subcooling to tell a low charge from a restriction.`,[warm,cool,'Add liquid line temperature']);
+  } else if(up&&txv&&!loS&&!under&&!over){
+    say('warn','high superheat','Superheat is high',`Superheat ${shN} °F, subcooling ${scN} °F. A long or hot suction line can do this on a good system.`,[warm,cool,coil,'Over 15 °F there, look for a restriction: temperature drop across the filter drier (more than 3 °F = plugged), then the TXV','Subcooling against the number on the unit: well under it, look for a low charge']);
+  } else if(up&&(txv?under:!over)){
+    say(fault,txv?'high superheat · low subcooling':'high superheat','Low charge',txv?`Superheat ${shN} °F, subcooling ${scN} °F. Starved coil with little liquid in the condenser.`:`Superheat ${shN} °F${tgt}, subcooling ${scN} °F. ${tsh==null?unsure:tshRaw<5?'Starved coil. Charge this one by weight.':'Starved coil, and a piston is charged by superheat.'}`,[warm,cool,txv?'Subcooling against the number on the unit: close to it, look for a restriction instead':null,txv?coil:null,...leak]);
+  } else if(up){
+    say(fault,over?'high superheat · high subcooling':'high superheat','Restriction',over?`Liquid is backing up behind something. Subcooling ${scN} °F with superheat ${shN} °F.${!txv&&wb==null?' '+unsure:''}`:`Subcooling ${scN} °F with superheat ${shN} °F. Liquid in the condenser but a starved coil points to a restriction between them.`,[warm,cool,txv?'Subcooling against the number on the unit: well under it, look for a low charge instead':null,txv?coil:null,...drier]);
+  } else if(loS&&(shLo||sh==null)&&!hiH&&!lone){ pat='Low suction · low superheat';pill='warn';
     if(heat)push('warn','Outdoor coil starved of air',`Outdoor coil sat ${fmt(est)} °F, ${fmt(split)} °F below the outdoor air. The outdoor coil is the evaporator in heating and it is not picking up heat.`,['Frost or ice on the outdoor coil: defrost board, defrost sensor/thermostat, time setting','Outdoor fan: capacitor, motor, blade','Dirty outdoor coil, snow or leaves against it','Never read a heat pump in heating during or right after a defrost cycle']);
     else push('warn','Low airflow across the coil',`Evap sat ${fmt(est)} °F with return-to-coil split of ${fmt(split)} °F. The coil is cold but not enough air is crossing it.`,['Filter, blower wheel, evaporator coil, blower speed tap','Coil iced: shut down and thaw before any refrigerant reading means anything','Closed registers, collapsed flex, undersized return','Then re-check with the Runout and System screens']);
   } else if(hiS&&shLo&&scHi){ pat='High suction · low superheat · high subcooling';pill='warn';
@@ -78,9 +103,21 @@ function renderDiag(){
     push('bad','Overcharge or non-condensables',`Condensing ${fmt(coa)} °F over ambient with ${fmt(sc)} °F subcooling.`,['Air in the system: with the unit off and equalized to ambient, pressure above the PT value for ambient temp = non-condensables','Overcharge: recover to nameplate weight','Was the system evacuated to 500 microns?']);
   } else if(hiH){ pat='High head';pill='bad';
     if(heat)push('bad','Indoor coil not rejecting heat',`Condensing ${fmt(coa)} °F over the return air${sc!=null?' with normal subcooling':''}. In heating the indoor coil is the condenser, so this is almost always indoor airflow.`,['Filter, blower speed tap, dirty indoor coil, closed registers','Heat pump blower should run on its cooling speed or higher in heat','Auxiliary heat staged on at the same time will also raise head','Restricted liquid line or check valve']);
-    else push('bad','Condenser not rejecting heat',`Condensing ${fmt(coa)} °F over ambient${sc!=null?' with normal subcooling':''}.`,['Dirty condenser coil (wash from inside out)','Condenser fan: capacitor, motor, blade, rotation','Recirculated hot air: clearance, fence, second unit blowing into it','Restricted discharge or liquid line']);
-  } else if(apHi||disHi){ pat='Compressor overloaded';pill='warn';
-    push('warn','Compressor running hot or high amps',`${apHi?'Amps '+fmt(ap)+'% of RLA. ':''}${disHi?'Discharge '+fmt(S.tdis)+' °F. ':''}Pressures are close to normal, so look at voltage and the compressor itself.`,['Supply voltage under load, loose lugs, bad contactor pole','Run capacitor out of tolerance','Low superheat with liquid return washing out oil, or very high superheat overheating the motor','Hard-start kit masking a failing compressor']);
+    else push('bad','Condenser not rejecting heat',`Condensing ${fmt(coa)} °F over ambient${sc==null?'':under?' with low subcooling':' with normal subcooling'}.`,['Dirty condenser coil (wash from inside out)','Condenser fan: capacitor, motor, blade, rotation','Recirculated hot air: clearance, fence, second unit blowing into it','Restricted discharge or liquid line']);
+  } else if(nLo&&over&&!loS&&!loH){
+    if(txv)say('warn','low superheat · high subcooling','Overcharged or TXV flooding',`Liquid is reaching the compressor. Subcooling ${scN} °F, superheat ${shN} °F.`,[cool,'Subcooling over the number on the unit: recover to the nameplate charge by weight','TXV bulb loose, uninsulated, or external equalizer not connected']);
+    else say('warn','low superheat · high subcooling','Overcharged',`Subcooling ${scN} °F, superheat ${shN} °F${tgtLo}. Too much refrigerant for the air across the coil.`,['Recover to the nameplate charge by weight','Then the piston: wrong size or not seated']);
+  } else if(nLo){
+    say('warn','low superheat','Superheat is low',txv?`Superheat ${shN} °F. Flooded coil: more refrigerant than the air across it can boil off. Near 0, liquid reaches the compressor.`:shN<5?`Superheat ${shN} °F${tgtLo}. Under 5 is too low on any piston: liquid can reach the compressor.`:notOver?`Superheat ${shN} °F${tgtLo}. Flooded coil: more refrigerant than the air across it can boil off.`:`Superheat ${shN} °F${tgtLo}: too much refrigerant for the air across the coil.`,
+      ['Airflow first: filter, blower wheel, evaporator coil, blower speed tap',
+       sc==null?'Add liquid line temperature':null,
+       txv||notOver?null:tsh!=null&&tshRaw>=5?`Then too much refrigerant: recover until superheat is up to ${tsh} °F`:'Then too much refrigerant: recover to the nameplate charge by weight',
+       txv?'Then the TXV: bulb loose or uninsulated, equalizer not connected, valve stuck open':'Then the piston: wrong size or not seated']);
+  } else if(!heat&&txv&&!nHi&&under&&!hiS){
+    say('warn','low subcooling','Subcooling is low',`Subcooling ${scN} °F. Compare it with the subcooling number on the unit first, each unit has its own. Well under it usually means a low charge.`,[sh==null?addS:null,loS?air:null,lone?'Coil iced: shut down and thaw before any refrigerant reading means anything':null,cool,...leak]);
+  } else if(!heat&&txv&&!nHi&&over&&!loH){
+    say('warn','high subcooling','Subcooling is high',`Subcooling ${scN} °F. Compare it with the subcooling number on the unit first, each unit has its own. ${loS?'With low suction too, check airflow and the filter drier before taking refrigerant out.':'Well over it usually means too much refrigerant.'}`,[sh==null?addS:null,loS?air:null,cool,drier[0],loS?null:'Recover to the nameplate charge by weight']);
+  } else if(apHi||disHi){ pat='Compressor overloaded';pill='warn';motor('Pressures are close to normal, so look at voltage and the compressor itself.');
   } else if(loS||hiS||loH){ pat=[loS?'Low suction':hiS?'High suction':null,loH?'Low head':null].filter(Boolean).join(' · ');pill='warn';
     push('warn','Mixed pattern',`Evap sat ${fmt(est)} °F, condensing ${fmt(coa)} °F over ambient. The pressures are off but superheat and subcooling don\'t point one way yet.`,[sh==null?'Add suction line temperature':null,sc==null?'Add liquid line temperature':null,'Re-check after 15 minutes of steady run with the condenser clean and the filter in','Confirm outdoor temperature was taken in the shade at the condenser inlet'].filter(Boolean));
   } else { pat='Pressures in range';pill='good';
