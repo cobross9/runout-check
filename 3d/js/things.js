@@ -10,6 +10,7 @@ export class Thing {
    * kind   'cabinet' | 'door' | 'in' (inside a cabinet) | 'rest' (everything else)
    * unit   'unit' or 'coil': what a cabinet, a door or an inside part belongs to; null for the rest
    * mark   the name its mark has in S.bStat, when that is not its id
+   * before = true: it hangs in front of its unit and goes when that opens (set after making it)
    */
   constructor({ id, name = '', kind = 'rest', unit = null, mark = id }) {
     Object.assign(this, { id, name, kind, unit, mark });
@@ -18,6 +19,7 @@ export class Thing {
     this.picks = [];                      // light stand-in shapes for the finger, never drawn
     this.box = new THREE.Box3();          // round it, in the picture's own inches
     this.fade = new Num(0, SPEED.fade, .002);   // 0 solid, 1 almost gone: something else is picked, or see-through
+    this.core = new Num(0, SPEED.fade, .002);   // the same for what a cabinet has inside (wires, the panel of the board): see-through leaves that solid
     this.touch = new Num(0, SPEED.touch, .004); // a finger is on it
     this.lit = new Num(0, SPEED.fade, .002);    // it is the picked one
     this.warn = new Num(0, SPEED.fade, .002);   // marked "needs attention"
@@ -29,7 +31,7 @@ export class Thing {
   add(mesh, surface) { if (surface) mesh.userData.surface = surface; mesh.userData.thing = this; this.group.add(mesh); this.meshes.push(mesh); return mesh; }
   /** One stand-in shape for the finger (300 triangles at most). It must sit where the drawn part sits. */
   pick(mesh) { mesh.userData.thing = this; this.picks.push(mesh); return mesh; }
-  numbers() { return [this.fade, this.touch, this.lit, this.warn, this.ghost]; }
+  numbers() { return [this.fade, this.core, this.touch, this.lit, this.warn, this.ghost]; }
 }
 
 export class World {

@@ -71,12 +71,12 @@ export class Look {
     if (this.world) this.scene.remove(this.world.group);
     this.world = world; this.scene.add(world.group); world.group.updateMatrixWorld(true); if (world.job) this.surfaces.job.set(world.job);
     for (const t of world.things) {
-      t.u ||= thingNumbers(); t.u.uState.value.w = 0; t.inner ||= { ...t.u, uState: { value: new THREE.Vector4(1, 0, 0, 1) } };
+      t.u ||= thingNumbers(); t.u.uState.value.w = 0; t.inner ||= { ...t.u, uState: { value: new THREE.Vector4(1, 0, 0, 1) } }; t.coreU ||= { ...t.inner, uFade: { value: 0 } };
       t.shade ||= { value: 1 }; t.mats ||= {};
       t.casts ||= shadowMaterial(t.shade);
       for (const m of t.meshes) {
-        const d = m.userData, inside = t.kind === 'in' || !!d.inside, key = d.surface + (inside ? '|in' : '') + (d.picture ? '|' + d.picture.uuid : '');
-        d.pair = t.mats[key] ||= this.surfaces.pair(d.surface, { u: inside ? t.inner : t.u }, d.picture || null);
+        const d = m.userData, inside = t.kind === 'in' || !!d.inside, core = d.core && t.kind === 'cabinet', key = d.surface + (core ? '|core' : inside ? '|in' : '') + (d.picture ? '|' + d.picture.uuid : '');
+        d.pair = t.mats[key] ||= this.surfaces.pair(d.surface, { u: core ? t.coreU : inside ? t.inner : t.u }, d.picture || null);
         m.material = d.pair.solid; m.castShadow = m.receiveShadow = !d.flat; m.customDepthMaterial = t.casts; fill(m);
       }
     }
@@ -205,12 +205,16 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       const u = t.unit && W.units[t.unit], open = u ? u.open.x : 0;
       let o = 1 - .9 * t.fade.x; if (t.kind === 'door') o *= 1 - ease((open - .45) / .5); o *= 1 - .74 * t.ghost.x * (1 - t.fade.x * .6); o = Math.max(o, .3 * t.touch.x);
       t.solid = o > .998; t.hidden = o < .004;
-      t.u.uTouch.value = t.touch.x; t.u.uLit.value = t.lit.x; t.u.uFade.value = t.fade.x;
+      t.u.uTouch.value = t.touch.x; t.u.uLit.value = t.lit.x; t.u.uFade.value = t.fade.x; t.coreU.uFade.value = t.core.x;
       const A = t.warn.x, M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x)); } else m.w = 0;
       const w = W.see.x; for (const s of [t.u.uState.value, t.inner.uState.value]) { s.x = (1 - open) * (1 - w); s.y = open * (1 - w); s.z = w; }
       t.shade.value = (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - .45) / .5) : 1);
       if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
-      for (const mesh of t.meshes) { const p = mesh.userData.pair; if (!p) continue; mesh.material = t.solid ? p.solid : p.faded; if (!t.solid) p.faded.opacity = o; mesh.layers.set(t.solid ? 0 : 1); mesh.visible = !t.hidden; }
+      const q = 1 - .9 * t.core.x;
+      for (const mesh of t.meshes) {
+        const p = mesh.userData.pair; if (!p) continue; const v = mesh.userData.core && t.kind === 'cabinet' ? q : o, solid = v > .998;
+        mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : 1); mesh.visible = v >= .004;
+      }
     }
     if (key !== this.shadowKey) { this.shadowKey = key; this.renderer.shadowMap.needsUpdate = true; }
   }

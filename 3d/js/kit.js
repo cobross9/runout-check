@@ -29,15 +29,15 @@ function ready(o) {
 
 /**
  * Puts a piece in the world. at: where its own zero goes. turn: degrees about Z (-90 = lying with its air to the right). pose: which of the hanging
- * things to show ('right', 'left' or 'stand'). name(part, name): another name for a part, if wanted.
+ * things to show ('right', 'left' or 'stand'). core: these are the insides, solid when the cabinet is seen through. name(part, name): another name for a part, if wanted.
  */
-export function place(world, objects, { at = [0, 0, 0], turn = 0, pose = turn === 0 ? 'stand' : turn < 0 ? 'right' : 'left', rename = null, skip = null } = {}) {
+export function place(world, objects, { at = [0, 0, 0], turn = 0, pose = turn === 0 ? 'stand' : turn < 0 ? 'right' : 'left', rename = null, skip = null, core = false } = {}) {
   const M = new THREE.Matrix4().makeRotationZ(turn * Math.PI / 180).setPosition(...at), fresh = {};
   for (const o of objects) {
     const d = o.userData; if (d.pose && d.pose !== pose || skip && skip(d)) continue;
     let t = world.by[d.part] || fresh[d.part];
     if (!t) { const like = d.pick ? objects.find(q => !q.userData.pick && q.userData.part === d.part)?.userData || d : d; t = fresh[d.part] = new Thing({ id: d.part, name: (rename && rename(d.part)) ?? like.name ?? '', kind: like.kind || 'rest', unit: like.unit || null, mark: like.mark || d.part }); }
-    const m = new THREE.Mesh(d.used && !d.pick ? again(o.geometry) : o.geometry, o.material); d.used = true; Object.assign(m.userData, d); m.applyMatrix4(M.clone().multiply(o.matrixWorld)); m.updateMatrixWorld();
+    const m = new THREE.Mesh(d.used && !d.pick ? again(o.geometry) : o.geometry, o.material); d.used = true; Object.assign(m.userData, d); if (core) m.userData.core = true; m.applyMatrix4(M.clone().multiply(o.matrixWorld)); m.updateMatrixWorld();
     if (d.pick) { m.material = stand; t.pick(m); if (world.by[d.part]) world.picks.add(m); } else t.add(m);
     if (d.away) t.group.userData.away = new THREE.Vector3(...d.away).applyMatrix4(new THREE.Matrix4().makeRotationZ(turn * Math.PI / 180)).toArray();
   }
