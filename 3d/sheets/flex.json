@@ -1310,6 +1310,11 @@
    "how": "unconfirmed",
    "doc": "TRY"
   },
+  "film_soft_px": {
+   "v": 1.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
   "tile_gain": {
    "v": 2.5,
    "how": "unconfirmed",
