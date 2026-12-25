@@ -59,7 +59,7 @@ export class Flow {
     for (const id in all.units) all.units[id].open.to = isOpen(st, id) ? 1 : 0;
     for (const t of all.things) {
       const shell = t.kind === 'cabinet' || t.kind === 'door', beside = st.open && (!t.unit || !isOpen(st, t.unit)), m = this.mark(t);
-      const k = picked ? (t === picked ? 0 : 1) : beside ? .45 : t.before && isOpen(st, t.unit) ? 1 : 0; t.fade.to = Math.max(t.faint || 0, st.see && shell ? .86 : 0, k); t.core.to = k;
+      const k = picked ? (t === picked ? 0 : 1) : beside && t.id === 'vent' && st.open === 'coil' ? .72 : t.before && isOpen(st, t.unit) ? 1 : 0; t.fade.to = Math.max(t.faint || 0, st.see && (shell || t.before) ? .86 : 0, k); t.core.to = k;
       t.lit.to = t === picked ? 1 : 0; t.warn.to = m === 'attn' ? 1 : 0; t.ghost.to = m === 'missing' ? 1 : 0;
     }
   }

@@ -24,6 +24,7 @@ export class Look {
     this.surfaces = new Surfaces(r);
     this.key = new THREE.DirectionalLight('#ffefd9', 3.3); this.key.castShadow = true; this.key.shadow.mapSize.set(4096, 4096); this.key.shadow.normalBias = .05;
     this.key.layers.enableAll(); this.scene.add(this.key, this.key.target);
+    this.brow = new THREE.DirectionalLight('#f4f6ff', 0.3); this.brow.layers.enableAll(); this.scene.add(this.brow, this.brow.target);      // the small lamp on the viewer's forehead: it goes where the eye goes, so it needs no shadows
     this.world = null; this.lay = []; this.shadowKey = '';
     /* depth of a faded thing first, so that only its nearest surface shows, not everything behind it */
     this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
@@ -41,11 +42,12 @@ export class Look {
   /** The attic, ready for mirroring at every roughness. The work lamp is not in it: its light, its gleam and its shadows come from the lamp itself. */
   surroundings() {
     const room = this.room = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(500, 64, 32), new THREE.MeshBasicMaterial({ map: this.sky, side: THREE.BackSide, toneMapped: false }));
-    ball.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 d=normalize(vDir);diffuseColor.rgb=texture2D(map,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb;float g=max(0.,-d.y);vec2 q=d.xz/max(g,.02)*30.;diffuseColor.rgb+=mix(vec3(.60,.46,.31),vec3(.76,.73,.69),smoothstep(38.,60.,abs(q.y)))*.1/(1.+dot(q,q)/20000.)*smoothstep(0.,.08,g);').replace('#include <common>', '#include <common>\nvarying vec3 vDir;');
+    ball.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 d=normalize(vDir);diffuseColor.rgb=texture2D(map,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb;float g=max(0.,-d.y);vec2 q=d.xz/max(g,.02)*30.;diffuseColor.rgb+=mix(vec3(.60,.46,.31),vec3(.76,.73,.69),smoothstep(38.,60.,abs(q.y)))*.1/(1.+dot(q,q)/20000.)*smoothstep(0.,.08,g);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),diffuseColor.rgb,.5);').replace('#include <common>', '#include <common>\nvarying vec3 vDir;');
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir=position;'); };
     const sheet = (w, h, dir, far, color, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(...dir).normalize().multiplyScalar(far); m.lookAt(0, 0, 0); room.add(m); };
     room.add(ball);
-    sheet(230, 120, [-.75, .42, .8], 210, '#e9efff', .42); sheet(150, 90, [.55, .30, 1], 230, '#ffe9cf', .24);      // two pale sheets behind the viewer, as a photographer hangs them, so that metal has something to mirror
+    sheet(230, 120, [-.75, .42, .8], 210, '#eef1fb', .62); sheet(150, 90, [.55, .30, 1], 230, '#fff0dd', .42);      // two pale sheets behind the viewer, as a photographer hangs them, so that metal has something to mirror
+    for (const [w, d] of [[30, [.17, -.02, 1]], [26, [-.30, 0, 1]], [40, [-.95, 0, .8]], [40, [.8, 0, .7]]]) sheet(w, 280, d, 205, '#fff', .012);                  // and dark uprights between them: bare metal runs from nearly black to nearly white
     this.envMap?.dispose(); this.envMap = new THREE.PMREMGenerator(this.renderer).fromScene(room, .012, 1, 1000, { size: 256 });      // a touch soft, so that the grain of the roof boards does not streak the foil
     this.scene.environment = this.envMap.texture; this.surfaces.all.uSky.value = this.envMap.texture;
   }
@@ -104,8 +106,8 @@ export class Look {
     for (const t of W.things) if (t.kind === 'door') t.group.visible = false;
     this.room.add(W.group);
     for (const t of parts) {
-      t.group.visible = false; t.box.getCenter(at); const p = pm.fromScene(this.room, 0, .3, 1000, { size: 256, position: at }); t.group.visible = true; this.probed.push(p);
-      for (const [key, q] of Object.entries(t.mats)) if (key.includes('|in')) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY; m.needsUpdate = true; }
+      t.group.visible = false; t.box.getCenter(at); const p = pm.fromScene(this.room, .03, .3, 1000, { size: 256, position: at }); t.group.visible = true; this.probed.push(p);
+      for (const [key, q] of Object.entries(t.mats)) if (key.includes('|in')) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY * 1.9; m.needsUpdate = true; }
     }
     this.scene.add(W.group); for (const t of W.things) t.group.visible = true; for (const [m, x, l] of kept) { m.material = x; m.layers.mask = l; }
     pm.dispose();
@@ -122,7 +124,7 @@ export class Look {
     for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(s.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, -v.z); z1 = Math.max(z1, -v.z); }
     Object.assign(s, { left: x0, right: x1, bottom: y0, top: y1, near: Math.max(1, z0 - 5), far: z1 + 5 }); s.updateProjectionMatrix();
     const A = this.surfaces.all; A.uLamp.value.set(1 / (x1 - x0), 1 / (y1 - y0), s.far - s.near, LAMP_SIZE); A.uLampAxes.value.setFromMatrix4(s.matrixWorldInverse);
-    { const D = Math.max(150, R * 1.5), m = this.world.lampAt || c; A.uPool.value.set(m.x + LAMP.x * D, m.y + LAMP.y * D, m.z + LAMP.z * D, D); }
+    { const D = 112, m = this.world.lampAt || c; A.uPool.value.set(m.x + LAMP.x * D, m.y + LAMP.y * D, m.z + LAMP.z * D, D); }
     this.renderer.shadowMap.needsUpdate = true;
   }
 
@@ -205,16 +207,16 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     }
     for (const t of W.things) {
       const u = t.unit && W.units[t.unit], open = u ? u.open.x : 0;
-      let o = 1 - .9 * t.fade.x; if (t.kind === 'door') o *= 1 - ease((open - .45) / .5); o *= 1 - .74 * t.ghost.x * (1 - t.fade.x * .6); o = Math.max(o, .3 * t.touch.x);
+      let o = 1 - (t.before ? 1 : .9) * t.fade.x; if (t.kind === 'door') o *= 1 - ease((open - .45) / .5); o *= 1 - .74 * t.ghost.x * (1 - t.fade.x * .6); o = Math.max(o, .3 * t.touch.x);
       t.solid = o > .998; t.hidden = o < .004;
       t.u.uTouch.value = t.touch.x; t.u.uLit.value = t.lit.x; t.u.uFade.value = t.fade.x; t.coreU.uFade.value = t.core.x;
       const A = t.warn.x, M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x)); } else m.w = 0;
       const w = W.see.x; for (const s of [t.u.uState.value, t.inner.uState.value]) { s.x = (1 - open) * (1 - w); s.y = open * (1 - w); s.z = w; }
-      t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - .45) / .5) : 1);
+      t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - .45) / .5) : t.before ? 1 - ease(t.fade.x) : 1);
       if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
       const q = 1 - .9 * t.core.x;
       for (const mesh of t.meshes) {
-        const p = mesh.userData.pair; if (!p) continue; const v = mesh.userData.core && t.kind === 'cabinet' ? q : o, solid = v > .998;
+        const p = mesh.userData.pair; if (!p) continue; let v = mesh.userData.core && t.kind === 'cabinet' ? q : o; if (mesh.userData.surface === 'label') v **= 1.9; const solid = v > .998;      // strong print goes sooner than the sheet it is on
         mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : mesh.userData.cutout ? 2 : 1); mesh.visible = v >= .004;
       }
     }
@@ -226,6 +228,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     this.surfaces.all.uFew.value = fine ? 0 : 1;
     const r = this.renderer, c = this.camera, S = this.scene, W = this.world; if (!W) { r.setRenderTarget(null); r.render(S, c); return; }
     if (r.shadowMap.needsUpdate) { c.layers.enableAll(); S.overrideMaterial = this.depthOnly; r.setRenderTarget(this.tiny); r.render(S, c); S.overrideMaterial = null; }        // the shadow picture sees every layer
+    { const e = c.matrixWorld.elements, d = this.brow.position; c.updateMatrixWorld(); for (let k = 0; k < 3; k++) d.setComponent(k, e[8 + k] + .16 * e[4 + k] - .1 * e[k]); }      // from just above the eye
     r.setRenderTarget(null); r.info.reset(); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
     if (W.things.some(t => !t.solid && !t.hidden)) {
       r.autoClear = false; S.background = null; c.layers.set(1); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null;

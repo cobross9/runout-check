@@ -3,7 +3,7 @@
 The pictures below are CC0 (public domain). They ask for no credit; this list records where each one came from.
 They were made smaller and saved as WebP. Files are in surfaces/.
 
-- Metal037 (ambientCG), https://ambientcg.com/a/Metal037, license CC0 1.0 (https://docs.ambientcg.com/license/): galv-c.webp, galv-n.webp, galv-r.webp
+- Metal037 (ambientCG), https://ambientcg.com/a/Metal037, license CC0 1.0 (https://docs.ambientcg.com/license/): galv-r.webp
 - Metal009 (ambientCG), https://ambientcg.com/a/Metal009, license CC0 1.0 (https://docs.ambientcg.com/license/): alum-n.webp, alum-r.webp
 - Foil001 (ambientCG), https://ambientcg.com/a/Foil001, license CC0 1.0 (https://docs.ambientcg.com/license/): foil-n.webp
 - Foil003 (ambientCG), https://ambientcg.com/a/Foil003, license CC0 1.0 (https://docs.ambientcg.com/license/): foilsoft-n.webp
