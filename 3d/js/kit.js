@@ -6,7 +6,8 @@ import { MeshoptDecoder } from '../../vendor/three/libs/meshopt_decoder.module.j
 import { Thing } from './things.js';
 
 const HOME = new URL('../models/', import.meta.url).href, kept = {}; let list;
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+/* the files' pictures as plain images: the kind the loader would take (ImageBitmap) comes back black in Safari when the iPad has taken the graphics away for a while */
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(p => { p.textureLoader = new THREE.TextureLoader(); return { name: 'pictures' }; });
 
 /** Loads one piece, once. */
 export function piece(name) {
