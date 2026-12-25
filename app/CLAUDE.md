@@ -121,3 +121,60 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 - `git diff` against 3223c07 lists only files in `app/`.
 - Nothing in `app/` has a logo, a brand's own wording, or a table from an ACCA or ASHRAE book.
 - This file holds the rules above for the next session.
+
+## Where it stands
+
+Step 1 is built, on `new-app` only. Not published. Steps 2 to 4 aren't started, and nothing on a page hints at them.
+
+## How it's put together
+
+Plain files, loaded in order by `index.html`. Every script starts `(RC => {` and ends `})(window.RC = window.RC || {});`, so everything hangs off `RC`.
+
+- `js/rules/`: the live app's rules without their page parts, each with a note of where its numbers came from. `cooling.js` keeps the live app's own names and lines word for word, so the check can compare them. No page shows them raw except as lines to look at.
+- `js/answers.js`: what this app calls each answer, what to look at, what to pick. `js/words.js`: parts, problems, what the customer reads, the lines on an option.
+- `js/checks.js`: the checks and their questions, in order, and which ones are asked only when they'd change the answer.
+- `js/plate.js`: what a model number says (uses the live `js/nomen.js`). `js/hear.js`: numbers said or pasted.
+- `js/call.js`: a call, its problems, its options, and what's learned when it's finished. `js/store.js`: saving. `js/nav.js`: addresses and Back. `js/ui.js`: drawing. `js/pics.js`: which picture. `js/app.js`: what every page shares. `js/start.js`: opening, taps, typing, the offline copy.
+- `js/pages/`: a page is a function in `RC.pages`, named by the first part of its address (`#/about/1.cap` is `RC.pages.about('1.cap')`). A tap is `data-go` (an address) or `data-act` (a function in `RC.acts`), typing is `data-in` (`RC.inputs`), a small window is in `RC.windows`.
+- Drawing only touches what changed. A field that's being typed in must stay the same field, or the keyboard closes in the middle of a word.
+- Saved: the database `rc2-app` (`now` holds the call on the screen, what was learned, the last models used, and `aside`, a call that couldn't be shown; `done` holds finished calls), and `rc2-trail` for a reload. The offline copy is the cache `rc2-app-<version>`.
+
+**When a file in `app/` changes, or the live `js/nomen.js` does:** raise the version in two places, `VERSION` in `sw.js` and `<meta name="version">` in `index.html`. A new file also goes in `FILES` in `sw.js`. `app/tests/files.js` says when one was forgotten.
+
+## The checks
+
+They need Node and Playwright, which Claude's cloud computer has and the owner's laptop doesn't. They're no part of the app. Run each from the repo's folder; most take under half a minute.
+
+- `node app/tests/files.js`: version, offline list, saved names, no outside address, nothing that must not be in here, nothing changed outside `app/`.
+- `node app/tests/same-answers.js 6000 11`: random readings on all five refrigerants, capacitors, gas and static against v205's own code. Use another last number each time.
+- `node app/tests/plates.js` and `node app/tests/say.js`: model numbers and spoken readings against the live app.
+- `node app/tests/calls.js`: whole calls tapped through at both sizes. `node app/tests/typing.js`: every field, letter by letter.
+- `node app/tests/pages.js phone ipad`: opens over 500 pages at each size and says what's cut off, covered or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. `PICTURES=<folder outside the repo>` keeps a picture of each.
+- `node app/tests/saving.js`: tries to lose a call. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later. `node app/tests/monkey.js 3000 1`: taps at random.
+- `node app/tests/ask.js cool suction=118 head=332 outdoor=85`: asks the rules one thing.
+- There's no Safari here. Everything was checked in Chrome's engine at the iPad's size, so what's special to an iPad needs a look on the real one: its keyboard, the microphone, the home-screen icon, and no signal.
+
+## Settled while building step 1
+
+- **Typing.** A number stays beside the call until Next puts it in. Back drops it, and closing the app keeps it. The keyboard's Next goes to the next field, and its Done presses the big button.
+- **Tapping.** The big button ignores a second tap in the first 0.3 seconds of a new page, and nothing counts while the browser is still going back. The device's Back closes an open window first.
+- **Found.** More than 3 problems are laid out in rows of 3 (4 of them two by two). When the steps don't fit at 44 wide on the phone, the problems share one tap at the top that opens Found.
+- **Options.** At most 6. "+ Another mid-range" copies the one it's on, right after it. A price goes on the same line in every option of that system, and on another system's line of the same name only when that one has none. Changed words go to the same line in every option. With nothing on the options yet, Options opens the page that changes them.
+- **Units.** With a model it doesn't know, the first choice (Condenser, Gas furnace) starts picked.
+- **Put a call back** has a quiet Delete, on the phone only.
+- **Numbers.** 0.38 and not .38, a real minus sign, and air moved rounded to 10 CFM.
+- **Nothing gets thrown away.** A saved call that can't be shown opens from its call page, and if that fails it's put aside whole. If the storage can't be read, nothing is written over it.
+- **Names the owner hasn't seen yet** (added in the same style, ask before changing the approved ones): Check the zone panel, Temperature rise is too high, Temperature rise is right, A dump zone takes the extra air, The bypass keeps up, The pressures are too low to read, Need both pressures, Need the refrigerant.
+
+## Know this before testing on a device
+
+- The address needs its last slash. With the live app's worker on the device, `…/runout-check/app` without it shows an error page, and that can't be fixed from inside `app/`.
+- On the iPad the home-screen icon has storage of its own. Open it from there once with signal, until the empty call says "Ready with no signal", before trying it without.
+
+## What step 2 needs
+
+- The reader is `js/label.js` with `vendor/tesseract/` (about 9 MB in all; one of the two cores is used, whichever the device can run). Add them to `LIVE` in `sw.js`, the way `js/nomen.js` is, and only say "Ready with no signal" once they're in.
+- `index.html`'s content rule has to let the reader run: `worker-src 'self' blob:` and `script-src 'self' 'wasm-unsafe-eval'`. Nothing wider.
+- `js/specs.js` holds brands' parts lists, so don't load it. Make a file in `app/` with only its model numbers, and a check that nothing else came along.
+- The live app's scan, its result and its lessons are in `src/label`, photos in `src/photos`. Keep the lessons under a name of this app's own.
+- Type the plate becomes the design's Scan plate, with typing still one tap away. The photo buttons and the Photos row come back.
