@@ -17,13 +17,14 @@ export const SURFACES = {
   paint: { c: 'job', r: .3, m: 0, n: ['wrinkle-n', .27], tile: 3, dust: .34, smudge: .45 },   // baked enamel over a fine wrinkle
   embossed: { c: 'job', r: .32, m: 0, n: ['wrinkle-n', .26], tile: 3.4, dust: .4, smudge: .4 },   // the coil case's paint, wrinkled deeper
   galv: { c: '#c6d0da', r: .24, m: .92, map: ['galv-c', ZINC, .15], n: ['galv-n', .13], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
-  galvnew: { c: '#d2dce6', r: .23, m: .7, map: ['galv-c', ZINC, .7], n: ['galv-n', .1], rm: ['galv-r', .5, .25], tile: 20, dust: .16, smudge: .5, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
+  galvnew: { c: '#d2dce6', r: .33, m: .7, map: ['galv-c', ZINC, .5], n: ['galv-n', .14], rm: ['galv-r', .5, .4], tile: 7.5, dust: .2, smudge: .25, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
   galvold: { c: '#a8b1ba', r: .3, m: .9, map: ['galv-c', ZINC, .25], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
   sheet: { c: '#969a9c', r: .5, m: .82, map: ['galv-c', ZINC, .5], n: ['galv-n', .14], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
   alum: { c: '#d2d6da', r: .35, m: .96, n: ['alum-n', .14], rm: ['alum-r', .47, .5], tile: 9, dust: .3, smudge: .3 },
   stainless: { c: '#cfc9c2', r: .35, m: .94, rm: ['alum-r', .47, .4], tile: 9, dust: .2, smudge: .4 },
   zinc: { c: '#ced1d4', r: .28, m: 1, dust: .08, smudge: .35 },
+  satin: { c: '#ced1d4', r: .45, m: .85, dust: .08, smudge: .35 },      // half dull gray metal: a valve's power head, silver solder
   steel: { c: '#8b8d90', r: .5, m: .85, dust: .4, smudge: .4 },
   castalum: { c: '#d2d4d5', r: .5, m: .85, n: ['peel-n', .2], tile: .5, dust: .3, smudge: .2 },
   diecast: { c: '#b4b6b8', r: .48, m: .85, n: ['peel-n', .2], tile: .25, dust: .25, smudge: .2 },   // small die castings: a gas valve's body
@@ -33,8 +34,8 @@ export const SURFACES = {
   rubber: { c: '#26272a', r: .78, m: 0, n: ['foam-n', .6], tile: 5, dust: .5, smudge: .1 },
   wire: { c: '#ffffff', r: .48, m: 0, dust: .25, smudge: .1 },
   hose: { c: '#ffffff', r: .4, m: 0, dust: .3, smudge: .1 },
-  stub: { c: '#e2e6e9', r: .24, m: .5, n: ['alum-n', .7], rm: ['alum-r', .47, 1.6], tile: 2.3, turn: 1, dust: .03, smudge: 1.3 },   // drawn copper pipe with its color in the tint: fine lines along it, a long uneven glare
-  tube: { c: '#eceef0', r: .3, m: 1, n: ['alum-n', .25], rm: ['alum-r', .47, .7], tile: 4, turn: 1, dust: .1, smudge: .3 },   // drawn aluminum tube
+  stub: { c: '#f4f2ee', r: .3, m: .75, n: ['alum-n', .5], rm: ['alum-r', .47, 1.6], tile: 2.3, turn: 1, dust: .03, smudge: 1.3 },   // drawn copper pipe with its color in the tint: fine lines along it, a long uneven glare
+  tube: { c: '#eceef0', r: .35, m: .93, n: ['alum-n', .25], rm: ['alum-r', .47, .7], tile: 4, turn: 1, dust: .1, smudge: .3 },   // drawn aluminum tube
   copper: { c: '#eab597', r: .30, m: 1, n: ['alum-n', .1], tile: 6, dust: .15, smudge: .5 },
   copperold: { c: '#b98263', r: .45, m: .95, dust: .2, smudge: .6 },
   brass: { c: '#e2cb8e', r: .36, m: 1, dust: .15, smudge: .4 },
