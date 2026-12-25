@@ -7,7 +7,7 @@ const SIZE = {
   deckThick: .719, deckSheetLong: 96, deckSheetWide: 48, deckGap: .125, deckEdgeRadius: .03, deckPlies: 7, deckLipAtSeam: .04, deckPastRow: 10,
   deckMemberEvery: 24, deckNailsAtEdges: 6, deckNailsBetween: 12, deckNailFromEdge: .375, deckNailHeadDia: .28,
   rimThick: 1.5, rimHigh: 5.5, rimPastDeck: .05, joistEdgeRadius: .12, standWide: 8.25,
-  stampLong: 5, stampWide: 3, laneWide: 20, masticDropRadius: [.45, .22, .13], crumbs: 90, crumbAcross: [.03, .1],
+  stampLong: 5, stampWide: 3, laneWide: 20, masticDropRadius: [.45, .22, .13], masticDropHigh: .1, scuffs: 34, crumbs: 130, crumbAcross: [.03, .1],
   screwHexAcross: .25, screwHexHigh: .103, screwWasherDia: .335, screwWasherThick: .025, screwLong: .75, screwThreadDia: .164, screwPitch: .0556,
 };
 
@@ -77,9 +77,10 @@ export function picture(source, repeat = false) {
 // ------------------------------------------------------------------------------------------------ lumber
 /**
  * One board. at = the middle of its start; way = 'x' or 'z', the way it runs; wide across, high up. Its long edges are rounded, its ends sawn.
- * step = inches between its rings of points: small where it is seen. ends = the Shape for the end grain, or null when nobody sees the ends.
+ * step = inches between its rings of points: small where it is seen. ends = the Shape for the end grain, or null when nobody sees the ends;
+ * cell = which of the six pictures of endGrain() its first end shows (the other end shows the next one).
  */
-function board(S, { at, way, long, wide, high, r = SIZE.joistEdgeRadius, step = 2, seed = 1, tint = '#F9EED3', bow = .04, ends = null }) {
+function board(S, { at, way, long, wide, high, r = SIZE.joistEdgeRadius, step = 2, seed = 1, tint = '#F9EED3', bow = .04, ends = null, cell = 0 }) {
   const d = dice(seed), waves = hills(seed + 7), u0 = d() * 400, v0 = d() * 400, base = tone(tint), P = [], W = wide / 2, H = high / 2,
     round = r > 0 ? 3 : 0;
   /* its outline: four rounded corners, and a few points on the flat sides too, because the soft shadows sit on the points */
@@ -87,7 +88,7 @@ function board(S, { at, way, long, wide, high, r = SIZE.joistEdgeRadius, step = 
     for (let k = 0; k <= round; k++) {
       const t = (q + (round ? k / round : .5)) * Math.PI / 2, s = Math.sin(t), c = Math.cos(t); P.push([a * (W - r) + s * r, b * (H - r) + c * r, s, c]);
     }
-    const n = Math.floor((q % 2 ? wide : high) / 1.3), [e, f] = corner[(q + 1) % 4], w = W - (q % 2 ? r : 0), h = H - (q % 2 ? 0 : r),
+    const n = Math.floor((q % 2 ? wide : high) / 1.8), [e, f] = corner[(q + 1) % 4], w = W - (q % 2 ? r : 0), h = H - (q % 2 ? 0 : r),
       t = (q + 1) * Math.PI / 2;
     for (let k = 1; k < n; k++) P.push([mix(a * w, e * w, k / n), mix(b * h, f * h, k / n), Math.sin(t), Math.cos(t)]);
   });
@@ -98,7 +99,7 @@ function board(S, { at, way, long, wide, high, r = SIZE.joistEdgeRadius, step = 
     const w = bow * waves(s * .03, 1.5), y = at[1] + b + bow * .6 * waves(s * .025, 9.5);
     return way === 'x' ? T.point(at[0] + s, y, at[2] - a - w, ns, nb, -na, u, v, t) : T.point(at[0] + a + w, y, at[2] + s, na, nb, ns, u, v, t);
   };
-  const first = S.k, cut = .035, f = 1 - cut / Math.min(W, H),
+  const first = S.k, cut = .02, f = 1 - cut / Math.min(W, H),
     place = i => i === 0 ? 0 : i === n + 2 ? long : i === 1 ? cut : i === n + 1 ? long - cut : (i - 1) * long / n;
   // the first and last ring make the small broken edge of the saw cut
   for (let i = 0; i <= n + 2; i++) {
@@ -106,29 +107,41 @@ function board(S, { at, way, long, wide, high, r = SIZE.joistEdgeRadius, step = 
     for (let k = 0; k <= m; k++) {
       const [a, b, na, nb] = P[k % m], q = .5 + .5 * waves(s * .11, k * .31 + 20);
       put(S, s, a * k0, b * k0, na * k1, nb * k1, end ? (i ? .7 : -.7) : 0, u0 + s, v0 + along[k],
-        base.map(c => c * (.93 + .07 * q)));
+        base.map(c => c * (end ? .72 : .93 + .07 * q)));
     }
   }
   for (let i = 0; i < n + 2; i++) for (let k = 0; k < m; k++) { const a = first + i * (m + 1) + k; S.quad(a, a + m + 1, a + m + 2, a + 1); }
   // end grain: the rings of the tree, from its own picture
   if (ends) for (const e of [0, 1]) {
-    const s = e * long, ns = e ? 1 : -1, mid = put(ends, s, 0, 0, 0, 0, ns, .5, .5, base);
-    const ring = P.map(([a, b]) => put(ends, s, a * f, b * f, 0, 0, ns, .5 + a / wide * .94, .5 + b / high * .94, base));
+    const s = e * long, ns = e ? 1 : -1, one = cell + e,
+      at = (a, b) => [(one % 3 + .5 + a / wide * .94) / 3, (Math.floor(one / 3) + .5 + b / high * .94) / 2];      // its own sixth of endGrain()
+    const mid = put(ends, s, 0, 0, 0, 0, ns, ...at(0, 0), base);
+    const ring = P.map(([a, b]) => put(ends, s, a * f, b * f, 0, 0, ns, ...at(a, b), base));
     ring.forEach((a, k) => { const b = ring[(k + 1) % m]; if (e) ends.tri(mid, b, a); else ends.tri(mid, a, b); });
   }
 }
 
-/** The end of a 2x4: curved growth rings, a split, saw marks. Drawn by us; 1.5 x 3.5 inches. */
+/**
+ * Six ends of 2x4s in one picture, 3 across and 2 high, so that no two of them look alike: growth rings round a heart that lies somewhere else in each, saw
+ * marks, one split. Drawn by us; each 1.5 x 3.5 inches.
+ */
 function endGrain() {
-  const W = 128, H = 288, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H),
-    w = hills(31), f = hills(32);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const x = i / 84, y = j / 84, r = Math.hypot(x + 1.1, (y - 2.5) * .92) + .05 * w(x * 2, y * 2), p = r * 6.2 % 1;
-    const dark = soft(.3, .9, p) * (1 - soft(.94, 1, p));                                        // each ring darkens slowly outward and ends at once
-    const split = Math.abs(x - .62 - .06 * w(y * 3, 5)) < .012 && y > .4 && y < 1.7 ? .35 : 1;
-    const v = (.96 - .34 * dark) * (1 + .07 * f(i * .5, j * .5)) * (1 + .05 * f(i * .04 + 9, j * .7)) * split;
-    im.data.set([255 * Math.min(1, v), 243 * Math.min(1, v * (1 - .05 * dark)), 222 * Math.min(1, v * (1 - .1 * dark)), 255], (j * W + i) * 4);
-  }
+  const W = 128, H = 288, c = document.createElement('canvas'); c.width = W * 3; c.height = H * 2;
+  const g = c.getContext('2d'), im = g.createImageData(W * 3, H * 2), w = hills(31), f = hills(32), d = dice(33);
+  // where the tree's heart was, seen from the board's middle (inches), and rings to the inch
+  const hearts = [[-1.8, 1.2, 6.2], [.7, 4.6, 8.5], [2.6, -.6, 5.2], [-.3, -3.4, 9.5], [-2.9, -2.2, 7], [1.2, 2.4, 4.6]];
+  hearts.forEach(([hx, hy, many], k) => {
+    const X = k % 3 * W, Y = (1 - Math.floor(k / 3)) * H, n = 40 * k, shift = d();
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const x = i / 84 - .76, y = 1.71 - j / 84, r = Math.hypot(x - hx, (y - hy) * .92) + .07 * w(x * 2 + n, y * 2);
+      const q = r * many + .9 * w(r * 1.7 + n, 3), p = (q + shift) % 1;
+      const dark = soft(.35, .9, p) * (1 - soft(.93, 1, p)) * (.55 + .45 * w(Math.floor(q) * .7 + n, 8));      // darker outward, and ends at once
+      const split = k === 2 && Math.abs(x + .1 - .06 * w(y * 3, 5)) < .012 * soft(1.5, .6, Math.abs(y - .3)) ? .4 : 1;
+      const saw = (1 + .06 * f(i * .5 + n, j * .5)) * (1 + .06 * f(i * .04 + 9, j * .7 + n)) * (.94 + .06 * w(x * .8 + n, y * .8 + 4));
+      const v = (.93 - .17 * dark) * saw * split;
+      im.data.set([1, .945 * (1 - .06 * dark), .85 * (1 - .12 * dark), 1].map((k, n) => 255 * (n === 3 ? 1 : Math.min(1, v * k))), ((Y + j) * W * 3 + X + i) * 4);
+    }
+  });
   g.putImageData(im, 0, 0); return picture(c);
 }
 
@@ -139,12 +152,121 @@ export function deckBox(L) {
   return { x: [Math.min(...row) - SIZE.deckPastRow, Math.max(...row) + SIZE.deckPastRow], z: L.floor.platform.z, rim: SIZE.rimPastDeck };
 }
 
+/** A picture worked out in numbers, not drawn. */
+function table(a, w, h, repeat) {
+  const t = new THREE.DataTexture(a, w, h); if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return Object.assign(t, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8, needsUpdate: true });
+}
+
+/**
+ * How the deck was used: one picture over all of it, 10 points to the inch. Red: dust on it. Green: dirt rubbed in. Blue: the soft shade of what lies on it.
+ * Alpha: how gray the old wood is. usedWood() below lays it over the plywood.
+ */
+class Used {
+  constructor({ x, z }) {
+    Object.assign(this, { x: x[0], z: z[0], wide: x[1] - x[0], long: z[1] - z[0], w: Math.round((x[1] - x[0]) * 10), h: Math.round((z[1] - z[0]) * 10) });
+    this.a = new Uint8Array(this.w * this.h * 4); this.map = table(this.a, this.w, this.h);
+  }
+  /** All of it: f(x, z) gives the four numbers, 0 to 1. Asked at every second point only, the others lie between: it is the slowest thing here. */
+  fill(f) {
+    const { a, w, h } = this, between = (k, p, q) => { for (let c = 0; c < 4; c++) a[k + c] = (a[p + c] + a[q + c]) / 2; };
+    for (let j = 0; j < h; j += 2) {
+      for (let i = 0; i < w; i += 2) f(this.x + (i + .5) / 10, this.z + (j + .5) / 10).forEach((v, c) => { a[(j * w + i) * 4 + c] = clamp(v, 0, 1) * 255; });
+      for (let i = 1; i < w; i += 2) { const k = (j * w + i) * 4; between(k, k - 4, i + 1 < w ? k + 4 : k - 4); }
+    }
+    for (let j = 1; j < h; j += 2) for (let i = 0; i < w; i++) { const k = (j * w + i) * 4, up = w * 4; between(k, k - up, j + 1 < h ? k + up : k - up); }
+    this.map.needsUpdate = true;
+  }
+  /** Draws in a rectangle turned by a. f(u, v, x, z), with u and v from -1 to 1 along it and across, says how much of strong (four numbers) is added there. */
+  draw(x, z, long, wide, a, strong, f) {
+    const C = Math.cos(a), S = Math.sin(a), rx = (Math.abs(long * C) + Math.abs(wide * S)) / 2, rz = (Math.abs(long * S) + Math.abs(wide * C)) / 2;
+    const [i0, j0] = [x - rx - this.x, z - rz - this.z].map(v => Math.max(0, Math.floor(v * 10)));
+    const i1 = Math.min(this.w - 1, Math.ceil((x + rx - this.x) * 10)), j1 = Math.min(this.h - 1, Math.ceil((z + rz - this.z) * 10));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const X = this.x + (i + .5) / 10, Z = this.z + (j + .5) / 10, k = (j * this.w + i) * 4;
+      const u = ((X - x) * C - (Z - z) * S) * 2 / long, v = ((X - x) * S + (Z - z) * C) * -2 / wide; if (Math.abs(u) > 1 || Math.abs(v) > 1) continue;
+      const q = f(u, v, X, Z); if (q > 0) strong.forEach((s, c) => { if (s) this.a[k + c] = clamp(this.a[k + c] + 255 * s * q, 0, 255); });
+    }
+    this.map.needsUpdate = true;
+  }
+}
+
+/** Fine wood fiber from close by, 8 x 4 inches, along x. Red: single fibers and open pores. Green: broader streaks that fray the dark bands' edges. */
+function fibers() {
+  const W = 1024, H = 512, d = dice(88), a = new Uint8Array(W * H * 4).fill(255);
+  const layer = (channel, draw) => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#808080'; g.fillRect(0, 0, W, H); g.lineCap = 'round';
+    draw((long, wide, ink, strong) => {
+      const x = d() * W, y = d() * H, b = d.in(-.02, .02) * long; g.strokeStyle = `rgba(${ink},${ink},${ink},${strong})`; g.lineWidth = wide;
+      // drawn again on the far side when it runs over the picture's edge: it repeats without a seam
+      for (const ox of x + long > W ? [0, -W] : [0]) for (const oy of y < 9 ? [0, H] : y > H - 9 ? [0, -H] : [0]) {
+        g.beginPath(); g.moveTo(x + ox, y + oy); g.quadraticCurveTo(x + ox + long / 2, y + oy + b, x + ox + long, y + oy); g.stroke();
+      }
+    });
+    g.getImageData(0, 0, W, H).data.forEach((v, i) => { if (i % 4 === 0) a[i + channel] = v; });
+  };
+  layer(0, line => {
+    for (let i = 0; i < 6000; i++) line(d.in(18, 170), d.in(.7, 1.9), d() < .6 ? 0 : 255, d.in(.05, .24));
+    for (let i = 0; i < 520; i++) line(d.in(5, 38), d.in(1.1, 2.1), 20, d.in(.35, .75));
+  });
+  layer(1, line => { for (let i = 0; i < 2400; i++) line(d.in(40, 260), d.in(1.5, 6), d() < .5 ? 0 : 255, .22); });
+  return table(a, W, H, true);
+}
+
+/**
+ * Lays that picture and the fibers over the plywood when it is first drawn; the shared surface does the rest. Only what looks up gets them, not the cut edges.
+ * Old plywood's late wood stands in bold red-brown bands: the shared picture has them pale, so they are made deeper here.
+ */
+function usedWood(mesh, used, fiber) {
+  const wood = 'texture2D(map, vMapUv + vec2(0., (fiber_.g - .5) * near_ * .0024)).rgb';
+  const changes = [
+    ['void main() {', `uniform sampler2D uUsed, uFiber; uniform vec4 uDeck;
+void main() {
+  float top_ = step(.6, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y) * step(-.3, vAt.y);
+  float near_ = top_ * (1. - smoothstep(24., 120., length(vViewPosition)));
+  vec4 used_ = texture2D(uUsed, (vAt.xz - uDeck.xy) * uDeck.zw) * top_;
+  vec4 fiber_ = .62 * texture2D(uFiber, vMapUv * 12.) + .38 * texture2D(uFiber, vMapUv * 5.3 + .37);`],
+    ['texture2D(map, vMapUv).rgb', wood],
+    ['diffuseColor.rgb *= vTint.rgb * vTint.rgb;', `diffuseColor.rgb *= vTint.rgb * vTint.rgb;
+  {
+    // deeper and redder bands, single fibers near the eye
+    float band_ = clamp(dot(${wood} / uTone.rgb, vec3(.25, .5, .25)), .4, 1.25);
+    diffuseColor.rgb *= mix(vec3(1.), pow(vec3(band_), vec3(.75, 1.35, 1.9)), top_) * (1. + .8 * near_ * (fiber_.r - .5));
+    // gray with age, dark where feet and knees rubbed dirt in, and dust over all of it
+    float lum_ = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), grit_ = texture2D(uDirt, vAt.xz * .13 + .21).g;
+    diffuseColor.rgb = mix(diffuseColor.rgb, lum_ * vec3(1.03, 1., .93), .24 + .40 * used_.a) * (1. - .42 * used_.a) * (1. - vec3(.25, .28, .28) * top_);
+    diffuseColor.rgb *= 1. - used_.g * vec3(.68, .70, .70);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uDust * vec3(.75, .765, .83), clamp(1.3 * used_.r * (.40 + 1.2 * grit_) * (1.15 - .3 * band_), 0., .82));
+  }`],
+    // what stands or lies on it takes the sky and some of the lamp away; the white wool beside its cut sides throws light on them
+    ['skyHere = min(baked, soft);', 'skyHere = max(min(baked, soft) * (1. - .36 * used_.b), .7 * (1. - top_));'],
+    ['vec3 totalDiffuse =', 'reflectedLight.directDiffuse *= 1. - .72 * used_.b;\n  vec3 totalDiffuse ='],
+  ];
+  mesh.onBeforeRender = () => {
+    const pair = mesh.userData.pair; if (!pair || pair.used) return; pair.used = true;
+    const own = { uUsed: { value: used.map }, uFiber: { value: fiber }, uDeck: { value: new THREE.Vector4(used.x, used.z, 1 / used.wide, 1 / used.long) } };
+    for (const m of [pair.solid, pair.faded]) {
+      const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = () => key() + 'used';
+      m.onBeforeCompile = (s, r) => {
+        was(s, r); Object.assign(s.uniforms, own);
+        for (const [from, to] of changes) {
+          if (!s.fragmentShader.includes(from)) throw new Error('deck: no ' + from); s.fragmentShader = s.fragmentShader.replaceAll(from, () => to);
+        }
+      };
+      m.normalScale.multiplyScalar(.55); m.needsUpdate = true;                                   // full strength on top of the fibers looks like corduroy
+    }
+  };
+  return mesh;
+}
+
 /**
  * The deck: four pieces of plywood. It lies on the frame, so the sheets are never higher than y = 0 where something stands on them; they sag a hair between
- * the boards below. lines = where something touches it: more points there. lane = the place in front of the furnace where people kneel and walk.
- * Hands back what lays things on it: mark() a flat patch of darker wood, dab() one without hard edges, shade() soft shade; height() = its top; joint().
+ * the boards below. lines = where something touches it: more points there. lane = the place in front of the furnace where people kneel and walk; roofs = what
+ * hangs low over it: dust lies thick there. Hands back what lays things on it: mark() a thin line of darker wood, shade() soft shade; height() = its top;
+ * joint(); used = the picture of its use.
  */
-function deck({ top, edge, metal, dark }, D, lines, lane) {
+function deck({ top, edge, zinc, dark }, D, lines, lane, roofs) {
   const { deckThick: T, deckGap: gap, deckEdgeRadius: r, deckSheetLong: long, deckSheetWide: wide } = SIZE, [x0, x1] = D.x, [z0, z1] = D.z,
     seam = z0 + wide;
   const wander = hills(51), sag = hills(52), broad = hills(53), d = dice(907);
@@ -155,14 +277,15 @@ function deck({ top, edge, metal, dark }, D, lines, lane) {
     { x: [x0, x0 + long / 2], z: [seam, z1], u: x => long - 1 - (x - x0), v: z => z - seam + 25.5 },
     { x: [x0 + long / 2, x1], z: [seam, z1], u: x => x - x0 - long / 2 + 13, v: z => wide - 1 - (z - seam) - 14 },
   ];
+  const on = (x, z) => sheets.find(s => x > s.x[0] && x < s.x[1] && z > s.z[0] && z < s.z[1]) || sheets[0];
   /* the back sheets lie a hair lower along part of the long seam: a small step that catches the light */
   const lip = (x, z) => SIZE.deckLipAtSeam * soft(34, 60, x) * (1 - soft(96, 108, x)) * soft(seam - 9, seam, z);
-  const lift = (s, x, z) => -.012 - .012 * sag(x * .12, z * .12) - (s.z[0] === seam ? 0 : lip(x, z));
+  const lift = (s, x, z) => -.012 - .012 * sag(x * .12, z * .12) - (s.z[0] === seam ? 0 : lip(x, z)), height = (x, z) => lift(on(x, z), x, z);
+  /* no two sheets came from one tree */
+  const TREES = [[1, .99, .97], [.9, .97, .92], [.94, 1, .99], [.98, .98, .95]];
   const color = (x, z) => {
-    const worn = soft(-6, 5, x - lane.x[0]) * (1 - soft(-5, 6, x - lane.x[1])) * soft(-5, 4, z - lane.z[0]) * (1 - soft(-4, 5, z - lane.z[1])),
-      w = broad(x * .04 + 40, z * .05);
-    const k = (.95 + .05 * broad(x * .055, z * .07)) * (1 - .13 * worn * (.75 + .25 * broad(x * .2, z * .2)));
-    return [k, k * (.99 + .01 * w), k * (.965 + .025 * w + .02 * worn)];
+    const [light, green, blue] = TREES[sheets.indexOf(on(x, z))], v = light * (.96 + .04 * broad(x * .055, z * .07));
+    return [v, v * green, v * (blue + .025 * broad(x * .04 + 40, z * .05))];
   };
   /* a sheet's own outline wanders a little, so the gap does too */
   const outline = (s, x, z) => {
@@ -172,7 +295,7 @@ function deck({ top, edge, metal, dark }, D, lines, lane) {
   };
   const cuts = ([a, b], every, near) => {                                                        // where its rows of points lie
     const out = [a, b, a + .4, a + 1.1, b - 1.1, b - .4]; for (let v = a + every; v < b - every * .6; v += every) out.push(v);
-    for (const c of near) for (const o of [-1.1, -.5, -.14, .14, .5, 1.1]) if (c + o > a + .7 && c + o < b - .7) out.push(c + o);
+    for (const c of near) for (const o of [-1.1, -.2, .2, 1.1]) if (c + o > a + .7 && c + o < b - .7) out.push(c + o);
     return out.sort((p, q) => p - q).filter((v, i, all) => !i || v - all[i - 1] > .11 || v === b);
   };
   const empty = (s, from, dir, out, at, long, y, high) => {                                      // an empty place in a dark layer of the cut side
@@ -184,11 +307,11 @@ function deck({ top, edge, metal, dark }, D, lines, lane) {
   };
   /* a cut side. Layers whose grain runs along the cut are light, the ones cut across are dark and stand back a hair */
   const side = (s, from, to, across, out, free) => {
-    const l = Math.hypot(to[0] - from[0], to[1] - from[1]), n = Math.ceil(l / 1.9), t = (T - r) / SIZE.deckPlies,
+    const l = Math.hypot(to[0] - from[0], to[1] - from[1]), n = Math.ceil(l / 2.6), t = (T - r) / SIZE.deckPlies,
       dir = [(to[0] - from[0]) / l, (to[1] - from[1]) / l], u0 = d() * 90;
     const flip = dir[0] * out[1] - dir[1] * out[0] < 0, back = q => (q % 2 === 0) === across ? .022 : 0;
-    for (let q = 0; q < (free ? SIZE.deckPlies : 3); q++) {
-      const cut = (q % 2 === 0) === across, base = tone(cut ? '#8F7049' : '#C2A57B', '#cfb085');
+    for (let q = 0; q < (free ? SIZE.deckPlies : 2); q++) {
+      const cut = (q % 2 === 0) === across, base = tone(cut ? '#846E55' : '#B9A588', '#cfb085');
       const steps = [[-r - q * t, back(q)], [-r - (q + 1) * t, back(q)], [-r - (q + 1) * t, back(q + 1)]];
       const rows = steps.map(([y, b], m) => Array.from({ length: n + 1 }, (_, i) => {
         const at = i / n * l, px = from[0] + dir[0] * at, pz = from[1] + dir[1] * at, [x, z] = outline(s, px, pz),
@@ -220,7 +343,7 @@ function deck({ top, edge, metal, dark }, D, lines, lane) {
     }
   };
   for (const s of sheets) {
-    const X = cuts(s.x, 3, lines.x), Z = cuts(s.z, 2.6, lines.z), nx = X.length - 1, nz = Z.length - 1;
+    const X = cuts(s.x, 5, lines.x), Z = cuts(s.z, 4.4, lines.z), nx = X.length - 1, nz = Z.length - 1;
     const rows = (y, tilt) => Z.map(z => X.map(x => {
       const [a, b] = outline(s, x, z), ex = x === s.x[0] ? -1 : x === s.x[1] ? 1 : 0, ez = z === s.z[0] ? -1 : z === s.z[1] ? 1 : 0,
         in_ = tilt ? 0 : r, px = a - ex * in_, pz = b - ez * in_, l = Math.hypot(ex * tilt, ez * tilt, 1);
@@ -251,19 +374,16 @@ function deck({ top, edge, metal, dark }, D, lines, lane) {
     }
   }
 
-  const on = (x, z) => sheets.find(s => x > s.x[0] && x < s.x[1] && z > s.z[0] && z < s.z[1]) || sheets[0], height = (x, z) => lift(on(x, z), x, z);
-  /* nails: a row over every board of the frame, close together where a sheet ends. A dull head, sunk, in a dark ring */
+  /* nails: a row over every board of the frame, close together where a sheet ends. A flat gray head driven flush, one thin dark line round it */
   const nail = (x, z) => {
-    x += d.in(-.12, .12); z += d.in(-.5, .5); const R = SIZE.deckNailHeadDia / 2, k = 10, s = on(x, z), y = lift(s, x, z) + .004,
-      t = tone('#b9b2a8').map(v => v * d.in(.75, 1)), rim = Array.from({ length: k }, (_, i) => [Math.cos(i / k * turn), Math.sin(i / k * turn)]);
-    const ring = (T, R, y, slope, t, sky, wood) => rim.map(([c, q]) => T.point(x + c * R, y, z + q * R, c * slope, 1, q * slope,
+    x += d.in(-.12, .12); z += d.in(-.5, .5);
+    const R = SIZE.deckNailHeadDia / 2, k = 11, s = on(x, z), y = lift(s, x, z) + .004, a = d() * 6, t = tone('#d6d3cd').map(v => v * d.in(.62, 1)),
+      rim = Array.from({ length: k }, (_, i) => [Math.cos(i / k * turn + a), Math.sin(i / k * turn + a)]), lean = [d.in(-.05, .05), d.in(-.05, .05)];
+    const ring = (T, R, y, slope, t, sky, wood) => rim.map(([c, q]) => T.point(x + c * R, y, z + q * R, c * slope + lean[0], 1, q * slope + lean[1],
       wood ? s.u(x + c * R) : 0, wood ? s.v(z + q * R) : 0, t, sky));
-    const head = ring(metal, R * .84, y, .3, t, .8), m = metal.point(x, y - .002, z, 0, 1, 0, 0, 0, t, .85),
-      A = ring(top, R * .8, y - .001, 0, [.16, .14, .12], .35, true), B = ring(top, R * 1.12, y - .001, 0, [.3, .27, .24], .5, true),
-      C = ring(top, R * 1.75, y - .002, 0, [.93, .93, .93], 1, true);
-    for (let i = 0; i < k; i++) {
-      const j = (i + 1) % k; metal.tri(m, head[j], head[i]); top.quad(A[i], A[j], B[j], B[i]); top.quad(B[i], B[j], C[j], C[i]);
-    }
+    const head = ring(zinc, R, y, .16, t, .85), m = zinc.point(x, y, z, lean[0], 1, lean[1], 0, 0, t, .95),
+      A = ring(top, R * .94, y - .001, 0, [.13, .11, .10], .35, true), B = ring(top, R * 1.16, y - .0015, 0, [.42, .38, .34], .6, true);
+    for (let i = 0; i < k; i++) { const j = (i + 1) % k; zinc.tri(m, head[j], head[i]); top.quad(A[i], A[j], B[j], B[i]); }
   };
   for (let i = 0; x0 + i * SIZE.deckMemberEvery < x1 + 1; i++) for (const s of sheets) {
     const x = Math.min(x1 - .4, x0 + i * SIZE.deckMemberEvery + (i ? 0 : .4)), first = Math.abs(x - s.x[0]) < 1, last = Math.abs(x - s.x[1]) < 1;
@@ -276,31 +396,30 @@ function deck({ top, edge, metal, dark }, D, lines, lane) {
     }
   }
 
-  /* a flat patch on the wood: the same grain, only darker. corners go round against the clock seen from above */
+  /* a thin line on the wood: the same grain, only darker. corners go round against the clock seen from above */
   const mark = (corners, tint, up = .003) => {
     const s = on(...corners[0]), t = Array.isArray(tint) ? tint : [tint, tint, tint],
       ids = corners.map(([x, z]) => top.point(x, lift(s, x, z) + up, z, 0, 1, 0, s.u(x), s.v(z), color(x, z).map((c, k) => c * t[k])));
     for (let k = 2; k < ids.length; k++) top.tri(ids[0], ids[k - 1], ids[k]);
   };
-  /* the soft shade under something small that lies on the wood: the sky number, deepest in the middle. The deck's own points are too far apart for it */
-  const shade = (x, z, long, wide, a, deep = .25, { on: T = top, n = 14, up = .0025 } = {}) => {
-    const s = on(x, z), c = Math.cos(a), q = Math.sin(a), put = (u, v, sky) => {
-      const X = x + u * c - v * q, Z = z - u * q - v * c; return T.point(X, lift(s, X, Z) + up, Z, 0, 1, 0, s.u(X), s.v(Z), color(X, Z), sky);
-    };
-    const ring = (k, sky) => Array.from({ length: n }, (_, i) => put(Math.cos(i / n * turn) * long / 2 * k, Math.sin(i / n * turn) * wide / 2 * k, sky));
-    const mid = put(0, 0, deep), A = ring(.55, mix(deep, 1, .35)), B = ring(1, 1);
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; T.tri(mid, A[i], A[j]); T.quad(A[i], B[i], B[j], A[j]); }
-  };
-  /* a dab of dirt: uneven in the middle, nothing left of it at its rim, so it has no hard edge */
-  const dab = (x, z, a, long, wide, strong, noise) => {
-    const s = on(x, z), c = Math.cos(a), q = Math.sin(a), at = [-.5, -.27, .27, .5], rows = at.map((v, j) => at.map((u, i) => {
-      const X = x + u * long * c - v * wide * q, Z = z - u * long * q - v * wide * c, rim = i % 3 === 0 || j % 3 === 0,
-        k = rim ? 0 : strong * clamp(.62 + .5 * noise(X * .5, Z * 2.6), 0, 1.1);
-      return top.point(X, lift(s, X, Z) + .0025, Z, 0, 1, 0, s.u(X), s.v(Z), color(X, Z).map((h, n) => h * (1 - k * [1, 1, .9][n])));
-    }));
-    for (let j = 1; j < 4; j++) top.band(rows[j - 1], rows[j]);
-  };
-  return { mark, height, shade, dab, joint: (a, b) => on(...a) !== on(...b) };                  // joint: is there one between these two places
+  /* how it was used, place by place: dust lies thick toward the wool and under the equipment, and is rubbed away and trodden in where he works */
+  const used = new Used(D), old = hills(54), fine = hills(55), grit = hills(56);
+  const within = (v, [a, b], out, in_) => soft(-out, in_, v - a) * soft(-out, in_, b - v);
+  const seams = (x, z) => Math.min(Math.abs(z - seam), Math.abs(x - x0 - (z < seam ? long : long / 2)));
+  const knees = [[lane.x[0] + 13, lane.z[0] + 8], [lane.x[0] + 30, lane.z[0] + 7]];              // where he kneels, once at each door
+  used.fill((x, z) => {
+    const edge = Math.min(x - x0, x1 - x, z - z0, z1 - z), n = broad(x * .055 + 7, z * .11), f = fine(x * .28, z * .62), g = grit(x * 1.4, z * 2.6);
+    const kneel = knees.reduce((m, [a, b]) => Math.max(m, Math.exp(-(((x - a) / 7.5) ** 2) - ((z - b) / 5) ** 2)), 0);
+    const walk = within(z, [38, 48], 5, 3) * (.6 + .4 * n);                                       // on past the coil and back along the front
+    const rub = clamp(.72 * within(x, lane.x, 7, 6) * within(z, lane.z, 5, 4) + .75 * kneel + .4 * walk, 0, 1) * (.84 + .16 * f);
+    const roof = roofs.reduce((m, r) => Math.max(m, soft(-5, 4, Math.min(x - r.x[0], r.x[1] - x, z - r.z[0], r.z[1] - z))), 0);
+    const dust = (.36 + .12 * n + .5 * (1 - soft(0, 15 + 7 * n, edge)) + .34 * roof) * (1 - .92 * rub) + .05 * f + .05 * g;
+    const dirt = rub * (.32 + .16 * f + .1 * g) + .4 * (1 - soft(.05, .8 + .3 * f, seams(x, z))) + .1 * soft(.1, .8, fine(x * .11 + 30, z * .2));
+    return [dust, dirt, 0, soft(-.05, .75, .85 * old(x * .075, z * .17) + .3 * f + .1 * g) * (1 - .35 * rub)];
+  });
+  /* the soft shade of something small that lies on the wood, deepest in the middle: the deck's own points are too far apart for it */
+  const shade = (x, z, long, wide, a, deep = .25) => used.draw(x, z, long, wide, a, [0, 0, 1 - deep, 0], (u, v) => 1 - soft(.25, 1, Math.hypot(u, v)));
+  return { mark, height, shade, used, joint: (a, b) => on(...a) !== on(...b) };                 // joint: is there one between these two places
 }
 
 // ------------------------------------------------------------------------------------------------ signs of use on the deck
@@ -342,11 +461,11 @@ function stamp(mark, [x, z], a, seed) {
   for (const [text, u, v, high] of lines) [...text].forEach((ch, i) => letter(ch, u + i * .754 * high, v, high));
 }
 
-/** What years of service calls leave behind: scuffs, a faint boot print, three drops of duct sealant, one lost screw, crumbs. Nothing that needs work. */
-function used({ dark, paste, zinc }, { mark, height, shade, dab, joint }, D, L, lane) {
+/** What years of service calls leave behind: scuffs, boot prints, three drops of duct sealant, one lost screw, crumbs. Nothing that needs work. */
+function signs({ dark, paste, zinc }, { mark, height, shade, used, joint }, D, L, lane) {
   const d = dice(77), front = L.boxes.unit.z[1], [x0, x1] = D.x, [, z1] = D.z;
-  for (let i = 0; i < 13; i++) {                                                                 // scuffs and scratches, most of them where feet go
-    const x = i < 9 ? d.in(lane.x[0], lane.x[1]) : d.in(x0 + 6, x1 - 6), z = d.in(front + 6, z1 - 3), a = d.in(-.6, .6) + (d() < .3 ? 1.3 : 0),
+  for (let i = 0; i < SIZE.scuffs; i++) {                                                        // scuffs and scratches, most of them where feet go
+    const x = i % 4 ? d.in(lane.x[0], lane.x[1]) : d.in(x0 + 6, x1 - 6), z = d.in(front + 6, z1 - 3), a = d.in(-.6, .6) + (d() < .3 ? 1.3 : 0),
       l = d.in(.8, 3.6), w = d.in(.012, .045), bend = d.in(-.12, .12), t = d.in(.42, .7);
     const at = (s, o) => {
       const u = s * l, v = bend * l * (s - .5) ** 2 * 4 + o; return [x + u * Math.cos(a) - v * Math.sin(a), z - u * Math.sin(a) - v * Math.cos(a)];
@@ -354,34 +473,42 @@ function used({ dark, paste, zinc }, { mark, height, shade, dab, joint }, D, L, 
     if (joint(at(0, 0), at(1, 0))) continue;
     for (const [p, q, m, n] of [[0, .3, .1, 1], [.3, .7, 1, .8], [.7, 1, .8, .1]]) mark([at(p, -w * m), at(q, -w * n), at(q, w * n), at(p, w * m)], t);
   }
-  /* one dusty boot print, only just there: heel and ball of the foot, the outer side of it pressed harder than the inner one */
-  {
-    const x = lane.x[1] - 8, z = front + 15, a = 1.12, dirt = hills(78),
-      half = s => s < 4.4 ? 1.42 - .3 * soft(2.6, 4.4, s) - .5 * (1 - soft(0, 1, s)) : 1.95 - .55 * (1 - soft(5, 7, s)) - .95 * soft(9.2, 11.6, s);
-    const lug = (s, w, turned, long, wide, strong) => {
-      const X = x + s * Math.cos(a) - w * Math.sin(a), Z = z - s * Math.sin(a) - w * Math.cos(a);
-      if (!joint([X - .6, Z - .6], [X + .6, Z + .6])) dab(X, Z, a + turned, long, wide, strong, dirt);
-    };
-    for (let s = .35; s < 11.6; s += .86) if (s < 3.5 || s > 5.6) for (const w of [-1, 1]) {
-      const lean = Math.atan(half(s + .3) - half(s - .3)) * w * 1.4;
-      lug(s + d.in(-.03, .03), w * (half(s) - .42), lean, .74, .92, d.in(.26, .38) * (w > 0 ? 1 : .6));
-    }
-    for (let s = 6.6; s < 10; s += .95) for (const w of [-1, 1]) lug(s, w * .5, w * .6, .5, .8, d.in(.15, .26));
+  /* and broad ones, where something was dragged through the dust or a shoe turned */
+  for (let i = 0; i < SIZE.scuffs; i++) {
+    const x = i % 4 ? d.in(lane.x[0] - 4, lane.x[1] + 14) : d.in(x0 + 8, x1 - 8), z = d.in(front + 5, z1 - 3), l = d.in(3, 12), w = d.in(.5, 1.8);
+    const f = hills(400 + i), dirty = d.in(-.1, .3), a = d.in(-.7, .7) + (d() < .3 ? 1.4 : 0);
+    used.draw(x, z, l, w, a, [-.55, dirty, 0, 0], (u, v) => (1 - soft(.2, 1, Math.abs(u) + .3 * f(v * 3, 9))) * (1 - v * v) * soft(-.15, .5, f(u * .7 + 5, v * w * 5)));
   }
+  /* boot prints in the dust: the heel and the ball of the foot with their lugs, the outer side pressed harder than the inner one */
+  const print = (x, z, a, strong, seed) => {
+    const worn = hills(seed);
+    const half = s => s < 4.4 ? 1.42 - .3 * soft(2.6, 4.4, s) - .5 * (1 - soft(0, 1, s)) : 1.95 - .55 * (1 - soft(5, 7, s)) - .95 * soft(9.2, 11.6, s);
+    used.draw(x + 6 * Math.cos(a), z - 6 * Math.sin(a), 12.4, 4.4, a, [-.85 * strong, .55 * strong, 0, 0], (u, v) => {
+      const s = u * 6.2 + 6, w = v * 2.2, inner = half(s) - Math.abs(w), arch = Math.max(1 - soft(3.3, 3.5, s), soft(5.5, 5.8, s));      // s from the heel on
+      const sole = soft(0, .14, inner) * soft(0, .12, s) * soft(12, 11.8, s) * arch; if (sole <= 0) return 0;
+      const rim = inner < .62, wave = rim ? (s + .2 * Math.sign(w)) / .74 : (s + Math.abs(w) * .7) / .95, p = Math.abs((wave % 1 + 1) % 1 - .5) * 2;
+      const groove = rim ? .66 : .5, lug = (1 - soft(groove, groove + .16, p)) * (rim ? 1 - soft(.52, .6, inner) : 1);
+      return sole * (.18 + .82 * lug) * clamp(.72 + .55 * worn(s * .5, w * .6) + .3 * worn(s * 2.4 + 9, w * 2.4) - (w > 0 ? .22 : 0), 0, 1);
+    });
+  };
+  print(lane.x[1] - 8, front + 16, 1.12, 1, 78); print(lane.x[1] + 20, front + 16, .55, .6, 79); print(lane.x[0] + 9, front + 21, 1.9, .5, 80);
   const drop = (x, z, r, high) => {                                                              // a drop that ran out flat and dried
-    const y = height(x, z), n = 28, w = hills(Math.round(x * 100)), form = [[1, .001, .8], [.95, .55, 1.6], [.86, .9, 6], [.6, 1, 40], [.3, .88, 60]];
+    const y = height(x, z), n = 24, w = hills(Math.round(x * 100)),
+      form = [[1, .001, .4], [.975, .3, .7], [.92, .62, 1.3], [.8, .86, 2.6], [.56, 1, 9], [.26, .93, 30]];
     const rows = form.map(([k, h, up], m) => Array.from({ length: n + 1 }, (_, i) => {
-      const a = i / n * turn, c = Math.cos(a), q = Math.sin(a), R = r * k * (1 + .2 * w(c * 1.1 + 9, q * 1.1 + 9) + .05 * w(c * 3 + 5, q * 3 + 5)),
+      const a = i / n * turn, c = Math.cos(a), q = Math.sin(a), R = r * k * (1 + .24 * w(c * 1.1 + 9, q * 1.1 + 9) + .10 * w(c * 3 + 5, q * 3 + 5)),
         l = Math.hypot(1, up);
       return paste.point(x + c * R, y + h * high, z + q * R, c / l, up / l, q / l, x + c * R, z + q * R, WHITE, m ? 1 : .6);
     }));
-    shade(x, z, r * 2.5, r * 2.5, 0, .5);
-    const m = paste.point(x, y + high * .85, z, 0, 1, 0, x, z);
+    shade(x, z, r * 2.7, r * 2.7, 0, .1); shade(x + .5 * high, z - .8 * high, r * 2.7, r * 2.7, 0, .3);
+    const m = paste.point(x, y + high * .9, z, 0, 1, 0, x, z);
     for (let i = 1; i < rows.length; i++) paste.band(rows[i], rows[i - 1]);
-    for (let i = 0; i < n; i++) paste.tri(m, rows[4][i + 1], rows[4][i]);
+    for (let i = 0; i < n; i++) paste.tri(m, rows[5][i + 1], rows[5][i]);
   };
   const seam = L.boxes.plenum.x[0], under = L.boxes.coil.z[1];                                   // in front of the joint they dripped from
-  [[1.4, 10.6], [2.3, 11.4], [.7, 11.8]].forEach(([dx, dz], i) => drop(seam + dx, under + dz, SIZE.masticDropRadius[i], .034 - .006 * i));
+  [[1.4, 10.6, 1], [2.3, 11.4, .75], [.7, 11.8, .6]].forEach(([dx, dz, k], i) => {
+    drop(seam + dx, under + dz, SIZE.masticDropRadius[i], SIZE.masticDropHigh * k);
+  });
   /* a screw that rolled away: a hex head with its washer, a pointed threaded shank. It lies on the washer's rim and its own tip */
   const lost = (x, z, a) => {
     const R = SIZE.screwWasherDia / 2, l = SIZE.screwLong, tilt = Math.asin((R - .01) / l),
@@ -420,22 +547,24 @@ function used({ dark, paste, zinc }, { mark, height, shade, dab, joint }, D, L, 
 /** The wood. Adds the joists, the frame and the deck to the thing "floor", and the short 2x4s to the thing "stand". */
 export function framing(world, L) {
   const F = L.floor, B = L.boxes, D = deckBox(L), P = L.piece || { x: F.x, z: F.z }, floor = world.by.floor || world.add(new Thing({ id: 'floor' }));
-  const S = Object.fromEntries(['top', 'edge', 'metal', 'dark', 'paste', 'zinc', 'wood', 'dry', 'over', 'ends'].map(k => [k, new Shape()]));
+  const S = Object.fromEntries(['top', 'edge', 'dark', 'paste', 'zinc', 'wood', 'dry', 'over', 'ends'].map(k => [k, new Shape()]));
 
   const touch = { x: [...L.stand.flatMap(f => [f.x - SIZE.standWide / 2, f.x + SIZE.standWide / 2]), ...(B.pan ? B.pan.x : [])],
     z: [...(L.stand[0]?.z || []), ...(B.pan ? B.pan.z : [])] };
-  const lane = { x: [B.unit.x[0] - 2, B.unit.x[1] + 8], z: [B.unit.z[1] + 3, B.unit.z[1] + 3 + SIZE.laneWide] }, wood = deck(S, D, touch, lane);
+  const lane = { x: [B.unit.x[0] - 2, B.unit.x[1] + 8], z: [B.unit.z[1] + 3, B.unit.z[1] + 3 + SIZE.laneWide] };
+  const wood = deck(S, D, touch, lane, ['ret', 'unit', 'coil', 'plenum'].map(k => B[k]).filter(Boolean));
   stamp(wood.mark, [D.x[1] - 13, D.z[1] - 8], .05, 301); stamp(wood.mark, [D.x[0] + 9, D.z[1] - 13], Math.PI / 2 + .04, 302);
-  used(S, wood, D, L, lane); floor.wood = wood;                                                  // insulation.js lays its own shade on it
+  signs(S, wood, D, L, lane); floor.wood = wood;                                                 // insulation.js lays its own shade on it
 
-  /* the frame: boards on edge under the deck, 2x6 on 2x6 on the joists. Only the four outer ones show, where the insulation dips */
+  /* the frame: boards on edge under the deck, 2x6 on 2x6 on the joists. Only the four outer ones show, where the insulation dips; gone gray, so their tint
+     takes some of the shared wood's yellow away */
   const { rimThick: t, rimHigh: h, rimPastDeck: g } = SIZE, y = -SIZE.deckThick - h / 2 - .02, x0 = D.x[0] - g, x1 = D.x[1] + g, z0 = D.z[0] - g,
     z1 = D.z[1] + g;
-  const rim = { wide: t, high: h, step: 3 }, across = { way: 'z', long: z1 - z0 - 2 * t };
-  board(S.wood, { ...rim, at: [x0, y, z1 - t / 2], way: 'x', long: x1 - x0, seed: 61, tint: '#EFE3CC' });
-  board(S.wood, { ...rim, at: [x0, y, z0 + t / 2], way: 'x', long: x1 - x0, step: 6, seed: 62, tint: '#E6D3B6' });
-  board(S.wood, { ...rim, ...across, at: [x0 + t / 2, y, z0 + t], seed: 63, tint: '#EADBC2' });
-  board(S.wood, { ...rim, ...across, at: [x1 - t / 2, y, z0 + t], seed: 64, tint: '#EADBC2' });
+  const rim = { wide: t, high: h, step: 4 }, across = { way: 'z', long: z1 - z0 - 2 * t };
+  board(S.wood, { ...rim, at: [x0, y, z1 - t / 2], way: 'x', long: x1 - x0, seed: 61, tint: '#C6CCDC' });
+  board(S.wood, { ...rim, at: [x0, y, z0 + t / 2], way: 'x', long: x1 - x0, step: 8, seed: 62, tint: '#C2C6D2' });
+  board(S.wood, { ...rim, ...across, at: [x0 + t / 2, y, z0 + t], seed: 63, tint: '#C4C9D8' });
+  board(S.wood, { ...rim, ...across, at: [x1 - t / 2, y, z0 + t], seed: 64, tint: '#C4C9D8' });
   const hidden = { r: 0, step: 40, bow: 0, wide: t, tint: '#DAB593' }, low = (y - h / 2 + F.joist) / 2;
   for (let x = D.x[0] + SIZE.deckMemberEvery; x < x1 - 3; x += SIZE.deckMemberEvery) {
     board(S.wood, { ...hidden, ...across, at: [x, y, z0 + t], high: h });
@@ -448,12 +577,13 @@ export function framing(world, L) {
   const ceiling = tone('#F1EEE8');
   S.dry.quad(...[[0, 1], [1, 1], [1, 0], [0, 0]].map(([i, j]) => S.dry.point(P.x[i], F.drywall, P.z[j], 0, 1, 0, P.x[i], P.z[j], ceiling)));
 
-  const surfaces = { top: 'plywood', edge: 'plywood', metal: 'steel', dark: 'gasket', paste: 'mastic', zinc: 'zinc', wood: 'wood', dry: 'drywall' };
-  for (const k in surfaces) floor.add(S[k].mesh(), surfaces[k]);
+  const surfaces = { top: 'plywood', edge: 'plywood', dark: 'gasket', paste: 'mastic', zinc: 'zinc', wood: 'wood', dry: 'drywall' };
+  const fiber = fibers();
+  for (const k in surfaces) { const m = S[k].mesh(); floor.add(surfaces[k] === 'plywood' ? usedWood(m, wood.used, fiber) : m, surfaces[k]); }
 
   /* over the straps: a short piece of the attic's own 2x4, on edge, sawn off at both ends */
   if (!L.straps.length) return;
-  const old = world.by.stand, stand = old || new Thing({ id: 'stand', name: 'Heater feet and straps' }), fresh = [];
+  const old = world.by.stand, stand = old || new Thing({ id: 'stand' }), fresh = []; stand.name = 'Heater feet and straps';
   const hand = ({ x, y, z }) => {
     const box = new THREE.BoxGeometry(x[1] - x[0], y[1] - y[0], z[1] - z[0]).translate((x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2);
     fresh.push(stand.pick(new THREE.Mesh(box)));
@@ -464,7 +594,7 @@ export function framing(world, L) {
   }
   L.straps.forEach(({ wood: w }, i) => {
     const at = [(w.x[0] + w.x[1]) / 2, (w.y[0] + w.y[1]) / 2, w.z[0]], form = { long: w.z[1] - w.z[0], wide: w.x[1] - w.x[0], high: w.y[1] - w.y[0] };
-    board(S.over, { at, way: 'z', ...form, step: 1.4, seed: 71 + i * 3, ends: S.ends, bow: .03 }); hand(w);
+    board(S.over, { at, way: 'z', ...form, step: 1.4, seed: 71 + i * 3, ends: S.ends, cell: i * 2 % 6, bow: .03 }); hand(w);
   });
   stand.add(S.over.mesh(), 'wood'); stand.add(S.ends.mesh(), 'wood').userData.picture = endGrain();
   if (old) for (const m of fresh) world.picks.add(m); else world.add(stand);

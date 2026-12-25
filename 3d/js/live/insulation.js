@@ -1,74 +1,121 @@
-// The loose blown-in insulation round the deck: torn tufts of glass wool lying on each other in heaps, not a bumpy carpet.
-// Sizes come from 3d/sheets/attic-floor.json (fg..., edge..., stray...): each number below carries its name from there.
+// The loose blown-in insulation round the deck: a bed of torn glass wool whose shape and picture belong together, with loose tufts on it and on the boards.
+// Sizes come from 3d/sheets/attic-floor.json (fg..., edge..., stray...): each number in SIZE carries its name from there.
 import * as THREE from 'three';
 import { Thing } from '../things.js';
 import { Shape, clamp, deckBox, dice, hills, mix, picture, soft, tone } from './framing.js';
+import { TUFTS } from './tufts.js';
 
 const SIZE = {
-  fgSwellAcross: 20, fgSwellHigh: 1.3, fgMottleAcross: 7, fgMottleHigh: .5, fgClumpAcross: [1.8, 2.5, 3.2], fgHeapHigh: [.28, .44, .72],
-  edgeRise: 1.4, edgeDip: -2.2, edgeSpill: [.5, 1.5, 3.5],
+  fgSwellAcross: 20, fgSwellHigh: 1.1, fgMottleAcross: 7, fgMottleHigh: .55, fgTuftAcross: [1, 1.6, 2.3], edgeRise: 1.4, edgeDip: -2.2,
+  edgeSpill: [.5, 1.5, 3.5], edgePileLong: [6, 9, 13], edgePileGap: [2, 4, 6.5], edgeSingleEvery: [2, 5], edgeFootEvery: [.6, 1.3],
   strayTuftsPerFootNear: 6, strayNearTo: 4, strayTuftsPerFootFar: 1.5, strayFarTo: 11, strayAcross: [.5, .8, 1.5], strayOffFurnace: 12,
 };
 
-/* The pictures are ours, worked out fiber by fiber in Blender: white wool under soft light from above. The bed repeats every 6 inches. The other one holds
-   12 torn tufts and 6 little loose ones, clear round them; OUTLINE tells where each one's middle lies in it and how far it reaches, ten ways round, in
-   inches: the script that makes the pictures prints it. */
-const BED = 6, ATLAS = [10, 7.5], OUTLINE = [
-  [1.20, 6.24, 1.01, 1.00, .75, .82, 1.08, 1.08, 1.09, .89, .89, .89], [3.82, 6.27, .88, .72, .58, .66, .86, .89, .80, .38, .80, .82],
-  [6.26, 6.34, .95, .92, .98, .88, .69, .92, 1.02, 1.02, .80, .74], [8.72, 6.18, .61, .70, .67, .68, .78, .70, .62, .61, .83, .77],
-  [1.13, 3.96, .71, .71, .74, .72, .72, .76, .69, .69, .74, .77], [3.59, 3.60, .86, .73, .41, .64, .80, .81, .69, .49, .72, .68],
-  [6.27, 3.60, .77, .76, .73, .69, .61, .70, .85, .74, .59, .67], [8.70, 3.63, .63, .53, .58, .64, .61, .50, .61, .59, .54, .55],
-  [1.07, 1.31, .60, .51, .41, .44, .66, .52, .43, .51, .54, .50], [3.90, 1.29, .73, .50, .52, .57, .65, .74, .52, .51, .55, .72],
-  [6.42, 1.10, .45, .47, .43, .68, .75, .49, .47, .41, .70, .73], [8.61, 1.27, .41, .41, .42, .45, .41, .39, .39, .42, .44, .41],
-  [2.39, 4.97, .51, .62, .53, .44, .37, .61, .64, .61, .39, .39], [4.91, 4.79, .29, .58, .67, .63, .58, .41, .46, .56, .67, .67],
-  [7.72, 5.03, .46, .62, .61, .48, .43, .65, .57, .52, .49, .46], [2.66, 2.44, .47, .46, .49, .41, .47, .48, .46, .47, .47, .46],
-  [4.96, 2.37, .55, .52, .52, .55, .47, .47, .66, .68, .46, .56], [7.41, 2.35, .59, .43, .41, .48, .59, .63, .54, .36, .42, .59],
-];
-// torn ones on top; 3 came out square and is not used
-const BIG = [0, 0, 1, 2, 2, 5], MIDDLE = [4, 5, 6, 7, 8, 9], WISPS = [9, 10, 11], LOOSE = [12, 13, 14, 15, 16, 17];
+/* The pictures are ours, worked out fiber by fiber in Blender: white wool under soft light from above. The bed repeats every 10 inches; wool-bed-h tells how
+   high it is there. The other one holds 12 torn tufts and 6 little loose ones, clear round them; tufts.js, made with it, has a light shape for each. */
+const BED = 10, ATLAS = [10, 7.5], ROUND = [0, 1, 2, 3, 4, 5, 6, 7, 8], WISPS = [9, 10, 11], LOOSE = [12, 13, 14, 15, 16, 17], TAU = Math.PI * 2;
+const SHAPES = TUFTS.map(({ at, rim, top, all, few }) => {
+  // how near the rim a point is: 1 = where the picture's last fibers are
+  const out = (u, v) => {
+    const w = (Math.atan2(v, u) / TAU + 1) % 1 * 10, j = Math.floor(w) % 10; return Math.hypot(u, v) / mix(rim[j], rim[(j + 1) % 10], w % 1);
+  };
+  // points: the rim a little past those fibers, then the top, flatter toward the rim
+  const P = [...rim.map((r, i) => [Math.cos(i / 10 * TAU) * r * 1.2, Math.sin(i / 10 * TAU) * r * 1.2, 0]),
+    ...top.map(([u, v, h]) => [u, v, h * (1 - .75 * out(u, v) ** 3)])], N = P.map(() => [0, 0, 0]);
+  const list = t => { const n = [...t].map(c => parseInt(c, 36)), l = []; for (let i = 0; i < n.length; i += 3) l.push(n.slice(i, i + 3)); return l; };
+  const fine = list(all);
+  for (const [a, b, c] of fine) {
+    const [p, q, r] = [P[a], P[b], P[c]], u = q.map((v, k) => v - p[k]), w = r.map((v, k) => v - p[k]);
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    for (const i of [a, b, c]) n.forEach((v, k) => { N[i][k] += v; });
+  }
+  /* which way each point faces: half as its triangles do, half like a round dome, or so few triangles would show as facets. The rim lies flat on what is
+     below it: no cut line shows there */
+  const facing = N.map((n, i) => {
+    const [u, v] = P[i], q = out(u, v), l = Math.hypot(...n), k = Math.hypot(u, v) + 1e-6;
+    const w = Math.max(0, q < .8 ? (q / .8) ** 1.5 : 1 - ((q - .8) / .4) ** 2) * .9, m = [u / k * w, v / k * w, 1], e = Math.hypot(...m);
+    const o = n.map((v, a) => (i < 10 ? 0 : v / l) + m[a] / e), h = Math.hypot(...o); return o.map(v => v / h);
+  });
+  return { at, P, N: facing, fine, few: list(few), r: rim.reduce((a, b) => a + b) / 10 };
+});
+
+const where = name => new URL(`../../surfaces/${name}.webp`, import.meta.url).href;
 const load = async (name, size, color) => {
-  const t = picture(await new THREE.TextureLoader().loadAsync(new URL(`../../surfaces/${name}.webp`, import.meta.url).href), true);
-  t.repeat.set(1 / size[0], 1 / size[1]); if (!color) t.colorSpace = THREE.NoColorSpace; return t;
+  const t = picture(await new THREE.TextureLoader().loadAsync(where(name)), true); t.repeat.set(1 / size[0], 1 / size[1]);
+  if (!color) t.colorSpace = THREE.NoColorSpace; return t;
 };
-// without them the page still opens: only the bare bed of wool shows, in the shared surface's own look
-const [bed, bedBumps, tufts, tuftBumps] = await Promise.all([
-  load('wool-bed', [BED, BED], true), load('wool-bed-n', [BED, BED]), load('wool-tufts', ATLAS, true), load('wool-tufts-n', ATLAS),
+const heights = async name => {                                                                  // gray = inches: black 1 under the middle, white 1 over it
+  const i = await new THREE.ImageLoader().loadAsync(where(name)), c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const a = g.getImageData(0, 0, i.width, i.height).data;
+  return { n: i.width, h: Float32Array.from({ length: i.width * i.height }, (_, k) => a[k * 4] / 127.5 - 1) };
+};
+// without them the page still opens: only a bare bed of wool shows, in the shared surface's own look
+const [bed, bedBumps, tufts, tuftBumps, bedHigh] = await Promise.all([
+  load('wool-bed', [BED, BED], true), load('wool-bed-n', [BED, BED]), load('wool-tufts', ATLAS, true), load('wool-tufts-n', ATLAS), heights('wool-bed-h'),
 ]).catch(() => []);
 
-/* very pale pink, as the app draws blown fiberglass; deeper down it only gets darker. For plain white wool make TIP '#f7f6f2' and DEEP '#c6c3bc' */
-const TIP = tone('#fdf5f4'), DEEP = tone('#c9bdb8'), shade = (t, k = 1) => TIP.map((v, i) => mix(DEEP[i], v, t) * k);
-const UP = 2;                                // light wanders on inside wool, so its sides are lit nearly like its top: the bigger this, the more so
+/* the app's own colors for each kind (INSUL): the lightest of its three on top, the darkest down in the gaps */
+const COLORS = { fg: ['#f6e8e7', '#ead3d3', '#cfa7aa'], cell: ['#d9d5cd', '#c4beb3', '#a39b8f'], batt: ['#f3dca5', '#e2c685', '#c6a45e'] };
 
 /**
- * Dresses a mesh as wool. Some things of it the shared surfaces do not know yet, so they are added to this mesh's own two materials when it is first drawn:
- * its own bump picture; what is clear in its picture is not drawn; the lamp reaches round to its far side and leaves no gleam; and the attic's
- * own light comes in mostly from above, whichever way a bump looks: in loose wool it mixes, or its shaded parts would look like gravel.
- * From across the room the dark places between the fibers melt together, or they would look like pepper.
+ * Dresses a mesh as wool. Some things of it the shared surfaces do not know, so they are added to this mesh's own two materials when it is first drawn:
+ * - its own bump picture; what is clear in its picture is not drawn, and toward its outline a tuft (fray) goes thin: there one looks along its loose fibers.
+ *   Partly covered points of the screen make that soft: a hard outline looks like torn paper.
+ * - the lamp reaches round to its far side and leaves no gleam: light goes on through wool.
+ * - the attic's own light comes in mostly from above, whichever way a bump looks: in loose wool it mixes, or its shaded parts would look like gravel.
+ * - the less of the lamp gets there, the softer its picture: only the lamp draws single fibers.
  */
-function wear(mesh, color, bumps, cut = .4) {
-  const facing = 'dot( geometryNormal, directLight.direction )', gleam = 'reflectedLight.directSpecular += irradiance * specularBRDF * ';
-  const lamp = THREE.ShaderChunk.lights_physical_pars_fragment.replace(`dotNL = saturate( ${facing} );`, `dotNL = saturate( ( ${facing} + .5 ) / 1.5 );`)
-    .replace(gleam + 'material.multiScatteringCompensation;', '');
+function wear(mesh, color, bumps, fray) {
+  const facing = 'dot( geometryNormal, directLight.direction )', up = 'viewMatrix[ 1 ].xyz', MIDDLE = '.68';   // the usual brightness of both pictures
+  const lamp = THREE.ShaderChunk.lights_physical_pars_fragment
+    .replace(`dotNL = saturate( ${facing} );`, `dotNL = saturate( ( dot( normalize( geometryNormal + .35 * ${up} ), directLight.direction ) + .6 ) / 1.6 );`)
+    .replace('reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;', '');
   const sky = THREE.ShaderChunk.lights_fragment_maps
-    .replace('getIBLIrradiance( geometryNormal )', 'getIBLIrradiance( normalize( geometryNormal + 1.6 * viewMatrix[ 1 ].xyz ) )');
+    .replace('getIBLIrradiance( geometryNormal )', `getIBLIrradiance( normalize( normalize( vNormal ) + .25 * geometryNormal + 4. * ${up} ) )`);
+  const thin = `diffuseColor.a *= texture2D(map, vMapUv).a;
+  {
+    vec3 eye = normalize(vViewPosition), flat_ = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+    float along = min(abs(dot(normalize(vNormal), eye)), abs(dot(flat_, eye)) + .1), fiber = .5 + 4. * (texture2D(map, vMapUv).g - texture2D(map, vMapUv, 2.).g);
+    float wide = .4 * min(1., 1.6 * abs(dot(eye, ${up})));                       // for an eye low over the floor a tuft's top is no outline yet
+    diffuseColor.a *= smoothstep(-.3, .3, along - wide * (1. - clamp(fiber, 0., 1.)));
+  }`;
   const changes = [
-    ['#include <alphamap_fragment>', 'diffuseColor.a *= texture2D(map, vMapUv).a;'],
+    ...fray ? [['#include <alphamap_fragment>', thin],
+      ['#include <alphatest_fragment>', 'diffuseColor.a = smoothstep(.05, .95, diffuseColor.a); if (diffuseColor.a < .1) discard;']] : [],
     ['#include <lights_physical_pars_fragment>', lamp],
     ['#include <lights_fragment_maps>', sky],
-    ['void main() {', 'void main() {\nfloat afar = smoothstep(40., 190., length(vViewPosition));'],
+    // own = how bright its picture is here by its middle, even = the same with half of its fine fibers left out, more = how much more contrast it gets
+    ['void main() {', 'void main() {\n  float afar = smoothstep(40., 190., length(vViewPosition)), own = 1., even = 1., more = 0., open = 1.;'],
     ['1. + uTone.w *', '1. + uTone.w * mix(1., .8, afar) *'],
-    ['skyHere = min(baked, soft);', 'skyHere = mix(1., min(baked, soft), mix(.45, .4, afar));'],
+    ['#include <color_fragment>', `{
+    own = max(.06, dot(texture2D(map, vMapUv).rgb, vec3(.3333))) / ${MIDDLE}; more = .35 * (1. - .5 * afar);
+    even = pow(own, .6) * pow(max(.06, dot(texture2D(map, vMapUv, 2.5).rgb, vec3(.3333))) / ${MIDDLE}, .4); diffuseColor.rgb *= pow(own, more);
+  }
+#include <color_fragment>`],
+    ['uDusty * uSurface.x', '0.'],                                                              // dust sinks into it
+    ['skyHere = min(baked, soft);', 'open = min(baked, soft); skyHere = mix(1., open, .3);'],
+    // and white wool evens out the lamp's warm color. sky_ = how much of the attic's light the shared surface gives, one number instead of three:
+    // it has a lower limit for each color, and where only one of them is reached, flat patches with sharp outlines would show
+    ['vec3 totalDiffuse =', `float lamp_ = dot(reflectedLight.directDiffuse, vec3(.333)) / max(1e-4, dot(diffuseColor.rgb, vec3(.333)));
+  float lit_ = smoothstep(.08, .6, lamp_), calm = -.7 * (1. + more), sky_ = reflectedLight.indirectDiffuse.g / max(1e-4, diffuseColor.g);
+  sky_ *= mix(.8, 1.04, smoothstep(.55, .98, dot(normalize(normal), ${up})));                // it comes from above: a lump's sides get less of it
+  // with all of it added to the lamp's light the hollows go pale, and wool looks like plaster
+  reflectedLight.indirectDiffuse = diffuseColor.rgb * sky_ * vec3(1.04, 1.02, .94) * pow(even, calm) * mix(1., .55, lit_);
+  reflectedLight.directDiffuse *= vec3(1., 1.045, 1.11) * mix(1., open, .15) * pow(even, calm * (1. - lit_));
+  vec3 totalDiffuse =`],
   ];
   mesh.userData.picture = color;
-  Object.defineProperty(mesh, 'castShadow', { get: () => false, set() {} });                    // light goes on through wool: it throws no hard shadows
+  Object.defineProperty(mesh, 'castShadow', { get: () => false, set() {} });                    // it throws no hard shadows either
   mesh.onBeforeRender = () => {
     const pair = mesh.userData.pair; if (!pair || pair.wool) return; pair.wool = true;
     for (const m of [pair.solid, pair.faded]) {
       const was = m.onBeforeCompile, key = m.customProgramCacheKey;
-      m.normalMap = bumps; m.normalScale.set(.8, .8); m.color.setRGB(1.18, 1.18, 1.18); m.alphaTest = cut; m.alphaToCoverage = !m.transparent;
-      m.customProgramCacheKey = () => key() + 'wool';
+      m.normalMap = bumps; m.normalScale.setScalar(.55); m.color.setScalar(1); m.alphaToCoverage = fray && !m.transparent;
+      m.customProgramCacheKey = () => key() + 'wool' + fray;
       m.onBeforeCompile = (s, r) => {
-        was(s, r); for (const [from, to] of changes) s.fragmentShader = s.fragmentShader.replace(from, () => to);
+        was(s, r); for (const [from, to] of changes) {
+          if (!s.fragmentShader.includes(from)) throw new Error('wool: no ' + from); s.fragmentShader = s.fragmentShader.replaceAll(from, () => to);
+        }
       };
       m.needsUpdate = true;
     }
@@ -76,217 +123,219 @@ function wear(mesh, color, bumps, cut = .4) {
   return mesh;
 }
 
-export function insulation(world, L) {
+export function insulation(world, L, app) {
   const F = L.floor, P = L.piece || { x: F.x, z: F.z }, D = deckBox(L), floor = world.by.floor || world.add(new Thing({ id: 'floor' }));
-  const swell = hills(101), mottle = hills(102), edge = hills(103), d = dice(2024), pick = list => list[Math.floor(d() * list.length)];
+  const kind = app?.atticView?.().ins ?? 'fg'; if (kind === 'none') return;
+  const [top, , low] = app?.INSUL?.[kind]?.c || COLORS[kind] || COLORS.fg, TIP = tone(top), deep = tone(low);
+  const gray = .2126 * deep[0] + .7152 * deep[1] + .0722 * deep[2];
+  const shade = (t, k = 1) => TIP.map((v, i) => mix(mix(deep[i], gray, .5), v, .55 + .45 * t) * k);      // half as strong a color as on the app's flat drawing
+  const swell = hills(101), mottle = hills(102), edge = hills(103), bendX = hills(104), bendZ = hills(105);
+  const d = dice(2024), pick = list => list[Math.floor(d() * list.length)];
   const mid = [(P.x[0] + P.x[1]) / 2, (P.z[0] + P.z[1]) / 2], half = [(P.x[1] - P.x[0]) / 2, (P.z[1] - P.z[0]) / 2];
   /* 1 = here the picture has faded into the page */
   const far = (x, z) => ((Math.abs(x - mid[0]) / half[0]) ** 4 + (Math.abs(z - mid[1]) / half[1]) ** 4) ** .25;
-  /* how far from the deck, 0 = on it; and how far in on the deck, less than 0 = beside it */
-  const off = (x, z) => Math.hypot(Math.max(D.x[0] - x, 0, x - D.x[1]), Math.max(D.z[0] - z, 0, z - D.z[1]));
-  const inside = (x, z) => Math.min(x - D.x[0], D.x[1] - x, z - D.z[0], D.z[1] - z);
-  /* the nearest place just beside the deck: there a tuft ends that is too low to lie over the edge */
-  const beside = (x, z) => {
-    const s = [x - D.x[0], D.x[1] - x, z - D.z[0], D.z[1] - z], k = s.indexOf(Math.min(...s)), gap = D.rim + .02;
-    return k < 2 ? [k ? D.x[1] + gap : D.x[0] - gap, z] : [x, k < 3 ? D.z[0] - gap : D.z[1] + gap];
+
+  // ---------------------------------------------------------------------------------------------- the deck's edge
+  /* its outline as one line: t = inches along it, from the near left corner along the front and on round. out = how far outside it, below 0 = in over it */
+  const [x0, x1] = D.x, [z0, z1] = D.z, wide = x1 - x0, long = z1 - z0, ALL = 2 * (wide + long), CORNERS = [0, wide, wide + long, 2 * wide + long, ALL];
+  const by = (x, z) => {
+    const cx = clamp(x, x0, x1), cz = clamp(z, z0, z1), s = [z1 - z, x1 - x, z - z0, x - x0], inside = cx === x && cz === z;
+    const k = inside ? s.indexOf(Math.min(...s)) : z > z1 ? 0 : z < z0 ? 2 : x > x1 ? 1 : 3;
+    return [k === 0 ? cx - x0 : k === 1 ? wide + z1 - cz : k === 2 ? wide + long + x1 - cx : 2 * wide + long + cz - z0,
+      inside ? -s[k] : Math.hypot(x - cx, z - cz)];
   };
-  const under = (x, z, by = 1.2) => inside(x, z) > by;                                           // out of sight below the deck
+  const spot = (t, into) => {                                                                    // the place t along it and so far in over the deck
+    t = (t + ALL) % ALL; const a = t - wide, b = a - long, c = b - wide;
+    return a < 0 ? [x0 + t, z1 - into] : b < 0 ? [x1 - into, z1 - a] : c < 0 ? [x1 - b, z0 + into] : [x0 + into, z0 + c];
+  };
+  /* here a pile of wool lies over the edge, there it dips and shows the wood: rise = how high it stands there, reach = how far it lies in over the boards */
+  const N4 = Math.ceil(ALL * 4), rise = new Float32Array(N4), reach = new Float32Array(N4), piles = [];
+  for (let t = d.in(1, 5); t < ALL - 5;) {
+    const l = Math.min(d.mid(SIZE.edgePileLong), ALL - t);
+    piles.push({ at: t + l / 2, half: l / 2, high: d.in(.18, .64) * SIZE.edgeRise, into: d.mid(SIZE.edgeSpill), skew: d.in(-.3, .3) });
+    t += l + d.mid(SIZE.edgePileGap);
+  }
+  for (let i = 0; i < N4; i++) {
+    const t = i / 4, w = .5 + .5 * edge(t * .21, 3), dark = t > wide && t < 2 * wide + long;       // away from the lamp it dips less: the wood is in the dark there
+    let y = mix(-.45, SIZE.edgeDip * (dark ? .4 : .77), w * w), r = 0;
+    for (const p of piles) {
+      const u = (t - p.at) / p.half, q = 1 - Math.abs(u); if (q <= 0) continue; const k = soft(0, .62, q * (1 + p.skew * u));
+      y = mix(y, p.high * (1 + .25 * edge(t * .5, 20)), k); r = p.into * Math.sqrt(q) * (1 + .3 * edge(t * .9, 31));
+    }
+    y = Math.max(y, -.35 - 3 * soft(2, 5, Math.min(...CORNERS.map(c => Math.abs(t - c)))));      // the corners of the frame below stay under it
+    rise[i] = y; reach[i] = y > .04 ? Math.max(.1, r) : 0;
+  }
+  const slot = t => Math.min(N4 - 1, Math.floor(t * 4));
 
   // ---------------------------------------------------------------------------------------------- how high it lies
-  /* along the deck its top wavers: here a dip that shows the wood, there a little pile that lies over the edge. -1 lowest ... 1 highest */
-  const waver = (x, z) => { const s = x + z * 1.3; return clamp(edge(s * .16, 3) * .95 + edge(s * .41, 9) * .5, -1, 1); };
+  const calmer = (x, z) => 1 - .9 * soft(.76, .97, far(x, z));        // toward the faded rim it goes smooth: no dark shapes stand there
+  /* the middling top of the wool */
   const level = (x, z) => {
-    const q = 1.6 / SIZE.fgSwellAcross, m = 1.6 / SIZE.fgMottleAcross, e = waver(x, z), low = -.75;
-    const field = F.insul + .5 * SIZE.fgSwellHigh * swell(x * q, z * q) + .5 * SIZE.fgMottleHigh * mottle(x * m, z * m);
-    return mix(e > 0 ? low + e * SIZE.edgeRise : mix(low, SIZE.edgeDip, -e), field, soft(.5, 6, off(x, z)));
+    const [t, out] = by(x, z), k = slot(t), y = rise[k];
+    if (out <= 0) return Math.max(reach[k] ? y * (1 - (-out / reach[k]) ** 1.6) - .02 : -9, Math.min(y, -.1) + .3 * out);
+    const q = 1.6 / SIZE.fgSwellAcross, m = 1.6 / SIZE.fgMottleAcross, c = calmer(x, z);
+    return mix(y, F.insul + c * (.5 * SIZE.fgSwellHigh * swell(x * q, z * q) + .5 * SIZE.fgMottleHigh * mottle(x * m, z * m)), soft(.3, 6, out));
   };
-  /* heaps: round lumps sunk into each other. The thin dark lines that wind through the wool are what is left between them */
-  const cell = 2.45, known = new Map(), heap = (i, j) => {
-    const k = i * 7919 + j * 104729, old = known.get(k); if (old) return old;
-    const q = dice(k), a = q() * 3.14, x = (i + q.in(.05, .95)) * cell, z = (j + q.in(.05, .95)) * cell;
-    const s = { x, z, r: q.mid(SIZE.fgClumpAcross) * .68, h: q.mid(SIZE.fgHeapHigh), long: q.in(.72, 1.35), c: Math.cos(a), n: Math.sin(a) };
-    known.set(k, s); return s;
-  };
-  const clump = (x, z) => {
-    let best = 0; const i = Math.floor(x / cell), j = Math.floor(z / cell);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-      const s = heap(i + a, j + b), dx = x - s.x, dz = z - s.z, u = (dx * s.c + dz * s.n) / s.long, v = (dz * s.c - dx * s.n) * s.long;
-      best = Math.max(best, s.h * (1 - (u * u + v * v) / (s.r * s.r)));
-    }
-    return best;
-  };
-  /* both worked out once, every .3 inches: the tufts ask for them a few hundred thousand times */
-  const g = .3, W = Math.ceil((P.x[1] - P.x[0] + 6) / g), N = Math.ceil((P.z[1] - P.z[0] + 6) / g);
-  const high = new Float32Array(W * N), deep = new Float32Array(W * N);
+  /* worked out once, every .3 inches: they are asked for many thousand times. mean = that top, U and V = where in the bed's picture one is: that is laid a
+     little crooked, so that nothing in it comes back in rows */
+  const g = .3, W = Math.ceil((P.x[1] - P.x[0] + 12) / g), N = Math.ceil((P.z[1] - P.z[0] + 12) / g), [mean, U, V] = [0, 1, 2].map(() => new Float32Array(W * N));
   for (let j = 0; j < N; j++) for (let i = 0; i < W; i++) {
-    const x = P.x[0] - 3 + i * g, z = P.z[0] - 3 + j * g; if (under(x, z, 5)) continue;
-    // right beside the wood no tufts lie on the bed: there it comes up itself
-    const wall = 1 - soft(0, 1.4, off(x, z)), c = Math.max(clump(x, z), .3 * wall);
-    // a pile over the edge runs out on the deck
-    deep[j * W + i] = c; high[j * W + i] = level(x, z) - .4 + .22 * wall + c - Math.max(0, inside(x, z)) * .95;
+    const x = P.x[0] - 6 + i * g, z = P.z[0] - 6 + j * g, k = j * W + i; if (Math.min(x - x0, x1 - x, z - z0, z1 - z) > 6) continue;
+    mean[k] = level(x, z); U[k] = x + 2.6 * bendX(x * .05, z * .05) + .9 * bendX(x * .13 + 9, z * .13);
+    V[k] = -z + 2.6 * bendZ(x * .05, z * .05) + .9 * bendZ(x * .13, z * .13 + 9);
   }
   const at = (A, x, z) => {
-    const u = clamp((x - P.x[0] + 3) / g, 0, W - 1.01), v = clamp((z - P.z[0] + 3) / g, 0, N - 1.01);
+    const u = clamp((x - P.x[0] + 6) / g, 0, W - 1.01), v = clamp((z - P.z[0] + 6) / g, 0, N - 1.01);
     const i = u | 0, j = v | 0, p = u - i, q = v - j, k = j * W + i;
     return (A[k] * (1 - p) + A[k + 1] * p) * (1 - q) + (A[k + W] * (1 - p) + A[k + W + 1] * p) * q;
   };
-  const height = (x, z) => at(high, x, z), light = c => clamp(.1 + 2.1 * c, 0, 1);                 // c = how high in the heaps: the creases are dark
-  const slope = (x, z, e = .45) => [(height(x - e, z) - height(x + e, z)) / (2 * e), (height(x, z - e) - height(x, z + e)) / (2 * e)];
-
-  // ---------------------------------------------------------------------------------------------- the bed under the tufts
-  const S = new Shape(), rows = (a, b, f) => { const out = []; for (let v = a; v < b; v += f(v)) out.push(v); out.push(b); return out; };
-  const X = rows(P.x[0] - 1, P.x[1] + 1, () => 1.2), Z = rows(P.z[0] - 1, P.z[1] + 1, z => z > D.z[1] - 2 ? 1.05 : z < D.z[0] ? 1.8 : 1.4);
-  const id = X.map(() => new Int32Array(Z.length).fill(-1)), point = (i, j) => {
-    if (id[i][j] < 0) {
-      const x = X[i], z = Z[j], [nx, nz] = slope(x, z), l = Math.hypot(nx, UP, nz), t = light(at(deep, x, z));
-      id[i][j] = S.point(x, height(x, z), z, nx / l, UP / l, nz / l, x, -z, shade(t * .9), .4 + .6 * t);
-    }
-    return id[i][j];
+  /* the bed picture's own height there */
+  const H = bedHigh || { n: 1, h: [0] }, wrap = v => (v % 1 + 1) % 1, cell = (i, j) => H.h[(j % H.n) * H.n + i % H.n];
+  const lumps = (u, v) => {
+    const a = wrap(u / BED) * H.n - .5 + H.n, b = (1 - wrap(v / BED)) * H.n - .5 + H.n, i = Math.floor(a), j = Math.floor(b), p = a - i, q = b - j;
+    return (cell(i, j) * (1 - p) + cell(i + 1, j) * p) * (1 - q) + (cell(i, j + 1) * (1 - p) + cell(i + 1, j + 1) * p) * q;
   };
-  for (let i = 1; i < X.length; i++) for (let j = 1; j < Z.length; j++) {
-    const x = (X[i] + X[i - 1]) / 2, z = (Z[j] + Z[j - 1]) / 2;
-    if (far(x, z) < 1.02 && !under(x, z)) S.quad(point(i - 1, j), point(i, j), point(i, j - 1), point(i - 1, j - 1));
+  const height = (x, z) => {
+    const l = lumps(at(U, x, z), at(V, x, z)); return at(mean, x, z) + (l < 0 ? .71 : .95) * l * calmer(x, z);     // not so deep as high: light gets into a pit
+  };
+  const slope = (f, x, z, e) => [(f(x + e, z) - f(x - e, z)) / (2 * e), (f(x, z + e) - f(x, z - e)) / (2 * e)], flat = (x, z) => at(mean, x, z);
+  /* how much of the light gets there: all of it on top, little of it an inch down between the lumps */
+  const light = (x, y, z) => soft(-.95, .1, y - at(mean, x, z));
+
+  // ---------------------------------------------------------------------------------------------- the bed: rows of points, close where eyes come close
+  const S = new Shape(), face = D.rim + .02, HIDE = 4.2;                                         // farther in over the deck than HIDE there is no wool
+  const apart = (x, z) => {
+    const e = far(x, z), out = by(x, z)[1]; if (e > .95) return 3; if (e > .86) return 2;
+    const near = z > z1 - 5 && z < z1 + 15 && x > x0 - 9 && x < x1 + 9 ? .38 : z > z0 - 2 && out < 8 ? .6 : 9;
+    return Math.min(near, out < 3 ? .6 : 9, e > .76 ? 1.25 : .95);
+  };
+  const step = z => { const e = Math.abs(z - mid[1]) / half[1]; return e > .9 ? 3 : e > .84 ? 1.8 : z > z1 - 5 && z < z1 + 15 ? .4 : z > z0 - 3 ? .62 : 1; };
+  // always a row close outside the wood's faces and one inside: there the wool runs into the wood, and no slit is left between them
+  const mark = (list, lines, room) => [...list.filter(v => lines.every(l => Math.abs(v - l) > room)), ...lines].sort((p, q) => p - q);
+  const reaches = z => { const e = Math.min(1.03, Math.abs(z - mid[1]) / half[1]); return half[0] * Math.max(0, 1.03 ** 4 - e ** 4) ** .25; };
+  const Z = []; for (let z = mid[1] - half[1] * 1.028; z < mid[1] + half[1] * 1.028; z += step(z)) Z.push(z); Z.push(mid[1] + half[1] * 1.028);
+  const rows = mark(Z, [z0 - face, z0 + .3, z1 - .3, z1 + face], .24).map(z => {
+    const R = reaches(z), a = mid[0] - R, b = mid[0] + R, over = z > z0 && z < z1, X = [];
+    for (let x = a; x < b; x += apart(x, z) * d.in(.85, 1.15)) X.push(x); if (b - X[X.length - 1] < .3) X.pop(); X.push(b);
+    const list = mark(X, [x0 - face, x0 + .3, x1 - .3, x1 + face].filter(l => over && l > a && l < b), .2);
+    return list.filter(x => Math.min(x - x0, x1 - x, z - z0, z1 - z) < HIDE).map(x => {
+      const fixed = Math.abs(z - z0 + face) < .01 || Math.abs(z - z1 - face) < .01 || x === a || x === b, Zz = fixed ? z : z + apart(x, z) * d.in(-.22, .22);
+      const y = height(x, Zz), [gx, gz] = slope(height, x, Zz, .22), l = Math.hypot(gx, 1, gz), t = light(x, y, Zz);
+      return { x, z: Zz, y, id: S.point(x, y, Zz, -gx / l, 1 / l, -gz / l, at(U, x, Zz), at(V, x, Zz), shade(t), .4 + .6 * t) };
+    });
+  });
+  const under = p => p.y < -.04 && Math.min(p.x - x0, x1 - p.x, p.z - z0, z1 - p.z) > .05;       // inside the wood
+  const tri = (a, b, c) => {
+    if (under(a) && under(b) && under(c)) return; if (Math.max(a.x, b.x, c.x) - Math.min(a.x, b.x, c.x) > 70) return;      // not across the deck
+    S.tri(a.id, b.id, c.id);
+  };
+  for (let j = 1; j < rows.length; j++) {
+    const a = rows[j - 1], b = rows[j]; let i = 0, k = 0;
+    while (i < a.length - 1 || k < b.length - 1) {
+      if (k >= b.length - 1 || i < a.length - 1 && a[i + 1].x < b[k + 1].x) { tri(a[i], b[k], a[i + 1]); i++; } else { tri(a[i], b[k], b[k + 1]); k++; }
+    }
   }
-  /* a wall all round the cut, already the page's own color there: without it one looks in under the wool, at the bare ceiling */
-  let was; for (let i = 0; i <= 240; i++) {
-    const a = i / 240 * 6.28319, e = q => Math.sign(q) * Math.abs(q) ** .5;
-    const x = mid[0] + half[0] * .985 * e(Math.cos(a)), z = mid[1] + half[1] * .985 * e(Math.sin(a));
-    const now = [S.point(x, height(x, z) - .02, z, 0, 1, 0), S.point(x, F.drywall - 1, z, 0, 1, 0)];
-    if (was) S.quad(was[0], now[0], now[1], was[1]); was = now;
+  /* under its outer rim a wall down to the ceiling, already the page's own color there: without it one would look in under the wool */
+  const wall = (a, b) => { const [p, q] = [a, b].map(v => S.point(v.x, F.drywall - 1, v.z, 0, 1, 0)); S.quad(a.id, b.id, q, p); S.quad(b.id, a.id, p, q); };
+  const last = rows[rows.length - 1], end = r => r[r.length - 1];
+  for (let j = 1; j < rows.length; j++) { wall(rows[j - 1][0], rows[j][0]); wall(end(rows[j]), end(rows[j - 1])); }
+  for (let i = 1; i < rows[0].length; i++) wall(rows[0][i], rows[0][i - 1]); for (let i = 1; i < last.length; i++) wall(last[i - 1], last[i]);
+
+  /* its shade on the boards. The lamp (js/light.js) hangs to the left and in front: for each inch up, its light has come .68 inches from the left and 1.06
+     from the front */
+  const used = floor.wood?.used, SUN = [-.68, 1.06], UP = [.12, .3, .55, .9, 1.35], [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  const shaded = (u, v, X, Z) => at(mean, X + SUN[0] * .6, Z + SUN[1] * .6) < -2 ? 0        // no wool near
+    : UP.reduce((m, h) => Math.max(m, soft(-.12, .3, height(X + SUN[0] * h, Z + SUN[1] * h) - h) * (1 - .3 * h)), 0);
+  if (used) for (const [x, z, l, w] of [[mx, z1 - 2.5, wide, 5], [mx, z0 + 2.5, wide, 5], [x0 + 2.5, mz, 5, long - 10], [x1 - 2.5, mz, 5, long - 10]]) {
+    used.draw(x, z, l, w, 0, [0, 0, .9, 0], shaded);
   }
 
-  // ---------------------------------------------------------------------------------------------- tufts
-  const way = i => i / 10 * 6.28319;
+  // ---------------------------------------------------------------------------------------------- tufts on it
+  const T = new Shape(), G = 2.8, near = new Map(), cellOf = (x, z) => Math.floor(x / G) * 4096 + Math.floor(z / G);
+  const crowded = (x, z, r, room) => {
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of near.get(cellOf(x + a * G, z + b * G)) || []) {
+      if (Math.hypot(p.x - x, p.z - z) < room * (p.r + r)) return true;
+    }
+    return false;
+  };
+  const keep = p => { const k = cellOf(p.x, p.z); if (!near.has(k)) near.set(k, []); near.get(k).push(p); };
+  const ground = (x, z) => { const y = height(x, z); return by(x, z)[1] < D.rim ? Math.max(y, 0) : y; };      // the boards count too
   /**
-   * One torn tuft: a soft rag over what lies below it, thicker in the middle, wearing its picture. k = which one, thick = how thick, lift = how far above the
-   * wool, fine = more points, deck = it lies on the deck, that high above it. Its light comes half from its own shape, half as if it were level.
+   * One tuft of the picture on a light shape of its own, its rim lying on what is below. k = which tuft, r = half as wide, high = how much of its own height,
+   * tilt = [along x, along z], fine = all its points, not just four. deck = it lies on the boards.
    */
-  const tuft = (T, x, z, { k, size, thick = .2, lift = 0, fine = false, deck = null, bright = 1 }) => {
-    const O = OUTLINE[k], a = d() * 6.28319, c = Math.cos(a) * size, s = Math.sin(a) * size, flip = d() < .5 ? -1 : 1;
-    const tx = d.in(-.3, .3), tz = d.in(-.3, .3), own = d.in(.95, 1) * bright, reach = deck === null ? 1.04 : 1.25;
-    const cut = new Set(), put = (u, v, h) => {
-      const px = u * flip * c - v * s, pz = u * flip * s + v * c, l = Math.hypot(px, pz) + 1e-6, r = .5 * Math.min(1, l / (.8 * size));
-      let X = x + px, Z = z + pz;
-      if (deck !== null) return T.point(X, deck + h - Math.max(0, -inside(X, Z)) * .9, Z, px / l * r, 1, pz / l * r, O[0] + u, O[1] + v,
-        shade(1, own), clamp(.5 + h * 2, 0, 1));
-      /* where the wool beside the deck is as high as the deck, the tuft lies over the edge and on the boards; where it is lower, the tuft ends at the wood */
-      const on = inside(X, Z) > 0, [bx, bz] = on ? beside(X, Z) : [X, Z], held = on && height(bx, bz) < -.1; if (held) { X = bx; Z = bz; }
-      const [gx, gz] = slope(X, Z), nx = gx - tx + px / l * r, nz = gz - tz + pz / l * r, n = Math.hypot(nx, UP, nz);
-      const t = light(at(deep, X, Z) + h * .5);
-      // against the wood it lies down flat
-      const o = off(X, Z), calm = held ? .1 : !on && o < 1 && height(...beside(X, Z)) < -.1 ? .1 + .9 * o : 1;
-      let y = height(X, Z) + h * (.5 + .5 * calm) + (lift + px * tx + pz * tz) * calm;
-      if (on && !held) y = Math.max(y, .02 + h * .7);
-      else if (o < .4 && calm === 1) y = Math.max(y, Math.min(y + .3, .02 + h * .7 - 1.8 * o));    // and here it bends down round the edge
-      const p = T.point(X, y, Z, nx / n, UP / n, nz / n, O[0] + u, O[1] + v, shade(t, own), .45 + .55 * t); if (held) cut.add(p); return p;
+  const puff = (x, z, { k, r, high = .85, tilt = [0, 0], fine = true, deck = false }) => {
+    const K = SHAPES[k], size = r / K.r, a = d() * TAU, c = Math.cos(a), s = Math.sin(a), flip = d() < .5 ? -1 : 1, own = d.in(.94, 1);
+    const [sx, sz] = deck ? [0, 0] : slope(flat, x, z, r), gx = sx + tilt[0], gz = sz + tilt[1], ids = [], foot = deck ? 0 : ground(x, z);
+    const put = i => {
+      const [u, v, h] = K.P[i], [nu, nv, nh] = K.N[i], px = (u * flip * c - v * s) * size, pz = (u * flip * s + v * c) * size, X = x + px, Z = z + pz;
+      const below = ground(X, Z), rim = deck && by(X, Z)[1] > D.rim ? Math.max(below, -.12 * r) : below;      // out over the wood's edge it does not hang down
+      const Y = i < 10 ? rim + .035 : Math.max(below + .05, foot + px * gx + pz * gz + h * size * high - .06);
+      const up = nh / high, nx = nu * flip * c - nv * s - gx * up, nz = nu * flip * s + nv * c - gz * up, n = Math.hypot(nx, up, nz);
+      const q = deck ? clamp(.35 + h, 0, 1) : light(X, Y, Z);
+      return T.point(X, Y, Z, nx / n, up / n, nz / n, K.at[0] + u, K.at[1] + v, shade(q, own), .4 + .6 * q);
     };
-    const low = deck === null ? [-.1, .08] : [.007, .022], top = put(0, 0, thick);
-    const rim = O.slice(2).map((r, i) => put(Math.cos(way(i)) * r * reach, Math.sin(way(i)) * r * reach, d.in(...low)));
-    // no part of it stands flat in the wood's face
-    const tri = (a, b, c) => { if (cut.has(a) && cut.has(b) && cut.has(c)) return; if (flip > 0) T.tri(a, c, b); else T.tri(a, b, c); };
-    if (!fine) { for (let i = 0; i < 10; i++) tri(top, rim[i], rim[(i + 1) % 10]); return; }
-    const ring = [0, 1, 2, 3, 4].map(i => {
-      const g = way(i * 2 + .5), r = (O[2 + i * 2] + O[3 + i * 2]) / 2 * .56; return put(Math.cos(g) * r, Math.sin(g) * r, thick * d.in(.6, 1));
-    });
-    for (let i = 0; i < 5; i++) {
-      const j = (i + 1) % 5, a = rim[i * 2], b = rim[i * 2 + 1], c = rim[(i * 2 + 2) % 10];
-      tri(top, ring[i], ring[j]); tri(ring[i], a, b); tri(ring[i], b, ring[j]); tri(ring[j], b, c);
+    for (const [p, q, w] of fine ? K.fine : K.few) { const [e, f, g] = [p, q, w].map(i => ids[i] ??= put(i)); if (flip > 0) T.tri(e, g, f); else T.tri(e, f, g); }
+  };
+  /* a tuft of the picture that fits: neither blown up nor shrunk much, so that fibers are as thick everywhere */
+  const fits = (r, list = r < .45 ? [...LOOSE, 7, 8] : ROUND) => {
+    const ok = list.filter(k => r / SHAPES[k].r < 1.3 && r / SHAPES[k].r > .68);
+    return ok.length ? pick(ok) : list.reduce((a, b) => Math.abs(SHAPES[a].r - r) < Math.abs(SHAPES[b].r - r) ? a : b);
+  };
+  /* how near an eye comes: 2 along the deck's front and its front corners, 1 beside and behind the deck, 0 farther off */
+  const seen = (z, out) => z > z1 - 8 ? out < 15 ? 2 : 1 : z > z0 - 4 ? out < 9 ? 2 : 1 : out < 9 ? 1 : 0;
+  const lay = (tries, sizes, room) => {
+    for (let i = 0; i < tries; i++) {
+      const x = d.in(P.x[0], P.x[1]), z = d.in(P.z[0], P.z[1]), e = far(x, z); if (e > .86) continue;
+      const [t, out] = by(x, z); if (out < 0 && -out > reach[slot(t)] * .85) continue;
+      const q = seen(z, out), size = sizes[q]; if (!size) continue;
+      const less = 1 - .45 * soft(.7, .86, e), r = d.mid(size) * less; if (crowded(x, z, r, room)) continue;
+      if (out > 0 && out < r * 1.2 && rise[slot(t)] < -.12) continue;                            // it would stick in the wood
+      puff(x, z, { k: fits(r), r, high: d.in(.75, 1.15) * less, tilt: [d.in(-.2, .2), d.in(-.2, .2)], fine: q === 2 ? r > .45 : q && r > 1 }); keep({ x, z, r });
     }
   };
-  /* a wisp that sticks up, seen from both sides: it frays the outline when one looks along the wool. It is lit like the wool it stands in, or it would
-     show as a card */
-  const wisp = (T, x, z, size) => {
-    const O = OUTLINE[pick(WISPS)], r = Math.max(...O.slice(2)), a = d() * 6.28319, c = Math.cos(a), s = Math.sin(a), lean = d.in(-.9, .9);
-    const y = height(x, z), q = light(at(deep, x, z));
-    const ids = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([u, v]) => {
-      const up = (v + r * .3) * size, l = u * size;
-      return T.point(x + l * c - up * lean * s, y + up, z + l * s + up * lean * c, .2 * c, 1, .2 * s, O[0] + u, O[1] + v, shade(q), .4 + .6 * q);
-    });
-    T.quad(...ids); T.quad(ids[1], ids[0], ids[3], ids[2]);
-  };
-
-  /* every heap wears a big tuft on top and smaller ones round its sides, each a little over the crease. Fewer where nobody comes near */
-  const T = new Shape(), I = v => Math.floor(v / cell), front = z => z > D.z[1] - 14;
-  /* a tuft beside the deck that lies too low to reach over it is moved out: about a quarter of it may be cut off at the wood, no more */
-  const lay = (x, z, o) => {
-    if (inside(x, z) > -.1 && height(...beside(x, z)) < -.1) return;                             // it would stick in the wood
-    const by = Math.max(...OUTLINE[o.k].slice(2)) * o.size * .55 - off(x, z);
-    if (by > 0 && height(x, z) < -.12) {
-      x += x < D.x[0] ? -by : x > D.x[1] ? by : 0; z += z < D.z[0] ? -by : z > D.z[1] ? by : 0;
-    }
-    tuft(T, x, z, o);
-  };
-  for (let i = I(P.x[0]); i <= I(P.x[1]); i++) for (let j = I(P.z[0]); j <= I(P.z[1]); j++) {
-    const h = heap(i, j), e = far(h.x, h.z), o = off(h.x, h.z); if (e > .97 || o < .2) continue;
-    const near = front(h.z) && e < .9, fine = near && o < 13, sides = fine ? 4 : near ? 3 : e < .9 ? 1 : 0, a0 = d() * 6.28;
-    for (let q = 0; q < sides; q++) {
-      const a = a0 + (q + d.in(-.3, .3)) / sides * 6.28319, r = h.r * d.in(.5, .85), size = d.in(.8, 1.2) * (sides < 3 ? 1.35 : 1);
-      lay(h.x + Math.cos(a) * r * h.long, h.z + Math.sin(a) * r / h.long,
-        { k: pick(MIDDLE), size, thick: d.in(.1, .28), lift: d.in(-.06, .1), fine });
-    }
-    lay(h.x + d.in(-.25, .25), h.z + d.in(-.25, .25),
-      { k: pick(BIG), size: h.r / 1.55 * d.in(.85, 1.15) * (near ? 1 : 1.15), thick: d.in(.14, .34), lift: d.in(0, .12), fine });
-    if (near && o > 3 && d() < .55) wisp(T, h.x + d.in(-1, 1), h.z + d.in(-1, 1), d.in(.5, .95));
-  }
+  const [, usual, most] = SIZE.fgTuftAcross.map(v => v / 2);          // half as wide; a tuft half hidden in the bed is bigger than it looks
+  lay(9000, [[usual, 1.3 * usual, 1.22 * most], [.8 * usual, 1.12 * usual, 1.09 * most], [.62 * usual, usual, most]], .95);
+  lay(6000, [null, [.5 * usual, .69 * usual, .94 * usual], [.38 * usual, .56 * usual, .78 * usual]], .81);
 
   // ---------------------------------------------------------------------------------------------- what lies on the deck
-  const V = new Shape(), ground = new Shape(), [x0, x1] = D.x, [z0, z1] = D.z;
-  // its four sides: where each starts, the way it runs, the way in, how long
-  const sides = [[x0, z1, 1, 0, 0, -1, x1 - x0], [x1, z0, 0, 1, -1, 0, z1 - z0], [x0, z0, 0, 1, 1, 0, z1 - z0], [x0, z0, 1, 0, 0, 1, x1 - x0]];
   const b = L.boxes, things = [b.pan, ...L.stand.map(f => ({ x: [f.x - 4.2, f.x + 4.2], z: f.z }))].filter(Boolean);
   const free = (x, z, r) => things.every(t => x < t.x[0] - r || x > t.x[1] + r || z < t.z[0] - r || z > t.z[1] + r)
     // nobody leaves wool where the burners draw air
     && !(x > b.unit.x[0] && x < b.unit.x[1] && z > b.unit.z[1] && z < b.unit.z[1] + SIZE.strayOffFurnace);
-  /* the soft shade a tuft gives the wood right round it: without it, it would look like a bit of paper */
-  let laid = 0; const settle = (x, z, across) => {
-    if (inside(x, z) > across) floor.wood?.shade(x, z, across * 2, across * 1.9, 0, .1, { on: ground, n: 9, up: .003 + laid++ % 6 * .0004 });
+  /* a tuft on the boards, with its shade: close round it, and on the side away from the lamp */
+  const drop = (x, z, r, o) => {
+    floor.wood?.shade(x - SUN[0] * r * .55, z - SUN[1] * r * .55, r * 3.1, r * 3, 0, .2); floor.wood?.shade(x, z, r * 3, r * 3, 0, .45);
+    puff(x, z, { r, deck: true, ...o });
   };
-  /* a stray: one little tuft lying on the wood, a bigger one with a second or third that hang on to it */
-  const drop = (x, z, across) => {
-    if (!free(x, z, across * .6)) return; settle(x, z, across);
-    for (let q = 0, n = across > .95 ? 3 : across > .5 ? 2 : 1; q < n; q++) {
-      const k = pick(LOOSE), r = OUTLINE[k].slice(2).reduce((a, b) => a + b) / 10, w = across * (q ? d.in(.5, .75) : 1);
-      const a = d() * 6.28319, o = q ? across * .34 : 0, look = { thick: w * d.in(.22, .34), bright: d.in(.93, 1), fine: true, deck: q * .004 };
-      tuft(V, x + Math.cos(a) * o, z + Math.sin(a) * o, { k, size: w / 2 / r, ...look });
-    }
-  };
-  for (const [sx, sz, ax, az, ix, iz, long] of sides) {
-    const spot = (s, into) => [sx + ax * s + ix * into, sz + az * s + iz * into], feet = long / 12;
-    // where the wool stands higher than the deck, single tufts lie farther in
-    for (let s = 1; s < long - 1; s += d.in(.6, 1.2)) {
-      const [x, z] = spot(s, 0), e = waver(x, z); if (e < .5) continue;
-      const into = d.mid(SIZE.edgeSpill) * (e - .3) * 1.4 * (.3 + .7 * d()), [px, pz] = spot(s, into), size = d.in(.5, .95);
-      if (!free(px, pz, 1)) continue; settle(px, pz, size * 1.5);
-      tuft(V, px, pz, { k: pick(MIDDLE), size, thick: size * d.in(.25, .45), fine: true, deck: d.in(0, .03) });
-    }
-    for (let k = 0; k < feet * SIZE.strayTuftsPerFootNear; k++) {                                  // most of them fell there beside a pile
-      const s = d.in(1, long - 1), [x, z] = spot(s, .25 + d() ** 1.7 * SIZE.strayNearTo);
-      if (d() < .16 + .32 * waver(x, z)) drop(x, z, d.mid(SIZE.strayAcross) * d.in(.6, 1.15));
-    }
-    for (let k = 0; k < feet * SIZE.strayTuftsPerFootFar; k++) {
-      const [x, z] = spot(d.in(2, long - 2), d.in(SIZE.strayNearTo, SIZE.strayFarTo)); if (d() < .6) drop(x, z, d.mid(SIZE.strayAcross) * d.in(.45, .8));
-    }
+  /* single tufts over the edge between the piles: they lie on the boards and stick out over the wood's edge */
+  for (let t = 1; t < ALL; t += d.in(...SIZE.edgeSingleEvery)) {
+    const k = slot(t), r = d.in(.32, .85); if (reach[k] > 1.2 && d() < .6) continue;
+    const [x, z] = spot(t, reach[k] * .8 + r * d.in(-.1, .55)), kind = d() < .7 ? ROUND : WISPS;
+    if (free(x, z, 1)) drop(x, z, r, { k: fits(r, kind), high: d.in(.7, 1.1), fine: r > .5 });
   }
-
-  /* where the wool ends at bare wood, small tufts lean against it all along: bed and tufts end there in straight cuts, but real wool ends in fibers.
-     The lower part of each lies on the wool, the upper part stands against the wood */
-  const lean = (s, [sx, sz, ax, az, ix, iz, long]) => {
-    const O = OUTLINE[pick(LOOSE)], size = d.in(.95, 1.45), a = d() * 6.28319, c = Math.cos(a), n = Math.sin(a);
-    const sunk = d.in(.05, .3), own = d.in(.93, 1), turned = az * ix - ax * iz < 0, put = (u, v, h) => {
-      const l = clamp(s + (u * c - v * n) * size, .1, long - .1), up = (u * n + v * c) * size - sunk;
-      const out = D.rim + .03 + h * .6 + (up > 0 ? up * .12 : -up), x = sx + ax * l - ix * out, z = sz + az * l - iz * out;
-      const t = light(at(deep, x, z) + h * .5);
-      return V.point(x, height(x, z) + .02 + h + Math.max(0, up), z, -ix * .4, 1, -iz * .4, O[0] + u, O[1] + v, shade(t, own), .4 + .5 * t);
-    };
-    const top = put(0, 0, d.in(.08, .18)), rim = O.slice(2).map((r, i) => put(Math.cos(way(i)) * r * 1.2, Math.sin(way(i)) * r * 1.2, 0));
-    for (let i = 0; i < 10; i++) { const j = (i + 1) % 10; V.tri(top, rim[turned ? j : i], rim[turned ? i : j]); }
+  /* a pile does not end in a line: little tufts lie all along its foot */
+  for (let t = 0; t < ALL; t += d.in(...SIZE.edgeFootEvery)) {
+    const k = slot(t), r = d.in(.2, .58); if (reach[k] < .4) continue;
+    const [x, z] = spot(t + d.in(-.2, .2), reach[k] * .93 + d.in(-.3, .1) * r);
+    if (free(x, z, .5)) drop(x, z, r, { k: fits(r), high: d.in(.8, 1.15), fine: r > .3 });
+  }
+  /* strays farther in: one little tuft, a bigger one with a second or third that hang on to it */
+  const stray = (x, z, across, fine) => {
+    if (!free(x, z, across * .6)) return;
+    for (let q = 0, n = across > .95 ? 3 : across > .55 ? 2 : 1; q < n; q++) {
+      const r = across / 2 * (q ? d.in(.5, .75) : 1), a = d() * TAU, o = q ? across * .34 : 0;
+      drop(x + Math.cos(a) * o, z + Math.sin(a) * o, r, { k: fits(r, LOOSE), high: d.in(.8, 1.1), fine: fine && r > .3 });
+    }
   };
-  for (const side of sides) for (let s = .7; s < side[6] - .7; s += side[5] > 0 ? d.in(1.3, 2.1) : d.in(.5, .95)) {        // fewer at the back
-    if (height(...beside(side[0] + side[2] * s, side[1] + side[3] * s)) < -.12) lean(s, side);
+  for (let k = 0; k < ALL / 12 * SIZE.strayTuftsPerFootNear; k++) {                              // most of them fell there beside a pile
+    const t = d() * ALL, q = slot(t), [x, z] = spot(t, reach[q] + .3 + d() ** 1.8 * SIZE.strayNearTo);
+    if (d() < (reach[q] ? .62 : .3)) stray(x, z, d.mid(SIZE.strayAcross) * d.in(.35, 1.05), d() < .5);
+  }
+  for (let k = 0; k < ALL / 12 * SIZE.strayTuftsPerFootFar; k++) {
+    const [x, z] = spot(d() * ALL, d.in(SIZE.strayNearTo, SIZE.strayFarTo)); if (d() < .6) stray(x, z, d.mid(SIZE.strayAcross) * d.in(.4, .8), true);
   }
 
   if (!tuftBumps) { floor.add(S.mesh(), 'fluff'); return; }
-  if (ground.k) floor.add(ground.mesh(), 'plywood');
-  floor.add(wear(S.mesh(), bed, bedBumps), 'fluff'); floor.add(wear(T.mesh(), tufts, tuftBumps), 'fluff');
-  floor.add(wear(V.mesh(), tufts, tuftBumps, .22), 'fluff');
+  floor.add(wear(S.mesh(), bed, bedBumps, false), 'fluff'); floor.add(wear(T.mesh(), tufts, tuftBumps, true), 'fluff');
 }
