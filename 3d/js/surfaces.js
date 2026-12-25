@@ -274,7 +274,7 @@ function patch(sh, faded, fins, clear) {
   float lum = dot(outgoingLight, vec3(.2126, .7152, .0722));
   outgoingLight = mix(outgoingLight, uMark.rgb * (.08 + 1.4 * lum), min(1., uMark.w * (.7 + .2 * rim)));
   outgoingLight += uTouchColor * uTouch * (.05 + .3 * rim);
-  ${faded ? 'diffuseColor.a = clamp(diffuseColor.a * (1. + 2.6 * rim), 0., 1.);' : ''}
+  ${faded ? `diffuseColor.a = clamp(diffuseColor.a * (1. + ${clear ? '.8' : '2.6'} * rim), 0., 1.);` : ''}
   ${clear ? 'vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular; float most = min(1., max(shine.r, max(shine.g, shine.b)) * uWhite.g); outgoingLight = (outgoingLight * diffuseColor.a + shine * uWhite * (1. - diffuseColor.a)) / max(1e-3, max(diffuseColor.a, most)); diffuseColor.a = max(diffuseColor.a, most);' : ''}
 }`, false);
   // the piece of floor fades into the page
