@@ -16,7 +16,7 @@ const LUMBER = [185, 158, 130], PLY = [198, 170, 131], OSB = [187, 151, 113], GR
 export const SURFACES = {
   paint: { c: 'job', r: .3, m: 0, n: ['wrinkle-n', .27], tile: 3, dust: .34, smudge: .45 },   // baked enamel over a fine wrinkle
   embossed: { c: 'job', r: .32, m: 0, n: ['wrinkle-n', .26], tile: 3.4, dust: .4, smudge: .4 },   // the coil case's paint, wrinkled deeper
-  galv: { c: '#c6d0da', r: .24, m: .92, map: ['galv-c', ZINC, .15], n: ['galv-n', .13], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
+  galv: { c: '#ccd1d5', r: .26, m: .76, map: ['galv-c', ZINC, .15], n: ['galv-n', .13], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
   galvnew: { c: '#d2dce6', r: .33, m: .7, map: ['galv-c', ZINC, .5], n: ['galv-n', .14], rm: ['galv-r', .5, .4], tile: 7.5, dust: .2, smudge: .25, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
   galvold: { c: '#a8b1ba', r: .3, m: .9, map: ['galv-c', ZINC, .25], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
   sheet: { c: '#969a9c', r: .5, m: .82, map: ['galv-c', ZINC, .5], n: ['galv-n', .14], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
@@ -47,7 +47,7 @@ export const SURFACES = {
   foiltape: { c: '#e2e5e7', r: .25, m: 1, n: ['foilsoft-n', .3], tile: 13, dust: .2, smudge: .3 },
   fiber: { c: '#cdbb86', r: .95, m: 0, map: ['fiberboard-c', GRAY, .9], n: ['fiberboard-n', 1.2], tile: 7, dust: .2, smudge: 0 },
   fluff: { c: '#e6e1d7', r: 1, m: 0, map: ['fiberboard-c', GRAY, .7], n: ['fiberboard-n', 1.6], tile: 6, dust: .1, smudge: 0 },
-  liner: { c: '#2b2c30', r: .9, m: 0, n: ['web-n', .22, 1.6], dust: .3, smudge: 0 },
+  liner: { c: '#3c3d42', r: .9, m: 0, n: ['web-n', .22, 1.6], dust: .3, smudge: 0 },
   wood: { c: '#d9bd92', r: .72, m: 0, map: ['lumber-c', LUMBER, 1], n: ['lumber-n', .6], rm: ['lumber-r', .68, .5], tile: 19.7, turn: 1, dust: .3, smudge: .1 },
   osb: { c: '#c6a779', r: .74, m: 0, map: ['osb-c', OSB, 1], n: ['osb-n', .7], rm: ['osb-r', .58, .4], tile: 66, dust: .35, smudge: .1 },
   plywood: { c: '#cfb085', r: .74, m: 0, map: ['plysheet-c', PLY, 1, [96, 48]], n: ['woodfiber-n', .55, 9], dust: .35, smudge: .1 },   // one whole 4 x 8 ft sheet: u along its 96 inches
@@ -57,6 +57,7 @@ export const SURFACES = {
   porcelain: { c: '#ece8de', r: .35, m: 0, dust: .15, smudge: .1 },
   glow: { c: '#b9b4ab', r: .8, m: 0, dust: 0, smudge: .2 },
   gasket: { c: '#55565a', r: .95, m: 0, n: ['fiberboard-n', .5], tile: 5, dust: .2, smudge: 0 },
+  lens: { c: '#d9dedf', r: .14, m: 0, dust: .1, smudge: .5, clear: .26 },      // clear plastic: one looks through it, its gleam stays whole
   glass: { c: '#9fb3b8', r: .08, m: 0, dust: .2, smudge: .3 },
   facing: { c: '#e6e8ea', r: .26, m: .95, n: ['facing-n', .26, [7.464, 8]], dust: .35, smudge: .3, wave: .045, fade: 80 },        // duct board's foil, glass threads under it
   facetape: { c: '#e6e8ea', r: .24, m: 1, n: ['tape-n', .333, [12, 3]], dust: .35, smudge: .15, wave: .08 },       // foil tape rubbed down; v across it
@@ -125,11 +126,11 @@ export class Surfaces {
         roughnessMap: tex('rm', this.gray), normalScale: new THREE.Vector2(b, b), transparent: faded, name: name + (faded ? ' faded' : ''),
       });
       const own = { uSurface: { value: new THREE.Vector4(s.dust ?? .3, s.smudge ?? .2, s.fins || 0, s.low ? -1 : s.glow || 0) }, uTone: { value: new THREE.Vector4(...tone) }, uRough: { value: new THREE.Vector4(...rough) } }, fades = faded && name === 'label';
-      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.all, thing.u, own); patch(sh, faded, !!s.fins); if (fades) { sh.uniforms.uPaint = { value: this.job }; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uPaint;\nvoid main() {').replace('#include <color_fragment>', FADES); } if (this.peek) sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, this.peek + '}'); };
-      m.customProgramCacheKey = () => (faded ? 'f' : 's') + (s.fins ? 'n' : '') + (fades ? 'l' : '');
+      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.all, thing.u, own); patch(sh, faded, !!s.fins, !!s.clear); if (fades) { sh.uniforms.uPaint = { value: this.job }; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uPaint;\nvoid main() {').replace('#include <color_fragment>', FADES); } if (this.peek) sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, this.peek + '}'); };
+      m.customProgramCacheKey = () => (faded ? 'f' : 's') + (s.fins ? 'n' : '') + (fades ? 'l' : '') + (s.clear ? 'c' : '');
       return m;
     };
-    return { solid: make(false), faded: make(true) };
+    return { solid: make(false), faded: make(true), clear: s.clear || 1 };
   }
 }
 
@@ -192,7 +193,7 @@ float lampShadow(sampler2D map, vec4 c) {
   return s / B;
 }`;
 
-function patch(sh, faded, fins) {
+function patch(sh, faded, fins, clear) {
   const put = (part, at, text, after = true) => {
     const k = `#include <${at}>`; if (!sh[part].includes(k)) throw new Error('shader has no ' + at);
     sh[part] = sh[part].replace(k, after ? k + '\n' + text : text + '\n' + k);
@@ -216,7 +217,7 @@ function patch(sh, faded, fins) {
   // the picture's pattern round the surface's own color and roughness
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/normalScale/g, '( normalScale * mix(1., .25, smoothstep(.75, 1.5, length(vViewPosition) / uRough.w)) )'));
+  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/normalScale/g, '( normalScale * mix(1., .25, smoothstep(.75, 1.5, length(vViewPosition) / uRough.w)) * (metalness > .5 ? 1. : 1. - .65 * smoothstep(3., 10., length(fwidth(vNormal)) / max(1e-4, length(fwidth(vAt))))) )'));      // on a tight bend the paint's grain would fray the edge
   put('fragmentShader', 'lights_fragment_maps', 'if (uSurface.w < 0. && vAt.y < 1.) { vec3 up_ = transformNormalByInverseViewMatrix(normal, viewMatrix); if (up_.y > .8) radiance = mix(radiance, lowMirror(vAt, reflect(normalize(vAt - cameraPosition), up_), radiance, material.roughness), min(1., uPan.y)); }');
   // color: the tint
   put('fragmentShader', 'color_fragment', 'diffuseColor.rgb *= vTint.rgb * vTint.rgb;');
@@ -272,6 +273,7 @@ function patch(sh, faded, fins) {
   outgoingLight = mix(outgoingLight, uMark.rgb * (.08 + 1.4 * lum), min(1., uMark.w * (.7 + .2 * rim)));
   outgoingLight += uTouchColor * uTouch * (.05 + .3 * rim);
   ${faded ? 'diffuseColor.a = clamp(diffuseColor.a * (1. + 2.6 * rim), 0., 1.);' : ''}
+  ${clear ? 'vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular; float most = min(1., max(shine.r, max(shine.g, shine.b)) * uWhite.g); outgoingLight = (outgoingLight * diffuseColor.a + shine * uWhite * (1. - diffuseColor.a)) / max(1e-3, max(diffuseColor.a, most)); diffuseColor.a = max(diffuseColor.a, most);' : ''}
 }`, false);
   // the piece of floor fades into the page
   put('fragmentShader', 'dithering_fragment', `

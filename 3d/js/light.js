@@ -85,7 +85,7 @@ export class Look {
       for (const m of t.meshes) {
         const d = m.userData, inside = !d.outside && (t.kind === 'in' || !!d.inside), core = d.core && t.kind === 'cabinet', key = d.surface + (core ? '|core' : inside ? '|in' : '') + (d.picture ? '|' + d.picture.uuid : '');
         d.pair = t.mats[key] ||= this.surfaces.pair(d.surface, { u: core ? t.coreU : inside ? t.inner : t.u }, d.picture || null);
-        m.material = d.pair.solid; m.castShadow = m.receiveShadow = !d.flat; m.customDepthMaterial = t.casts; fill(m);
+        m.material = d.pair.solid; m.castShadow = !d.flat && d.pair.clear === 1; m.receiveShadow = !d.flat; if (d.pair.clear < 1) world.clear = true; m.customDepthMaterial = t.casts; fill(m);
       }
     }
     this.surfaces.all.uEdge.value.set(...(world.edge || [0, 0, 1e6, 1e6]));
@@ -106,7 +106,7 @@ export class Look {
       const s = m.userData.pair.solid; t.plain ||= {}; kept.push([m, m.material, m.layers.mask]); m.layers.set(0);
       m.material = t.plain[s.name] ||= new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, toneMapped: false,
         uniforms: { sky: { value: null }, color: { value: s.color }, dim: { value: 1 - .35 * s.metalness }, sun: { value: new THREE.Vector3() }, way: { value: LAMP } }, vertexShader: PLAIN_V, fragmentShader: PLAIN_F });
-      m.material.uniforms.sky.value = this.envMap.texture; m.material.uniforms.sun.value.set(c.r * k, c.g * k, c.b * k); m.visible = !THIN.includes(m.userData.surface);
+      m.material.uniforms.sky.value = this.envMap.texture; m.material.uniforms.sun.value.set(c.r * k, c.g * k, c.b * k); m.visible = !THIN.includes(m.userData.surface) && m.userData.pair.clear === 1;
     }
     for (const t of W.things) if (t.kind === 'door') t.group.visible = false;
     this.room.add(W.group);
@@ -148,7 +148,7 @@ export class Look {
    */
   softly() {
     const r = this.renderer, order = t => t.kind === 'door' ? 2 : t.kind === 'cabinet' ? 1 : 0; let n = 0, tri = 0; const at = new Map();
-    const meshes = [...this.world.things].sort((a, b) => order(a) - order(b)).flatMap(t => t.meshes.filter(m => !m.userData.flat));      // cabinets after the rest, doors last
+    const meshes = [...this.world.things].sort((a, b) => order(a) - order(b)).flatMap(t => t.meshes.filter(m => !m.userData.flat && m.userData.pair.clear === 1));      // cabinets after the rest, doors last
     for (const m of meshes) { const g = m.geometry; tri += g.index ? g.index.count : g.attributes.position.count; if (at.has(g)) continue; at.set(g, n); n += g.attributes.position.count; }
     if (!n) return;
     const W = 2048, H = Math.ceil(n / W), P = new Float32Array(W * H * 4), Q = new Float32Array(W * H * 4), v = new THREE.Vector3(), nm = new THREE.Matrix3(), I = new Uint32Array(tri), ends = [0, 0, 0]; let e = 0;
@@ -230,7 +230,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
       const q = 1 - .9 * t.core.x;
       for (const mesh of t.meshes) {
-        const p = mesh.userData.pair; if (!p) continue; const v = mesh.userData.core && t.kind === 'cabinet' ? q : o, solid = v > .998;
+        const p = mesh.userData.pair; if (!p) continue; const v = (mesh.userData.core && t.kind === 'cabinet' ? q : o) * p.clear, solid = v > .998;
         mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : mesh.userData.cutout ? 2 : 1); mesh.visible = v >= .004;
       }
     }
@@ -244,7 +244,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     { const e = c.matrixWorld.elements, d = this.brow.position; c.updateMatrixWorld(); for (let k = 0; k < 3; k++) d.setComponent(k, e[8 + k] + .16 * e[4 + k] - .1 * e[k]); }      // from just above the eye
     r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     r.setRenderTarget(null); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
-    if (W.things.some(t => !t.solid && !t.hidden)) {
+    if (W.clear || W.things.some(t => !t.solid && !t.hidden)) {
       r.autoClear = false; S.background = null; c.layers.set(1); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null;
       const cut = W.things.flatMap(t => t.solid || t.hidden ? [] : t.meshes.filter(m => m.userData.cutout));      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
       if (cut.length) { for (const m of cut) m.material.colorWrite = false; c.layers.set(2); r.render(S, c); for (const m of cut) m.material.colorWrite = true; c.layers.enable(1); }
