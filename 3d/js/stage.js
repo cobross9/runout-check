@@ -10,7 +10,7 @@ const CLEAR = 9, TIGHT = 4.5;        // inches the eye keeps from the equipment,
 const FLOOR = 9;                     // inches the eye keeps above the attic floor
 const WHEEL = 16;                    // how quick a wheel's zoom follows, like SPEED
 const AHEAD = .9, ROUND = 2.6;       // how far ahead of a spin the eye looks for something in its way: seconds, but no more than so many radians
-const START = { wide: { az: .42, el: .33 }, tall: { az: .7, el: .5 } }, LOOK = { az: .12, el: .16 };   // from where: everything; one open unit
+const START = { wide: { az: .42, el: .33 }, tall: { az: .7, el: .5 } }, LOOK = { unit: { az: .12, el: .16 }, coil: { az: .3, el: .16 } };   // from where: everything; one open unit (the coil from farther right, past the vent pipe)
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
@@ -67,7 +67,7 @@ export class Stage {
     if (b.at === 'own') return b.view;
     const { w, h, edge: e } = this, wide = w > h;
     if (b.at === 'start') return this.fit(this.boxes, wide ? START.wide : START.tall, [.035 * w, e.t + 84, .035 * w, e.b + 84]);
-    return this.fit([this.units[b.at].box], LOOK, wide ? [.15 * w, e.t + 96, .15 * w, e.b + 84] : [.07 * w, .16 * h, .07 * w, .16 * h]);
+    return this.fit([this.units[b.at].box], LOOK[b.at] || LOOK.unit, wide ? [.15 * w, e.t + 96, .15 * w, e.b + 84] : [.07 * w, .16 * h, .07 * w, .16 * h]);
   }
 
   /** The nearest view from this side with all the boxes inside the free part of the screen. free: points kept clear left, above, right, below. */
@@ -262,7 +262,8 @@ export class Fingers {
 
   /** quiet: this touch has done something already (it closed the menu); it may still spin or pinch, but it is no tap. */
   down(e, quiet = false) {
-    const { stage, on } = this, x = e.clientX, y = e.clientY; if (on.size >= 2) return;           // a third finger changes nothing
+    const { stage, on } = this, x = e.clientX, y = e.clientY; if (e.isPrimary && on.size) this.drop();      // a first finger while others still count: their end never arrived
+    if (on.size >= 2) return;                     // a third finger changes nothing
     on.set(e.pointerId, [x, y]);
     if (on.size === 2) { this.moved = true; this.ask.off(); if (!stage.fixed) { const m = this.middle(); stage.hold(m[0], m[1]); this.spread = m[2]; } return; }
     stage.catch(); this.moved = quiet; this.quiet = quiet; this.pan = false; this.spinning = false; this.slip = 9; this.from = [x, y]; this.since = e.timeStamp; this.trail = []; this.what = null;
@@ -298,13 +299,4 @@ export class Fingers {
   drop() { for (const id of [...this.on.keys()]) this.up({ pointerId: id, type: 'pointercancel', timeStamp: 0 }); }
 
   middle() { const [a, b] = [...this.on.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]))]; }
-
-  /** Safari's own events for a pinch on a trackpad. With fingers on the glass it sends them too: those are met above. */
-  pinch(e) {
-    const { stage } = this; if (this.on.size || stage.fixed) return;
-    if (e.type === 'gesturestart') stage.hold(Number.isFinite(e.clientX) ? e.clientX : stage.w / 2, Number.isFinite(e.clientY) ? e.clientY : stage.h / 2);
-    else if (e.type === 'gesturechange') { if (stage.held && e.scale > 0) stage.drag(stage.held.x, stage.held.y, stage.held.L / e.scale); }
-    else stage.release();
-    this.ask.moved();
-  }
 }

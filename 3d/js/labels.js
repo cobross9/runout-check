@@ -38,7 +38,7 @@ export class Labels {
   }
 
   /** corner: left and top of the two round buttons, which everything keeps clear of. */
-  size(w, h, edge, corner) { this.w = w; this.h = h; this.from = null; this.corner = corner; this.area = { l: EDGE + edge.l, t: EDGE + edge.t, r: w - EDGE - edge.r, b: h - EDGE - edge.b }; }
+  size(w, h, edge, corner) { this.w = w; this.h = h; this.from = null; this.corner = corner; this.area = { l: EDGE + edge.l, t: EDGE + Math.max(edge.t, 40), r: w - EDGE - edge.r, b: h - EDGE - edge.b }; }
 
   /** Every picture. now: the camera as it is; goal: the camera of where the view is going (the same when a hand moves it). */
   draw(now, goal) { this.drawCards(goal); this.drawDots(now); this.drawNames(now, goal, false); this.drawTitles(goal); }
@@ -64,7 +64,7 @@ export class Labels {
 
   /** Beside the part, on the side where they hide less of the other parts; under or over it where there is no room beside it, or where they would hide a whole other part there. A name alone stands over its part. */
   seat(t, w, h, cam) {
-    const S = this.area, inside = t.kind === 'in', R = this.picker.rect(t, cam), a = inside ? R[0] : clamp(R[0], S.l, S.r), b = inside ? R[1] : clamp(R[1], S.t, S.b), c = inside ? R[2] : clamp(R[2], S.l, S.r), d = inside ? R[3] : clamp(R[3], S.t, S.b);
+    const S = this.area, inside = t.kind === 'in', R = this.picker.rect(t, cam, !inside), a = inside ? R[0] : clamp(R[0], S.l, S.r), b = inside ? R[1] : clamp(R[1], S.t, S.b), c = inside ? R[2] : clamp(R[2], S.l, S.r), d = inside ? R[3] : clamp(R[3], S.t, S.b);
     const x = clamp((a + c - w) / 2, S.l, S.r - w), y = clamp((b + d - h) / 2, S.t, S.b - h), all = { r: [c + GAP, y], l: [a - GAP - w, y], b: [x, d + GAP], t: [x, b - GAP - h] };
     const others = this.flow.all.things.filter(o => o !== t && o.name && (inside ? o.kind === 'in' && o.unit === t.unit : o.kind === 'rest' || o.kind === 'cabinet')).map(o => this.picker.rect(o, cam)); let best = null;
     for (const side of inside ? ['r', 'l', 'b', 't'] : ['t', 'b', 'r', 'l']) {
@@ -153,26 +153,21 @@ export class Labels {
     P.push([ex, ey]); const d = 'M' + P.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'); t.halo.setAttribute('d', d); t.line.setAttribute('d', d); t.dot.setAttribute('cx', ex.toFixed(1)); t.dot.setAttribute('cy', ey.toFixed(1));
   }
 
-  /** Next to the equipment, never on it: over and under it, or at both sides of one open unit on a wide screen. No line crosses another, or another name. */
+  /** Next to the equipment, never on it: over and under it. No line crosses another, or another name. */
   lay(L, cam, hand, fresh) {
-    const { st, all } = this.flow, unit = all.units[st.open], wide = unit && this.w > this.h, E = [1e9, 1e9, -1e9, -1e9], end = (t, p) => { this.end(t, p); [t.px, t.py] = this.picker.screen(p, cam); };
+    const { st, all } = this.flow, unit = all.units[st.open], E = [1e9, 1e9, -1e9, -1e9], end = (t, p) => { this.end(t, p); [t.px, t.py] = this.picker.screen(p, cam); };
     for (const t of unit ? [unit.cabinet] : this.tags.map(t => t.thing).filter(t => t.kind !== 'in')) { const R = this.picker.rect(t, cam); E[0] = Math.min(E[0], R[0]); E[1] = Math.min(E[1], R[1]); E[2] = Math.max(E[2], R[2]); E[3] = Math.max(E[3], R[3]); }
     for (const t of L) [t.px, t.py] = this.picker.screen(t.at, cam);
     this.roof = E[1];                                                                        // the upper edge of it all, names included
-    const ways = wide ? ['left', 'right'] : ['over', 'under']; if (fresh || hand) this.sides(L, E, ways, cam, hand);
+    const ways = ['over', 'under']; if (fresh || hand) this.sides(L, E, ways, cam, hand);
     if (fresh) for (const t of L) end(t, this.picker.spot(t.net, t.side)); if (fresh || hand) this.todo = hand ? [] : [...L];      // now that its side is known: nearer to that edge, for a short line
     const until = performance.now() + 4; while (this.todo.length && !fresh && performance.now() < until) { const t = this.todo.shift(); end(t, this.picker.exact(t.net)); }      // then, a few in each picture, by the real shapes
-    const place = () => { for (const way of ways) (wide ? this.column : this.rows).call(this, L.filter(t => t.side === way), way, E, !!unit); }; place();
+    const place = () => { for (const way of ways) this.rows(L.filter(t => t.side === way), way, E, !!unit); }; place();
     if (!hand) for (const over = new Set(); ;) {                                             // a line up and a line down that cross: the one that minds less goes to the other side
       let pair = null; for (const a of L) for (const b of L) if (!pair && a.side === ways[0] && b.side === ways[1] && cross(a, b)) pair = [a, b].filter(t => !over.has(t)); if (!pair?.length) break;
       const t = pair.length > 1 && Math.abs(pair[1].key) < Math.abs(pair[0].key) ? pair[1] : pair[0]; over.add(t); t.side = ways[t.side === ways[0] ? 1 : 0]; place();
     }
     for (const t of L) { t.way = t.side; for (const [n, v] of [[t.x, t.X], [t.y, t.Y], [t.sx, clamp(t.leg, t.X + 12, t.X + t.w - 12)], [t.gx, t.leg]]) if (t.a.x || t.a.to) n.to = v; else n.set(v); }
-  }
-  /** The names at one side of it, one under the other. */
-  column(side, way, E) {
-    const S = this.area, left = way === 'left', X = t => left ? Math.max(S.l, Math.min(E[0] - OFF, this.w) - t.w) : Math.min(S.r - t.w, Math.max(E[2] + OFF, 0)), low = left ? S.b : Math.min(S.b, this.corner[1] - STEP);
-    untangle(side.sort((a, b) => a.py - b.py), o => { for (const { t, at } of spread(o.map(t => ({ t, size: TAG, want: t.py })), STEP, S.t, low)) { t.X = X(t); t.Y = at; t.leg = 0; t.row = 0; t.q = [t.X + (left ? t.w : 0), at + TAG / 2]; } });
   }
   /** The names over it or under it, in one row, or in two when they do not fit. An open unit's own name stands above them. */
   rows(side, way, E, unit) {

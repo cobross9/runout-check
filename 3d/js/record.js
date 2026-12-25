@@ -34,7 +34,7 @@ const nothing = new Proxy(function () {}, {
 /** The app's numbers. base = the way from this page to the site's root. */
 export async function loadApp(base = '../') {
   const texts = await Promise.all(SECTIONS.map(async (f) => {
-    const r = await fetch(base + 'src/' + f).catch(() => null);
+    const r = await fetch(base + 'src/' + f, { cache: 'no-cache' }).catch(() => null);
     if (!r || !r.ok) throw new Error('could not read the app\'s own file src/' + f);
     return r.text();
   }));

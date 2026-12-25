@@ -221,17 +221,17 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     }
     for (const t of W.things) {
       const u = t.unit && W.units[t.unit], open = u ? u.open.x : 0;
-      let o = 1 - .9 * t.fade.x; if (t.kind === 'door') o *= 1 - ease((open - .45) / .5); o *= 1 - .74 * t.ghost.x * (1 - t.fade.x * .6); o = Math.max(o, .3 * t.touch.x);
+      let o = 1 - .9 * t.fade.x; if (t.kind === 'door') o *= 1 - ease((open - (t.near ? .15 : .45)) / .5); o *= 1 - .74 * t.ghost.x * (1 - t.fade.x * .6); o = Math.max(o, .3 * t.touch.x);
       t.solid = o > .998; t.hidden = o < .004;
       t.u.uTouch.value = t.touch.x; t.u.uLit.value = t.lit.x; t.u.uFade.value = t.fade.x; t.coreU.uFade.value = t.core.x;
       const A = t.warn.x, M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.film || this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x) * (1 + 1.2 * M)); } else m.w = 0;      // what is missing is a red film, what needs attention a tint
       const w = W.see.x; for (const s of [t.u.uState.value, t.inner.uState.value]) { s.x = (1 - open) * (1 - w); s.y = open * (1 - w); s.z = w; }
-      t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - .45) / .5) : 1) * (1 - ease(t.core.x));      // what has faded away behind a picked part throws no shadow on it
+      t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - (t.near ? .15 : .45)) / .5) : 1) * (1 - ease(t.core.x));      // what has faded away behind a picked part throws no shadow on it
       if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
       const q = 1 - .9 * t.core.x;
       for (const mesh of t.meshes) {
         const p = mesh.userData.pair; if (!p) continue; const v = (mesh.userData.core && t.kind === 'cabinet' ? q : o) * p.clear, solid = v > .998;
-        mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : mesh.userData.cutout ? 2 : 1); mesh.visible = v >= .004;
+        mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : mesh.userData.cutout ? 2 : t.kind === 'in' || mesh.userData.core ? t.ghost.x ? 4 : 1 : t.ghost.x ? 6 : 5); mesh.visible = v >= .004;
       }
     }
     if (key !== this.shadowKey) { this.shadowKey = key; this.renderer.shadowMap.needsUpdate = true; }
@@ -245,14 +245,20 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     r.setRenderTarget(null); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
     if (W.clear || W.things.some(t => !t.solid && !t.hidden)) {
-      r.autoClear = false; S.background = null; c.layers.set(1); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null;
-      const cut = W.things.flatMap(t => t.solid || t.hidden ? [] : t.meshes.filter(m => m.userData.cutout));      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
-      if (cut.length) { for (const m of cut) m.material.colorWrite = false; c.layers.set(2); r.render(S, c); for (const m of cut) m.material.colorWrite = true; c.layers.enable(1); }
+      r.autoClear = false; S.background = null; let used = 0; for (const t of W.things) if (!t.hidden) for (const m of t.meshes) used |= m.layers.mask; if (used & 4) used |= 32;
+      /* one step after the other, each with a depth of its own: the inside of the open unit, what is Missing in it, what stands beside it, what is Missing there.
+         With one depth for all, a part behind another see-through one would come or go at once. */
+      for (const n of [1, 4, 5, 6]) if (used >> n & 1) {
+      c.layers.set(n); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null;
+      const cut = n !== 5 ? [] : W.things.flatMap(t => t.solid || t.hidden ? [] : t.meshes.filter(m => m.userData.cutout));      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
+      if (cut.length) { for (const m of cut) m.material.colorWrite = false; c.layers.set(2); r.render(S, c); for (const m of cut) m.material.colorWrite = true; c.layers.enable(5); }
       r.render(S, c);
-      const top = W.things.find(t => t.solid && t.lit.x > .01);      // the picked part once more, over everything of the others that still shows in front of it
-      if (top) {
-        const back = top.meshes.map(m => [m, m.material]); for (const [m] of back) { const q = m.userData.pair?.faded; if (q) { q.opacity = top.lit.x; m.material = q; } m.layers.set(3); }
-        r.clearDepth(); c.layers.set(3); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null; r.render(S, c); for (const [m, was] of back) { m.material = was; m.layers.set(0); }
+      }
+      /* the picked part once more, over everything of the others that still shows in front of it; the one picked before goes the same way, so that neither comes or goes at once */
+      const far = t => t.box.getCenter(new THREE.Vector3()).distanceToSquared(c.position), shine = t => t.lit.x * (1 - t.ghost.x);
+      for (const top of W.things.filter(t => !t.hidden && shine(t) > .01).sort((a, b) => far(b) - far(a))) {
+        const back = top.meshes.map(m => [m, m.material, m.layers.mask, m.userData.pair?.faded.opacity]); for (const [m] of back) { const q = m.userData.pair?.faded; if (q) { q.opacity = shine(top) * (m.userData.pair.clear ?? 1); m.material = q; } m.layers.set(3); }
+        r.clearDepth(); c.layers.set(3); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null; r.render(S, c); for (const [m, was, on, o] of back) { m.material = was; m.layers.mask = on; if (o !== undefined) m.userData.pair.faded.opacity = o; }
       }
       S.background = this.back; r.autoClear = true;
     }
@@ -308,6 +314,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
     const W = this.world, keep = []; for (const t of W.things) for (const n of t.numbers()) keep.push([n, n.x, n.to, n.v]); for (const u of Object.values(W.units)) keep.push([u.open, u.open.x, u.open.to, u.open.v]);
     for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.renderer.compile(this.scene, this.camera); }      // all programs are asked for at once, so that they are made side by side
     for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); }
+    { const t = W.things.find(t => t.kind === 'rest' && t.name); if (t) { t.warn.x = 1; this.pose(); this.draw(); t.warn.x = 0; } }      // a mark while everything stands solid: the only time the mask gets a depth step
     this.still(0); this.still(1);
     for (const [n, x, to, s] of keep) { n.x = x; n.to = to; n.v = s; } this.pose(); this.draw();
     const gl = this.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));

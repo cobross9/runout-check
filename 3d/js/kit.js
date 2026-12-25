@@ -12,7 +12,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(p => 
 /** Loads one piece, once. */
 export function piece(name) {
   return kept[name] ||= (async () => {
-    list ||= fetch(HOME + 'list.json').then(r => { if (!r.ok) throw new Error('models/list.json: ' + r.status); return r.json(); });
+    list ||= fetch(HOME + 'list.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('models/list.json: ' + r.status); return r.json(); });
     const file = (await list)[name]; if (!file) throw new Error('no piece called ' + name);
     const g = (await loader.loadAsync(HOME + file)).scene; g.updateMatrixWorld(true); const out = [];
     g.traverse(o => { if (o.isMesh) { ready(o); out.push(o); } });

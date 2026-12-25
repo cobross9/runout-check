@@ -71,10 +71,10 @@ export class Picker {
   /** Where a point in inches stands on the screen. */
   screen(p, cam = this.cam) { const v = new THREE.Vector3().copy(p).project(cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
 
-  /** The piece of screen a thing takes up, as far as it shows: left, top, right, bottom. What only hangs on it (loose) does not count. */
-  rect(t, cam = this.cam) {
+  /** The piece of screen a thing takes up, as far as it shows: left, top, right, bottom. What only hangs on it (loose), or what it hangs from (over), counts only for the whole. */
+  rect(t, cam = this.cam, whole = false) {
     const m = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
-    const L = this.of.get(t), own = L.filter(s => !s.loose); for (const { pts, gone } of own.length ? own : L) for (let i = 0; i < pts.length; i += 3) {
+    const L = this.of.get(t), own = whole ? L : L.filter(s => !s.loose); for (const { pts, gone } of own.length ? own : L) for (let i = 0; i < pts.length; i += 3) {
       const x = pts[i], y = pts[i + 1], z = pts[i + 2]; if (!gone && faded(this.edge, x, z)) continue; const w = Math.max(1, m[3] * x + m[7] * y + m[11] * z + m[15]);       // never through the eye
       const u = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2 * this.w, v = (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2 * this.h;
       if (u < a) a = u; if (u > c) c = u; if (v < b) b = v; if (v > d) d = v;
@@ -138,7 +138,7 @@ function boxOf(t) {
 function bake(thing, mesh, e) {
   const p = mesh.geometry.attributes.position, v = new THREE.Vector3(), pts = new Float32Array(p.count * 3); let shows = !e;
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).toArray(pts, i * 3); shows ||= !faded(e, v.x, v.z); }
-  return { ...shape(thing, mesh), pts, loose: !!mesh.userData.loose, gone: !shows };          // gone: nothing of it shows any more
+  return { ...shape(thing, mesh), pts, loose: !!(mesh.userData.loose || mesh.userData.over), gone: !shows };          // gone: nothing of it shows any more
 }
 
 /**

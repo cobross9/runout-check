@@ -55,7 +55,7 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 #over{position:fixed;inset:0;overflow:hidden;z-index:2}
 #over .card,#over .tag,#over .title,#over .dot{position:absolute;left:0;top:0;opacity:0;visibility:hidden;will-change:transform,opacity}
 .card{display:grid;gap:5px;width:216px;padding:7px;border-radius:21px;background:var(--glass);box-shadow:var(--lift)}
-.card b{padding:8px 11px 7px;font-weight:650;font-size:17.5px;letter-spacing:-.01em}
+.card b{padding:8px 11px 7px;white-space:nowrap;font-weight:650;font-size:17.5px;letter-spacing:-.01em}
 .card button{display:flex;align-items:center;gap:12px;height:60px;padding:0 15px;border-radius:14px;background:var(--quiet);font-weight:600;font-size:17px}
 .card svg{flex:none;width:24px;height:24px;stroke-width:2.5}
 .card [data-v="ok"]{--c:var(--good)}.card [data-v="attn"]{--c:var(--warn)}.card [data-v="missing"]{--c:var(--bad)}
@@ -80,20 +80,18 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 #over.warm .card,#over.warm .tag,#over.warm .title,#over.warm .dot,#over.warm g,#menu.warm{opacity:.01!important;visibility:visible!important}
 
 /* ---- what shows by itself, and only when there is something to say ---- */
-#note{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%);display:flex;align-items:center;gap:13px;max-width:min(560px,calc(100vw - 48px));min-height:54px;padding:10px 20px 10px 21px;border-radius:18px;background:var(--glass);box-shadow:var(--lift);font-weight:600;font-size:16.5px;z-index:4}
+#note{position:fixed;left:50%;top:calc(max(env(safe-area-inset-top,0px),40px) + 16px);transform:translateX(-50%);display:flex;align-items:center;gap:13px;max-width:min(560px,calc(100vw - 48px));min-height:54px;padding:10px 20px 10px 21px;border-radius:18px;background:var(--glass);box-shadow:var(--lift);font-weight:600;font-size:16.5px;z-index:4}
 #note i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 24%,transparent)}
 #note small{display:block;margin-top:2px;font-weight:500;font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
 #note small:empty{display:none}
 #note b{flex:none;margin-left:5px;font-weight:700;color:var(--accent)}
 #note.bad i{background:var(--bad);box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 24%,transparent)}
 #note.down{box-shadow:var(--lift-low)}
-#speed{position:fixed;left:calc(env(safe-area-inset-left,0px) + 20px);top:calc(env(safe-area-inset-top,0px) + 16px);padding:8px 13px;border-radius:12px;background:var(--glass);box-shadow:var(--lift-low);font-weight:600;font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2}
+#speed{position:fixed;left:calc(env(safe-area-inset-left,0px) + 20px);top:calc(max(env(safe-area-inset-top,0px),40px) + 16px);padding:8px 13px;border-radius:12px;background:var(--glass);box-shadow:var(--lift-low);font-weight:600;font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2}
 #wait{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:3px solid var(--hair);border-top-color:var(--accent);opacity:0;animation:turn .9s linear infinite,come .25s .4s forwards;z-index:1}
 #wait.off{display:none}
 @keyframes turn{to{transform:rotate(1turn)}}
 @keyframes come{to{opacity:1}}
 /* never shown: tells js/main.js how much the device keeps free at its edges */
 #edge{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-/* opened from the Home Screen the picture goes under the clock, whose letters are always white there: a light page needs a little shade behind them */
-@media (display-mode:standalone){:root[data-theme="light"] body::after{content:"";position:fixed;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 12px);background:linear-gradient(rgba(23,26,31,.36),rgba(23,26,31,0));pointer-events:none;z-index:1}}
 @media (prefers-reduced-motion:reduce){#menu i,#menu i::before{transition:none}#wait{animation:turn 2.4s linear infinite,come .01s .4s forwards}}

@@ -15,10 +15,16 @@ export class Flow {
   world(world, S) {
     this.all = world; this.S = S; S.bStat ||= {}; this.st.open = this.st.part = null;
     this.doors = Object.values(world.units).map(unit => {
-      const L = unit.doors.map(door => { const away = door.group.userData.away || [40, 0, 0], c = door.box.isEmpty() ? [0, 0, 0] : door.box.min.toArray(); return { door, away, home: door.group.position.clone(), lead: away.reduce((s, a, k) => s + a * c[k], 0) / (Math.hypot(...away) || 1) }; });
+      const L = unit.doors.map(door => { const room = this.room(door), away = room < OUT ? [0, 0, 0] : door.group.userData.away || [40, 0, 0], c = door.box.isEmpty() ? [0, 0, 0] : door.box.min.toArray(); door.near = room < OUT; return { door, away, room, home: door.group.position.clone(), lead: away.reduce((s, a, k) => s + a * c[k], 0) / (Math.hypot(...away) || 1) }; });
       return { unit, L: L.sort((a, b) => b.lead - a.lead) };                 // the one farthest along goes first, so that no door runs into the next
     });
     this.apply();
+  }
+
+  /** How far a door can come forward: what stands in front of it, like the vent pipe before the coil's panel, leaves it less room. */
+  room(door) {
+    const a = door.box, over = (b, k) => Math.min(a.max[k], b.max[k]) - Math.max(a.min[k], b.min[k]) > 1;
+    return Math.min(OUT, ...this.all.things.filter(t => t.kind === 'rest' && t.name && over(t.box, 'x') && over(t.box, 'y') && t.box.max.z > a.max.z + 1 && t.box.min.z > a.min.z - 1).map(t => Math.max(.3, (t.box.min.z - a.max.z) * .8)));
   }
 
   /** A tap on a thing; null = beside everything. */
@@ -58,8 +64,8 @@ export class Flow {
     const { st, all, picked } = this; all.see.to = st.see ? 1 : 0;
     for (const id in all.units) all.units[id].open.to = isOpen(st, id) ? 1 : 0;
     for (const t of all.things) {
-      const shell = t.kind === 'cabinet' || t.kind === 'door', beside = st.open && (!t.unit || !isOpen(st, t.unit)), m = this.mark(t);
-      const k = picked ? (t === picked ? 0 : 1) : beside && t.id === 'vent' && st.open === 'coil' ? .72 : 0; t.fade.to = Math.max(t.faint || 0, st.see && shell ? .86 : 0, k); t.core.to = k;
+      const shell = t.kind === 'cabinet' || t.kind === 'door', m = this.mark(t);
+      const k = picked && t !== picked ? 1 : 0; t.fade.to = Math.max(t.faint || 0, st.see && shell ? .86 : 0, k); t.core.to = k;
       t.lit.to = t === picked ? 1 : 0; t.warn.to = m === 'attn' ? 1 : 0; t.ghost.to = m === 'missing' ? 1 : 0;
     }
   }
@@ -76,9 +82,9 @@ export class Flow {
 
   /** Puts the doors where they are now: off toward the viewer first, then aside; the way back is the same. Call it after look.pose(). */
   place() {
-    for (const { unit, L } of this.doors) L.forEach(({ door, away, home }, i) => {
+    for (const { unit, L } of this.doors) L.forEach(({ door, away, room, home }, i) => {
       const p = Math.max(0, Math.min(1, unit.open.x * (1 + LATE * (L.length - 1)) - LATE * i)), s = ease((p - .3) / .7), g = door.group;
-      g.position.set(home.x + away[0] * s, home.y + away[1] * s + UP * ease((p - .1) / .4), home.z + away[2] * s + OUT * ease(p / .45)); g.updateMatrixWorld(true);
+      g.position.set(home.x + away[0] * s, home.y + away[1] * s + (door.near ? 0 : UP * ease((p - .1) / .4)), home.z + away[2] * s + room * ease(p / .45)); g.updateMatrixWorld(true);
     });
   }
 }

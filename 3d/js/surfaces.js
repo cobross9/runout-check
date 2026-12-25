@@ -177,18 +177,18 @@ float lampShadow(sampler2D map, vec4 c) {
   float A = uFew > .5 ? 7. : 12., B = uFew > .5 ? 9. : 20.;
   for (int j = 0; j < 12; j++) { float i = float(j); if (i >= A) break;      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
     float r = sqrt((i + .5) / A) * wide, a = i * 2.3999632 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
-    float gap = (p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias;
+    float gap = (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias;
     if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
   }
   float least = max(.045, 1.7 / (uLamp.x * float(textureSize(map, 0).x))), g = 0.;      // never sharper than about two dots of the shadow picture, or they show as steps
   if (hit < .5) {
-    for (int j = 0; j < 5; j++) { float i = float(j); vec2 o = i < .5 ? vec2(0.) : vec2(cos(i * 1.5707963 + turn), sin(i * 1.5707963 + turn)) * least; g = max(g, (p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias); }
+    for (int j = 0; j < 5; j++) { float i = float(j); vec2 o = i < .5 ? vec2(0.) : vec2(cos(i * 1.5707963 + turn), sin(i * 1.5707963 + turn)) * least; g = max(g, (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias); }
     if (g <= 0.) return 1.; way = g; hit = 1.;
   }
   float w = clamp(way / hit * uLamp.w, least, wide), s = 0.;
   for (int j = 0; j < 20; j++) { float i = float(j); if (i >= B) break;
     float r = sqrt((i + .5) / B) * w, a = i * 2.3999632 + turn + 1.7; vec2 o = vec2(cos(a), sin(a)) * r;
-    s += step((p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias, 0.);
+    s += step((p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias, 0.);
   }
   return s / B;
 }`;

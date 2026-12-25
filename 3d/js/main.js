@@ -24,13 +24,27 @@ function wake() { stale = true; resting = false; if (!raf && !held && !lost && w
 
 /** One screen refresh: every number moves on, then one picture. When nothing moves any more the picture is sharpened step by step, and then the page rests. */
 function frame(now) {
-  raf = 0; const begun = performance.now(), h = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
-  if (step(h) || stale) { stale = false; sharp = 0; picture(h); finished(); if (MEASURE) note(now, begun); if (last) pace(now - last); }
+  raf = 0; const begun = performance.now(), h = last ? Math.min(.05, Math.max(.001, (now - last) / 1000)) : 1 / 60;
+  if (step(h) || stale) { stale = false; sharp = 0; keepUp(last ? now - last : 0); picture(h); finished(); if (MEASURE) note(now, begun); if (last) pace(now - last); }
   else {
     if (!sharp && labels.rest(look.camera) || moving()) stale = true;
-    else if (!look.still(sharp++)) { last = 0; resting = true; if (loading === 0) page.dataset.ready = '1'; pace(0); return; }
+    else if (look.grain(1), !look.still(sharp++)) { last = 0; resting = true; if (loading === 0) page.dataset.ready = '1'; pace(0); return; }
   }
   last = now; raf ||= requestAnimationFrame(frame);                     // one is enough: while a spin runs out, js/stage.js has asked for the next picture already
+}
+
+/**
+ * A device that cannot keep up draws a little coarser while something moves; at rest the picture is always as sharp as the screen. Where even the
+ * coarsest does not help, something else holds it back (a battery saver allows 30 pictures a second): then it goes back to sharp and stays there.
+ */
+const GRAIN = [1, .82, .67, .55]; let grain = 0, spans = [], first = 0;
+function keepUp(ms) {
+  if (ms > 0 && ms < 250 && grain >= 0) spans.push(ms);
+  if (spans.length === 24) {
+    const mean = spans.reduce((s, x) => s + x) / 24; spans = []; if (!grain) first = mean;
+    if (mean > 20) grain = grain < GRAIN.length - 1 ? grain + 1 : mean > .85 * first ? -1 : grain;
+  }
+  look.grain(GRAIN[Math.max(0, grain)]);
 }
 
 /** Everything where it is now, h seconds after the last picture. The doors are placed after pose(), which has places of its own for them. */
@@ -60,10 +74,12 @@ function setSee(on) { flow.see(on); $('menu').querySelector('[data-switch=see]')
 /* The finger's own place decides, not the element the browser names: near a button that would be the button. */
 const within = (e, x, y, more = 0) => { const r = e.getBoundingClientRect(); return x >= r.left - more && x <= r.right + more && y >= r.top - more && y <= r.bottom + more; };
 const pressed = new Map(), press = (id, el) => { pressed.set(id, el); el.classList.add('down'); };
-let menuOpen = false, saidAt = 0, saidDo = null;
+let menuOpen = false, saidAt = 0, saidDo = null, before = null;
 
 function touch(e) {
   if (!world) return;
+  const b = before; before = e;                                               // a tap on the iPad's trackpad can arrive twice, as a mouse and as a finger: the second one is no tap
+  if (b && b.pointerId !== e.pointerId && b.pointerType !== e.pointerType && e.timeStamp - b.timeStamp < 120 && Math.hypot(e.clientX - b.clientX, e.clientY - b.clientY) < 8) return;
   const x = e.clientX, y = e.clientY, id = e.pointerId, other = e.button > 0; let quiet = false;
   if (!other) {
     if (!$('note').hidden && within($('note'), x, y) && e.timeStamp - saidAt > 400) { press(id, $('note')); saidDo(); return; }
@@ -96,24 +112,26 @@ function listen() {
   on('pointermove', e => fingers.move(e));
   for (const k of ['pointerup', 'pointercancel']) on(k, e => { pressed.get(e.pointerId)?.classList.remove('down'); pressed.delete(e.pointerId); fingers.up(e); });
   on('wheel', e => { e.preventDefault(); if (menuOpen && within($('menu'), e.clientX, e.clientY)) return; if (fingers.on.size) return; stage.roll(e); wake(); });
-  for (const k of ['gesturestart', 'gesturechange', 'gestureend']) on(k, e => { e.preventDefault(); fingers.pinch(e); });
+  for (const k of ['gesturestart', 'gesturechange', 'gestureend']) on(k, e => e.preventDefault());
   for (const k of ['touchstart', 'touchmove', 'contextmenu', 'dblclick', 'selectstart', 'dragstart']) on(k, e => { if (e.cancelable) e.preventDefault(); });   // the browser's own scrolling, zooming, text picking and long-press menu
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && e.detail === 0) b.id === 'note' ? saidDo() : act(b); });              // the keyboard: a finger never comes in here
   on('keydown', e => { if (e.key !== 'Escape') return; if (menuOpen) { showMenu(false); $('menuButton').focus(); } else back(); });
   night.addEventListener('change', () => { if (['light', 'dark'].includes(ask.get('theme'))) return; page.dataset.theme = night.matches ? 'dark' : 'light'; look.theme(night.matches); wake(); });
-  new ResizeObserver(turned).observe(canvas);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) fingers.drop(); else { wake(); newer(); } });
+  const eye = new ResizeObserver(turned); eye.observe(canvas); eye.observe($('edge'), { box: 'border-box' });                // the safe edges can come later than the size
+  document.addEventListener('visibilitychange', () => { if (document.hidden) fingers.drop(); else { if (lost) missed(); wake(); newer(); } });
   addEventListener('pageshow', e => { if (e.persisted) { wake(); newer(); } });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0; setTimeout(() => { if (lost && !document.hidden) fail('The picture was lost.'); }, 4000); });
-  canvas.addEventListener('webglcontextrestored', () => { lost = false; look.again(); wake(); });   // the renderer has put itself right first: it listened first
+  const GONE = 'The picture was lost.', missed = () => setTimeout(() => { if (lost && !document.hidden) fail(GONE); }, 4000);
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0; missed(); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; if (page.dataset.error === GONE) { delete page.dataset.error; $('note').hidden = true; } look.again(); wake(); });   // the renderer has put itself right first: it listened first
 }
 
+let insets = '';
 /** The screen's size, also after the device was turned. What is open and picked stays; the view is worked out again for the new shape. */
 function size() {
   const w = canvas.clientWidth, h = canvas.clientHeight, s = getComputedStyle($('edge')), edge = { t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0 }, c = $('corner').getBoundingClientRect();
-  look.size(w, h, Math.min(devicePixelRatio || 1, 2)); picker.size(w, h); stage.size(w, h, edge); labels.size(w, h, edge, [c.left, c.top]);
+  look.size(w, h, Math.min(devicePixelRatio || 1, 2)); picker.size(w, h); stage.size(w, h, edge); labels.size(w, h, edge, [c.left, c.top]); insets = s.padding;
 }
-function turned() { if (!world || !canvas.clientWidth || (canvas.clientWidth === picker.w && canvas.clientHeight === picker.h)) return; size(); send(); stage.arrive(); wake(); }
+function turned() { if (!world || !canvas.clientWidth || canvas.clientWidth === picker.w && canvas.clientHeight === picker.h && getComputedStyle($('edge')).padding === insets) return; size(); send(); stage.arrive(); if (!lost && !held) picture(1 / 60); wake(); }   // drawn at once: a canvas of a new size is empty
 
 // ---------------------------------------------------------------------------------------------------- what to look at
 const frames = n => new Promise(done => { const f = () => n-- > 0 ? requestAnimationFrame(f) : done(); f(); });
@@ -126,7 +144,7 @@ async function load(id) {
     const old = world; look.use(next); picker.world(next); flow.world(next, job.S); labels.world(next); world = next; house = id; size(); stage.world(next, picker.shapes);
     if (old) { old.clear(); drop(old.see); }
     for (const b of $('menu').querySelectorAll('[data-house]')) b.setAttribute('aria-checked', b.dataset.house === id);
-    stage.place(); look.warm(); labels.warm(true); $('menu').classList.add('warm'); await frames(3); labels.warm(false); $('menu').classList.remove('warm');   // every state is drawn once now, so that nothing has to be made at the first touch
+    grain = 0; spans = []; stage.place(); look.warm(); labels.warm(true); $('menu').classList.add('warm'); await frames(3); labels.warm(false); $('menu').classList.remove('warm');   // every state is drawn once now, so that nothing has to be made at the first touch
   } finally { loading--; if (mine === turn) $('wait').classList.add('off'); }
   if (mine === turn) arrive();
 }
@@ -147,7 +165,7 @@ async function asked() {
 // ---------------------------------------------------------------------------------------------------- messages
 /** One line at the top with one thing to do about it. more: the browser's own words for a fault, small, to pass on. */
 function say(text, button, f, more = '') { const n = $('note'); n.classList.toggle('bad', !!more); n.querySelector('span').textContent = text; n.querySelector('small').textContent = more; n.querySelector('b').textContent = button; saidDo = f; if (n.hidden) saidAt = performance.now(); n.hidden = false; }
-function fail(what) { page.dataset.error = String(what?.message || what); $('wait').classList.add('off'); say('Something went wrong', 'Load again', () => location.reload(), page.dataset.error); }
+function fail(what) { page.dataset.error = String(what?.message || what); $('wait').classList.add('off'); say('Something went wrong', 'Load again', () => location.reload(), page.dataset.error); $('note').style.pointerEvents = 'auto'; $('note').onclick = () => location.reload(); }   // the last two: before the first picture nobody listens for a touch yet
 
 /** Asks the real site for the next build numbers. The app's offline helper lets this kind of request through; everything else it answers from its own, older copies. */
 let asking = false;
@@ -168,11 +186,12 @@ function setSpeed(on) { $('speed').hidden = !on; $('menu').querySelector('[data-
 function pace(ms) { if ($('speed').hidden) return; if (ms) { gaps.push(ms); if (gaps.length > 120) gaps.shift(); } const now = performance.now(); if (!ms || now - readAt > 500) { readAt = now; read(); } }
 function read() {
   const i = look.info(), n = gaps.length, whole = x => Math.round(x).toLocaleString('en-US'), all = gaps.reduce((s, g) => s + g, 0);
-  $('speed').textContent = [n > 5 ? `${whole(1000 * n / all)} pictures a second` : 'Move the view to measure', ...n > 5 ? [`longest wait ${whole(Math.max(...gaps))} ms`] : [], `${whole(i.triangles)} triangles`, `${whole(i.draws)} draws`, `${whole(i.megabytes)} MB of shapes`].join('  \u00b7  ');
+  $('speed').textContent = [n > 5 ? `${whole(1000 * n / all)} pictures a second` : 'Move the view to measure', ...n > 5 ? [`longest wait ${whole(Math.max(...gaps))} ms`] : [], ...grain > 0 ? [`${whole(100 * GRAIN[grain])} % sharp while moving`] : [], `${whole(i.triangles)} triangles`, `${whole(i.draws)} draws`, `${whole(i.megabytes)} MB of shapes`].join('  \u00b7  ');
 }
 
 // ---------------------------------------------------------------------------------------------------- the start
 async function start() {
+  if (getComputedStyle(canvas).position !== 'fixed') { $('note').style.cssText = 'position:fixed;top:48px;left:24px'; throw new Error('page.css did not load'); }      // without it the canvas would grow and grow
   if (ask.get('still') === '1') noMotion();
   look = new Look(canvas, { dark: page.dataset.theme === 'dark' }); picker = new Picker(look.camera); flow = new Flow();
   stage = new Stage(look.camera, (x, y, depth) => picker.grab(x, y, flow.st, depth)); labels = new Labels($('over'), picker, flow, stage);
