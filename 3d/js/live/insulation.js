@@ -75,7 +75,7 @@ function wear(mesh, color, deep, boards, at) {
   const up = 'viewMatrix[ 1 ].xyz';
   const sky = THREE.ShaderChunk.lights_fragment_maps.replace('getIBLIrradiance( geometryNormal )', `getIBLIrradiance( normalize( nrm_ + 3. * ${up} ) )`);
   const look = `
-uniform sampler2D uHigh, uMean, uLaid; uniform vec4 uBoards, uMeanAt, uPatch[32]; uniform mat4 projectionMatrix; vec2 ux_, uy_; vec4 ends_; float lod_, much_, f_, d_; vec3 n_; bool one_;
+uniform sampler2D uHigh, uMean, uLaid; uniform float uAway; uniform vec4 uBoards, uMeanAt, uPatch[32]; uniform mat4 projectionMatrix; vec2 ux_, uy_; vec4 ends_; float lod_, much_, f_, d_; vec3 n_; bool one_;
 float in_(vec3 p) { vec4 k = vec4(p.xz - ends_.xy, ends_.zw - p.xz); return min(min(k.x, k.y), min(k.z, k.w)); }      // how far in over the boards
 bool wood_(vec3 p) { return p.y < 0. && in_(p) > 0.; }
 mat2 ta_, tb_; vec2 oa_, ob_;
@@ -128,7 +128,7 @@ void main() {`;
       at_ = close;
     }
     mean_(at_); nrm_ = normalize((viewMatrix * vec4(n_, 0.)).xyz); hit_ = at_;
-    vec4 clip = projectionMatrix * viewMatrix * vec4(at_, 1.); gl_FragDepth = clamp(clip.z / clip.w * .5 + .5, 0., 1.);
+    vec4 clip = projectionMatrix * viewMatrix * vec4(at_ - V * uAway, 1.); gl_FragDepth = clamp(clip.z / clip.w * .5 + .5, 0., 1.);
     vec2 ua = ta_ * uv_ + oa_; vec3 c = textureGrad(map, ua, ta_ * ux_, ta_ * uy_).rgb; float high = textureLod(uHigh, ua, 3.6).r;
     if (!one_) { vec2 ub = tb_ * uv_ + ob_; float w = share_(two_(uv_)); c = mix(c, textureGrad(map, ub, tb_ * ux_, tb_ * uy_).rgb, w); high = mix(high, textureLod(uHigh, ub, 3.6).r, w); } light_ = c.r; attic_ = c.g;
     // the tops of whole clumps stand in more light than what lies between them
@@ -153,7 +153,7 @@ void main() {`;
     ['void main() {', deep ? look : 'void main() {'],
     ['diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));', deep ? into : `
   { vec4 c = texture2D(map, vMapUv, vMapUv.y > 1. ? 1.2 : 0.); nrm_ = normalize(vNormal); light_ = vMapUv.x > 1. ? c.b : c.r; attic_ = c.g; cut_ = c.a; }`],
-    ['#include <alphatest_fragment>', 'cut_ = smoothstep(.05, .95, cut_); if (cut_ < .1) discard; diffuseColor.a *= cut_;'],      // apart from how far it is faded
+    ['#include <alphatest_fragment>', 'cut_ = smoothstep(.05, .95, cut_);\n#ifdef ALPHA_TO_COVERAGE\nif (cut_ < .1) discard; diffuseColor.a *= cut_;\n#else\nif (cut_ < .5) discard;\n#endif\n'],      // apart from how far it is faded
     ['uDusty * uSurface.x', '0.'],                                                              // dust sinks into it
     // a tuft beside the bed is not shaded by it: that is only the mesh the bed is drawn on
     ['skyHere = min(baked, soft);', `skyHere = mix(1., min(baked, ${deep ? 'soft' : 'max(soft, .6)'}), .6);`],
@@ -169,12 +169,14 @@ void main() {`;
   ];
   mesh.userData.picture = color; mesh.userData.cutout = true;
   Object.defineProperty(mesh, 'castShadow', { get: () => false, set() {} });                    // it throws no hard shadows
-  const own = deep ? { uHigh: { value: bedHigh }, uMean: { value: deep.mean }, uLaid: { value: deep.laid }, uPatch: { value: PATCH }, uMeanAt: { value: new THREE.Vector4(...at) }, uBoards: { value: new THREE.Vector4(...boards) } } : {};
-  mesh.onBeforeRender = () => {
+  const own = deep ? { uAway: { value: 0 }, uHigh: { value: bedHigh }, uMean: { value: deep.mean }, uLaid: { value: deep.laid }, uPatch: { value: PATCH }, uMeanAt: { value: new THREE.Vector4(...at) }, uBoards: { value: new THREE.Vector4(...boards) } } : {};
+  mesh.onBeforeRender = (r, scene, cam, shape, now) => {
+    if (deep) own.uAway.value = now.colorWrite ? 0 : .1;      // faded, its depth is laid first, and that a little deeper: worked out twice it is not quite the same twice, and a point that comes out deeper would be a hole
     const pair = mesh.userData.pair; if (!pair || pair.wool) return; pair.wool = true;
     for (const m of [pair.solid, pair.faded]) {
       const was = m.onBeforeCompile, key = m.customProgramCacheKey;
-      m.normalMap = null; m.color.setScalar(1); m.alphaToCoverage = !m.transparent; m.customProgramCacheKey = () => key() + 'wool' + !!deep;
+      m.normalMap = null; m.color.setScalar(1); m.customProgramCacheKey = () => key() + 'wool' + !!deep;
+      if (!m.transparent) Object.assign(m, { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });      // the canvas stays solid, or the page behind it would shine through at every rim while something moves
       m.onBeforeCompile = (s, r) => {
         was(s, r); Object.assign(s.uniforms, own);
         for (const [from, to] of changes) {

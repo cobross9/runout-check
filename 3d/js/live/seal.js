@@ -111,7 +111,12 @@ const DRY = [
   if (vRim.y < 4.) left = min(left, vRim.y - ${SIZE.mp_end} * smoothstep(.2, .85, hair));
   float w = .5 * fwidth(left) + .015, there = smoothstep(-w, w, left);
   float body = smoothstep(0., uDry.w, left + (two.g - .5) * .12 + (pass.r - .5) * .3), solid = there * mix(.52, 1., body);
+  #ifdef ALPHA_TO_COVERAGE
   if (there < .02) discard;
+  #else
+  if (left < 0.) discard;
+  solid = 1.;
+  #endif
   diffuseColor.rgb *= mix(vec3(.86, .864, .868), vec3(.98 + .04 * two.r), body);
   float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))) + uTurn) - .5;
   if (solid < .995) diffuseColor.a *= clamp(solid + grain * .22, 0., 1.);
@@ -132,7 +137,8 @@ function paste(S) {
   mesh.onBeforeRender = () => {
     const pair = mesh.userData.pair; if (!pair || pair.dry) return; pair.dry = true;
     for (const m of [pair.solid, pair.faded]) {
-      const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = () => key() + 'dry'; m.alphaToCoverage = !m.transparent;
+      const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = () => key() + 'dry';
+      if (!m.transparent) Object.assign(m, { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });      // the canvas stays solid, or the page behind it would shine through at every rim while something moves
       m.onBeforeCompile = (s, r) => {
         was(s, r); s.uniforms.uBrush = { value: bristles() };
         s.uniforms.uDry = { value: new THREE.Vector4(...SIZE.mp_dry_tile, SIZE.mp_dry, SIZE.mp_film) };

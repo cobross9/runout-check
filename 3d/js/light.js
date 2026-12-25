@@ -29,7 +29,7 @@ export class Look {
     this.brow = new THREE.DirectionalLight('#fbf8f4', 0.3); this.brow.layers.enableAll(); this.scene.add(this.brow, this.brow.target);      // the small lamp on the viewer's forehead: it goes where the eye goes, so it needs no shadows
     this.world = null; this.lay = []; this.shadowKey = '';
     /* depth of a faded thing first, so that only its nearest surface shows, not everything behind it */
-    this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
+    this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 4 });      // straight back only: with a slope in it a label, or a staple, would show together with the sheet under it
     this.depthOnly.onBeforeCompile = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; };      // on Apple's chips two programs put the same corner a hair apart, unless both promise this
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.flat = new THREE.Scene(); this.flat.add(this.quad); this.flatCam = new THREE.Camera();
     this.theme(dark);
@@ -232,14 +232,14 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       let o = 1 - .9 * t.fade.x; if (t.kind === 'door') o *= 1 - ease((open - (t.near ? .15 : .45)) / .5); o *= 1 - .74 * t.ghost.x * (1 - t.fade.x * .6); o = Math.max(o, .3 * t.touch.x);
       t.solid = o > .998; t.hidden = o < .004;
       t.u.uTouch.value = t.touch.x; t.u.uLit.value = t.lit.x; t.u.uFade.value = t.fade.x; t.coreU.uFade.value = t.core.x;
-      const A = t.warn.x, M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.film || this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x) * (1 + 1.2 * M)); } else m.w = 0;      // what is missing is a red film, what needs attention a tint
+      const A = t.warn.x * (t.kind === 'in' ? Math.max(open, W.see.x) : 1), M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.film || this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x) * (1 + 1.2 * M)); } else m.w = 0;      // what is missing is a red film, what needs attention a tint
       const w = W.see.x; for (const s of [t.u.uState.value, t.inner.uState.value]) { s.x = (1 - open) * (1 - w); s.y = open * (1 - w); s.z = w; }
       t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - (t.near ? .15 : .45)) / .5) : 1) * (1 - ease(t.core.x));      // what has faded away behind a picked part throws no shadow on it
       if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
       const q = 1 - .9 * t.core.x;
       for (const mesh of t.meshes) {
         const p = mesh.userData.pair; if (!p) continue; const v = (mesh.userData.core && t.kind === 'cabinet' ? q : o) * p.clear, solid = v > .998;
-        mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : mesh.userData.cutout ? 2 : t.kind === 'in' || mesh.userData.core ? t.ghost.x ? 4 : 1 : t.ghost.x ? 6 : 5); mesh.visible = v >= .004;
+        mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : mesh.userData.cutout ? t.ghost.x ? 8 : 2 : t.kind === 'in' || mesh.userData.core ? t.ghost.x ? 4 : 1 : t.ghost.x ? 6 : w && (t.kind === 'cabinet' || t.kind === 'door') ? 7 : 5); mesh.visible = v >= .004;
       }
     }
     if (key !== this.shadowKey) { this.shadowKey = key; this.renderer.shadowMap.needsUpdate = true; }
@@ -253,15 +253,22 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     r.setRenderTarget(null); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
     if (W.clear || W.things.some(t => !t.solid && !t.hidden)) {
-      r.autoClear = false; S.background = null; let used = 0; for (const t of W.things) if (!t.hidden) for (const m of t.meshes) used |= m.layers.mask; if (used & 4) used |= 32;
-      /* one step after the other, each with a depth of its own: the inside of the open unit, what is Missing in it, what stands beside it, what is Missing there.
-         With one depth for all, a part behind another see-through one would come or go at once. */
-      for (const n of [1, 4, 5, 6]) if (used >> n & 1) {
+      r.autoClear = false; S.background = null; let used = 0; for (const t of W.things) if (!t.hidden) for (const m of t.meshes) used |= m.layers.mask; if (used & 4) used |= 32; if (used & 256) used |= 64;
+      /* one step after the other, each with a depth of its own: the inside of the open unit, what is Missing in it, what stands beside it, the clear walls of See-through, what is Missing there.
+         With one depth for all, a part behind another see-through one would come or go at once. What is Missing inside stands before some walls and behind others:
+         while they fade it is drawn partly under and partly over them, the more under them the clearer they are, and all together as strong as ever.
+         late: behind clear walls what stands outside begins to fade by itself; it is still nearly solid, so what is Missing comes after it. */
+      const lost = new Map(); if (used >> 4 & 1) for (const t of W.things) if (t.kind === 'in' && t.ghost.x && !t.hidden) { const g = Math.min(.85, W.units[t.unit].cabinet.fade.x); if (g > 0) for (const m of t.meshes) { const q = m.userData.pair?.faded; if (q) lost.set(q, [q.opacity, g]); } }
+      let under = lost.size > 0; const k = under ? Object.values(W.units)[0].cabinet.core.x : 0, late = W.see.x > 0 && k > 0 && k < .5;
+      for (const n of late ? [1, 5, 4, 7, 4, 6] : under ? [1, 4, 5, 7, 4, 6] : [1, 4, 5, 7, 6]) if (used >> n & 1) {
+      if (n === 4) for (const [q, [o, g]] of lost) q.opacity = 1 - (1 - o) ** (under ? g : 1 - g);
       c.layers.set(n); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null;
-      const cut = n !== 5 ? [] : W.things.flatMap(t => t.solid || t.hidden ? [] : t.meshes.filter(m => m.userData.cutout));      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
-      if (cut.length) { for (const m of cut) m.material.colorWrite = false; c.layers.set(2); r.render(S, c); for (const m of cut) m.material.colorWrite = true; c.layers.enable(5); }
+      const cut = n !== 5 && n !== 6 ? [] : W.things.flatMap(t => t.solid || t.hidden || t.ghost.x > 0 !== (n === 6) ? [] : t.meshes.filter(m => m.userData.cutout));      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
+      if (cut.length) { for (const m of cut) m.material.colorWrite = false; c.layers.set(n === 5 ? 2 : 8); r.render(S, c); for (const m of cut) m.material.colorWrite = true; c.layers.enable(n); }
       r.render(S, c);
+      if (under && n === 4) { under = false; const q = r.state.buffers.color; r.clearDepth(); q.setMask(false); q.setLocked(true); c.layers.set(0); if (late) c.layers.enable(2); r.render(S, c); c.layers.set(1); if (late) c.layers.enable(5); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null; q.setLocked(false); }      // the depth as it was before it
       }
+      for (const [q, [o]] of lost) q.opacity = o;
       /* the picked part once more, over everything of the others that still shows in front of it; the one picked before goes the same way, so that neither comes or goes at once */
       const far = t => t.box.getCenter(new THREE.Vector3()).distanceToSquared(c.position), shine = t => t.lit.x * (1 - t.ghost.x);
       for (const top of W.things.filter(t => !t.hidden && shine(t) > .01).sort((a, b) => far(b) - far(a))) {
@@ -285,9 +292,11 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     const M = this.maskMat, only = f => W.things.forEach(q => { q.group.visible = f(q); }), solid = W.things.filter(q => q.solid && q.id !== 'floor' && !on.some(t => t === q || t.kind === 'cabinet' && t.unit === q.unit));
     M.blending = THREE.AdditiveBlending; M.transparent = true; M.depthWrite = false;
     const stands = L => { if (!L.length) return; only(q => L.includes(q)); S.overrideMaterial = this.depthOnly; r.render(S, this.camera); S.overrideMaterial = M; };
-    const paint = L => { for (const t of L) for (const [k, ch] of ['lit', 'warn', 'ghost'].entries()) if (t[ch].x > .01) { only(q => q === t); const x = t[ch].x * (1 - t.fade.x); M.color.setRGB(k === 0 ? x : 0, k === 1 ? x : 0, k === 2 ? x : 0); r.render(S, this.camera); } };
+    const bare = t => t.kind === 'in' ? Math.max(W.see.x, ease((W.units[t.unit].open.x - .2) / .5)) : 1;      // the lines go while the doors come, and none is left in a gap beside the flue or in the doors' slots
+    const paint = L => { for (const t of L) for (const [k, ch] of ['lit', 'warn', 'ghost'].entries()) if (t[ch].x > .01 && (t.id !== 'hx' || !k)) { only(q => q === t); const x = t[ch].x * (1 - t.fade.x) * bare(t); M.color.setRGB(k === 0 ? x : 0, k === 1 ? x : 0, k === 2 ? x : 0); r.render(S, this.camera); } };
     // an open unit's parts show their lines through each other, but not through a wall; what stands outside is hidden by both
-    stands(solid.filter(q => q.kind !== 'in')); paint(on.filter(t => t.kind === 'in')); const out = on.filter(t => t.kind !== 'in'); if (out.length) { stands(solid.filter(q => q.kind === 'in')); paint(out); }
+    const wires = W.things.flatMap(q => q.meshes.filter(m => m.userData.core && m.visible && [...THIN, 'vinyl', 'copper'].includes(m.userData.pair?.solid.name))); for (const m of wires) m.visible = false;      // they belong to the cabinet, but they are no wall: a line round each of them would color them
+    stands(solid.filter(q => q.kind !== 'in')); paint(on.filter(t => t.kind === 'in')); for (const m of wires) m.visible = true; const out = on.filter(t => t.kind !== 'in'); if (out.length) { stands(solid.filter(q => q.kind === 'in')); paint(out); }
     W.things.forEach((t, i) => { t.group.visible = seen[i]; }); S.overrideMaterial = null; S.background = bg; r.setClearColor(col, al); r.autoClear = true; r.shadowMap.needsUpdate = later; return true;
   }
   edges() {
