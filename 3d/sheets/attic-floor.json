@@ -89,7 +89,7 @@
   "stampWide": {"v": 3, "how": "unconfirmed"},
   "laneWide": {"v": 20, "how": "unconfirmed", "note": "worn strip in front of the furnace"},
   "masticDropRadius": {"v": [0.45, 0.22, 0.13], "how": "unconfirmed"},
-  "masticDropHigh": {"v": 0.1, "how": "unconfirmed", "note": "the biggest drop; the two smaller ones three quarters and six tenths of it"},
+  "masticDropHigh": {"v": 0.06, "how": "unconfirmed", "note": "the biggest drop; the two smaller ones three quarters and six tenths of it"},
   "scuffs": {"v": 34, "how": "unconfirmed", "note": "fine scratches, and as many broad ones in the dust"},
   "crumbAcross": {"v": [0.03, 0.1], "how": "unconfirmed"},
   "crumbs": {"v": 130, "how": "unconfirmed"},

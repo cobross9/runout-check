@@ -2,12 +2,13 @@
 // Places come from js/layout.js, sizes from 3d/sheets/attic-floor.json: each number in SIZE carries its name from there.
 import * as THREE from 'three';
 import { Thing } from '../things.js';
+import { thing } from './air.js';
 
 const SIZE = {
   deckThick: .719, deckSheetLong: 96, deckSheetWide: 48, deckGap: .125, deckEdgeRadius: .03, deckPlies: 7, deckLipAtSeam: .04, deckPastRow: 10,
   deckMemberEvery: 24, deckNailsAtEdges: 6, deckNailsBetween: 12, deckNailFromEdge: .375, deckNailHeadDia: .28,
   rimThick: 1.5, rimHigh: 5.5, rimPastDeck: .05, joistEdgeRadius: .12, standWide: 8.25,
-  stampLong: 5, stampWide: 3, laneWide: 20, masticDropRadius: [.45, .22, .13], masticDropHigh: .1, scuffs: 34, crumbs: 130, crumbAcross: [.03, .1],
+  stampLong: 5, stampWide: 3, laneWide: 20, masticDropRadius: [.45, .22, .13], masticDropHigh: .06, scuffs: 34, crumbs: 130, crumbAcross: [.03, .1],
   screwHexAcross: .25, screwHexHigh: .103, screwWasherDia: .335, screwWasherThick: .025, screwLong: .75, screwThreadDia: .164, screwPitch: .0556,
 };
 
@@ -126,8 +127,7 @@ function board(S, { at, way, long, wide, high, r = SIZE.joistEdgeRadius, step = 
  * marks, one split. Drawn by us; each 1.5 x 3.5 inches.
  */
 function endGrain() {
-  const W = 128, H = 288, c = document.createElement('canvas'); c.width = W * 3; c.height = H * 2;
-  const g = c.getContext('2d'), im = g.createImageData(W * 3, H * 2), w = hills(31), f = hills(32), d = dice(33);
+  const W = 128, H = 288, im = new ImageData(W * 3, H * 2), w = hills(31), f = hills(32), d = dice(33);
   // where the tree's heart was, seen from the board's middle (inches), and rings to the inch
   const hearts = [[-1.8, 1.2, 6.2], [.7, 4.6, 8.5], [2.6, -.6, 5.2], [-.3, -3.4, 9.5], [-2.9, -2.2, 7], [1.2, 2.4, 4.6]];
   hearts.forEach(([hx, hy, many], k) => {
@@ -142,7 +142,7 @@ function endGrain() {
       im.data.set([1, .945 * (1 - .06 * dark), .85 * (1 - .12 * dark), 1].map((k, n) => 255 * (n === 3 ? 1 : Math.min(1, v * k))), ((Y + j) * W * 3 + X + i) * 4);
     }
   });
-  g.putImageData(im, 0, 0); return picture(c);
+  const t = new THREE.DataTexture(im.data, W * 3, H * 2); t.flipY = true; return picture(t);      // from its numbers: Safari would lose a 2D canvas together with the graphics
 }
 
 // ------------------------------------------------------------------------------------------------ plywood
@@ -577,7 +577,7 @@ function signs({ dark, paste, zinc }, { mark, height, shade, used, joint }, D, L
 /** The wood. Adds the joists, the frame and the deck to the thing "floor", and the short 2x4s to the thing "stand". */
 export function framing(world, L) {
   const F = L.floor, B = L.boxes, D = deckBox(L), P = L.piece || { x: F.x, z: F.z }, floor = world.by.floor || world.add(new Thing({ id: 'floor' }));
-  const S = Object.fromEntries(['top', 'edge', 'dark', 'lint', 'paste', 'zinc', 'wood', 'dry', 'over', 'ends'].map(k => [k, new Shape()]));
+  const S = Object.fromEntries(['top', 'edge', 'dark', 'lint', 'paste', 'zinc', 'wood', 'dry'].map(k => [k, new Shape()]));
 
   const touch = { x: [...L.stand.flatMap(f => [f.x - SIZE.standWide / 2, f.x + SIZE.standWide / 2]), ...(B.pan ? B.pan.x : [])],
     z: [...(L.stand[0]?.z || []), ...(B.pan ? B.pan.z : [])] };
@@ -611,21 +611,20 @@ export function framing(world, L) {
   const fiber = fibers();
   for (const k in surfaces) { const m = S[k].mesh(); floor.add(surfaces[k] === 'plywood' ? usedWood(m, wood.used, fiber) : m, surfaces[k]); }
 
-  /* over the straps: a short piece of the attic's own 2x4, on edge, sawn off at both ends */
-  if (!L.straps.length) return;
-  const old = world.by.stand, stand = old || new Thing({ id: 'stand' }), fresh = []; stand.name = 'Heater feet and straps';
-  const hand = ({ x, y, z }) => {
-    const box = new THREE.BoxGeometry(x[1] - x[0], y[1] - y[0], z[1] - z[0]).translate((x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2);
-    fresh.push(stand.pick(new THREE.Mesh(box)));
+  const hand = (t, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x[1] - x[0], y[1] - y[0], z[1] - z[0]).translate((x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2)); world.picks.add(t.pick(m)); return m;
   };
-  /* if what is there has no stand-ins for the finger, each of its meshes gets one: a single box round it all would hide the equipment */
-  if (!stand.picks.length) for (const { min, max } of stand.meshes.map(m => new THREE.Box3().setFromObject(m))) {
-    hand({ x: [min.x, max.x], y: [min.y, max.y], z: [min.z, max.z] });
+  /* the furnace's feet are there already. If they have no stand-ins for the finger, each mesh gets one: a single box round it all would hide the equipment */
+  const feet = world.by.stand;
+  if (feet) {
+    feet.name = 'Heater feet';
+    if (!feet.picks.length) for (const { min, max } of feet.meshes.map(m => new THREE.Box3().setFromObject(m))) hand(feet, [min.x, max.x], [min.y, max.y], [min.z, max.z]);
   }
-  L.straps.forEach(({ wood: w }, i) => {
-    const at = [(w.x[0] + w.x[1]) / 2, (w.y[0] + w.y[1]) / 2, w.z[0]], form = { long: w.z[1] - w.z[0], wide: w.x[1] - w.x[0], high: w.y[1] - w.y[0] };
-    board(S.over, { at, way: 'z', ...form, step: 1.4, seed: 71 + i * 3, ends: S.ends, cell: i * 2 % 6, bow: .03 }); hand(w);
+  /* over the straps: a short piece of the attic's own 2x4, on edge, sawn off at both ends. It goes with the box that hangs from it */
+  L.straps.forEach(({ wood: w, on: held }, i) => {
+    const t = thing(world, held, world.by[held]?.name || ''), over = new Shape(), ends = new Shape(),
+      at = [(w.x[0] + w.x[1]) / 2, (w.y[0] + w.y[1]) / 2, w.z[0]], form = { long: w.z[1] - w.z[0], wide: w.x[1] - w.x[0], high: w.y[1] - w.y[0] };
+    board(over, { at, way: 'z', ...form, step: 1.4, seed: 71 + i * 6, ends, cell: i * 2 % 6, bow: .03 }); hand(t, w.x, w.y, w.z).userData.over = true;      // over: a name's line ends on the box, not up here
+    t.add(over.mesh(), 'wood'); t.add(ends.mesh(), 'wood').userData.picture = endGrain();
   });
-  stand.add(S.over.mesh(), 'wood'); stand.add(S.ends.mesh(), 'wood').userData.picture = endGrain();
-  if (old) for (const m of fresh) world.picks.add(m); else world.add(stand);
 }

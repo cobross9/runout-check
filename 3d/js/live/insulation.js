@@ -80,7 +80,7 @@ vec2 off_(float i) { return fract(vec2(.371, .637) * i + vec2(.13, .29) * i * i)
 mat2 ta_, tb_; vec2 oa_, ob_;
 vec2 two_(vec2 p) { return (vec2(textureLod(uHigh, ta_ * p + oa_, lod_).r, textureLod(uHigh, tb_ * p + ob_, lod_).r) * 2. - 1.) * ${n(RELIEF)} * much_; }      // both heights there, inches over the middle
 float share_(vec2 h) { return smoothstep(-.12, .12, (f_ - .5) * 2.2 + clamp((h.y - h.x) * .6, -.2, .2)); }
-float lump_(vec2 p) { if (one_) return (textureLod(uHigh, ta_ * p + oa_, lod_).r * 2. - 1.) * ${n(RELIEF)} * much_; vec2 h = two_(p); return mix(h.x, h.y, share_(h)); }
+float lump_(vec2 p) { float r; if (one_) r = (textureLod(uHigh, ta_ * p + oa_, lod_).r * 2. - 1.) * ${n(RELIEF)} * much_; else { vec2 h = two_(p); r = mix(h.x, h.y, share_(h)); } return r; }
 // n_ = which way the wool's middling top looks at p, d_ = how far p lies over that, uv_ = the place in the bed's picture
 void mean_(vec3 p) {
   vec4 g = textureLod(uMean, (p.xz - uMeanAt.xy) * uMeanAt.zw, 0.); n_ = normalize(vec3(-g.b, 1., -g.a)); d_ = (p.y - g.r) * n_.y; much_ = g.g;
