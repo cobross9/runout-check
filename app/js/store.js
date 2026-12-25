@@ -8,12 +8,17 @@
   const device = () => phone() ? 'phone' : /iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 ? 'iPad' : 'device';
 
   let opening = null, onFull = () => {}, failed = false;
-  const db = () => opening = opening || new Promise((ok, no) => {
-    const q = indexedDB.open(NAME, 1);
-    q.onupgradeneeded = () => { q.result.createObjectStore('now'); q.result.createObjectStore('done', { keyPath: 'id' }); };
-    q.onsuccess = () => { const d = q.result; d.onversionchange = () => { d.close(); opening = null; }; d.onclose = () => { opening = null; }; ok(d); };
-    q.onerror = () => { opening = null; no(q.error); };
-  });
+  const db = () => {
+    if (opening) return opening;
+    opening = new Promise((ok, no) => {
+      const q = indexedDB.open(NAME, 1);
+      q.onupgradeneeded = () => { q.result.createObjectStore('now'); q.result.createObjectStore('done', { keyPath: 'id' }); };
+      q.onsuccess = () => { const d = q.result; d.onversionchange = () => { d.close(); opening = null; }; d.onclose = () => { opening = null; }; ok(d); };
+      q.onerror = () => no(q.error);
+    });
+    opening.catch(() => { opening = null; });
+    return opening;
+  };
   // one step at a time in the storage; strict means it's on the disk before it counts as saved, so a dead battery loses nothing
   const run = async (box, mode, work) => {
     const d = await db();

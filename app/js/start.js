@@ -68,10 +68,14 @@
   (async () => {
     const kept = await open();
     S.on((full, e) => { if (full) A.stuck(e); else A.trouble = ''; });
-    const go = place => RC.nav.start(place, isNew => A.moved(isNew), () => { if (!A.now.sheet) return false; RC.acts.shut(); return true; });
-    try { go(A.off ? '#/full' : take(kept)); }
-    // a saved call this version can't show: it's put aside whole, and a new one starts
-    catch (e) { console.error(e); if (kept) await S.save('aside', kept); A.call = RC.call.fresh(); A.now = A.blank(); go('#/call'); }
+    try { RC.nav.start(A.off ? '#/full' : take(kept), isNew => A.moved(isNew), () => { if (!A.now.sheet) return false; RC.acts.shut(); return true; }); }
+    catch (e) {
+      console.error(e);
+      // the page it was left on can't be shown: the same call, from its first page
+      try { A.now = A.blank(); RC.nav.swap('#/call'); }
+      // the call itself can't be shown: it's put aside whole, and a new one starts
+      catch (e2) { if (kept) await S.save('aside', kept); A.call = RC.call.fresh(); A.now = A.blank(); RC.nav.swap('#/call'); }
+    }
     S.keep();
     // The same app open twice on this device: the one that comes back to the front takes over what the other one saved.
     document.addEventListener('visibilitychange', async () => {
