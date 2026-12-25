@@ -16,7 +16,7 @@ export const SURFACES = {
   paint: { c: 'job', r: .3, m: 0, n: ['wrinkle-n', .27], tile: 3, dust: .34, smudge: .45 },   // baked enamel over a fine wrinkle
   embossed: { c: 'job', r: .32, m: 0, n: ['wrinkle-n', .26], tile: 3.4, dust: .4, smudge: .4 },   // the coil case's paint, wrinkled deeper
   galv: { c: '#c6d0da', r: .24, m: .92, map: ['galv-c', ZINC, .3], n: ['galv-n', .17], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
-  galvnew: { c: '#d2dce6', r: .23, m: .7, map: ['galv-c', ZINC, .7], n: ['galv-n', .24], rm: ['galv-r', .5, .5], tile: 20, dust: .16, smudge: .5, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
+  galvnew: { c: '#d2dce6', r: .23, m: .7, map: ['galv-c', ZINC, .7], n: ['galv-n', .1], rm: ['galv-r', .5, .25], tile: 20, dust: .16, smudge: .5, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
   galvold: { c: '#a8b1ba', r: .34, m: .82, map: ['galv-c', ZINC, .5], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
   sheet: { c: '#c4c7c9', r: .45, m: .86, map: ['galv-c', ZINC, .12], n: ['galv-n', .07], rm: ['galv-r', .5, .3], tile: 5, dust: .5, smudge: .4 },   // bare sheet inside a unit: dull, no crystals to speak of
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
@@ -31,6 +31,8 @@ export const SURFACES = {
   rubber: { c: '#26272a', r: .78, m: 0, n: ['foam-n', .6], tile: 5, dust: .5, smudge: .1 },
   wire: { c: '#ffffff', r: .48, m: 0, dust: .25, smudge: .1 },
   hose: { c: '#ffffff', r: .4, m: 0, dust: .3, smudge: .1 },
+  stub: { c: '#e2e6e9', r: .24, m: .5, n: ['alum-n', .7], rm: ['alum-r', .47, 1.6], tile: 2.3, turn: 1, dust: .03, smudge: 1.3 },   // drawn copper pipe with its color in the tint: fine lines along it, a long uneven glare
+  tube: { c: '#eceef0', r: .3, m: 1, n: ['alum-n', .25], rm: ['alum-r', .47, .7], tile: 4, turn: 1, dust: .1, smudge: .3 },   // drawn aluminum tube
   copper: { c: '#eab597', r: .30, m: 1, n: ['alum-n', .1], tile: 6, dust: .15, smudge: .5 },
   copperold: { c: '#b98263', r: .45, m: .95, dust: .2, smudge: .6 },
   brass: { c: '#e2cb8e', r: .36, m: 1, dust: .15, smudge: .4 },
@@ -157,7 +159,7 @@ vec3 lowMirror(vec3 P, vec3 R, vec3 c, float r) {      // the floor of a drain p
   vec3 X = mix(vec3(.42, .43, .44), vec3(.10, .103, .108), step(R.x, 0.)), Z = mix(vec3(.10, .103, .108), vec3(.24, .245, .25), step(R.z, 0.));
   float t = min(tx, tz), w = .06 + t * k * .8; return mix(c, mix(X, Z, smoothstep(-w, w, tx - tz)), smoothstep(-w, w, 2. - P.y - R.y * t));
 }
-float lowLight(float y) { return mix(1.22, .78, smoothstep(1., 34., y)) * (.86 + .28 * cloud); }      // in the shade most light comes back from the lit floor
+float lowLight(float y) { return mix(1.22, .78, smoothstep(1., 34., y)) * (.94 + .12 * cloud); }      // in the shade most light comes back from the lit floor
 float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w > 0. ? uPool.w * uPool.w / dot(d, d) : 1.; }      // it hangs near: what is closer to it is brighter
 float lampShadow(sampler2D map, vec4 c) {
   vec3 p = c.xyz / c.w; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;

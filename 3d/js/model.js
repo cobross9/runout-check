@@ -3,7 +3,6 @@ import { loadApp } from './record.js';
 import { house } from './houses.js';
 import { layout } from './layout.js';
 import { piece, place } from './kit.js';
-import { Thing } from './things.js';
 import { blockHouse } from './blocks.js';
 import { framing } from './live/framing.js';
 import { insulation } from './live/insulation.js';
@@ -31,9 +30,10 @@ export async function build(world, id) {
 function displayPiece(L) {
   const k = L.air === 'right' ? 1 : -1, b = L.boxes, cut = (box, end, keep) => { const [x0, x1] = box.x; return { ...box, x: end * k > 0 ? [x0, x0 + keep] : [x1 - keep, x1] }; };
   const ret = cut(b.ret, -1, 12), plenum = cut(b.plenum, 1, 24), free = box => box === ret ? (k > 0 ? ret.x[0] : ret.x[1]) : (k > 0 ? plenum.x[1] : plenum.x[0]);
-  /* the return's strap 2.5 inches in from its cut, the supply's 5 inches from the coil, clear of the duct's collar; the coil's an inch nearer the furnace than the app has it, clear of the door screws and the lettering; the wood they go up to is close above, so that the picture stays low */
-  const straps = L.straps.map(s => {
-    const box = { ret, plenum }[s.on], x = box === ret ? free(ret) + k * 2.5 : box ? (k > 0 ? plenum.x[0] : plenum.x[1]) + k * 5 : s.x - k, up = Math.min(s.y[1], (box || b.coil).y[1] + 14);
+  /* The return's strap 2.5 inches in from its cut, the supply's just past the coil's joint, clear of the duct's collar. The app also hangs the coil itself, by a strap right across its two doors: nobody could take them
+     off, so it is left out here (how a coil hangs is a question for the technician). The wood they go up to is close above, so that the picture stays low. */
+  const straps = L.straps.filter(s => s.on !== 'coil').map(s => {
+    const box = s.on === 'ret' ? ret : plenum, x = box === ret ? free(ret) + k * 2.5 : (k > 0 ? plenum.x[0] : plenum.x[1]) + k * 3.8, up = Math.min(s.y[1], box.y[1] + 14);
     return { ...s, x, y: [s.y[0], up], wood: { x: [x - .75, x + .75], y: [up, up + 3.5], z: [s.z[0] - 6.5, s.z[1] + 6.5] } };
   });
   const x = [Math.min(ret.x[0], plenum.x[0]), Math.max(ret.x[1], plenum.x[1])];
@@ -51,9 +51,5 @@ function unitPicture(world, L, got) {
   { const m = (pan.x[0] + pan.x[1]) / 2, z = (pan.z[0] + pan.z[1]) / 2, c = L.boxes.coil; world.low = [[m - 15.9, m + 15.9, z - 15.9, z + 15.9], [...c.x, c.y[0], c.z[1]]]; }      // what the pan's floor mirrors
   for (const f of L.stand) place(world, P.feet, { at: [f.x, 0, (f.z[0] + f.z[1]) / 2], pose: 'right' });
   framing(world, L, app); insulation(world, L, app); plenums(world, L, app); flex(world, L, app, 'r4'); seal(world, L, app);
-  for (const s of L.straps) {      // each strap belongs to the box it holds, so the boxes come first
-    const c = s.on === 'coil' && world.by.coil, m = c ? c.meshes.length : 0, p = c ? c.picks.length : 0;
-    place(world, P.straps, { at: [s.x, s.y[0], (s.z[0] + s.z[1]) / 2], pose: s.on });
-    if (c) { const t = new Thing({ id: 'coilstrap', kind: 'rest', unit: 'coil' }); t.before = true; for (const x of c.meshes.splice(m)) t.add(x); for (const x of c.picks.splice(p)) t.pick(x); world.add(t); }      // the coil's own hangs across its doors: it goes when they do
-  }
+  for (const s of L.straps) place(world, P.straps, { at: [s.x, s.y[0], (s.z[0] + s.z[1]) / 2], pose: s.on });      // each strap belongs to the box it holds, so the boxes come first
 }
