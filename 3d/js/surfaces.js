@@ -47,7 +47,7 @@ export const SURFACES = {
   foiltape: { c: '#e2e5e7', r: .25, m: 1, n: ['foilsoft-n', .3], tile: 13, dust: .2, smudge: .3 },
   fiber: { c: '#cdbb86', r: .95, m: 0, map: ['fiberboard-c', GRAY, .9], n: ['fiberboard-n', 1.2], tile: 7, dust: .2, smudge: 0 },
   fluff: { c: '#e6e1d7', r: 1, m: 0, map: ['fiberboard-c', GRAY, .7], n: ['fiberboard-n', 1.6], tile: 6, dust: .1, smudge: 0 },
-  liner: { c: '#3c3d42', r: .9, m: 0, n: ['web-n', .22, 1.6], dust: .3, smudge: 0 },
+  liner: { c: '#3c3d42', r: .9, m: 0, n: ['web-n', .22, 1.6], dust: .1, smudge: 0 },
   wood: { c: '#d9bd92', r: .72, m: 0, map: ['lumber-c', LUMBER, 1], n: ['lumber-n', .6], rm: ['lumber-r', .68, .5], tile: 19.7, turn: 1, dust: .3, smudge: .1 },
   osb: { c: '#c6a779', r: .74, m: 0, map: ['osb-c', OSB, 1], n: ['osb-n', .7], rm: ['osb-r', .58, .4], tile: 66, dust: .35, smudge: .1 },
   plywood: { c: '#cfb085', r: .74, m: 0, map: ['plysheet-c', PLY, 1, [96, 48]], n: ['woodfiber-n', .55, 9], dust: .35, smudge: .1 },   // one whole 4 x 8 ft sheet: u along its 96 inches

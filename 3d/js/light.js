@@ -114,6 +114,12 @@ export class Look {
       t.group.visible = false; t.box.getCenter(at); const p = pm.fromScene(this.room, .03, .3, 1000, { size: 256, position: at }); t.group.visible = true; this.probed.push(p);
       for (const [key, q] of Object.entries(t.mats)) if (key.includes('|in')) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY * (m.metalness > .4 ? 2.3 : 1); m.needsUpdate = true; }
     }
+    const done = new Set(), mid = o => o.getCenter(new THREE.Vector3());
+    for (const t of W.things) if (t.kind === 'cabinet') for (const m of t.meshes) {      // bare sheet of the cabinet itself that stands inside, like the wall behind the burners: what the part next to it mirrors
+      const d = m.userData, q = d.pair, near = parts.filter(p => p.unit === t.unit); if (d.outside || !(d.inside || d.core) || q.solid.metalness < .4 || done.has(q) || !near.length) continue;
+      const c = mid(new THREE.Box3().setFromObject(m)), next = near.reduce((x, y) => mid(x.box).distanceTo(c) <= mid(y.box).distanceTo(c) ? x : y); done.add(q);
+      for (const x of [q.solid, q.faded]) { x.envMap = this.probed[parts.indexOf(next)].texture; x.envMapIntensity = SKY * 2.3; x.needsUpdate = true; }
+    }
     this.scene.add(W.group); for (const t of W.things) t.group.visible = true; for (const [m, x, l] of kept) { m.material = x; m.layers.mask = l; m.visible = true; }
     pm.dispose();
   }
