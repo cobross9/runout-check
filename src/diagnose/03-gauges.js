@@ -1,14 +1,14 @@
-function gauge(label,val,lo,hi,max){
+function gauge(label,val,zone,max){// zone: the normal range, or null while the answer waits (v205); val null: nothing entered, the needle rests at 0
   const cx=70,cy=64,r=52;const a=v=>Math.PI*(1-Math.min(1,Math.max(0,v/max)));const pt=(v,rr)=>[cx+rr*Math.cos(a(v)),cy-rr*Math.sin(a(v))];
   const arc=(v0,v1,rr)=>{const [x0,y0]=pt(v0,rr),[x1,y1]=pt(v1,rr);return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${rr} ${rr} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
-  const [nx,ny]=pt(val,r-6);
-  return `<svg viewBox="0 0 140 104" data-gauge="${label.startsWith('suction')?'psuc':'phead'}" data-max="${max}" style="touch-action:none;cursor:grab"><path d="${arc(0,max,r)}" stroke="var(--line2)" stroke-width="8" fill="none"/><path d="${arc(lo,hi,r)}" stroke="var(--good)" stroke-width="8" fill="none" opacity=".7"/><line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="3" fill="var(--ink)"/><text x="${cx}" y="${cy+16}" text-anchor="middle" style="font-weight:700;font-size:14px">${fmt(val)}</text><text x="${cx}" y="${cy+28}" text-anchor="middle" class="lab">${label}</text><text x="10" y="${cy+8}">0</text><text x="130" y="${cy+8}" text-anchor="end">${max}</text><text x="${cx}" y="${cy+42}" text-anchor="middle" class="lab" style="fill:var(--accent)">drag the needle</text></svg>`;
+  const [nx,ny]=pt(val||0,r-6);
+  return `<svg viewBox="0 0 140 104" data-gauge="${label.startsWith('suction')?'psuc':'phead'}" data-max="${max}" style="touch-action:none;cursor:grab"><path d="${arc(0,max,r)}" stroke="var(--line2)" stroke-width="8" fill="none"/>${zone?`<path d="${arc(zone[0],zone[1],r)}" stroke="var(--good)" stroke-width="8" fill="none" opacity=".7"/>`:''}<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="3" fill="var(--ink)"/><text x="${cx}" y="${cy+16}" text-anchor="middle" style="font-weight:700;font-size:14px">${fmt(val)}</text><text x="${cx}" y="${cy+28}" text-anchor="middle" class="lab">${label}</text><text x="10" y="${cy+8}">0</text><text x="130" y="${cy+8}" text-anchor="end">${max}</text><text x="${cx}" y="${cy+42}" text-anchor="middle" class="lab" style="fill:var(--accent)">drag the needle</text></svg>`;
 }
-function drawGauges(ps,es,ph,eh){const r22=String(S.refr)==='22';$('gauges').innerHTML=gauge('suction psig',ps,es[0],es[1],r22?150:250)+gauge('head psig',ph,eh[0],eh[1],r22?400:600)}
+function drawGauges(ps,es,ph,eh){const r22=String(S.refr)==='22';$('gauges').innerHTML=gauge('suction psig',ps,es,r22?150:250)+gauge('head psig',ph,eh,r22?400:600)}
 (function(){
-  let drag=null;
-  const setFromEvent=(key,e)=>{const svg=$('gauges').querySelector('[data-gauge="'+key+'"]');if(!svg)return;const r=svg.getBoundingClientRect();if(!r.width)return;const sx=140/r.width,sy=104/r.height;const x=(e.clientX-r.left)*sx-70,y=64-(e.clientY-r.top)*sy;let ang=Math.atan2(Math.max(0.01,y),x);ang=Math.min(Math.PI,Math.max(0,ang));const max=Number(svg.dataset.max);const v=Math.round((1-ang/Math.PI)*max/5)*5;const nv=Math.max(key==='psuc'?20:60,v);if(nv===S[key])return;S[key]=nv;$(key).value=nv;render()};
-  $('gauges').addEventListener('pointerdown',e=>{const svg=e.target.closest('[data-gauge]');if(!svg)return;drag=svg.dataset.gauge;setFromEvent(drag,e);e.preventDefault()});
+  let drag=null;// the gauge, and where it stood when the finger landed (r): the headline over it can lose a line mid-drag, and the needle would jump (v205)
+  const setFromEvent=({k:key,r},e)=>{const svg=$('gauges').querySelector('[data-gauge="'+key+'"]');if(!svg||!r.width)return;const sx=140/r.width,sy=104/r.height;const x=(e.clientX-r.left)*sx-70,y=64-(e.clientY-r.top)*sy;let ang=Math.atan2(Math.max(0.01,y),x);ang=Math.min(Math.PI,Math.max(0,ang));const max=Number(svg.dataset.max);const v=Math.round((1-ang/Math.PI)*max/5)*5;const nv=Math.max(key==='psuc'?20:60,v);if(nv===S[key])return;S[key]=nv;$(key).value=nv;render()};
+  $('gauges').addEventListener('pointerdown',e=>{const svg=e.target.closest('[data-gauge]');if(!svg)return;drag={k:svg.dataset.gauge,r:svg.getBoundingClientRect()};setFromEvent(drag,e);e.preventDefault()});
   document.addEventListener('pointermove',e=>{if(drag){setFromEvent(drag,e);e.preventDefault()}},{passive:false});
   ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{drag=null}));
   // schematic taps: cycle conditions
@@ -38,6 +38,7 @@ const COMM={
 };
 let commBrand=Object.keys(COMM)[0];
 document.querySelector('.chips[data-key="commBrand"]').addEventListener('click',e=>{const b=e.target.closest('button');if(b){commBrand=b.dataset.v;renderDiag()}});
-$('resetDiag').addEventListener('click',()=>{Object.assign(S,{refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:160,phead:300,odt:95,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0});render()});
+$('resetDiag').addEventListener('click',()=>{Object.assign(S,{refr:'410',sysType:'ac',stages:'u',meter:'txv',psuc:null,phead:null,odt:null,rat:78,rwb:0,tsuc:0,tliq:0,tdis:0,camp:0,rla:0,lra:0,inrush:0,dt:0,mode:'cool',cRated:0,cMeas:0,cAmps:0,cVolts:0});
+  const a=document.activeElement;if(a&&a.type==='number'&&a.id in S)a.value=S[a.id]??'';render()});// (v205) a box still being typed in is cleared too
 
 

@@ -33,7 +33,7 @@ const AW_LAB={cRated:'Capacitor check: rated µF',cMeas:'Capacitor check: measur
 const AW_STAT={ok:'Good',attn:'Needs attention',missing:'Missing'};
 /* the saved copy */
 const awBaseRaw=h=>{try{return localStorage.getItem(AW_BASE+h)}catch(e){return null}};
-function awBaseGet(h){const r=awBaseRaw(h);if(!r)return null;try{const o=JSON.parse(r),H=isObj(o)&&typeof o.house==='string'?JSON.parse(o.house):null;
+function awBaseGet(h){const r=awBaseRaw(h);if(!r)return null;try{const o=JSON.parse(r),H=rdOld(isObj(o)&&typeof o.house==='string'?JSON.parse(o.house):null);// (v205) the old starting numbers count as empty here too
   return isObj(H)&&H.hid===h?{made:typeof o.made==='string'?o.made:'',at:+o.at||0,H,tags:isObj(o.tags)?o.tags:{},size:r.length}:null}catch(e){return null}}
 function awBasePut(h,P){const tags={};P.photos.forEach(p=>{if(p.k==='job')tags[p.id]=[p.u,p.sel,p.sub,p.tn]});
   try{localStorage.setItem(AW_BASE+h,JSON.stringify({v:1,at:Date.now(),made:P.made||'',house:P.bj,tags}));return true}catch(e){return false}}

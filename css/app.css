@@ -104,6 +104,8 @@ input[type=number]:invalid{border-color:var(--bad);box-shadow:0 0 0 2px var(--ba
 table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
 td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top;color:var(--ink2)}
 td:last-child{text-align:right;font-family:var(--mono);font-weight:600;color:var(--ink);white-space:nowrap}
+td .tdw{display:inline-block;white-space:normal}/* (v205) words, not a number, in the value column: they wrap */
+#dNums td:first-child{padding-right:12px}
 tr:first-child td{border-top:0}
 tr.total td{color:var(--ink);font-weight:600}
 .fix{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}

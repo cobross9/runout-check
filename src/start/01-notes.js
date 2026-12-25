@@ -1,5 +1,5 @@
 /* ======================================================================================================================
-   RUNOUT CHECK v203 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
+   RUNOUT CHECK v205 · how this file is built (the map a maintainer needs; each layer has its own notes where it starts)
 
    ENGINE (v105 math, frozen) ........ the Manual D-style duct math: friction and airflow (frClean / cfmAt), each duct solved against the
      blower (ductFlows → solveDucts, flowAt, retFor), the static budget (buildBudget), the attic (atticLoad), and the to-scale drawing
@@ -16,6 +16,9 @@
      the defaults (loadSaved / fixInto / fixEnums); anything that doesn't fit falls back, so junk, missing or unreachable storage still
      opens the standard default system: a horizontal gas furnace with no ducts yet (since v118 a house, like a new system, starts with the
      equipment only and the tech adds the ducts that are really there; the samples still come with theirs). Every recorded change is stored at once.
+     (v205) Diagnose's two pressures and the outdoor temperature start empty (null): until all three are in, the screen asks for them, the copied texts
+     leave the refrigerant part out and a job counts none of it. A save from before v205 that still holds the old starting numbers with no
+     other Diagnose reading opens empty (rdStart, RD_MARK).
    SHELL ............................. the studio HUD (hudFit fits it to the width), screens (route), the Build stage with its floating
      bars, safeIn/fitView (the clear area every fit and zoom frames inside), the inspector sheet, the static report, help, the point-out
      list, and Client Presentation View (SHOW), which only masks: the mask hides panels and swaps the tags' words; S is never touched.

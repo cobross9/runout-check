@@ -2,7 +2,9 @@
    a string where a string goes, a plain object where one goes, and the few prototype-shaped keys never copied. Anything else falls back to the
    default, so a save from another version, a half-written one, or a hand-edited one can't take the app down */
 const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),NOKEY=new Set(['__proto__','constructor','prototype']);
-function fixVal(k,v,d){if(d==null)return v;if(typeof d==='number'){const n=typeof v==='number'?v:typeof v==='string'&&v.trim()!==''?Number(v):typeof v==='boolean'?+v:NaN;return Number.isFinite(n)?n:d}
+/* (v205) the three readings that start empty: a number, or null until it's entered (0 °F outside is a real reading). The refrigerant part isn't answered, copied or counted before all three are in */
+const RD3=['psuc','phead','odt'],rdIn=u=>RD3.every(k=>u[k]!=null);
+function fixVal(k,v,d){const e=RD3.includes(k);if(d==null&&!e)return v;if(e||typeof d==='number'){const n=typeof v==='number'?v:typeof v==='string'&&v.trim()!==''?Number(v):typeof v==='boolean'?+v:NaN;return Number.isFinite(n)?n:e?null:d}
   if(typeof d==='string')return typeof v==='string'?v.slice(0,400):typeof v==='number'||typeof v==='boolean'?String(v):d;
   if(typeof d==='boolean')return !!v;if(Array.isArray(d))return Array.isArray(v)?v:d.slice();if(isObj(d))return isObj(v)?v:JSON.parse(JSON.stringify(d));return v}
 function fixInto(t,o,defs){if(!isObj(o))return t;for(const k of Object.keys(o)){if(NOKEY.has(k))continue;t[k]=fixVal(k,o[k],defs[k])}return t}
