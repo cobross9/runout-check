@@ -13,10 +13,11 @@ const HERE = new URL('../surfaces/', import.meta.url).href;
    dust   how much dust lies on its upward faces;  smudge = how uneven its shine is;  fins = to the inch, drawn as lines */
 const LUMBER = [185, 158, 130], PLY = [202, 175, 136], OSB = [187, 151, 113], GRAY = [160, 160, 160], ZINC = [113, 115, 115];
 export const SURFACES = {
-  paint: { c: 'job', r: .36, m: 0, n: ['peel-n', .11], tile: 3, dust: .42, smudge: .34 },
+  paint: { c: 'job', r: .4, m: 0, n: ['leather-n', .24], tile: 4, dust: .36, smudge: .3 },   // baked enamel over a fine leather grain
   embossed: { c: 'job', r: .44, m: 0, n: ['leather-n', .5], tile: 4, dust: .42, smudge: .22 },
-  galv: { c: '#cdd1d4', r: .46, m: .82, map: ['galv-c', ZINC, .34], n: ['galv-n', .2], rm: ['galv-r', .5, .5], tile: 12, dust: .38, smudge: .3 },
-  galvold: { c: '#b2b6b9', r: .6, m: .7, map: ['galv-c', ZINC, .28], n: ['galv-n', .3], tile: 15, dust: .5, smudge: .4 },
+  galv: { c: '#c6d0da', r: .29, m: .9, map: ['galv-c', ZINC, .13], n: ['galv-n', .09], rm: ['galv-r', .5, .28], tile: 7, dust: .06, smudge: .46 },
+  galvold: { c: '#adb6bf', r: .42, m: .82, map: ['galv-c', ZINC, .13], n: ['galv-n', .14], rm: ['galv-r', .5, .3], tile: 8, dust: .15, smudge: .5 },
+  cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
   alum: { c: '#d6d9db', r: .42, m: .88, n: ['alum-n', .3], rm: ['alum-r', .47, .8], tile: 9, dust: .3, smudge: .3 },
   stainless: { c: '#cfc9c2', r: .35, m: .94, rm: ['alum-r', .47, .4], tile: 9, dust: .2, smudge: .4 },
   zinc: { c: '#ced1d4', r: .38, m: .9, dust: .25, smudge: .35 },
@@ -48,6 +49,14 @@ export const SURFACES = {
   glow: { c: '#b9b4ab', r: .8, m: 0, dust: 0, smudge: .2 },
   gasket: { c: '#55565a', r: .95, m: 0, n: ['fiberboard-n', .5], tile: 5, dust: .2, smudge: 0 },
   glass: { c: '#9fb3b8', r: .08, m: 0, dust: .2, smudge: .3 },
+  facing: { c: '#dcdfe1', r: .27, m: 1, n: ['facing-n', .2, [7.464, 8]], dust: .9, smudge: .35 },            // duct board outside: foil on paper with glass threads between them; u along the box
+  facetape: { c: '#e2e5e7', r: .2, m: 1, n: ['tape-n', .2, [12, 3]], dust: .85, smudge: .3 },                // foil tape rubbed down on it; v across its 3 inches
+  boardwool: { c: '#ded096', r: .95, m: 0, map: ['boardwool-c', [206, 188, 125], .9, [6, 2.5]], n: ['boardwool-n', .14, [6, 2.5]], dust: .1, smudge: 0 },   // its cut edge; u along the wall
+  boardmat: { c: '#4a443d', r: .95, m: 0, n: ['boardwool-n', .3, [6, 2.5]], dust: .3, smudge: 0 },           // the dark skin inside
+  jacket: { c: '#dcdcd9', r: .21, m: 1, n: ['jacket-n', .25, 11.519], dust: .6, smudge: .3 },                // flex duct outside; u along the duct, three pictures round 11 inches
+  flexliner: { c: '#1a1b1d', r: .2, m: 0, dust: .1, smudge: .3 },                                            // its inner film
+  paste: { c: '#b0aea7', r: .62, m: 0, n: ['paste-n', .15, [12, 4]], dust: .4, smudge: .1 },                  // brushed duct mastic; u along the stroke
+  web: { c: '#2b2a25', r: .72, m: 0, n: ['web-n', .8, 1.75], dust: .5, smudge: .1 },                         // woven strap; u along it
   block: { c: '#ffffff', r: .7, m: 0, dust: 0, smudge: 0 },
 };
 
@@ -187,12 +196,13 @@ function patch(sh, faded, fins) {
   vec3 big = (abs(wn.y) > .7 ? texture2D(uDirt, q.xz) : abs(wn.x) > .7 ? texture2D(uDirt, q.zy) : texture2D(uDirt, q.xy)).rgb;
   vec3 fine = texture2D(uDirt, vAt.xz * .19 + .37).rgb;
   float up = smoothstep(.45, .97, wn.y);
-  float d = uDusty * uSurface.x * up * (.35 + .9 * big.r) * (.55 + .75 * fine.g);
+  vec3 near = texture2D(uDirt, vAt.xz * .071 + .13).rgb;
+  float d = uDusty * uSurface.x * up * (.5 + .3 * big.r + .35 * near.r) * (.4 + 1.05 * fine.g);
   d += uDusty * uSurface.x * .16 * big.r * (1. - skyBaked);          // a little of it in the corners
   d = clamp(d, 0., .85);
-  roughnessFactor = clamp(roughnessFactor * (1. + uSurface.y * (big.r - .5) * 1.3 + uSurface.y * (big.b - .5) * .5), .04, 1.);
+  roughnessFactor = clamp(roughnessFactor * (1. + uSurface.y * (mix(big.r, near.r, .5) - .5) * .9 + uSurface.y * (big.b - .5) * .5), .04, 1.);
   diffuseColor.rgb = mix(diffuseColor.rgb, uDust, d);
-  roughnessFactor = mix(roughnessFactor, .96, min(1., d * 1.35)); metalnessFactor *= 1. - min(1., d * 1.25);
+  roughnessFactor = mix(roughnessFactor, .96, min(1., d * mix(1.35, .45, metalnessFactor))); metalnessFactor *= 1. - min(1., d);      // between the grains a dusty metal still mirrors
 }`);
   if (fins) put('fragmentShader', 'emissivemap_fragment', FINS);
   // the soft light of the surroundings comes from the sky picture, reflections from the probe nearest by; both held back where the sky cannot get
