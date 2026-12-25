@@ -209,7 +209,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       for (let i = 0, k = k0 * 4; i < c; i++, k += 4) { const full = f(a[k + 3]); for (let j = 0; j < 3; j++) { let x = full > 1e-3 ? f(a[k + j]) / full : .5; if (j === 2) x = (x + f(a[k]) / Math.max(full, 1e-3)) / 2; s[i * 4 + j] = Math.max(0, Math.min(255, 255 * x + .5)); } s[i * 4 + 3] = 255; }
       g.setAttribute('aSoft', new THREE.BufferAttribute(s, 4, true));
     }
-    for (const x of [tp, tn, depth.depthTexture, depth, out, dm, add, one]) x.dispose();
+    for (const x of [tp, tn, depth.depthTexture, depth, out, dm, add, one]) x.dispose(); this.blind = r.getContext().isContextLost();      // worked out while the graphics were taken away: all black, so it is done again when they come back
   }
 
   /** Directions picked by how bright the attic is there, spread evenly, a little of them everywhere. */
@@ -340,13 +340,14 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
     for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.renderer.compile(this.scene, this.camera); }      // all programs are asked for at once, so that they are made side by side
     for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); }
     { const t = W.things.find(t => t.kind === 'rest' && t.name); if (t) { t.warn.x = 1; this.pose(); this.draw(); t.warn.x = 0; } }      // a mark while everything stands solid: the only time the mask gets a depth step
+    { const r = this.renderer, q = r.state.buffers.color; r.setRenderTarget(null); q.setMask(false); q.setLocked(true); this.camera.layers.set(0); r.render(this.scene, this.camera); q.setLocked(false); q.setMask(true); }      // everything solid once with its color off, as draw() lays the depth behind what is Missing: Apple's chips build every shader once more for that
     this.still(0); this.still(1);
     for (const [n, x, to, s] of keep) { n.x = x; n.to = to; n.v = s; } this.pose(); this.draw();
     const gl = this.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
   /** After a graphics reset everything that was made on the chip has to be made again. */
-  again() { this.drop(); this.surroundings(); if (this.world) { this.probes(); this.shadowKey = ''; this.renderer.shadowMap.needsUpdate = true; this.pose(); } }
+  again() { this.drop(); if (!this.sky) return; this.surroundings(); if (this.world) { if (this.blind) this.softly(); this.probes(); this.shadowKey = ''; this.renderer.shadowMap.needsUpdate = true; this.pose(); } }
 
   info() {
     const i = this.renderer.info; let tris = 0; const seen = new Set(); let bytes = 0; for (const t of this.world?.things || []) for (const m of t.meshes) { tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; if (!seen.has(m.geometry)) { seen.add(m.geometry); for (const a of Object.values(m.geometry.attributes)) bytes += (a.data || a).array.byteLength; if (m.geometry.index) bytes += m.geometry.index.array.byteLength; } }

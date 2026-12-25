@@ -127,9 +127,13 @@ function listen() {
   const eye = new ResizeObserver(turned); eye.observe(canvas); eye.observe($('edge'), { box: 'border-box' });                // the safe edges can come later than the size
   document.addEventListener('visibilitychange', () => { if (document.hidden) fingers.drop(); else { if (lost) missed(); wake(); newer(); } });
   addEventListener('pageshow', e => { if (e.persisted) { wake(); newer(); } });
-  const GONE = 'The picture was lost.', missed = () => setTimeout(() => { if (lost && !document.hidden) fail(GONE); }, 4000);
+}
+
+const GONE = 'The picture was lost.', missed = () => setTimeout(() => { if (lost && !document.hidden) fail(GONE); }, 4000);
+/** The device may take the graphics away at any time and give them back, also while the page still loads. The renderer puts itself right first: it listened first. */
+function guard() {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0; missed(); });
-  canvas.addEventListener('webglcontextrestored', () => { lost = false; if (page.dataset.error === GONE) { delete page.dataset.error; $('note').hidden = true; } look.again(); wake(); });   // the renderer has put itself right first: it listened first
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; if (page.dataset.error === GONE) { delete page.dataset.error; $('note').hidden = true; } look.again(); wake(); });
 }
 
 let insets = '';
@@ -147,6 +151,7 @@ const frames = n => new Promise(done => { const f = () => n-- > 0 ? requestAnima
 async function load(id) {
   const mine = ++turn; loading++; $('wait').classList.remove('off');
   try {
+    if (world) await frames(2);      // first the menu is seen to close: the work after it holds everything up for a moment
     const next = new World(), job = await build(next, id); if (mine !== turn) { next.empty(); drop(next.see); return; }
     const old = world; look.use(next); picker.world(next); flow.world(next, job.S); labels.world(next); world = next; house = id; size(); stage.world(next, picker.shapes);
     if (old) { old.empty(); drop(old.see); }
@@ -201,7 +206,7 @@ function read() {
 async function start() {
   if (getComputedStyle(canvas).position !== 'fixed') { $('note').style.cssText = 'position:fixed;top:48px;left:24px'; throw new Error('page.css did not load'); }      // without it the canvas would grow and grow
   if (ask.get('still') === '1') noMotion();
-  look = new Look(canvas, { dark: page.dataset.theme === 'dark' }); picker = new Picker(look.camera); flow = new Flow();
+  look = new Look(canvas, { dark: page.dataset.theme === 'dark' }); guard(); picker = new Picker(look.camera); flow = new Flow();
   stage = new Stage(look.camera, (x, y, depth) => picker.grab(x, y, flow.st, depth)); labels = new Labels($('over'), picker, flow, stage);
   fingers = new Fingers(stage, { touch(x, y) { const t = labels.nameAt(x, y) || picker.under(x, y, flow.st); flow.touch(t); wake(); return t; }, off() { flow.off(); wake(); }, tap, moved: wake });
   $('build').textContent = 'Build ' + BUILD; loading++;

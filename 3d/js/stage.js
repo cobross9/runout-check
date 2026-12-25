@@ -135,9 +135,9 @@ export class Stage {
   }
   stand(cam, T, q, D) { cam.position.copy(T).addScaledVector(q, D); cam.position.y = soft(cam.position.y, this.ground + 4, 1e9, 2); cam.lookAt(T); cam.updateMatrixWorld(); }
 
-  /** Where the view is going: what stands beside a part is put there at once and holds still while the view glides. A view moved by hand is met where it is. */
+  /** Where the view is going: what stands beside a part is put there at once and holds still while the view glides. A view moved by hand is met where it is, and so is one that stands: something in its way can hold it farther out than it was sent. */
   aim() {
-    if (this.fixed || this.hand) return this.cam;
+    if (this.fixed || this.hand || ![...Object.values(this.V), this.push].some(n => n.x !== n.to || n.v)) return this.cam;
     const g = this.goal(), T = V3(g.tx, g.ty, g.tz), q = way(g.az, g.el); this.stand(this.next, T, q, this.free(T, q, g.d, CLEAR)); return this.next;
   }
   goal() { return Object.fromEntries(Object.entries(this.V).map(([k, n]) => [k, n.to])); }
