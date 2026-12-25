@@ -1,9 +1,9 @@
 // Opens every page at the phone's and the iPad's size with made-up calls, and checks that nothing is cut off, covered, wider than the
 // screen or too small to tap (44 by 44). For Claude's checks only; no part of the app. Needs Playwright.
-//   node app/tests/pages.js [phone|ipad|small|tall|sideways|standing|half|typing|ipadtyping]     the sizes to look at; none = phone and iPad
+//   node app/tests/pages.js [phone|ipad|ipadtouch|small|tall|sideways|standing|half|typing|ipadtyping]     the sizes to look at; none = phone and iPad
 //   PICTURES=<folder outside the repo> node app/tests/pages.js   also keeps a picture of every page
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), { serve } = require('./serve');
-const SIZES = { phone: [384, 638, true], ipad: [1376, 893], small: [360, 560, true], tall: [430, 780, true], sideways: [832, 304, true], standing: [1032, 1237], half: [688, 893],
+const SIZES = { phone: [384, 638, true], ipad: [1376, 893], ipadtouch: [1376, 893, true], small: [360, 560, true], tall: [430, 780, true], sideways: [832, 304, true], standing: [1032, 1237], half: [688, 893],
   // with the on-screen keyboard up. Android makes the page itself shorter; on an iPad the app does (js/start.js, fit).
   typing: [384, 338, true], ipadtyping: [1376, 893] }, TYPING = { typing: 338, ipadtyping: 470 };
 const KEEP = process.env.PICTURES;

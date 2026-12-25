@@ -42,7 +42,9 @@
     area: (label, name, value) => `<label class="label">${esc(label)}<textarea class="field" rows="3" data-in="${name}">${esc(value)}</textarea></label>`
   };
 
-  const same = (a, b) => a.nodeName === b.nodeName && (a.nodeType !== 1 || a.getAttribute('data-k') === b.getAttribute('data-k'));
+  // the same piece of the page: the same kind, the same first class, and the same data-k
+  const cls = e => (e.getAttribute('class') || '').split(' ')[0];
+  const same = (a, b) => a.nodeName === b.nodeName && (a.nodeType !== 1 || a.getAttribute('data-k') === b.getAttribute('data-k') && cls(a) === cls(b));
   const patch = (now, next) => {
     if (now.nodeType !== 1) { if (now.nodeValue !== next.nodeValue) now.nodeValue = next.nodeValue; return; }
     for (const a of [...now.attributes]) if (!next.hasAttribute(a.name)) now.removeAttribute(a.name);
@@ -51,14 +53,17 @@
     if (now.nodeName === 'INPUT' || now.nodeName === 'TEXTAREA') { if (now.value !== next.value && now !== document.activeElement) now.value = next.value; return; }
     children(now, next);
   };
+  // A line that comes or goes above a field must never take the field with it, or the keyboard closes in the middle of a word:
+  // a piece that's still there further on is kept, what stood before it is gone, and anything else is new.
   const children = (now, next) => {
     let a = now.firstChild;
+    const drop = to => { while (a !== to) { const after = a.nextSibling; a.remove(); a = after; } };
     for (const b of [...next.childNodes]) {
-      const after = a && a.nextSibling;
-      if (!a) now.appendChild(b); else if (same(a, b)) patch(a, b); else now.replaceChild(b, a);
-      a = after;
+      let m = a; while (m && !same(m, b)) m = m.nextSibling;
+      if (!m) { now.insertBefore(b, a); continue; }
+      drop(m); a = m.nextSibling; patch(m, b);
     }
-    while (a) { const after = a.nextSibling; a.remove(); a = after; }
+    drop(null);
   };
   ui.fill = (el, html) => { const t = document.createElement('template'); t.innerHTML = html; children(el, t.content); };
   RC.ui = ui;
