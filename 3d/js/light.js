@@ -46,7 +46,7 @@ export class Look {
     const sheet = (w, h, dir, far, color, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(...dir).normalize().multiplyScalar(far); m.lookAt(0, 0, 0); room.add(m); };
     room.add(ball);
     sheet(230, 120, [-.75, .42, .8], 210, '#e9efff', .42); sheet(150, 90, [.55, .30, 1], 230, '#ffe9cf', .24);      // two pale sheets behind the viewer, as a photographer hangs them, so that metal has something to mirror
-    this.envMap?.dispose(); this.envMap = new THREE.PMREMGenerator(this.renderer).fromScene(room, 0, 1, 1000, { size: 256 });
+    this.envMap?.dispose(); this.envMap = new THREE.PMREMGenerator(this.renderer).fromScene(room, .012, 1, 1000, { size: 256 });      // a touch soft, so that the grain of the roof boards does not streak the foil
     this.scene.environment = this.envMap.texture; this.surfaces.all.uSky.value = this.envMap.texture;
   }
 

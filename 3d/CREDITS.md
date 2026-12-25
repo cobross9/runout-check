@@ -15,4 +15,4 @@ They were made smaller and saved as WebP. Files are in surfaces/.
 - oriented_strand_board (Poly Haven), https://polyhaven.com/a/oriented_strand_board, license CC0 (https://polyhaven.com/license): osb-c.webp, osb-n.webp, osb-r.webp
 - beige_wall_001 (Poly Haven), https://polyhaven.com/a/beige_wall_001, license CC0 (https://polyhaven.com/license): drywall-n.webp
 
-peel-n.webp, leather-n.webp, dirt.webp, plysheet-c.webp, woodfiber-n.webp and attic.hdr (the attic that the metal mirrors) are our own, and so is every shape.
+Every other picture in surfaces/, attic.hdr (the attic that the metal mirrors) among them, is our own, made by our own scripts, and so is every shape.

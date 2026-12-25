@@ -53,12 +53,11 @@ export const SURFACES = {
   facing: { c: '#dcdfe1', r: .27, m: 1, n: ['facing-n', .2, [7.464, 8]], dust: .9, smudge: .1 },        // duct board's foil, glass threads under it
   facetape: { c: '#e6e8ea', r: .28, m: 1, n: ['tape-n', .333, [12, 3]], dust: .85, smudge: .15 },       // foil tape rubbed down; v across it
   // duct board's cut edge; u along the wall
-  boardwool: { c: '#e6d88a', r: .95, m: 0, map: ['boardwool-c', [212, 197, 118], .9, [6, 2.5]], n: ['boardwool-n', .16, [6, 2.5]], dust: .06, smudge: 0 },
+  boardwool: { c: '#e2d596', r: .95, m: 0, map: ['boardwool-c', [214, 199, 121], .9, [6, 2.5]], n: ['boardwool-n', .16, [6, 2.5]], dust: .06, smudge: 0 },
   boardmat: { c: '#4a443d', r: .95, m: 0, n: ['boardwool-n', .3, [6, 2.5]], dust: .3, smudge: 0 },           // the dark skin inside
-  jacket: { c: '#dcdcd9', r: .16, m: 1, n: ['jacket-n', .4, 17.279], dust: .6, smudge: .3 },            // flex duct's film; twice round 11 inches
-  // the pink wool in a flex duct, cut; u round the ring. Both its pictures belong to other surfaces
-  ductwool: { c: '#f6cdc6', r: 1, m: 0, map: ['boardwool-c', [212, 197, 118], .8, [3, 1.25]], n: ['fiberboard-n', .8, 5], dust: 0, smudge: 0 },
-  flexliner: { c: '#1a1b1d', r: .2, m: 0, dust: .1, smudge: .3 },                                            // its inner film
+  jacket: { c: '#d8dadb', r: .2, m: 1, map: ['jacket-c', [198, 198, 198], .75, 17.279], n: ['jacket-n', .4, 17.279], dust: .7, smudge: .3 },             // flex duct's film; twice round 11 inches
+  ductwool: { c: '#ffd8cc', r: 1, m: 0, map: ['ductwool-c', [169, 169, 169], .3, [10, 2.5]], n: ['ductwool-n', .11, [10, 2.5]], dust: 0, smudge: 0 },   // the pink wool in a flex duct, cut; u round the ring
+  flexliner: { c: '#1a1b1d', r: .2, m: 0, n: ['jacket-n', .4, 11.519], dust: .1, smudge: .3 },                                            // its inner film
   paste: { c: '#cfccc5', r: .62, m: 0, n: ['paste-n', .55, [12, 4]], dust: .3, smudge: .1 },            // brushed duct mastic; u along the stroke
   web: { c: '#2b2a25', r: .72, m: 0, n: ['web-n', .8, 1.75], dust: .5, smudge: .1 },                         // woven strap; u along it
   block: { c: '#ffffff', r: .7, m: 0, dust: 0, smudge: 0 },
@@ -158,8 +157,12 @@ float lampShadow(sampler2D map, vec4 c) {
     float gap = (p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias;
     if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
   }
-  if (hit < .5) { float g = (p.z - texture2D(map, p.xy).r) * uLamp.z - bias; if (g <= 0.) return 1.; way = g; hit = 1.; }
-  float dot_ = 1. / (uLamp.x * float(textureSize(map, 0).x)), w = clamp(way / hit * uLamp.w, max(.045, 1.7 * dot_), wide), s = 0.;
+  float least = max(.045, 1.7 / (uLamp.x * float(textureSize(map, 0).x))), g = 0.;      // never sharper than about two dots of the shadow picture, or they show as steps
+  if (hit < .5) {
+    for (float i = 0.; i < 5.; i++) { vec2 o = i < .5 ? vec2(0.) : vec2(cos(i * 1.5707963 + turn), sin(i * 1.5707963 + turn)) * least; g = max(g, (p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias); }
+    if (g <= 0.) return 1.; way = g; hit = 1.;
+  }
+  float w = clamp(way / hit * uLamp.w, least, wide), s = 0.;
   for (float i = 0.; i < B; i++) {
     float r = sqrt((i + .5) / B) * w, a = i * 2.3999632 + turn + 1.7; vec2 o = vec2(cos(a), sin(a)) * r;
     s += step((p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias, 0.);
@@ -222,7 +225,8 @@ function patch(sh, faded, fins) {
 {
   float o = mix(.035, 1., skyHere), nv = saturate(dot(geometryNormal, geometryViewDir));
   reflectedLight.indirectDiffuse *= o;
-  reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * (1. - metalnessFactor) * vec3(1., .96, .9) * .25 * o);      // a white thing in the shade is gray, not brown
+  reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * (1. - metalnessFactor) * vec3(1., .96, .9) * mix(.25, .42, smoothstep(.55, .95, material.roughness))
+    * (.78 + .44 * smoothstep(-1., 1., transformNormalByInverseViewMatrix(normal, viewMatrix).y)) * o);      // a white thing in the shade is gray, not brown
   float so = saturate(pow(nv + o, exp2(-16. * material.roughness - 1.)) - 1. + o);
   reflectedLight.indirectSpecular *= mix(so, 1., uState.w * .35);
 }`);

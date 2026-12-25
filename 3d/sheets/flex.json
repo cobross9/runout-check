@@ -1,0 +1,1842 @@
+{
+ "piece": "flex",
+ "units": "inch",
+ "docs": {
+  "APP": "the app's own drawing (its value, not measured on a real part)",
+  "PLAN": "set by the plan for the first picture",
+  "SUM": "worked out from other sizes in this sheet",
+  "EST": "estimate from the look of many photos, see the look sheet",
+  "TRY": "chosen in private trial pictures that were compared with the photos",
+  "G13": "Industrial Metal Supply sheet thickness chart",
+  "D1": "ADC Flexible Duct Performance and Installation Standards, 5th edition",
+  "D2": "ATCO flex duct sheet, UPC 030 / 031 / 036, cut-away picture on its first page",
+  "G6": "Gray Metal Products data sheet 405D, duct board collar with damper",
+  "G8": "JP Lamborn PR-25 sheet",
+  "G9": "DiversiTech strap sheet 710-104",
+  "G10": "nylon duct tie L-36-175 cut sheet",
+  "U1": "US Flex Duct page on R-6 and R-8 wall thickness",
+  "P016": "photo, slack duct on a floor",
+  "P023": "photo, new silver duct, threads visible",
+  "P028": "photo, taut duct on black straps",
+  "P036": "photo, tight bend",
+  "P049": "photo, tie and skirt",
+  "P075": "photo, bare liner with its wire",
+  "P079": "photo, old duct in an attic",
+  "P095": "photo, two furnaces and ducts in a Katy, Texas attic"
+ },
+ "sizes": {
+  "col_d": {
+   "v": 7,
+   "how": "printed",
+   "doc": "G6",
+   "page": 1
+  },
+  "col_len": {
+   "v": 6.375,
+   "how": "printed",
+   "doc": "G6",
+   "page": 1
+  },
+  "col_out": {
+   "v": 3.5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "col_t": {
+   "v": 0.0157,
+   "how": "printed",
+   "doc": "G13",
+   "page": 1
+  },
+  "col_ring_t": {
+   "v": 0.0187,
+   "how": "printed",
+   "doc": "G13",
+   "page": 1
+  },
+  "flange_w": {
+   "v": 1,
+   "how": "printed",
+   "doc": "G6",
+   "page": 1
+  },
+  "flange_d": {
+   "v": 9,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "flange_ribs": {
+   "v": 40,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "flange_rim": {
+   "v": 0.375,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "flange_rib_h": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "ring_bead_gap": {
+   "v": 0.3,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "ring_bead_h": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "bead_from_end": {
+   "v": 1.72,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "bead_out": {
+   "v": 1.78,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "bead_h": {
+   "v": 0.1,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "bead_w": {
+   "v": 0.25,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "crimp_len": {
+   "v": 1.5,
+   "how": "printed",
+   "doc": "G6",
+   "page": 1
+  },
+  "crimp_n": {
+   "v": 73,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "crimp_lean_deg": {
+   "v": 19,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "crimp_h": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "crimp_end_d": {
+   "v": 6.85,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tab_bent": {
+   "v": 0.75,
+   "how": "printed",
+   "doc": "G6",
+   "page": 1
+  },
+  "tab_cut": {
+   "v": 1.2,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "tab_w": {
+   "v": 0.8,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "tab_slot": {
+   "v": 0.27,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "tab_n": {
+   "v": 20,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "tab_z": {
+   "v": -2.02,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "tab_uneven_deg": {
+   "v": 8,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "damper_out": {
+   "v": 1.05,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "damper_d": {
+   "v": 6.8,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "damper_t": {
+   "v": 0.0187,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "damper_open_deg": {
+   "v": 90,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "rod_d": {
+   "v": 0.25,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "rod_end": {
+   "v": 0.45,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "handle_w": {
+   "v": 0.35,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "handle_len": {
+   "v": 1.9,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "handle_t": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "handle_step": {
+   "v": 0.18,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "wing_w": {
+   "v": 0.72,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "wing_t": {
+   "v": 0.33,
+   "how": "scaled",
+   "doc": "G6",
+   "page": 1
+  },
+  "handle_r": {
+   "v": 5.35,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "handle_x": {
+   "v": 0,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "handle_y": {
+   "v": 5.35,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "handle_z": {
+   "v": 1.9,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "liner_d": {
+   "v": 7.375,
+   "how": "scaled",
+   "doc": "G8",
+   "page": 1
+  },
+  "wire_pitch": {
+   "v": 1.8,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 1
+  },
+  "wire_d": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "wire_proud": {
+   "v": 0.05,
+   "how": "scaled",
+   "doc": "P075"
+  },
+  "film_sag": {
+   "v": 0.08,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "liner_past_bead": {
+   "v": 1,
+   "how": "printed",
+   "doc": "D1",
+   "page": 11
+  },
+  "liner_from": {
+   "v": 0.78,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "liner_tie_out": {
+   "v": 1.45,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "liner_dent_n": {
+   "v": 9,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 1
+  },
+  "liner_dent_h": {
+   "v": 0.4,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 1
+  },
+  "liner_stick_out": {
+   "v": 3.5,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "wool_t": {
+   "v": 2,
+   "how": "printed",
+   "doc": "U1"
+  },
+  "wool_top": {
+   "v": 1.9,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 1
+  },
+  "wool_bottom": {
+   "v": 2.7,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 1
+  },
+  "wool_back": {
+   "v": 0.4,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "wool_layer": {
+   "v": 0.27,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "jk_d": {
+   "v": 11,
+   "how": "printed",
+   "doc": "U1"
+  },
+  "jk_r": {
+   "v": 5.5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "rthread_pitch": {
+   "v": 0.55,
+   "how": "scaled",
+   "doc": "P023"
+  },
+  "lthread_deg": {
+   "v": 28,
+   "how": "scaled",
+   "doc": "P023"
+  },
+  "lthread_pitch": {
+   "v": 1.15,
+   "how": "scaled",
+   "doc": "P023"
+  },
+  "thread_half_w": {
+   "v": 0.012,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "thread_h": {
+   "v": 0.0009,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "jk_rough_new": {
+   "v": 0.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "jk_rough_dusty": {
+   "v": 0.65,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dust_from_up": {
+   "v": 0.35,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dust_full_up": {
+   "v": 0.97,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dust_most": {
+   "v": 0.75,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dust_blotch": {
+   "v": 3.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tie_out": {
+   "v": 2.25,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "waist_r": {
+   "v": 4.565,
+   "how": "scaled",
+   "doc": "P095"
+  },
+  "waist_len": {
+   "v": 4.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "skirt_r": {
+   "v": 5.14,
+   "how": "scaled",
+   "doc": "P049"
+  },
+  "tie_w": {
+   "v": 0.345,
+   "how": "printed",
+   "doc": "G10",
+   "page": 1
+  },
+  "tie_t": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tie_head_l": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tie_head_w": {
+   "v": 0.45,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tie_head_h": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tie_tail": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tie_head_x": {
+   "v": 4.1,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tie_head_y": {
+   "v": -2.4,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tie_head_z": {
+   "v": 2.25,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "tie_ring_r": {
+   "v": 4.415,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "pleat_n": {
+   "v": 20,
+   "how": "scaled",
+   "doc": "P049"
+  },
+  "pleat_gap_min": {
+   "v": 0.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_gap_max": {
+   "v": 2.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_len_min": {
+   "v": 2.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_len_max": {
+   "v": 5.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_h_min": {
+   "v": 0.16,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_h_max": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_h_mean": {
+   "v": 0.343,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "pleat_lean": {
+   "v": 0.22,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_fan": {
+   "v": 0.35,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_w_min": {
+   "v": 0.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_w_max": {
+   "v": 0.42,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_rise": {
+   "v": 0.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "skirt_k_tie": {
+   "v": 0.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "skirt_k_board": {
+   "v": 1.65,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "calm_near_tie": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "calm_len": {
+   "v": 3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_to": {
+   "v": 1.55,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "ms_edge": {
+   "v": 1.56,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_t": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_cove_h": {
+   "v": 0.22,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_cove_len": {
+   "v": 0.25,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_fill": {
+   "v": 0.8,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_fill_round": {
+   "v": 1.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "swell_len": {
+   "v": 4.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "swell_round": {
+   "v": 7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "swell_h0": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "swell_h1": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fold_step_min": {
+   "v": 1.6,
+   "how": "scaled",
+   "doc": "P079"
+  },
+  "fold_step_max": {
+   "v": 2.5,
+   "how": "scaled",
+   "doc": "P016"
+  },
+  "fold_step_mean": {
+   "v": 2.05,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "fold_photo_taut": {
+   "v": 0.14,
+   "how": "scaled",
+   "doc": "P028"
+  },
+  "fold_photo_slack": {
+   "v": 0.45,
+   "how": "scaled",
+   "doc": "P016"
+  },
+  "fold_sum_max": {
+   "v": 0.95,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "slack_strapped": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "slack_lying": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bend_r": {
+   "v": 12.1,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "bend_r_min": {
+   "v": 7,
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "bend_from_r": {
+   "v": 24,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_per_90": {
+   "v": 6.5,
+   "how": "scaled",
+   "doc": "P036"
+  },
+  "bf_step": {
+   "v": 2.92,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "bf_jitter": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_h_min": {
+   "v": 0.38,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_h_max": {
+   "v": 0.75,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_photo_min": {
+   "v": 0.5,
+   "how": "scaled",
+   "doc": "P036"
+  },
+  "bf_photo_max": {
+   "v": 0.9,
+   "how": "scaled",
+   "doc": "P036"
+  },
+  "bf_w_min": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_w_max": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_half_min_deg": {
+   "v": 58,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_half_max_deg": {
+   "v": 105,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_lean": {
+   "v": 0.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_bow": {
+   "v": 0.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_off": {
+   "v": 1.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bf_shift": {
+   "v": 0.25,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_n_min": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_n_max": {
+   "v": 3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_half_min": {
+   "v": 2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_half_max": {
+   "v": 4.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_lean_min": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_lean_max": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_h_min": {
+   "v": 0.14,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_h_max": {
+   "v": 0.34,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_w_min": {
+   "v": 0.18,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_w_max": {
+   "v": 0.34,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_from": {
+   "v": 0.35,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_own": {
+   "v": 0.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_bow": {
+   "v": 0.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "br_shift": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_n": {
+   "v": 5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_spread": {
+   "v": 4.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_half_min": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_half_max": {
+   "v": 2.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_lean": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_h_min": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_h_max": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_w_min": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_w_max": {
+   "v": 0.24,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_bow": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cr_valleys": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bend_oval": {
+   "v": 0.03,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tile_side": {
+   "v": 17.279,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "tile_px": {
+   "v": 1536,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tile_rings": {
+   "v": 31,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "tile_leans": {
+   "v": 15,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "lie_sink": {
+   "v": 2,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "lie_flat": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "lie_contact_w": {
+   "v": 4.58,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "lie_soft": {
+   "v": 0.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "lie_bulge": {
+   "v": 0.035,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "lie_uneven": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "lie_uneven_len": {
+   "v": 5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "berm_h": {
+   "v": 0.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "berm_out": {
+   "v": 6.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "berm_w": {
+   "v": 2.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "joist_dent": {
+   "v": 0.65,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "joist_dent_len": {
+   "v": 3,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "joist_gap": {
+   "v": 24,
+   "how": "unconfirmed",
+   "doc": "PLAN"
+  },
+  "web_w": {
+   "v": 1.75,
+   "how": "printed",
+   "doc": "G9",
+   "page": 1
+  },
+  "web_w_min": {
+   "v": 1.5,
+   "how": "printed",
+   "doc": "D1",
+   "page": 17
+  },
+  "web_t": {
+   "v": 0.024,
+   "how": "printed",
+   "doc": "G9",
+   "page": 1
+  },
+  "web_gap_max": {
+   "v": 48,
+   "how": "printed",
+   "doc": "D1",
+   "page": 17
+  },
+  "web_gap": {
+   "v": 44,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "web_end_clear": {
+   "v": 6.6,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "web_dent": {
+   "v": 0.42,
+   "how": "scaled",
+   "doc": "P028"
+  },
+  "web_dent_fade": {
+   "v": 1.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "web_lift": {
+   "v": 0.016,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "web_touch_deg": {
+   "v": 69.5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "web_calm": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "web_calm_len": {
+   "v": 0.35,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "web_dent_pow": {
+   "v": 1.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "web_dent_full_deg": {
+   "v": 124,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "web_dent_gone_deg": {
+   "v": 72,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "web_top": {
+   "v": 9,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "web_leg_apart": {
+   "v": 0.9,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "web_beam_len": {
+   "v": 13,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "web_beam_w": {
+   "v": 1.5,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "web_beam_h": {
+   "v": 3.5,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "web_twist_len": {
+   "v": 3,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "web_tail": {
+   "v": 1.5,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "web_weave": {
+   "v": 0.09,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "wf_n": {
+   "v": 7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_spread_deg": {
+   "v": 85,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_lean_min": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_lean_max": {
+   "v": 1.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_half_min": {
+   "v": 1.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_half_max": {
+   "v": 3.8,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_h_min": {
+   "v": 0.18,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_h_max": {
+   "v": 0.38,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_w_min": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_w_max": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_from": {
+   "v": 0.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wf_to": {
+   "v": 2.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "sag_per_ft": {
+   "v": 0.5,
+   "how": "printed",
+   "doc": "D1",
+   "page": 17
+  },
+  "sag_mid": {
+   "v": 1.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bend_support": {
+   "v": 7,
+   "how": "printed",
+   "doc": "D1",
+   "page": 18
+  },
+  "print_size_h": {
+   "v": 1.6,
+   "how": "scaled",
+   "doc": "P023"
+  },
+  "print_small_h": {
+   "v": 0.35,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "print_every": {
+   "v": 24,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "demo_straight": {
+   "v": 6.5,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "demo_bend_r": {
+   "v": 12.1,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "demo_bend_deg": {
+   "v": 70.7,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "demo_lie": {
+   "v": 32,
+   "how": "unconfirmed",
+   "doc": "PLAN"
+  },
+  "demo_floor_y": {
+   "v": -19.2,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "demo_belly_y": {
+   "v": -21.2,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "hang_x": {
+   "v": 34,
+   "how": "unconfirmed",
+   "doc": "PLAN"
+  },
+  "hang_len": {
+   "v": 96,
+   "how": "unconfirmed",
+   "doc": "PLAN"
+  },
+  "hang_strap_a": {
+   "v": 26,
+   "how": "unconfirmed",
+   "doc": "PLAN"
+  },
+  "hang_strap_b": {
+   "v": 70,
+   "how": "unconfirmed",
+   "doc": "PLAN"
+  },
+  "place_x": {
+   "v": 18,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "place_y": {
+   "v": 0,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "place_z": {
+   "v": 10.5625,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "tile_lean_steps": {
+   "v": 8,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "web_tile": {
+   "v": 1.75,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "gather_gap_min": {
+   "v": 0.75,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "gather_gap_max": {
+   "v": 1.35,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "gather_len_min": {
+   "v": 2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "gather_len_max": {
+   "v": 6.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "gather_h_min": {
+   "v": 0.16,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "gather_h_max": {
+   "v": 0.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "gather_rise": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "gather_puff": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "gather_lean": {
+   "v": 0.16,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "near_len": {
+   "v": 5.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tile_gain": {
+   "v": 2.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "straight": {
+   "v": 6.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rp_many": {
+   "v": 2.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rp_vary_min": {
+   "v": 0.74,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rp_vary_max": {
+   "v": 1.34,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rp_bow": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rp_skew": {
+   "v": 0.17,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rp_flat": {
+   "v": 0.85,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rp_mean": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rp_uneven": {
+   "v": 0.45,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rp_k_min": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rp_k_max": {
+   "v": 1.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ra_pitch": {
+   "v": 2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ra_along": {
+   "v": 1.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ra_round": {
+   "v": 4.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ra_lean": {
+   "v": 0.13,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ra_h0": {
+   "v": 0.22,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ra_h1": {
+   "v": 0.28,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rb_pitch": {
+   "v": 1.05,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rb_along": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rb_round": {
+   "v": 2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rb_lean": {
+   "v": 0.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rb_h": {
+   "v": 0.035,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bend_calm_from_r": {
+   "v": 30,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bend_calm_full_r": {
+   "v": 13,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bend_in": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "bend_out": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tie_bite": {
+   "v": 0.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pleat_under_tie": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "near_step": {
+   "v": 0.24,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "calm_small": {
+   "v": 0.25,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_sink": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cut_at": {
+   "v": 46,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "cut_strap": {
+   "v": 10,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_up": {
+   "v": 0.35,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mesh_round": {
+   "v": 104,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mesh_along": {
+   "v": 0.203,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mesh_far": {
+   "v": 40000,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_wave": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_wave_len": {
+   "v": 6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "col_r": {
+   "v": 3.5,
+   "how": "printed",
+   "doc": "G6"
+  },
+  "fa_gap": {
+   "v": 0.62,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fa_stretch": {
+   "v": 2.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fa_h": {
+   "v": 0.024,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fb_gap": {
+   "v": 0.21,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fb_stretch": {
+   "v": 2.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fb_h": {
+   "v": 0.0072,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fn_mean": {
+   "v": 0.72,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fn_uneven": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fn_calm_len": {
+   "v": 2.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fl_share": {
+   "v": 0.13,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fl_h_min": {
+   "v": 0.002,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fl_h_max": {
+   "v": 0.006,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fl_w_min": {
+   "v": 0.011,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fl_w_max": {
+   "v": 0.021,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_tile_long": {
+   "v": 10,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_tile_wide": {
+   "v": 2.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_strand_h": {
+   "v": 0.006,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_hair_h": {
+   "v": 0.001,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_layer_h": {
+   "v": 0.006,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_gain": {
+   "v": 2.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "jc_mean": {
+   "v": 0.78,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "jc_up": {
+   "v": 0.21,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "jc_side": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "jc_fold": {
+   "v": 0.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "jc_px": {
+   "v": 1024,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "belly": {
+   "v": 0.25,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "belly_from": {
+   "v": [
+    -0.15,
+    0.52
+   ],
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "valley": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ft_gap": {
+   "v": 1.05,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ft_round": {
+   "v": 2.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ft_share": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_lip": {
+   "v": 0.03,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "gather_near": {
+   "v": 0.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_rim": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_over": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "liner_soft": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "liner_tile": {
+   "v": 11.519,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_finger_most": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_finger": {
+   "v": 1.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fs_soft": {
+   "v": 0.055,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fs_share": {
+   "v": 0.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fs_uneven": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "fs_len": {
+   "v": 0.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "belly_tint": {
+   "v": [
+    0.8,
+    0.91,
+    1
+   ],
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ms_level": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  }
+ },
+ "parts": [
+  {
+   "part": "r4",
+   "name": "Supply duct"
+  }
+ ],
+ "closeups": [
+  {
+   "name": "tie, skirt and pleats at the collar",
+   "at": [
+    3.5,
+    3.4,
+    3
+   ],
+   "from": [
+    14,
+    10.5,
+    9.7
+   ]
+  },
+  {
+   "name": "inside of the first bend",
+   "at": [
+    3,
+    -6.13,
+    10.93
+   ],
+   "from": [
+    14,
+    -9.83,
+    20.43
+   ]
+  },
+  {
+   "name": "side of the lying stretch, dull top and bright flank",
+   "at": [
+    4,
+    -12.6,
+    42
+   ],
+   "from": [
+    12,
+    -4.1,
+    51
+   ]
+  },
+  {
+   "name": "where it lies in the loose wool",
+   "at": [
+    5.3,
+    -18.6,
+    40
+   ],
+   "from": [
+    15,
+    -11,
+    48
+   ]
+  },
+  {
+   "name": "cut end, liner, wire and wool",
+   "at": [
+    1,
+    -16.2,
+    61.34
+   ],
+   "from": [
+    5,
+    -11.2,
+    74.64
+   ]
+  },
+  {
+   "name": "woven strap under the hung duct",
+   "at": [
+    39,
+    -1,
+    26
+   ],
+   "from": [
+    50,
+    4,
+    35
+   ]
+  }
+ ]
+}

@@ -49,11 +49,12 @@ export function tone(hex, over) {
 /** Points and triangles of one mesh. The directions the light needs are worked out from the finished shape. */
 export class Skin {
   constructor() { this.p = []; this.uv = []; this.t = []; this.i = []; this.same = []; this.n = 0; this.own = new Map(); }
-  /** One point: place, place in the picture (inches), color (one number = gray), and the number of a point it lies on (a seam), so that both face the
-   * same way. */
+  /** One point: place, place in the picture (inches), color (one number = gray; a fourth number = how much of the light around gets there), and the
+   * number of a point it lies on (a seam), so that both face the same way. */
   point(p, u = 0, v = 0, t = 1, same = -1) {
     this.p.push(p[0], p[1], p[2]); this.uv.push(u, v); const c = typeof t === 'number' ? [t, t, t] : t;
-    this.t.push(Math.sqrt(c[0]) * 255, Math.sqrt(c[1]) * 255, Math.sqrt(c[2]) * 255, 255); this.same.push(same < 0 ? this.n : this.same[same]);
+    this.t.push(Math.sqrt(c[0]) * 255, Math.sqrt(c[1]) * 255, Math.sqrt(c[2]) * 255, Math.sqrt(c[3] ?? 1) * 255);
+    this.same.push(same < 0 ? this.n : this.same[same]);
     return this.n++;
   }
   /** Point i takes the light as if it faced that way. */

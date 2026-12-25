@@ -7,9 +7,10 @@ import { jacket } from './flex.js';
 const SIZE = {
   tape_face: 1.5, tape_lift: .008, tape_ridge_h: .008, tape_ridge_w: .12, tape_wander: .05, tape_start: 1, tape_end_lap: 1.5, corner_closed_r: .12,
     staple_pitch: 2, staple_crown: .4, staple_in: .7, staple_bump: [.007, .014], staple_shift: .3, staple_turn_deg: 7,
-  mp_t: .046, mp_over_edge: .06, mp_uneven: .55, mp_thin: [.12, .26, .46], mp_ramp_pow: 1.1, mp_edge_step: .13, mp_edge_step_far: .16, mp_every: 4,
-    mp_stroke: [1.7, 4], mp_stroke_out: .1,
-    mp_stroke_slant: [.02, .09], mp_tooth: [.03, .3, .045, .8], mj_edge: 1.85, mj_over: .6, mj_cross: .05, step_ramp: 1.1, step_ramp_board: .35,
+  mp_t: .046, mp_over_edge: .06, mp_uneven: .55, mp_thin: [.16, 1], mp_ramp_pow: 1.1, mp_edge_step: .16, mp_edge_step_far: .2, mp_every: 4,
+    mp_stroke: [1.7, 4], mp_stroke_out: .07, mp_stroke_most: .12, mp_stroke_run: [.8, 1.5], mp_stroke_slant: [.02, .07], mp_tooth: [.016, .19, .04, .6],
+    mp_dry: .55, mp_dry_len: [.4, 1.9], mp_dry_w: [.012, .034], mp_dry_gap: [.02, .05], ms_lip: .03, ms_level: .6, ms_finger: [1.1, .15],
+      mj_edge: 1.85, mj_over: .6, mj_cross: .05, step_ramp: 1.1, step_ramp_board: .35,
       blank_t: .03,
       mr_edge_r: 6.9, mr_wave: [.2, 9], ms_edge: 1.56, ms_t: .05, ms_wave: [.12, 6], ring_tiles: 3, mp_tile_long: 12, door_clear: .5,
   col_r: 3.5, tab_z: -2.02, tab_n: 20, tab_w: .8, tab_bent: .75, tab_uneven_deg: 8, col_out: 3.5, damper_out: 1.05, damper_d: 6.8,
@@ -65,10 +66,11 @@ function endStrip(S, b, seed) {
 // ------------------------------------------------------------------------------------------------ mastic
 /** Mastic brushed along a joint. at = the places along it, close together: { v: inches along the stroke, a(t), b(t): [place, direction] of the
  * surface t inches from the joint to either side, ea, eb: how far the paste reaches there, cuta, cutb: how far it can go (a board's end), c0, ca,
- * cb: how wide the cove in the corner is }. The paste is lumpy and lies in strokes a few inches long that stand a little aslant, so its edge comes
- * in slanted steps; toward the edge it thins out to a gray film. The lines of the brush are in the surface's own picture. every = how many places
- * the smooth inner part skips. round = the length of a ring, whose ends must meet. */
-function brushed(S, at, { seed, every = SIZE.mp_every, round = 0, flip = false, thick = SIZE.mp_t, cove = 5, over = null }) {
+ * cb: how wide the cove in the corner is }. The paste is lumpy and lies in strokes a few inches long that stand a little aslant, so its edge swings
+ * softly with small teeth on it; most of it thins out to a gray film, a third of it ends thick. The lines of the brush are in the surface's own
+ * picture. every = how many places the smooth inner part skips. round = the length of a ring, whose ends must meet. lip = how thick side b ends
+ * where it lies on folded film: enough that no fold comes through. dry = thin gray lines beside the edge, where the brush was almost empty. */
+function brushed(S, at, { seed, every = SIZE.mp_every, round = 0, flip = false, thick = SIZE.mp_t, cove = 5, over = null, lip = 0, dry = SIZE.mp_dry }) {
   const Z = SIZE, m = at.length, d = dice(seed), end = round || at[m - 1].v + 1e-6, start = at[0].v, coarse = [0],
     // round a corner it skips none, or its straight pieces would cut the corner off
     bent = (j, k) => ['a', 'b'].some(s => dot(at[j][s](.3)[1], at[k][s](.3)[1]) < .93);
@@ -77,29 +79,32 @@ function brushed(S, at, { seed, every = SIZE.mp_every, round = 0, flip = false, 
   /* soft noise along the stroke that closes on a ring: a new value about every len inches; x = a second way, across */
   const along = (k, len) => { const c = round ? Math.max(3, Math.round(round / len)) : 4096, f = noise(seed * 31 + k, c);
     return (v, x = 0) => f(x + k * .37, round ? v / round * c : v / len); };
-  const bump = along(1, 1.7), lump = (v, x) => clamp(bump(v, x), -1, 1.7), thin = along(2, 1.2), pale = along(3, .34), [h1, l1, h2, l2] = Z.mp_tooth;
-  /* the edge of one side: strokes one after the other, each a little farther out or in, a little aslant, with small teeth where the bristles ended */
+  const bump = along(1, 1.7), lump = (v, x) => clamp(bump(v, x), -1, 1.7), thin = along(2, 1.7), pale = along(3, .34), [h1, l1, h2, l2] = Z.mp_tooth;
+  /* the edge of one side: strokes one after the other. Each starts a little farther out or in than the last one ended, but no brush makes a step: it
+   * is drawn out over an inch or so. Small uneven teeth on it, where the bristles ended */
   const edge = k => {
-    const n1 = along(k, l1), n2 = along(k + 1, l2), list = []; let v = start;
+    const n1 = along(k, l1), n2 = along(k + 1, l2), list = [], first = d.bell(.05); let v = start, e = first;
     while (v < end - .01) {
       let l = d.in(...Z.mp_stroke); if (end - v - l < Z.mp_stroke[0]) l = end - v;
-      list.push({ v, l, out: d.bell(Z.mp_stroke_out), way: d.in(...Z.mp_stroke_slant) * d.sign(.7) }); v += l;
+      const step = list.length ? clamp(d.bell(Z.mp_stroke_out), -Z.mp_stroke_most, Z.mp_stroke_most) : 0, from = e + step, last = end - v - l < .01,
+        way = d.in(...Z.mp_stroke_slant) * (Math.abs(from) > .06 ? -Math.sign(from) : d.sign()),
+        to = last && round ? first : clamp(from + way * l, -.16, .16);
+      list.push({ v, l, from, to, step, run: Math.min(l * .85, d.in(...Z.mp_stroke_run)) }); v += l; e = to;
     }
     return v => {
-      let i = list.findIndex(q => v < q.v + q.l); if (i < 0) i = list.length - 1; const q = list[i], o = x => q.out + q.way * (x - q.v - q.l / 2),
-        next = list[i + 1] || (round ? list[0] : null), left = q.v + q.l - v;
-      const e = next && left < .22 ? mix(next.out - next.way * next.l / 2, o(v), soft(0, .22, left)) : o(v); return e + h1 * n1(v) + h2 * n2(v);
+      let i = list.findIndex(q => v < q.v + q.l); if (i < 0) i = list.length - 1; const q = list[i], x = v - q.v;
+      return mix(q.from, q.to, clamp(x / q.l, 0, 1)) - q.step * (1 - soft(0, q.run, x)) + h1 * n1(v) + h2 * n2(v);
     };
   };
   // where two runs meet, both edges come to the same place
   const EDGE = [edge(10), edge(20)], calm = v => round ? 1 : soft(0, .7, v - start) * soft(0, .7, end - v),
     E = [0, 1].map(s => at.map(q => (s ? q.eb : q.ea) + EDGE[s](q.v) * (q.k ?? 1) * calm(q.v))),
-      wide = v => clamp(Z.mp_thin[1] * (1 + .8 * thin(v)), Z.mp_thin[0], Z.mp_thin[2]);
+      wide = v => mix(...Z.mp_thin, soft(-.55, .55, thin(v)));
   /* the paste u inches in from its edge on side s: how thick, and how gray */
   const lay = (s, k, u) => {
     const q = at[k], e = E[s][k], stop = (s ? q.cutb : q.cuta) ?? 1e9, t = Math.max(0, Math.min(e, stop) - u), [p, o] = (s ? q.b : q.a)(t),
       w = Math.min(1, (e - t) / wide(q.v));
-    const h = u ? thick * w ** Z.mp_ramp_pow * (1 + Z.mp_uneven * lump(q.v, t / 1.1 + s * 9)) + .003 : -.004;
+    let h = u ? thick * w ** Z.mp_ramp_pow * (1 + Z.mp_uneven * lump(q.v, t / 1.1 + s * 9)) + .003 : -.004; if (lip && s) h = u ? Math.max(h, lip) : -lip;
     return S.point(add(p, o, h), q.v, s ? t : -t, between(THIN, [1, 1, 1], clamp(.12 + 1.15 * w + .3 * pale(q.v, t * 5) * (1 - w), 0, 1)));
   };
   const V = at.map(q => q.v), CV = coarse.map(k => V[k]), side = s => {
@@ -114,6 +119,21 @@ function brushed(S, at, { seed, every = SIZE.mp_every, round = 0, flip = false, 
     S.stitch(rows[2], inner[0], V, CV, turn); return [inner, turn];
   };
   const [A, ta] = side(0), [B] = side(1);
+  /* the dry lines beside it, a few next to each other as one pass of the brush leaves them: they run along with the edge or leave it at a small angle,
+   * and come to a point at both ends */
+  for (const s of [0, 1]) if (!(lip && s)) for (let q = Math.round((end - start) * dry), left = 0, g; q > 0; q--) {
+    if (!left--) { left = d.in(2, 6) | 0; g = { k: d.in(1, m - 8), l: d.in(...Z.mp_dry_len), out: d.in(-.07, .03), way: d.bell(.04), pale: d.in(.1, .7) }; }
+    const k0 = Math.floor(clamp(g.k + d.in(0, 5), 1, m - 6)), l = g.l * d.in(.5, 1), way = g.way, wide = d.in(...Z.mp_dry_w), pale = g.pale,
+      out = g.out += d.in(...Z.mp_dry_gap), K = [k0];
+    while (K[K.length - 1] < m - 2 && at[K[K.length - 1]].v - at[k0].v < l && !bent(k0, K[K.length - 1] + 1)) K.push(K[K.length - 1] + 1);
+    if (K.length < 4) continue; const stop = k => (s ? at[k].cutb : at[k].cuta) ?? 1e9, v0 = at[k0].v, long = at[K[K.length - 1]].v - v0;
+    S.sheet(K.length, 2, (i, j) => {
+      const k = K[i], x = (at[k].v - v0) / long, t = Math.min(stop(k), Math.max(.3, E[s][k] + out + way * x * long))
+          + (j - .5) * wide * Math.sin(Math.PI * clamp(x, .02, .98)) ** .6,
+        [p, o] = (s ? at[k].b : at[k].a)(t);
+      return [add(p, o, .0075), at[k].v, s ? t : -t, between(THIN, [1, 1, 1], pale)];
+    }, { flip: (flip !== !!s) === true });
+  }
   /* between the two: a cove in the corner, straight across where both are flush, a long ramp where one stands higher */
   const mid = steps(0, 1, 1 / cove).map(q => coarse.map(k => {
     const f = at[k], c = f.c0, ca = f.ca ?? c, cb = f.cb ?? c, e = f.high ?? 0, up = clamp(e / .3, 0, 1),
@@ -226,7 +246,8 @@ function returnBand(S, b, unitBox, world, seed) {
   brushed(S, at, { seed: seed + 7, cove: 2, flip: b.way < 0 });
 }
 
-/** Round the collar: a wide ring on the board, a cove, and a sleeve up the jacket with short fingers on its folds. */
+/** Round the collar: a wide ring on the board, a cove, and a sleeve up the jacket. The paste fills the valleys between the film's folds in part, so that
+ * it is smoother than the film; toward its edge it goes down to the film again. */
 function collarRing(S, b, J, seed) {
   const [cx, cy, cz] = J.D.from, N = 324, long = SIZE.ring_tiles * SIZE.mp_tile_long, ring = swing(seed + 3, SIZE.mr_wave, long),
     up = swing(seed + 4, SIZE.ms_wave, long), at = [];
@@ -237,15 +258,19 @@ function collarRing(S, b, J, seed) {
       room = c * b.way > 0 ? Math.abs((b.cut - cx) / c) - .015 - r0 : 1e9;
     at.push({
       // the paste reaches farther on a fold than between two
-      v, c0: .24, cuta: room, ea: SIZE.mr_edge_r - r0 + ring(w), eb: SIZE.ms_edge - .06 + up(w) + clamp(fold * 2.6, -.34, .3),
+      v, c0: .24, cuta: room, ea: SIZE.mr_edge_r - r0 + ring(w),
+      eb: SIZE.ms_edge - .06 + up(w) + clamp(fold * SIZE.ms_finger[0], -SIZE.ms_finger[1], SIZE.ms_finger[1]),
       a: t => { const x = cx + (r0 + t) * c, y = cy + (r0 + t) * s, p = b.face(x, b.on(y)); return [p, [0, 0, 1]]; },
       b: t => {
-        const far = u => J.reach(u, f) + J.sink(u), r = far(t), q = (far(t + .15) - far(Math.max(0, t - .15))) / .3;
+        const fill = SIZE.ms_level * soft(.02, .55, at[k].eb - t),
+          mid = u => (J.reach(u, f - .13) + J.reach(u, f + .13) + J.reach(u, f - .26) + J.reach(u, f + .26)) / 4,
+          far = u => { const h = J.reach(u, f); return h + fill * Math.max(0, mid(u) - h) + J.sink(u); },
+          r = far(t), q = (far(t + .15) - far(Math.max(0, t - .15))) / .3;
         return [[cx + r * c, cy + r * s, cz + t], unit([c, s, -q])];
       }
     });
   }
-  brushed(S, at, { seed, round: long, flip: true, thick: SIZE.ms_t });
+  brushed(S, at, { seed, round: long, flip: true, thick: SIZE.ms_t, lip: SIZE.ms_lip });
 }
 
 // ------------------------------------------------------------------------------------------------ collar, damper, tie

@@ -1,31 +1,32 @@
 // Insulated flex duct along any path: a slack bag of silver film over soft wool. Every fold is stamped on the unrolled jacket, seeded by the duct's
 // own name, so no two ducts are alike and none has even rings (that would be a dryer hose). Sizes: 3d/sheets/flex.json, under the names used below.
 import * as THREE from 'three';
-import { Skin, TAU, add, bar, between, circle, clamp, cross, dice, dot, mix, noise, pick, rounded, soft, steps, thing, tone, unit,
-  wisp } from './air.js';
+import { Skin, TAU, add, bar, between, circle, clamp, cross, dice, dot, mix, noise, pick, rounded, soft, steps, thing, unit } from './air.js';
 
 const SIZE = {
   jk_r: 5.5, straight: 6.5, bend_r: 12.1, bend_from_r: 24, bend_oval: .03, swell_len: 4.6, swell_round: 7, swell_h0: .06, swell_h1: .12,
-  rp_many: 2.6, rp_vary: [.74, 1.34], rp_bow: .5, rp_skew: .17, rp_flat: .4, rp_mean: 1, rp_uneven: .45, rp_k: [.5, 1.7],
-  ra_pitch: 2, ra_along: 1.9, ra_round: 4.4, ra_lean: .13, ra_h0: .22, ra_h1: .28, rb_pitch: 1.05, rb_along: 1, rb_round: 2, rb_lean: .2, rb_h: .055,
+  rp_many: 2.6, rp_vary: [.74, 1.34], rp_bow: .5, rp_skew: .17, rp_flat: .85, rp_mean: 1, rp_uneven: .45, rp_k: [.5, 1.7],
+  ra_pitch: 2, ra_along: 1.9, ra_round: 4.4, ra_lean: .13, ra_h0: .22, ra_h1: .28, rb_pitch: 1.05, rb_along: 1, rb_round: 2, rb_lean: .2, rb_h: .035,
+    belly: .25, belly_from: [-.15, .52], belly_tint: [.8, .91, 1], valley: .5, ft_gap: 1.05, ft_round: 2.3, ft_share: .6,
     bend_calm_r: [30, 13], bend_in: .5, bend_out: .3, fold_sum_max: .95,
   bf_step: 2.92, bf_jitter: .3, bf_h: [.38, .75], bf_w: [.3, .5], bf_half_deg: [58, 105], bf_lean: .1, bf_bow: .7, bf_off: 1.4, bf_shift: .25,
   br_n: [1, 2, 3], br_half: [2, 4.6], br_lean: [.15, .5], br_h: [.14, .34], br_w: [.18, .34], br_from: .35, br_own: .7, br_bow: .4, br_shift: .5,
   cr_n: 5, cr_spread: 4.6, cr_half: [.6, 2.2], cr_lean: .3, cr_h: [.05, .15], cr_w: [.12, .24], cr_bow: .3, cr_valleys: .55,
     slack_strapped: .15, slack_lying: .6,
-  tie_out: 2.25, waist_r: 4.565, tie_bite: .1, waist_len: 4.6, pleat_gap: [.7, 2.7], pleat_len: [2.4, 5.2], pleat_h: [.16, .26, .4, .55],
+  tie_out: 2.25, waist_r: 4.565, tie_bite: .2, waist_len: 4.6, pleat_gap: [.7, 2.7], pleat_len: [2.4, 5.2], pleat_h: [.16, .26, .4, .55],
     pleat_lean: .22, pleat_fan: .35, pleat_w: [.2, .42], pleat_rise: .9, pleat_under_tie: .5, skirt_k_tie: .7, skirt_k_board: 1.65,
-  calm_near_tie: .12, gather_gap: [.75, 1.35], gather_len: [2, 6.6], gather_h: [.16, .4], gather_rise: .3, gather_puff: .2,
+  calm_near_tie: .12, gather_gap: [.75, 1.35], gather_len: [2, 6.6], gather_h: [.16, .4], gather_rise: .3, gather_near: .9, gather_puff: .3,
     gather_lean: .16, near_len: 5.5, near_step: .24, calm_len: 3, calm_small: .25, ms_fill: .8, ms_sink: .07, ms_fill_round: 1.4, lie_soft: .9,
       lie_bulge: .035, lie_uneven: .12,
   web_w: 1.75, web_t: .024, web_gap: 44, web_dent: .42, web_dent_fade: 1.6, web_dent_pow: 1.3, web_dent_full_deg: 124, web_dent_gone_deg: 72,
     web_calm: .15, web_calm_len: .35, web_lift: .016, web_top: 9, web_beam: [1.5, 3.5, 13], web_twist_len: 3, web_tail: 1.5,
   wf_n: 7, wf_spread_deg: 85, wf_lean: [.5, 1.1], wf_half: [1.5, 3.8], wf_h: [.18, .38], wf_w: [.3, .5], wf_out: [.4, 2.6],
-  cut_at: 46, cut_strap: 10, liner_d: 7.375, liner_from: .78, wire_pitch: 1.8, wire_proud: .05, film_sag: .08, wool_bulge: .15, wool_layer: .27,
-    liner_dent_n: 9, liner_dent_h: .4, wool_up: .35, mesh_round: 104, mesh_along: .2, mesh_far: 40000, tile_side: 17.279,
+  cut_at: 46, cut_strap: 10, liner_d: 7.375, liner_from: .78, wire_pitch: 1.8, wire_proud: .05, film_sag: .08, wool_layer: .27, wool_rim: .06,
+    wool_over: .07, liner_dent_n: 9, liner_dent_h: .4, liner_soft: .55, wool_up: .35, mesh_round: 104, mesh_along: .203, mesh_far: 40000, tile_side: 17.279,
+    liner_tile: 11.519, dw_tile_long: 10,
 };
 // one turn of the liner's wire: the film lies over it, then sags
-const RAD = Math.PI / 180, PINK = [1, 1, 1], WIRE = [0, .03, .08, .25, .55, .84, .96];
+const RAD = Math.PI / 180, WIRE = [0, .03, .08, .25, .55, .84, .96];
 
 /** The middle of the tube, a place every quarter inch or closer: its direction T, up N and side X there, and how it bends (K: toward where, how
  * sharply). */
@@ -180,6 +181,34 @@ export function jacket(L, id) {
     );
     u += step * d.in(1 - S.bf_jitter, 1 + S.bf_jitter);
   }
+  /* film does not bend like rubber: between its folds it lies in flat pieces that hang together. So the shape so far is taken at scattered places, and
+     most of it is drawn flat from one to the next */
+  {
+    const a = Math.ceil(long / S.ft_gap / Z) + 3, b = 2 * Math.round(V / S.ft_round / Z / 2), G = new Float32Array(n * nf).fill(NaN),
+      at = (u, v) => {
+        const i = clamp(row(u), 1, n - 1), t = clamp((u - U[i - 1]) / (U[i] - U[i - 1]), 0, 1), j = ((Math.round(v / dv) % nf) + nf) % nf;
+        return mix(H[(i - 1) * nf + j], H[i * nf + j], t);
+      },
+      Q = Array.from({ length: a * b }, (_, k) => {
+        const j = k % b, i = (k - j) / b, u = (i - 1 + .5 * (j % 2) + d.in(-.36, .36)) * S.ft_gap * Z, v = (j + d.in(-.36, .36)) * V / b;
+        return [u, v, at(u, v)];
+      }),
+      put = (i, j) => { const [u, v, h] = Q[i * b + j % b]; return [u, j < b ? v : v + V, h]; };
+    const flat = (p, q, r) => {
+      const area = (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]); if (Math.abs(area) < 1e-6) return;
+      const v0 = Math.min(p[1], q[1], r[1]), v1 = Math.max(p[1], q[1], r[1]);
+      for (let i = row(Math.min(p[0], q[0], r[0])), e = row(Math.max(p[0], q[0], r[0]) + 1e-6); i < e; i++)
+        for (let j = Math.ceil(v0 / dv); j * dv <= v1; j++) {
+        const x = U[i] - p[0], y = j * dv - p[1], f = (x * (r[1] - p[1]) - (r[0] - p[0]) * y) / area, g = ((q[0] - p[0]) * y - x * (q[1] - p[1])) / area;
+        if (f > -1e-6 && g > -1e-6 && f + g < 1.00001) G[i * nf + ((j % nf) + nf) % nf] = p[2] + f * (q[2] - p[2]) + g * (r[2] - p[2]);
+      }
+    };
+    for (let i = 0; i < a - 1; i++) for (let j = 0; j < b; j++) {
+      const p = put(i, j), q = put(i + 1, j), r = put(i, j + 1), s = put(i + 1, j + 1);
+      if (j % 2) { flat(p, s, r); flat(p, q, s); } else { flat(p, q, r); flat(q, s, r); }
+    }
+    for (let t = 0; t < H.length; t++) if (G[t] === G[t]) H[t] = mix(H[t], G[t], S.ft_share);
+  }
   // how far from the top, as an angle
   const top = j => Math.abs(j * dv / R - Math.PI);
   // under a strap: calm first, then its dent, then the folds that fan out beside it
@@ -228,17 +257,22 @@ export function jacket(L, id) {
     gap = d.in(...S.gather_gap);
     const l = s > 0 ? d.in(...S.gather_len) : 1.9, deep = d.in(...S.gather_h) * Z, lean = d.bell(S.gather_lean), bow = d.bell(.02), half = gap * .56;
     for (let i = s > 0 ? row(tie) : row(tie - l), e = s > 0 ? row(tie + l) : row(tie - .01); i < e; i++) {
-      const y = U[i] - tie, o = Math.abs(y), f = clamp(o / l, 0, 1), k = deep * (1 - f) ** .8 * grip(o, S.gather_rise);
+      const y = U[i] - tie, o = Math.abs(y), f = clamp(o / l, 0, 1),
+        k = deep * (1 - f) ** .8 * (1 + S.gather_near * (1 - soft(.4, 1.3, o))) * grip(o, S.gather_rise);
       const m = a + y * lean + bow * y * y, wide = half * (1 + .5 * f), r = Math.ceil(wide / dv), c = Math.round(m / dv);
       for (let q = c - r; q <= c + r; q++) {
         const x = near0(q * dv - m, .9 * dv) / wide; if (x < 1) H[i * nf + ((q % nf) + nf) % nf] -= k * (.7 * (1 - x) + .3 * Math.exp(-x * 5));
       }
     }
   }
-  const tieR = (S.waist_r - S.tie_bite + .02) * Z;                                     // the inner side of the tie; nothing comes through it
+  // tieR = the inner side of the tie; nothing comes through it
+  const full = noise(d() * 1e6, 23), tieR = (S.waist_r - S.tie_bite + .02) * Z;
   for (let i = 0, e = row(tie + 6); i < e; i++) {
-    const o = Math.abs(U[i] - tie), up = S.gather_puff * Z * soft(.14, .5, o) * (1 - soft(1.6, 6, o));
-    for (let j = 0; j < nf; j++) { const h = Math.max(H[i * nf + j], -.62 * Z) + up; H[i * nf + j] = o < .18 ? Math.min(h, tieR - base[i]) : h; }
+    const o = Math.abs(U[i] - tie), up = S.gather_puff * Z * soft(.15, .34, o) * (1 - soft(1.2, 6, o)), s = U[i] < tie ? 3 : 9;
+    for (let j = 0; j < nf; j++) {
+      const h = Math.max(H[i * nf + j], -.72 * Z) + up * mix(clamp(1 + .55 * full(s, j / nf * 23), .35, 1.7), 1, soft(.8, 2.5, o));
+      H[i * nf + j] = o < .18 ? Math.min(h, tieR - base[i]) : h;
+    }
   }
   /* near the board brushed mastic fills most of the pleats, and under it the film lies a little deeper, so that no fold comes through; the paste
    * itself is seal.js' */
@@ -286,7 +320,14 @@ export function jacket(L, id) {
       j = Math.floor(w), g = w - j, h = (a, b) => base[a] + H[a * nf + b % nf];
     return mix(mix(h(i - 1, j), h(i - 1, j + 1), g), mix(h(i, j), h(i, j + 1), g), t);
   };
-  const J = { id, D, R, line, U, nf, V, dv, P, M, web, holds, woodY, reach, sink, long, row, cut: !!cut, tieR }; kept.set(D, J); return J;
+  /** How much of the light around a point of the film can send on. What it mirrors from below is the floor in the duct's own shadow, and the bottom of
+   * a fold mirrors the fold's other side. Down there it is a cooler gray too, because the picture it mirrors has nothing but sunny wood below. */
+  const lit = (i, j) => {
+    const f = j * dv / R - Math.PI, m = M[i], down = -(m.n[1] * Math.cos(f) + m.x[1] * Math.sin(f)), h = q => H[clamp(i + q, 0, n - 1) * nf + j],
+      deep = (h(-3) + h(3) + h(-2) + h(2)) / 4 - h(0);
+    const low = soft(...S.belly_from, down); return [...S.belly_tint.map(q => mix(1, q, low)), mix(1, S.belly, low) * (1 - S.valley * soft(.03, .3, deep))];
+  };
+  const J = { id, D, R, line, U, nf, V, dv, P, M, web, holds, woodY, reach, lit, sink, long, row, cut: !!cut, tieR }; kept.set(D, J); return J;
 }
 
 /** The way a tight strap takes round a duct and up to its two nails, as a rubber band would: r(f) = how far out it lies, f = the angle from the top;
@@ -324,11 +365,11 @@ function hanger(J, hold, web, wood, metal, seed) {
     for (const t of [.2, .45, .68, ...steps(t0, 1, .022)]) out.push({ p: add(add(from.p, way, t), [0, 0, 1], d.bell(.008)),
       w: unit(between(from.w, turn, soft(t0, 1, t))) });
     for (const y of [.35, .8, 1.3, 1.8, 2.2]) out.push({ p: [nail[0], woodY + y, nail[2] + y * .05 * s], w: turn });
-    // the tail folds over and hangs: one soft loop
-    const loop = new THREE.CatmullRomCurve3([[0, 2.45], [.05, 2.75], [.2, 2.98], [.42, 3.06], [.63, 2.98], [.78, 2.78], [.86, 2.45], [.9, 2],
-      [.92, 3 - S.web_tail]]
-      .map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal');
-    for (const q of loop.getSpacedPoints(20)) out.push({ p: [nail[0] + s * q.x, woodY + q.y, nail[2] + .11 * s], w: turn });
+    // the tail is folded over sharply and hangs down flat on the strap, a little aslant, its end curled
+    const tail = new THREE.CatmullRomCurve3([[0, 2.42, 0], [.015, 2.56, .01], [.07, 2.63, .02],
+      [.135, 2.57, .03], [.15, 2.42, .05], [.142, 2, .14], [.15, 1.6, .22],
+      [.19, 1.32, .27], [.29, 2.6 - S.web_tail, .3]].map(q => new THREE.Vector3(...q)), false, 'centripetal');
+    for (const q of tail.getSpacedPoints(24)) out.push({ p: [nail[0] + s * q.x, woodY + q.y, nail[2] + (.11 + q.z) * s], w: turn });
     return out;
   };
   const line = [...leg(-side, at[at.length - 1]).reverse(), ...at.slice().reverse(), ...leg(side, at[0])];
@@ -376,39 +417,38 @@ function endGrain() {
   g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
-/** The liner's opening where it is cut: some nine flat pieces of film between the places where it holds. How far out it is, f = the angle from the
- * top. */
+/** The liner's opening where it is cut: some nine pieces of film between the places where it holds, no two as long or pushed in as far, with soft
+ * corners. How far out it is, f = the angle from the top. The wool and the film both end on this line. */
 function opening(seed) {
-  const S = SIZE, n = S.liner_dent_n, d = dice(seed), at = Array.from({ length: n }, (_, k) => (k + d.in(-.22, .22)) / n * TAU),
-    deep = at.map(() => d.in(.5, 1.7)), r = S.liner_d / 2;
-  return (f, k = 1) => {
-    const x = ((f % TAU) + TAU) % TAU; let i = at.findIndex(a => a > x); if (i < 0) i = n;
-    const a = i ? at[i - 1] : at[n - 1] - TAU, b = i < n ? at[i] : at[0] + TAU, q = i ? i - 1 : n - 1, h = (b - a) / 2;
-    return r - Math.min(S.liner_dent_h, r * (1 - Math.cos(h) / Math.cos(x - (a + b) / 2)) * deep[q]) * k;
-  };
-}
-/** The cut end: the film's edge, the pink wool in soft layers round the ring, a little swollen, with tufts at its rims. */
-function cutEnd(J, wool, open, seed) {
-  const S = SIZE, u = J.long, m = J.line.at(u), d = dice(seed), n = 112, K = 22, wave = noise(seed + 1, 20), puff = noise(seed + 2, 32),
-    fine = noise(seed + 3, 112), up = J.D.od / 11 * S.wool_up,
-    put = (f, q, o, c = 0) => add(add(add(m.p, m.n, Math.cos(f) * q + c), m.x, Math.sin(f) * q), m.t, o);
-  wool.sheet(K + 1, n + 1, (k, j) => {
-    const g = (j % n) / n, f = g * TAU - Math.PI, a = k / K, out = J.reach(u, f) - .025, q = mix(out, open(f) + .01, a),
-      p = q / S.wool_layer + .8 * wave(1.5, g * 20) + .35 * wave(7.5 + q, g * 20),
-      x = p - Math.floor(p), layer = Math.sin(Math.PI * x) ** .7, tuft = (k < 2 || k > K - 2 ? .05 : .03) * puff(q * 2.2, g * 32) + .02 * fine(q * 7,
-        g * 112),
-      o = S.wool_bulge * Math.min(1, 3.2 * Math.sin(Math.PI * a)) + (.03 * layer - .015) * Math.min(1, 6 * a * (1 - a) + .2) + tuft,
-        s = .9 + .08 * layer + .06 * puff(q * 3 + 9, g * 32);
-    return [put(f, q + .03 * puff(q * 2 + 4, g * 32), o - (k ? 0 : .05), up * a), g * 30, q,
-      PINK.map((c, z) => clamp(c * s - (z ? .03 * (1 - layer) : 0), 0, 1))];
-  }, { loop: true });
-  // loose tufts at the film's edge, where the knife went through
-  for (let k = 0; k < 70; k++) {
-    const f = d.in(0, TAU), p = put(f, J.reach(u, f) - d.in(.02, .1), .02), l = d.in(.1, .26),
-      t = unit(add(add(m.t, add(m.n.map(x => x * Math.cos(f)), m.x, Math.sin(f)), d.in(-.1, .7)),
-        add(m.x.map(x => -x * Math.cos(f)), m.n, Math.sin(f)), d.bell(.8)));
-    wisp(wool, p, t, l, d, m.t, PINK, .012);
+  const S = SIZE, n = S.liner_dent_n, N = 720, d = dice(seed), r = S.liner_d / 2, gap = Array.from({ length: n }, () => d.in(.45, 1.75)),
+    all = gap.reduce((a, b) => a + b, 0), deep = gap.map(() => d.in(.4, 1.7)), R = new Float32Array(N), from = d.in(0, N) | 0; let a = 0;
+  gap.forEach((g, q) => {
+    const h = g / all * Math.PI, i0 = Math.round(a / TAU * N), i1 = Math.round((a + 2 * h) / TAU * N); a += 2 * h;
+    for (let i = i0; i < i1; i++) R[(i + from) % N] = r - Math.min(S.liner_dent_h,
+      r * (1 - Math.cos(h) / Math.cos((i + .5 - i0) / (i1 - i0) * 2 * h - h)) * deep[q]);
+  });
+  const w = Math.round(S.liner_soft / r / TAU * N / 2);
+  for (let pass = 0; pass < 2; pass++) {
+    const o = R.slice(); for (let i = 0; i < N; i++) { let s = 0; for (let k = -w; k <= w; k++) s += o[(i + k + N) % N]; R[i] = s / (2 * w + 1); }
   }
+  return f => { const x = (((f / TAU) % 1) + 1) % 1 * N, i = Math.floor(x); return mix(R[i % N], R[(i + 1) % N], x - i); };
+}
+/** The cut end: the wool in thin loose layers round the ring, cut flat, a little ragged where the knife went through the film, and pressed so tight
+ * round the liner that it hides the liner's edge. */
+function cutEnd(J, wool, open, seed) {
+  const S = SIZE, u = J.long, m = J.line.at(u), n = 144, wave = noise(seed + 1, 20), puff = noise(seed + 2, 48), fine = noise(seed + 3, 144),
+    up = J.D.od / 11 * S.wool_up, tiles = Math.max(1, Math.round(TAU * J.R * .84 / S.dw_tile_long)),
+    A = [0, .02, .05, .1, .18, .27, .36, .45, .54, .63, .72, .81, .89, .95, 1, 1, 1],
+    put = (f, q, o, c = 0) => add(add(add(m.p, m.n, Math.cos(f) * q + c), m.x, Math.sin(f) * q), m.t, o);
+  wool.sheet(A.length, n + 1, (k, j) => {
+    const g = (j % n) / n, f = g * TAU - Math.PI, a = A[k], lap = k - A.indexOf(1), out = J.reach(u, f) - .025, hole = open(f) - S.wool_over,
+      rag = k < 3 ? .035 * Math.max(0, fine(3.5, g * 144)) + .03 * puff(8.5, g * 48) : k > 12 ? .025 * fine(9.5, g * 144) : 0, q = mix(out, hole, a) + rag,
+      p = (out - q) / S.wool_layer + .9 * wave(1.5, g * 20), x = p - Math.floor(p), layer = Math.sin(Math.PI * x) ** .6;
+    const o = lap > 0 ? [0, -.05, -.16][lap]
+      : S.wool_rim * soft(0, .06, a) * soft(1.02, .9, a) + (.03 * layer - .015 + .035 * puff(q * 1.3, g * 48)) * soft(0, .1, a)
+      + (k < 3 ? .03 * Math.max(0, fine(5.5, g * 144)) - (k ? 0 : .03) : 0), s = .93 + .06 * layer + .06 * puff(q * 2 + 9, g * 48) - .25 * Math.max(0, lap);
+    return [put(f, q + (lap > 1 ? .04 : 0), o, up * a), j / n * tiles * S.dw_tile_long, a * 2.1 + .2 + Math.max(0, lap) * .06, clamp(s, .3, 1)];
+  }, { loop: true });
 }
 /** The inside of the liner between two places: film over a wire that winds through it like a spring. Between its turns the film sags a little and
  * lies in flat pieces; the wire shows as a thin raised line. */
@@ -419,11 +459,11 @@ function tube(J, S, from, to, cols, at, open, wider = 0) {
     for (let j = 0; j <= cols; j++) {
       const f = j / cols * TAU - Math.PI, u = clamp(from + (t + w - f / TAU) * W - W / 2, from, to), m = J.line.at(u), k = Math.sin(Math.PI * w),
         end = soft(12, 0, J.long - u),
-        flat = open ? (r - open(f + .35 * own(t + w - f / TAU, 3) * soft(1.2, 3, J.long - u), 1)) * mix(.16 + .5 * k ** .8, 1,
+        flat = open ? (r - open(f + .35 * own(t + w - f / TAU, 3) * soft(1.2, 3, J.long - u))) * mix(.16 + .5 * k ** .8, 1,
           soft(1.4, .1, J.long - u)) * mix(.55, 1, end) : 0,
         q = r + (Z.film_sag * .5 * k - Z.wire_proud * (w ? w < .05 || w > .95 ? .6 : 0 : 1)) * soft(0, .15, to - u) - flat,
           up = open ? Z.wool_up * J.D.od / 11 * end : 0;
-      line.push(S.point(add(add(m.p, m.n, Math.cos(f) * q + up), m.x, Math.sin(f) * q), u, f * r, 1,
+      line.push(S.point(add(add(m.p, m.n, Math.cos(f) * q + up), m.x, Math.sin(f) * q), u, f / TAU * 2 * Z.liner_tile, 1,
         j === cols && i >= at.length ? id[i - at.length][0] : -1));
     }
     id.push(line);
@@ -435,13 +475,12 @@ function tube(J, S, from, to, cols, at, open, wider = 0) {
   }
 }
 
-/** The last bit of the liner at the cut, with as many points as the wool's own rim, so that no gap shows between the two; its edge stands out a
- * little. */
-function lip(J, S, open) {
-  S.sheet(4, 113, (i, j) => {
-    const f = (j % 112) / 112 * TAU - Math.PI, o = [.02, .045, .03, -.55][i], m = J.line.at(Math.min(J.long, J.long + o)),
-      q = open(f) + [.03, .012, -.012, -.02][i], up = SIZE.wool_up * J.D.od / 11 * soft(12, 0, Math.max(0, -o));
-    return [add(add(add(m.p, m.n, Math.cos(f) * q + up), m.x, Math.sin(f) * q), m.t, Math.max(0, o)), J.long + o, f * q];
+/** The last bit of the liner at the cut, with as many points as the wool's own rim: it goes under the wool's edge, so that no gap shows between them. */
+function rim(J, S, open) {
+  S.sheet(3, 145, (i, j) => {
+    const f = (j % 144) / 144 * TAU - Math.PI, o = [-.03, -.2, -.62][i], m = J.line.at(J.long + o), q = open(f) - [0, .004, .015][i],
+      up = SIZE.wool_up * J.D.od / 11 * soft(12, 0, -o);
+    return [add(add(m.p, m.n, Math.cos(f) * q + up), m.x, Math.sin(f) * q), J.long + o, j / 144 * 2 * SIZE.liner_tile];
   }, { loop: true });
 }
 
@@ -450,25 +489,25 @@ export function flex(world, L, app, id) {
     web = new Skin(), wood = new Skin(), ends = new Skin(), metal = new Skin(), off = J.cut || J.D.off || L.open?.[id];
   /* twice as many points round it near the tie, where the gathers are. The film's picture goes a whole number of times round, whatever the duct's
    * size */
-  const a = J.row(SIZE.near_len), girth = Math.max(1, Math.round(J.V / SIZE.tile_side)) * SIZE.tile_side, m = J.line.at(J.long), rim = off ? 3 : 0,
-    put = (i, j) => { const k = (i * nf + j % nf) * 3; return [[P[k], P[k + 1], P[k + 2]], U[i], j / nf * girth]; };
+  const a = J.row(SIZE.near_len), girth = Math.max(1, Math.round(J.V / SIZE.tile_side)) * SIZE.tile_side, m = J.line.at(J.long), lips = off ? 3 : 0,
+    put = (i, j) => { const k = (i * nf + j % nf) * 3; return [[P[k], P[k + 1], P[k + 2]], U[i], j / nf * girth, J.lit(i, j % nf)]; };
   /* at a cut the film shows its thin edge and curls in */
   const edge = (i, j) => {
-    const [p, u, v] = put(U.length - 1, j), c = add(m.p, m.n, 0), q = add(p, c, -1), l = Math.hypot(...q), k = [.012, .035, .16][i];
-    return [add(add(p, q, -k / l), m.t, [.03, .035, -.06][i]), u + k, v];
+    const [p, u, v, c4] = put(U.length - 1, j), c = add(m.p, m.n, 0), q = add(p, c, -1), l = Math.hypot(...q), k = [.012, .035, .16][i];
+    return [add(add(p, q, -k / l), m.t, [.03, .035, -.06][i]), u + k, v, c4];
   };
   const near = S.sheet(a + 1, nf + 1, put, { loop: true })[a],
-    far = S.sheet(U.length - a - 1 + rim, nf / 2 + 1, (i, j) => i < U.length - a - 1 ? put(a + 1 + i, j * 2) : edge(i - (U.length - a - 1), j * 2),
+    far = S.sheet(U.length - a - 1 + lips, nf / 2 + 1, (i, j) => i < U.length - a - 1 ? put(a + 1 + i, j * 2) : edge(i - (U.length - a - 1), j * 2),
       { loop: true })[0];
   S.stitch(near, far, near.map((_, k) => k), far.map((_, k) => k * 2));
-  t.add(S.mesh(), 'jacket');
+  t.add(S.mesh(), 'jacket'); t.around = J.line.at(J.long * .45).p;                // from here the light may take what the film mirrors
   if (off) {                                             // finer where one looks into its open end
-    const open = opening(5), wool = new Skin(), mid = Math.max(SIZE.liner_from + 2, J.long - 17); cutEnd(J, wool, open, 9);
+    const open = opening(5), wool = new Skin(), mid = Math.max(SIZE.liner_from + 2, J.long - 17), near = Math.max(mid + 1, J.long - 7.2);
+    cutEnd(J, wool, open, 9);
     t.add(wool.mesh(), 'ductwool');
     // fine where one looks in, plain between
     tube(J, liner, SIZE.liner_from, 13, 24, [0, .06, .5, .94], null, .02); tube(J, liner, 12.5, mid + 1, 24, [0], null, .04);
-    tube(J, liner, mid, J.long - .3, 38, WIRE, open, .03);
-    lip(J, liner, open);
+    tube(J, liner, mid, near, 38, [0, .06, .5, .94], open, .03); tube(J, liner, near, J.long - .4, 48, WIRE, open, .03); rim(J, liner, open);
   } else {                                               // seen through the collar from inside the plenum, as far as the bend
     tube(J, liner, SIZE.liner_from, 22, 36, [0, .06, .5, .94], null);
     const m = J.line.at(22), q = SIZE.liner_d / 2 + .1, c = liner.point(m.p, 0, 0, .3),

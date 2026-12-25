@@ -3,9 +3,9 @@
 import { Skin, bar, circle, clamp, dice, mix, noise, pick, soft, steps, thing, tone, unit, wisp } from './air.js';
 
 const SIZE = {
-  board_t: 2, facing_t: .012, mat_t: .035, corner_r: .3, corner_closed_r: .12, board_wave_spread: .015, board_wave_len: 9, board_wave2_spread: .007,
+  board_t: 2, facing_t: .012, mat_t: .035, corner_r: .3, corner_closed_r: .12, board_wave_spread: .022, board_wave_len: 9, board_wave2_spread: .007,
     board_wave2_len: 4, crease_h: .015,
-  wool_edge_wave: .02, wool_loose_len: .25, wool_loose_per_in: .7, seam_up: 1.0625, seam_gap: .03, ret_cap_t: 2,
+  wool_edge_wave: .02, wool_fuzz: .04, wool_fuzz_step: [.08, .2], wool_loose_len: .25, wool_loose_per_in: .5, seam_up: 1.0625, seam_gap: .03, ret_cap_t: 2,
     ret_cap_open_top_y: 6.25, hole_d: 7,
   blank_t: .03, blank_z1: 25.45, blank_in: .35, blank_lip: .95, blank_screw_z: [22.4, 24.7], blank_screw_in: .25,
 };
@@ -147,6 +147,15 @@ function cutEnd(b, seed) {
   };
   const k = .04; line([[H - L, D - k], [H - L, D - T], [H - T, D - T]]); line([[H - k, L - D], [H - T, L - D], [H - T, T - D]]);
   line([[L - H, k - D], [L - H, T - D], [T - H, T - D]]); line([[k - H, D - L], [T - H, D - L], [T - H, D - T]]);
+  // along the foil the knife left a little fuzz: the wool's edge wanders out over the foil's thin bright line and back
+  const E = [[]];
+  for (let v = 0; v < O.girth;) { const i = O.find(v)[0]; E[0].push(v); v += d.in(...SIZE.wool_fuzz_step) * (i > 1 && i < 6 ? 1 : 2.5); }
+  E[0].push(O.girth);
+  const out = E[0].map(() => .03 - SIZE.wool_fuzz * d() ** 1.6); out[out.length - 1] = out[0];
+  wool.sheet(E[0].length, 2, (i, j) => {
+    const v = E[0][i], e = j ? Math.max(-.006, out[i]) : .06, q = O.spot(...O.find(Math.min(v, O.girth - 1e-4)), e), h = b.bow(cut, v);
+    return [[cut + way * (j ? .004 : -.006), cy + q.y + q.ny * h, cz + q.z + q.nz * h], v, e];
+  }, { flip: way < 0 });
   // loose fibers, most of them where the knife went through the foil
   for (let n = O.girth * SIZE.wool_loose_per_in; n > 0; n--) {
     const j = O.find(d.in(0, O.girth)), e = d() < .7 ? d.in(.02, .12) : d.in(.1, 1.9), q = O.spot(...j, e); if (e > .3 && !O.P[j[0]].p) continue;
