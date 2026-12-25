@@ -75,7 +75,7 @@ export class Look {
       t.shade ||= { value: 1 }; t.mats ||= {};
       t.casts ||= shadowMaterial(t.shade);
       for (const m of t.meshes) {
-        const d = m.userData, inside = t.kind === 'in' || !!d.inside, core = d.core && t.kind === 'cabinet', key = d.surface + (core ? '|core' : inside ? '|in' : '') + (d.picture ? '|' + d.picture.uuid : '');
+        const d = m.userData, inside = !d.outside && (t.kind === 'in' || !!d.inside), core = d.core && t.kind === 'cabinet', key = d.surface + (core ? '|core' : inside ? '|in' : '') + (d.picture ? '|' + d.picture.uuid : '');
         d.pair = t.mats[key] ||= this.surfaces.pair(d.surface, { u: core ? t.coreU : inside ? t.inner : t.u }, d.picture || null);
         m.material = d.pair.solid; m.castShadow = m.receiveShadow = !d.flat; m.customDepthMaterial = t.casts; fill(m);
       }
@@ -103,7 +103,7 @@ export class Look {
     this.room.add(W.group);
     for (const t of parts) {
       t.group.visible = false; t.box.getCenter(at); const p = pm.fromScene(this.room, 0, .3, 1000, { size: 256, position: at }); t.group.visible = true; this.probed.push(p);
-      for (const q of Object.values(t.mats)) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY; m.needsUpdate = true; }
+      for (const [key, q] of Object.entries(t.mats)) if (key.includes('|in')) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY; m.needsUpdate = true; }
     }
     this.scene.add(W.group); for (const t of W.things) t.group.visible = true; for (const [m, x, l] of kept) { m.material = x; m.layers.mask = l; }
     pm.dispose();
