@@ -68,8 +68,8 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---- the open unit's name, the dots, all the names ---- */
 .title{padding:0 14px;height:34px;border-radius:12px;background:var(--glass);box-shadow:var(--lift-low);font-weight:650;font-size:16px;line-height:34px;white-space:nowrap}
-.dot{--c:var(--warn);width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--c);color:var(--page);font:800 13px/18px system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2.5px var(--page),0 0 0 6px color-mix(in srgb,var(--c) 34%,transparent),0 0 16px 3px color-mix(in srgb,var(--c) 60%,transparent)}
-.dot::before{content:"!"}.dot[data-v="missing"]{--c:var(--bad)}.dot[data-v="missing"]::before{content:"\00d7";font-size:17px}
+.dot{--c:var(--warn);width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--c);color:var(--page);box-shadow:0 0 0 2.5px var(--page),0 0 0 6px color-mix(in srgb,var(--c) 34%,transparent),0 0 16px 3px color-mix(in srgb,var(--c) 60%,transparent)}
+.dot svg{display:block;width:18px;height:18px;stroke-width:3}.dot[data-v="missing"]{--c:var(--bad)}
 .tag{padding:0 11px;height:32px;border-radius:10px;background:var(--glass);box-shadow:var(--lift-low);font-weight:600;font-size:14.5px;line-height:32px;white-space:nowrap}
 .lines{position:absolute;inset:0;width:100%;height:100%;color:var(--leader)}
 .lines g{opacity:0;visibility:hidden}

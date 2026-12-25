@@ -25,16 +25,16 @@ function wake() { stale = true; resting = false; if (!raf && !held && !lost && w
 /** One screen refresh: every number moves on, then one picture. When nothing moves any more the picture is sharpened step by step, and then the page rests. */
 function frame(now) {
   raf = 0; const begun = performance.now(), h = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
-  if (step(h) || stale) { stale = false; sharp = 0; picture(); finished(); if (MEASURE) note(now, begun); if (last) pace(now - last); }
+  if (step(h) || stale) { stale = false; sharp = 0; picture(h); finished(); if (MEASURE) note(now, begun); if (last) pace(now - last); }
   else {
     if (!sharp && labels.rest(look.camera) || moving()) stale = true;
     else if (!look.still(sharp++)) { last = 0; resting = true; if (loading === 0) page.dataset.ready = '1'; pace(0); return; }
   }
-  last = now; raf = requestAnimationFrame(frame);
+  last = now; raf ||= requestAnimationFrame(frame);                     // one is enough: while a spin runs out, js/stage.js has asked for the next picture already
 }
 
-/** Everything where it is now. The doors are placed after pose(), which has places of its own for them. */
-function picture() { stage.place(); look.pose(); flow.place(); look.draw(); labels.draw(look.camera, stage.aim()); drawn++; }
+/** Everything where it is now, h seconds after the last picture. The doors are placed after pose(), which has places of its own for them. */
+function picture(h) { stage.place(h); look.pose(); flow.place(); look.draw(); labels.draw(look.camera, stage.aim()); drawn++; }
 
 /** Everything there at once, without any motion. */
 function arrive() { settle(); stage.arrive(); settle(); wake(); }
@@ -203,7 +203,7 @@ function door() {
     away: () => grid([0, 0, picker.w, picker.h], 20, (x, y) => { const t = picker.under(x, y, flow.st); return !t || !t.unit && (flow.st.open || !t.name); }),
     choice: v => { const c = labels.card, b = c.rows.find(b => b.dataset.v === v); return [c.x + b.offsetLeft + b.offsetWidth / 2, c.y + b.offsetTop + b.offsetHeight / 2]; }, card: () => flow.picked ? [labels.card.x, labels.card.y, labels.card.w, labels.card.h, labels.card.side] : null,
     tapId: id => tap(id === 'away' ? null : T(id)), see: setSee, names: setNames, menu: showMenu, load, hold(on) { held = on; if (on) { cancelAnimationFrame(raf); raf = 0; } else wake(); },
-    go(ms) { for (let left = ms; left > 0; left -= 16) { step(Math.min(16, left) / 1000); if (left > 16) stage.place(); } picture(); }, wake,
+    go(ms) { for (let left = ms; left > 0; left -= 16) { const h = Math.min(16, left) / 1000; step(h); if (left > 16) stage.place(h); else picture(h); } }, wake,
   };
 }
 

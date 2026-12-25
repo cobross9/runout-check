@@ -9,6 +9,7 @@ const TAG = 32, STEP = 10, OFF = 26; // names: how high one is, between two of t
 const LEAVE = 32;                    // like SPEED: what goes is gone sooner than what comes is there, or it would hang in the air while the view moves on
 const GUARD = 200;                   // ms the choices must have been up before a touch can mean them: nobody aims that fast, the finger was on its way to the part behind
 const CHOICES = [['ok', 'Good', 'M5 10.4l3.3 3.3L15 7'], ['attn', 'Needs attention', 'M10 5.2v5.6M10 14.3v.2'], ['missing', 'Missing', 'M6.2 6.2l7.6 7.6M13.8 6.2l-7.6 7.6']];
+const SIGN = Object.fromEntries(CHOICES.map(([v, , d]) => [v, d]));                 // the dot on a closed unit carries the sign of its choice, drawn and not written: a letter would sit a little lower in one font than in another
 const SVG = 'http://www.w3.org/2000/svg';
 const add = (to, kind, cls = '') => { const e = to instanceof SVGElement || kind === 'svg' ? document.createElementNS(SVG, kind) : document.createElement(kind); if (cls) e.setAttribute('class', cls); return to.appendChild(e); };
 const goto = (n, to, w) => { n.to = to; n.w = to ? w : LEAVE; };
@@ -26,7 +27,7 @@ export class Labels {
     for (const t of this.tags) [t.a, t.x, t.y, t.sx, t.gx, ...t.end].forEach(drop); for (const t of this.titles) [t.a, t.up].forEach(drop); for (const t of this.dots) drop(t.a);
     this.lines.replaceChildren(); this.low.replaceChildren(); this.from = null; this.todo = []; for (const c of this.cards) { c.a.set(0); c.key = ''; }
     const n = (w = 14, eps = .05) => new Num(0, w, eps), alpha = () => n(SPEED.fade, .003);
-    this.dots = Object.values(world.units).map(unit => ({ unit, el: add(this.low, 'i', 'dot'), a: alpha() }));
+    this.dots = Object.values(world.units).map(unit => { const el = add(this.low, 'i', 'dot'), box = add(el, 'svg'); box.setAttribute('viewBox', '0 0 20 20'); return { unit, el, sign: add(box, 'path'), a: alpha() }; });
     this.titles = Object.values(world.units).map(unit => { const el = add(this.low, 'div', 'title'); el.textContent = unit.name; return { unit, el, a: alpha(), up: n() }; });
     this.tags = world.things.filter(t => t.name && t.kind !== 'door').map(thing => {
       const el = add(this.low, 'div', 'tag'), g = add(this.lines, 'g'), halo = add(g, 'path', 'halo'), line = add(g, 'path'), dot = add(g, 'circle'); el.textContent = thing.name; dot.setAttribute('r', 3.5);
@@ -110,7 +111,7 @@ export class Labels {
   /** On the upper edge of a closed unit with something marked inside, on the side one looks from. */
   drawDots(now) {
     for (const d of this.dots) {
-      const v = this.flow.alarm(d.unit.id); d.a.to = v ? 1 : 0; if (v && d.v !== v) { d.v = v; d.el.dataset.v = v; } if (!d.a.x && !d.a.to) { show(d.el, 0); continue; }
+      const v = this.flow.alarm(d.unit.id); d.a.to = v ? 1 : 0; if (v && d.v !== v) { d.v = v; d.el.dataset.v = v; d.sign.setAttribute('d', SIGN[v]); } if (!d.a.x && !d.a.to) { show(d.el, 0); continue; }
       const b = d.unit.box, c = b.getCenter(new THREE.Vector3()), half = (b.max.z - b.min.z) / 2, [x, y] = this.picker.screen({ x: c.x, y: b.max.y, z: c.z + half * clamp((now.position.z - c.z) / half / 2, -1, 1) }, now); show(d.el, d.a.x, x, y);
     }
   }

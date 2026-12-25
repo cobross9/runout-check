@@ -9,7 +9,7 @@ const TOP = 1.45;                    // the steepest look down; straight down is
 const CLEAR = 9, TIGHT = 4.5;        // inches the eye keeps from the equipment, and the least while a finger pushes it (the camera sees nothing nearer than 4)
 const FLOOR = 9;                     // inches the eye keeps above the attic floor
 const WHEEL = 16;                    // how quick a wheel's zoom follows, like SPEED
-const AHEAD = 40;                    // pictures, about .7 seconds: how far ahead of a spin the eye looks for something in its way
+const AHEAD = .9, ROUND = 2.6;       // how far ahead of a spin the eye looks for something in its way: seconds, but no more than so many radians
 const START = { wide: { az: .42, el: .33 }, tall: { az: .7, el: .5 } }, LOOK = { az: .12, el: .16 };   // from where: everything; one open unit
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -20,6 +20,8 @@ const soft = (x, lo, hi, give, more = give) => x < lo ? lo - give * (lo - x) / (
 const hard = (x, lo, hi, give, more = give) => { const g = x < lo ? give : more, p = x < lo ? lo - x : x > hi ? x - hi : 0, e = p * g / Math.max(1e-3, g - p); return x < lo ? lo - e : x > hi ? hi + e : x; };
 /** The way from the point looked at to the eye. */
 const way = (az, el) => V3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+/** Where a number will be t seconds from now, if it goes there as quick as that. */
+const later = (n, t, to = n.to, w = n.w) => { const y = n.x - to; return to + (y + (n.v + w * y) * t) * Math.exp(-w * t); };
 /** The camera's own right, up and back. */
 const axes = cam => { const R = V3(), U = V3(), B = V3(); cam.matrixWorld.extractBasis(R, U, B); return [R, U, B]; };
 
@@ -32,19 +34,20 @@ export class Stage {
     this.push = n(0, .006);                                                     // how much farther out the eye is held, because something is in the way
     this.deep = n(100, .006, WHEEL);                                            // the wheel's zoom: how deep the held point lies
     this.w = this.h = 0; this.fixed = null; this.home = null; this.base = { at: 'start' }; this.solids = [];
-    this.was = null; this.lead = [0, 0];                                        // which way the eye went round in the last picture, and how far that takes it in a moment
+    this.was = null; this.pace = [0, 0];                                        // from which side the eye looked in the last picture, and how quickly it goes round, in radians a second
     this.held = null; this.wheel = null; this.hand = false; this.flicking = false; this.row = { kind: '', last: -1e9 }; this.timer = 0;
   }
 
   /** Another picture: what there is, and what the eye may not run into. shapes: the stand-in shapes of js/pick.js. */
   world(world, shapes) {
-    const e = world.edge, k = .8, shows = e && new THREE.Box3(V3(e[0] - k * e[2], -1e5, e[1] - k * e[3]), V3(e[0] + k * e[2], 1e5, e[1] + k * e[3])), box = t => shows ? t.box.clone().intersect(shows) : t.box;      // toward its edge the picture fades into the page
+    const e = world.edge, within = k => b => e ? b.clone().intersect(new THREE.Box3(V3(e[0] - k * e[2], -1e5, e[1] - k * e[3]), V3(e[0] + k * e[2], 1e5, e[1] + k * e[3]))) : b, box = t => within(.8)(t.box);      // toward its edge the picture fades into the page
     const full = world.things.filter(t => !box(t).isEmpty()); this.units = world.units; this.boxes = full.filter(world.frame || (() => true)).map(box);      // what the first view has to show
     this.ground = Math.min(...full.filter(t => t.name).map(t => t.box.min.y));
     this.all = new THREE.Box3(); for (const t of full) this.all.union(box(t)); this.all.min.y = Math.min(this.ground, this.all.max.y); this.middle = this.all.getCenter(V3());
     const cut = L => L.flatMap(slices).filter(b => !faded(e, (b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2));
     this.solids = cut(shapes.filter(s => s.thing.name && s.thing.kind !== 'in' && s.thing.kind !== 'door'));
-    this.sights = [...this.solids, ...cut(shapes.filter(s => !s.thing.name && s.thing.kind === 'rest'))].map(({ min, max }) => new THREE.Box3(V3(...min), V3(...max)));     // what there is to look at, the floor too
+    const boxed = ({ min, max }) => new THREE.Box3(V3(...min), V3(...max));                   // what there is to look at: the equipment, and the floor as far as it shows clearly
+    this.sights = [...this.solids.map(boxed), ...cut(shapes.filter(s => !s.thing.name && s.thing.kind === 'rest')).map(boxed).map(within(.66)).filter(b => !b.isEmpty())];
     this.loose(); this.base = { at: 'start' }; this.home = null; this.push.set(0);
     if (this.w) { this.size(this.w, this.h, this.edge); this.go(); this.arrive(); }
   }
@@ -84,7 +87,7 @@ export class Stage {
     for (const k in this.V) { const n = this.V[k]; n.w = SPEED.view; n.to = k === 'az' ? n.x + Math.atan2(Math.sin(v.az - n.x), Math.cos(v.az - n.x)) : v[k]; }
   }
   /** There at once: another picture, the device was turned, or a picture for a test. */
-  arrive() { for (const k in this.V) this.V[k].set(this.V[k].to); this.was = null; this.lead = [0, 0]; this.push.set(0); this.place(); this.push.set(this.push.to); this.place(); }
+  arrive() { for (const k in this.V) this.V[k].set(this.V[k].to); this.was = null; this.pace = [0, 0]; this.push.set(0); this.place(); this.push.set(this.push.to); this.place(); }
   /** A view of js/views.js, in inches: the camera stays there. */
   fix({ at, from, fov = 30 }) { this.fixed = true; const c = this.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(...from); c.lookAt(...at); c.updateMatrixWorld(); }
 
@@ -97,23 +100,33 @@ export class Stage {
   }
 
   // ------------------------------------------------------------------------------------------------ every picture
-  /** Puts the camera where the numbers are now, and keeps it out of whatever stands in its way. */
-  place() {
+  /** Puts the camera where the numbers are now, and keeps it out of whatever stands in its way. h: seconds since the last picture. */
+  place(h = 1 / 60) {
     if (this.fixed) return;
     if (this.wheel) { this.drag(this.wheel.x, this.wheel.y, this.deep.x); if (this.deep.x === this.deep.to && !this.deep.v) this.release(); }
-    const { V, push } = this, T = V3(V.tx.x, V.ty.x, V.tz.x), q = way(V.az.x, V.el.x), want = this.ahead(T) - V.d.x;
-    if (Math.abs(want - push.to) > 1e-9) push.to = want;
+    const { V, push } = this, T = V3(V.tx.x, V.ty.x, V.tz.x), q = way(V.az.x, V.el.x); this.avoid(T, h);
     if (!this.held) V.el.to = Math.max(V.el.to, this.low(V.ty.x, V.d.x + push.to));          // farther out, looking up, the eye would come nearer to the floor
     let D = V.d.x + push.x; const least = this.free(T, q, D, TIGHT); if (least > D) { push.x += least - D; D = least; }
     this.stand(this.cam, T, q, D);
   }
-  /** How far out the eye has to be: where it is now, and where the spin will have it in a moment. So it is on its way out before something comes between, and does not hop. */
-  ahead(T) {
-    const { V, held } = this, now = [V.az.x, V.el.x], was = this.was || now; this.was = now;
-    this.lead = this.lead.map((l, k) => { const n = l + (AHEAD * (now[k] - was[k]) - l) * .35; return Math.abs(n) < .001 ? 0 : clamp(n, -1.3, 1.3); });
-    let far = this.free(T, way(...now), V.d.x, held ? TIGHT : CLEAR); const [a, e] = this.lead;
-    if (!held && (a || e)) for (const k of [.2, .4, .6, .8, 1]) far = Math.max(far, this.free(T, way(now[0] + k * a, now[1] + k * e), V.d.x, CLEAR));
-    return far;
+  /**
+   * Keeps the eye from meeting something. Where the view will be in a moment is known: a glide goes as its numbers go, a finger goes on as it went. So of all the
+   * ways out, and back in, the eye takes the calmest one that runs into nothing. It is on its way before something comes between, and does not hop.
+   */
+  avoid(T, h) {
+    const { V, push } = this, eye = [V.az.x, V.el.x], was = this.was || eye; this.was = eye; push.w = SPEED.view;
+    this.pace = this.pace.map((p, k) => { const n = p + ((eye[k] - was[k]) / h - p) * (1 - Math.exp(-26 * h)); return Math.abs(n) < .0015 ? 0 : n; });
+    if (this.held) { push.to = this.free(T, way(...eye), V.d.x, TIGHT) - V.d.x; return; }
+    const pace = Math.hypot(...this.pace), time = Math.min(AHEAD, ROUND / pace), side = (n, k, t) => n.x !== n.to || n.v ? later(n, t) : n.x + this.pace[k] * t; if (pace) this.moved?.();      // right only once the turning is over: until then there is a next picture
+    const next = Array.from({ length: 13 }, (_, i) => { const t = i / 12 * time; return [t, later(V.d, t), this.blocked(V3(later(V.tx, t), later(V.ty, t), later(V.tz, t)), way(side(V.az, 0, t), side(V.el, 1, t)), CLEAR)]; });
+    const deep = (D, L) => { for (const [a, b] of L) if (D > a && D < b - .02) return Math.min(D - a, b - D); return 0; }, [, last, there] = next[12];
+    const meets = (to, w) => next.reduce((s, [t, d, L]) => s + (L.length && deep(d + later(push, t, to, w), L)), deep(last + to, there));      // how deep in something, all steps together
+    let best = { to: 0, w: SPEED.view, bad: 0 };
+    if (meets(0, SPEED.view)) {
+      best.bad = Infinity; const ends = new Set([0, push.to, ...next.flatMap(([, d, L]) => L.map(x => Math.ceil(2 * (x[1] - d)) / 2)).filter(x => x > 0)]);
+      for (const to of ends) for (const w of [7, 9, 12, 16, 22, 30, 45]) { const bad = 1e4 * meets(to, w) + w * w * Math.abs(to - push.x) + 60 * to; if (bad < best.bad) best = { to, w, bad }; }
+    }
+    push.w = best.w; if (Math.abs(best.to - push.to) > 1e-9) push.to = best.to;
   }
   stand(cam, T, q, D) { cam.position.copy(T).addScaledVector(q, D); cam.position.y = soft(cam.position.y, this.ground + 4, 1e9, 2); cam.lookAt(T); cam.updateMatrixWorld(); }
 
@@ -157,7 +170,8 @@ export class Stage {
   spinEnd(vx = 0, vy = 0) {
     const { az, el, ty, d } = this.V, w = SPEED.flick, lo = this.low(ty.to, d.to + this.push.to), past = el.x < lo || el.x > TOP; if (calm.matches) vx = vy = 0;
     const a = clamp(-vx * SPIN[0], -10, 10); let e = vy * SPIN[1]; const room = Math.max(0, e < 0 ? el.x - lo : TOP - el.x); e = Math.sign(e) * Math.min(Math.abs(e), w * (room ? room + Math.min(.12, 12 / d.x) : 0));   // it may run a little past the limit, no more
-    az.w = w; az.v = a; az.to = az.x + a / w; el.w = past ? SPEED.view : w; el.v = e; el.to = clamp(el.x + e / w, lo, TOP); this.flicking = !!(a || e); this.inside(); this.own();
+    az.w = w; az.v = a; az.to = az.x + a / w; el.w = past ? SPEED.view : w; el.v = e; el.to = clamp(el.x + e / w, lo, TOP); this.flicking = !!(a || e); this.inside();
+    d.to = Math.min(d.x, Math.max(12, this.rim(V3(this.V.tx.to, ty.to, this.V.tz.to), way(az.to, el.to)))); this.own();      // the eye went round the point looked at: from the other side it may be too far out
   }
 
   // ------------------------------------------------------------------------------------------------ two fingers, a wheel, a trackpad: a held point stays under them
@@ -185,14 +199,16 @@ export class Stage {
   /** How near and how far the held point may be brought: outside the equipment, above the floor, never lost far away. */
   span(G, q) {
     const first = this.blocked(G, q, CLEAR)[0]; let near = Math.max(10, first && first[0] < .01 ? first[1] : 0); if (q.y > .05) near = Math.max(near, (this.ground + FLOOR - G.y) / q.y);
-    const c = G.clone().sub(this.middle), a = q.dot(q), b = c.dot(q); return [near, Math.max(near, (Math.sqrt(Math.max(0, b * b - a * (c.dot(c) - this.limit ** 2))) - b) / a)];
+    return [near, Math.max(near, this.rim(G, q))];
   }
+  /** How far out along q from G the eye may go: farther out nothing would be found again. */
+  rim(G, q) { const c = G.clone().sub(this.middle), a = q.dot(q), b = c.dot(q); return (Math.sqrt(Math.max(0, b * b - a * (c.dot(c) - this.limit ** 2))) - b) / a; }
   /** The fingers are off. What was past a limit comes back; the next spin turns round what stands in the middle of the screen. */
   release() {
     if (!this.held) return;
     this.loose(); this.take(); const { V, all, cam } = this, B = axes(cam)[2], E = cam.position, L = this.grab(this.w / 2, this.h / 2, 0).L, at = E.clone().addScaledVector(B, -L);
     if (L > 5 && all.containsPoint(at)) { V.tx.set(at.x); V.ty.set(at.y); V.tz.set(at.z); V.d.set(L); }
-    this.inside(); const T = V3(V.tx.to, V.ty.to, V.tz.to), far = this.span(T, B)[1], y = V.ty.to; V.d.to = Math.min(this.free(T, B, V.d.x, CLEAR), Math.max(12, far)); V.el.to = clamp(V.el.x, this.low(y, V.d.to), TOP); this.own();
+    this.inside(); const T = V3(V.tx.to, V.ty.to, V.tz.to); V.d.to = Math.min(this.free(T, B, V.d.x, CLEAR), Math.max(12, this.rim(T, B))); V.el.to = clamp(V.el.x, this.low(T.y, V.d.to), TOP); this.own();
   }
   /** The point looked at goes back to where there is something near it: nobody is left looking at empty air. */
   inside() {
