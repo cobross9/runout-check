@@ -10,21 +10,21 @@ import { jacket } from './flex.js';
 const SIZE = {
   tape_face: 1.5, tape_lift: .008, tape_ridge_h: .008, tape_ridge_w: .12, tape_wander: .05, tape_start: 1, tape_end_lap: 1.5, corner_closed_r: .12,
     staple_pitch: 2, staple_crown: .4, staple_in: .7, staple_bump: [.007, .014], staple_shift: .3, staple_turn_deg: 7,
-  mp_t: .046, mp_over_edge: .06, mp_over_seam: .03, mp_uneven: .55, mp_thin: [.55, 1.15], mp_ramp_pow: 1, mp_rim: .3, mp_edge_step: .38,
-    mp_edge_step_far: .6, mp_every: 2, mp_lump_len: 1.9, mp_thin_len: 3.1, mp_pull: 1.1, mp_pull_len: 5, mp_dry: .42, mp_film: .5,
-    mp_dry_tile: [15, 3], mp_dry_bend: .1, mp_pass: 1.05, mp_stroke: [1.4, 5.2], mp_stroke_out: .06, mp_stroke_most: .11, mp_stroke_run: [.5, 1.6],
-    mp_stroke_slant: [.01, .05], mp_tile_long: 30, ring_tiles: 1,
+  mp_t: .046, mp_over_edge: .06, mp_over_corner: .06, mp_over_seam: .03, mp_uneven: .55, mp_thin: [.55, 1.15], mp_ramp_pow: 1, mp_rim: .3,
+    mp_edge_step: .38, mp_edge_step_far: .6, mp_every: 2, mp_lump_len: 1.9, mp_thin_len: 3.1, mp_pull: 1.1, mp_pull_len: 5, mp_dry: .42, mp_film: .5,
+    mp_dry_tile: [15, 3], mp_dry_bend: .1, mp_end: .55, mp_end_edge: .3, mp_pass: 1.05, mp_stroke: [1.4, 5.2], mp_stroke_out: .06,
+    mp_stroke_most: .11, mp_stroke_run: [.5, 1.6], mp_stroke_slant: [.01, .05], mp_tile_long: 30, ring_tiles: 1,
   mr_edge_r: 6.9, mr_wave: [.17, 5], ms_edge: 1.5, ms_t: .05, ms_wave: [.1, 6], ms_lip: .03, ms_level: .6, ms_lick: [.05, .45],
-  mj_edge: 1.95, mj_ahead: .6, mj_over: .6, mj_corner: .16, step_ramp: 1.1, step_ramp_board: .35, door_clear: .5,
+  mj_edge: 1.95, mj_neck: .6, mj_ahead: .75, mj_over: .6, mj_corner: .16, step_ramp: 1.1, step_ramp_board: .35, door_clear: .5,
   blank_t: .03, blank_z1: 25.45, blank_in: .35, blank_lip: .95, blank_r: .08, pb_in: .06, pb_rail: .6, pb_face: .36, pb_wave: [.07, 3],
-  mt_t: .055, mt_lap: 1.45, mt_free: .95, mt_end: 1.15, mt_ahead: .5, mt_post: .4, mt_under: 1, mt_step: .4, mt_lap_t: .035, mt_wave: [.13, 4.5],
-    mt_from: .3, mt_fill: .15, screw_clear: .1, screw_bay: .36, door_gap: .04, vent_clear: .25, slot_clear: .12,
+  mt_t: .055, mt_lap: 1.45, mt_free: .95, mt_end: 1.15, mt_neck: .5, mt_ahead: .8, mt_down: .55, mt_post: .4, mt_under: 1, mt_step: .4, mt_lap_t: .035,
+    mt_wave: [.13, 4.5], mt_from: .3, mt_fill: .15, screw_clear: .1, screw_bay: .36, door_gap: .04, vent_clear: .25, slot_clear: .12,
   mt_hill: [[.72, 0], [.56, .035], [.43, .15], [.325, .39], [.235, .74], [.15, .96]], mt_hill_wide: [.78, 1.08], mt_hill_odd: .07,
-    mt_hill_over: [.02, .065], mt_hill_tail: [.15, .7], mt_hill_in: .3, mt_bare: 7,
+    mt_hill_over: [.02, .065], mt_hill_tail: [.15, .7], mt_hill_in: .3, mt_hill_core: .24, mt_hill_soft: .06, mt_bare: 7, mt_bare_out: .05,
   col_r: 3.5, tab_z: -2.02, tab_n: 20, tab_w: .8, tab_bent: .75, tab_uneven_deg: 8, col_out: 3.5, damper_out: 1.05, damper_d: 6.8,
     damper_t: .0187, rod_d: .25, handle_r: 5.35, handle_w: .35, handle_len: 1.9, handle_t: .05, handle_step: .18, wing_w: .72,
     rod_end: .45, rod_thread: .07,
-    foot_r: [.4, .3, .22, .16, .12], foot_h: [0, .05, .08, .125, .18],
+    foot: [[.44, 0], [.34, .05], [.26, .17], [.2, .38], [.16, .66], [.12, 1]], foot_h: .16,
   tie_out: 2.25, tie_w: .345, tie_t: .06, tie_head: [.55, .45, .3], tie_tail: .3, tie_at: [4.1, -2.4],
 };
 const DIRT = [.6, .56, .5];
@@ -93,25 +93,30 @@ function bristles() {
   const t = brush = new THREE.DataTexture(px, N, N); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-/* The paste's own touch on the shared shader. vRim = inches in from the paste's rim. There the brush ran dry: the rim is torn, and behind it lies a
- * thin gray film that lets what is below show through, then full paste. For some inches the rim is nearly whole, for some it is ragged: how deep a
- * bite may go is one line of the picture, so that no hole opens far from the rim. On the hills over the screws the bristles show a little more. */
+/* The paste's own touch on the shared shader. vRim = inches in from the paste's rim, and inches to where its strokes end, if they do. At the rim the
+ * brush ran dry: it is torn, and behind it lies a thin gray film that lets what is below show through, then full paste. For some inches the rim is
+ * nearly whole, for some it is ragged: how deep a bite may go is one line of the picture, so that no hole opens far from the rim. Where the strokes
+ * end, every hair of the brush gives out at its own place, and what is left there hardly stands out. On the hills over the screws the bristles show a
+ * little more. */
 const DRY = [
-  ['vertexShader', '#include <common>', '#include <common>\nattribute float aRim; varying float vRim;'],
+  ['vertexShader', '#include <common>', '#include <common>\nattribute vec2 aRim; varying vec2 vRim;'],
   ['vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvRim = aRim;'],
-  ['fragmentShader', '#include <common>', '#include <common>\nvarying float vRim; uniform sampler2D uBrush; uniform vec4 uDry; float high_ = 0.;'],
+  ['fragmentShader', '#include <common>', '#include <common>\nvarying vec2 vRim; uniform sampler2D uBrush; uniform vec4 uDry; float high_ = 0.;'],
   ['fragmentShader', '#include <alphamap_fragment>', `{
   vec2 q = vMapUv, p = q / uDry.xy; vec3 pass = texture2D(uBrush, p).rgb, two = texture2D(uBrush, vec2(p.x + .37, p.y * 1.7 + p.x + .2)).rgb;
   float torn = smoothstep(.3, .85, texture2D(uBrush, vec2(p.x, q.y < 0. ? .13 : .61)).a);
-  float bite = mix(texture2D(uBrush, vec2(p.x, p.y * .45)).r, two.r, .35), hill = smoothstep(9.5, 24., vRim);
-  float dry = min(1.25 * bite * bite * bite, .05 + uDry.z * torn) + .22 * pass.r * pass.r * (1. - smoothstep(.03, .22, vRim));
-  float left = vRim - dry - (pass.g - .5) * .05, w = .5 * fwidth(left) + .015, there = smoothstep(-w, w, left);
+  float bite = mix(texture2D(uBrush, vec2(p.x, p.y * .45)).r, two.r, .35), hill = smoothstep(9.5, 24., vRim.x);
+  float dry = min(1.25 * bite * bite * bite, .05 + uDry.z * torn) + .22 * pass.r * pass.r * (1. - smoothstep(.03, .22, vRim.x));
+  float left = vRim.x - dry - (pass.g - .5) * .05, hair = texture2D(uBrush, vec2(p.x * .2 + .13, p.y)).r + pass.g - .5;
+  if (vRim.y < 4.) left = min(left, vRim.y - ${SIZE.mp_end} * smoothstep(.2, .85, hair));
+  float w = .5 * fwidth(left) + .015, there = smoothstep(-w, w, left);
   float body = smoothstep(0., uDry.w, left + (two.g - .5) * .12 + (pass.r - .5) * .3), solid = there * mix(.52, 1., body);
   if (there < .02) discard;
   diffuseColor.rgb *= mix(vec3(.86, .864, .868), vec3(.98 + .04 * two.r), body);
   float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))) + uTurn) - .5;
   if (solid < .995) diffuseColor.a *= clamp(solid + grain * .22, 0., 1.);
-  high_ = .012 * smoothstep(0., .1, left) + (mix(.0012, .0026, hill) * (pass.g + two.g - 1.) + .011 * pass.b) * there;
+  high_ = mix(.0035, .012, smoothstep(.4, 1.6, vRim.y)) * smoothstep(0., .1, left)
+    + (mix(.0012, .0026, hill) * (pass.g + two.g - 1.) + .011 * pass.b) * there;
 }`],
   // its streaks and their rims stand out by a hair
   ['fragmentShader', '#include <clearcoat_normal_fragment_begin>', `{
@@ -122,8 +127,8 @@ const DRY = [
 ];
 /** The finished mesh of what was brushed on S, in its own dress. */
 function paste(S) {
-  const mesh = S.mesh(), rim = Float32Array.from({ length: S.n }, (_, i) => S.rim?.[i] ?? 9);
-  mesh.geometry.setAttribute('aRim', new THREE.BufferAttribute(rim, 1)); mesh.userData.cutout = true;
+  const mesh = S.mesh(), rim = Float32Array.from({ length: S.n * 2 }, (_, i) => (i % 2 ? S.tip : S.rim)?.[i >> 1] ?? 9);
+  mesh.geometry.setAttribute('aRim', new THREE.BufferAttribute(rim, 2)); mesh.userData.cutout = true;
   mesh.onBeforeRender = () => {
     const pair = mesh.userData.pair; if (!pair || pair.dry) return; pair.dry = true;
     for (const m of [pair.solid, pair.faded]) {
@@ -143,17 +148,19 @@ function paste(S) {
 
 /** Mastic brushed along a joint. at = the places along it: { v: inches along the stroke, a(t), b(t): [place, direction] of the surface t inches from
  * the joint to either side, ea, eb: how far the paste reaches there, cuta, cutb: how far it can go (a board's end), most: how far its rim may come
- * on side a, step: where a sheet's cut edge lies under it there, c0, ca, cb: how wide the cove in the corner is, fill: how round, ua(t), ub(t): the
- * place in the brush's picture, where the strokes do not follow the joint, tight: how much less it is torn there, keep: never skipped }. It is thick
- * over the joint itself and runs out to nothing at its rims, which swing softly; where the brush ran dry there is the shader's work (DRY). every =
- * how many places the smooth inner part skips. round = the length of a ring, whose ends must meet. open = whether it runs out at its first and its
- * last place too. lip = how thick side b is soon after its rim, where it lies on folded film: enough that no fold comes through. over = where side b
- * has rows, inches from the joint, because it goes round an edge there. skin = runs with the same one are equally thick where they meet. Gives the
- * places and a function: the paste's surface on side s, v inches along and t off the joint, but at least back inches in from its rim. */
+ * on side a, crest: how much thicker it lies over the joint, step: where a sheet's cut edge lies under it on side a, c0, ca, cb: how wide the cove in
+ * the corner is, fill: how round, ua(t), ub(t): the place in the brush's picture, where the strokes do not follow the joint, tight: how much less it
+ * is torn there, snug: the same on side a only, keep: never skipped, tip(t): inches to the end of the strokes on side a, where they run out over an
+ * edge, side(t): how far in from its rim it is there }. It is thick over the joint itself and runs out to nothing at its rims, which swing softly;
+ * where the brush ran dry there is the shader's work (DRY). every = how many places the smooth inner part skips. round = the length of a ring, whose
+ * ends must meet. open = whether it runs out at its first and its last place too. lip = how thick side b is soon after its rim, where it lies on
+ * folded film: enough that no fold comes through. over = where side b has rows, inches from the joint, because it goes round an edge there. skin =
+ * runs with the same one are equally thick where they meet. u0 = how much farther along its picture it starts. */
 function brushed(S, at, {
-  seed, skin = seed, every = SIZE.mp_every, round = 0, flip = false, thick = SIZE.mp_t, cove = 5, over = null, lip = 0, open = [false, false]
+  seed, skin = seed, u0 = 0, every = SIZE.mp_every, round = 0, flip = false, thick = SIZE.mp_t, cove = 5, over = null, lip = 0, open = [false, false]
 }) {
   const Z = SIZE, m = at.length, d = dice(seed), end = round || at[m - 1].v + 1e-6, start = at[0].v, coarse = [0], rim = S.rim ??= [],
+    tip = S.tip ??= [],
     // round a corner it skips none, or its straight pieces would cut the corner off
     bent = (j, k) => ['a', 'b'].some(s => dot(at[j][s](.3)[1], at[k][s](.3)[1]) < .93);
   for (let k = 1; k < m - 1; k++) { const c = coarse[coarse.length - 1]; if (k - c >= every || at[k].keep || bent(c, k + 1)) coarse.push(k); }
@@ -192,8 +199,9 @@ function brushed(S, at, {
       w = clamp(i / Math.min(wide(q.v), e * .9), 0, 1) ** Z.mp_ramp_pow;
     let h = thick * w * (1 + Z.mp_uneven * lump(q.v, t / 1.1 + s * 9)) + .003; if (lip && s) h = Math.max(h, lip * soft(0, .2, i));
     // on a narrow side it runs dry over less of its width
-    return { p: add(p, o, h), o, w, v: (s ? q.ub : q.ua)?.(t) ?? [q.v, s ? t : -t], rim: i / clamp(e / 1.1, .3, 1) * (q.tight ?? 1) };
-  }, put = q => { const i = S.point(q.p, ...q.v); rim[i] = q.rim; return i; };
+    return { p: add(p, o, h), o, w, v: (s ? q.ub : q.ua)?.(t) ?? [q.v + u0, s ? t : -t], tip: q.tip ? s ? q.tip(0) + t : q.tip(t) : 9,
+      rim: (!s && q.side ? q.side(t) : i / clamp(e / 1.1, .3, 1)) * (!s && q.snug || q.tight || 1) };
+  }, put = q => { const i = S.point(q.p, ...q.v); rim[i] = q.rim; tip[i] = q.tip; return i; };
   const V = at.map(q => q.v), CV = coarse.map(k => V[k]), room = (s, k) => cut(s, k) - half(s, k),
     // how far in from the rim its first row lies: on a cut edge, and never so far that it would jump over a bend the paste goes round
     first = (s, k) => {
@@ -218,10 +226,13 @@ function brushed(S, at, {
     let p = [0, 0, 0], o = [0, 0, 0]; P.forEach(([x, y], i) => { p = add(p, x, w[i]); o = add(o, y, w[i]); });
     const t = mix(-ca, cb, q), ends = [spot(0, k, ca), spot(1, k, cb)];
     // over the seam itself a little thicker, over a step still more, so that no sharp edge comes through
-    const more = (Z.mp_over_seam + Z.mp_over_edge * soft(0, .08, e)) * Math.sin(Math.PI * q), stop = clamp(free(f.v) / .5, 0, 1),
-      full = mix(mix(ends[0].w, ends[1].w, q), 1, Math.sin(Math.PI * q)) * stop, [u, x] = (q < .5 ? f.ua : f.ub)?.(Math.abs(t)) ?? [f.v, t];
-    return put({ p: add(p, unit(o), thick * full * (1 + Z.mp_uneven * lump(f.v, Math.abs(t) / 1.1 + (t > 0 ? 9 : 0))) + .003 + more * stop), v: [u, x],
-      rim: Math.min(free(f.v), mix(mix(ends[0].rim, ends[1].rim, q), 1.2, Math.min(1, 3 * Math.sin(Math.PI * q)))) });
+    const arch = Math.sin(Math.PI * q), more = (Z.mp_over_seam + Z.mp_over_edge * soft(0, .08, e) + (f.crest ?? 0)) * arch,
+      stop = clamp(free(f.v) / .5, 0, 1), full = mix(mix(ends[0].w, ends[1].w, q), 1, arch) * stop,
+      [u, x] = (q < .5 ? f.ua : f.ub)?.(Math.abs(t)) ?? [f.v + u0, t];
+    return put({
+      p: add(p, unit(o), thick * full * (1 + Z.mp_uneven * lump(f.v, Math.abs(t) / 1.1 + (t > 0 ? 9 : 0))) + .003 + more * stop), v: [u, x],
+      tip: mix(ends[0].tip, ends[1].tip, q), rim: Math.min(free(f.v), mix(mix(ends[0].rim, ends[1].rim, q), 1.2, Math.min(1, 3 * arch)))
+    });
   }));
   const all = [...A, ...mid, ...B.slice().reverse()];
   for (let r = 1; r < all.length; r++) for (let k = 1; k < coarse.length; k++) {
@@ -229,48 +240,96 @@ function brushed(S, at, {
   }
   /* a ring: its last row lies on its first one, so both face the same way */
   if (round) for (const row of S.rows(all, coarse.length - 1)) S.same[row[1]] = row[0];
-  return { at, spot: (s, v, t, back = 0) => {
-    let k = 1; while (k < m - 1 && V[k] < v) k++; const f = clamp((v - V[k - 1]) / (V[k] - V[k - 1] || 1), 0, 1);
-    t = Math.min(t, mix(cut(s, k - 1), cut(s, k), f) - back);
-    const [a, b] = [spot(s, k - 1, t), spot(s, k, t)], o = unit(between(a.o, b.o, f)), seam = Math.min(1, Math.abs(t) / half(s, k)) * Math.PI / 2;
+}
+/** Which way each point of what was brushed on S since its triangle first faces, as the finished mesh will have it. */
+function ways(S, first) {
+  const N = new Float32Array(S.n * 3), at = i => [S.p[i * 3], S.p[i * 3 + 1], S.p[i * 3 + 2]];
+  for (let k = first; k < S.i.length; k += 3) {
+    const [a, b, c] = [S.i[k], S.i[k + 1], S.i[k + 2]], p = at(a), w = cross(add(at(b), p, -1), add(at(c), p, -1));
+    for (const i of [a, b, c]) for (let q = 0; q < 3; q++) N[S.same[i] * 3 + q] += w[q];
+  }
+  return i => { const s = S.same[i] * 3; return unit([N[s], N[s + 1], N[s + 2]]); };
+}
+/** The paste round a place p, looked at straight on: o = the way out, a, b = the two ways across. Gives a function of a step x along a and y along b:
+ * how high the paste is over p there, which way it faces, its place in the brush's picture, how far in from its rim and from the end of its strokes.
+ * Null where there is none. */
+function seen(S, first, last, face, { p, o, a, b }, reach) {
+  const T = [];
+  for (let k = first; k < last; k += 3) {
+    if ([0, 1, 2].some(q => Math.abs(S.p[S.i[k] * 3 + q] - p[q]) > reach + 1)) continue;
+    const [A, B, C] = [0, 1, 2].map(q => {
+      const i = S.i[k + q], r = [0, 1, 2].map(c => S.p[i * 3 + c] - p[c]); return { i, x: dot(r, a), y: dot(r, b), h: dot(r, o) };
+    }), det = (B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y);
+    if (det > 1e-7) T.push({ A, B, C, det });
+  }
+  return (x, y) => {
+    let best = null;
+    for (const { A, B, C, det } of T) {
+      const e = ((x - A.x) * (C.y - A.y) - (C.x - A.x) * (y - A.y)) / det, g = ((B.x - A.x) * (y - A.y) - (x - A.x) * (B.y - A.y)) / det;
+      if (e < -1e-4 || g < -1e-4 || e + g > 1.0001) continue;
+      const h = A.h + e * (B.h - A.h) + g * (C.h - A.h); if (!best || h > best.h) best = { h, e, g, i: [A.i, B.i, C.i] };
+    }
+    if (!best) return null; const { h, e, g, i } = best, w = [1 - e - g, e, g], sum = f => i.reduce((s, q, k) => s + f(q) * w[k], 0), F = i.map(face);
     return {
-      p: add(between(a.p, b.p, f), o, Z.mp_over_seam * Math.cos(seam)), o, v: [0, 1].map(x => mix(a.v[x], b.v[x], f)), rim: mix(a.rim, b.rim, f)
+      h, o: unit([0, 1, 2].map(q => F.reduce((s, f, k) => s + f[q] * w[k], 0))), u: sum(q => S.uv[q * 2]), v: sum(q => S.uv[q * 2 + 1]),
+      rim: sum(q => S.rim[q]), tip: sum(q => S.tip[q])
     };
-  } };
+  };
+}
+/** The higher one of two heights, with a soft hollow of about k where they meet. */
+const over = (a, b, k) => { const t = clamp(.5 + .5 * (b - a) / k, 0, 1); return mix(a, b, t) + k * t * (1 - t); };
+/** Paste heaped up on the paste round a place: its foot is the paste itself, with the same light and the same strokes, so that no outline shows, and
+ * it runs softly into whatever climbs beside it. at = { p, o, a, b } as above, see = that function, n = points round it. shape = how high it is, 0 to
+ * 1, so far out: [[inches, height] ...] from the foot in; way(c, f) = how much wider it is in the direction c, along and across, f high up; tint =
+ * one for each ring. top = how high it gets, core = how much of the middle keeps its width where there is little room. */
+function heap(S, { p, o, a, b }, see, n, shape, way, top, core, { close = true, tint = null } = {}) {
+  const k = SIZE.mt_hill_soft, C = Array.from({ length: n }, (_, j) => j / n * TAU),
+    put = (c, [r, f]) => { const [u, w] = way(c, f); return [Math.cos(c) * r * u, Math.sin(c) * r * w]; },
+    foot = C.map(c => put(c, shape[0])), size = foot.map(q => Math.hypot(...q)),
+    high = r => {
+      let i = 1; while (i < shape.length - 1 && shape[i][0] > r) i++; const [[u, f], [w, g]] = [shape[i - 1], shape[i]];
+      return mix(g, f, clamp((r - w) / (u - w), 0, 1));
+    };
+  // it draws in where the paste ends, and where that climbs higher than the heap
+  let far = foot.map(([x, y], j) => {
+    let t = .05;
+    for (let r = t; r <= size[j]; r += .02) {
+      const q = see(x * r / size[j], y * r / size[j]); if (!q || Math.min(q.rim, q.tip) < .14 || q.h > top + k) break; t = r;
+    }
+    return t;
+  });
+  for (let pass = 0; pass < 3; pass++) far = far.map((t, j) => Math.min(t, (far[(j + n - 1) % n] + 2 * t + far[(j + 1) % n]) / 4));
+  // how much it leans on something there: on the flat it is a hill, against a wall it only fills the corner
+  const wall = foot.map(([x, y], j) => soft(.45, .9, (see(x * far[j] / size[j], y * far[j] / size[j])?.h ?? 0) / top));
+  const ring = shape.map((s, i) => C.map((c, j) => {
+    let [x, y] = put(c, s); const l = Math.hypot(x, y), room = far[j], even = l * room / size[j],
+      w = mix(room < core ? even : l < core ? l : core + (l - core) * (room - core) / (size[j] - core), even, wall[j]);
+    x *= w / l; y *= w / l;
+    const g = i ? mix(s[1], high(w), wall[j]) : 0, q = see(x, y) || see(x * .9, y * .9) || see(0, 0),
+      hill = mix(q.h, Math.max(q.h, top), g), lean = i ? over(q.h, (top + k) * g - k, k) : q.h,
+      id = S.point(add(add(add(p, a, x), b, y), o, mix(hill, lean, wall[j])), q.u, q.v, tint?.[i] ?? 1);
+    S.rim[id] = q.rim + 34 * g; S.tip[id] = q.tip + 34 * g; if (!i) S.aim(id, q.o); return id;
+  }));
+  ring.forEach((A, i) => { const B = ring[i + 1]; if (B) for (let j = 0; j < n; j++) { const e = (j + 1) % n; S.quad(A[j], A[e], B[e], B[j]); } });
+  if (!close) return;
+  const q = see(0, 0), id = S.point(add(p, o, over(q.h, top, k)), q.u, q.v), A = ring[ring.length - 1]; S.rim[id] = S.tip[id] = 40;
+  for (let j = 0; j < n; j++) S.tri(A[j], A[(j + 1) % n], id);
 }
 /** The screws under the paste: soft low hills in it, no two alike, drawn out to the side the stroke ran to, with the lines of the brush going on over
- * them. On a few the brush wiped the paste so thin that corners of the head come through. list = the heads: { p: the middle, on: the sheet under it,
- * h: how far it stands out of that }. */
-function hills(S, run, list, seed) {
-  const d = dice(seed), n = 14, Z = SIZE, far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), R = Z.mt_hill;
-  list.forEach(({ p, h, on }, i) => {
-    // where in the paste the head is: first about, then closer and closer
-    let best = { d: 1.1 };
-    for (const q of run.at) for (const s of [0, 1]) if (far((s ? q.b : q.a)(.6)[0], p) < 1.6) for (let t = .2; t < 1.5; t += .06) {
-      const e = far((s ? q.b : q.a)(t)[0], p); if (e < best.d) best = { d: e, s, t, v: q.v };
-    }
-    if (best.v === undefined || run.spot(best.s, best.v, best.t).rim < Z.mt_hill_in) return; const { s } = best; let { v, t } = best;
-    for (let step = .12; step > .004; step /= 2) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const e = far(run.spot(s, v + a * step, t + b * step).p, p); if (e < best.d) { best.d = e; v += a * step; t += b * step; }
-    }
-    // up = how much higher than the paste round it the head stands; where the head shows, the paste lies aslant on it
-    const mid = run.spot(s, v, t), up = h - dot(add(mid.p, on, -1), mid.o), bare = i % Z.mt_bare === 2,
-      top = up + (bare ? -.004 : d.in(...Z.mt_hill_over)), way = d.sign(), wide = d.in(...Z.mt_hill_wide), tail = d.in(...Z.mt_hill_tail),
-      a = d.in(0, TAU), b = d.in(0, TAU), odd = c => Z.mt_hill_odd * (Math.cos(2 * c + a) + .7 * Math.cos(3 * c + b)),
-      put = (q, high, f) => { const id = S.point(add(q.p, q.o, high), ...q.v); S.rim[id] = q.rim + 34 * f; return id; };
-    const ring = R.map(([r, f], k) => Array.from({ length: n }, (_, j) => {
-      const c = j / n * TAU, l = Math.cos(c), w = r * wide * (1 + odd(c) * (k < R.length - 1 ? 1 : .4)), drawn = l * way > 0 ? 1 + tail * (1 - f) : 1,
-        q = run.spot(s, v + l * w * drawn, t + Math.sin(c) * w, .02 * k),
-        id = put(q, k ? f * (bare ? .9 * top + .035 * Math.cos(c + a) : top * d.in(.95, 1.04)) : -.006, f);
-      if (!k) S.aim(id, q.o); return id;
-    })), tip = put(run.spot(s, v + way * .03, t), top, 1), P = [ring[0][0], ring[0][1], ring[1][1]].map(k => S.p.slice(k * 3, k * 3 + 3)),
-      out = dot(cross(add(P[1], P[0], -1), add(P[2], P[0], -1)), mid.o) > 0, tri = (x, y, z) => out ? S.tri(x, y, z) : S.tri(x, z, y);
-    ring.forEach((A, k) => {
-      const B = ring[k + 1];
-      for (let j = 0; j < n; j++) {
-        const e = (j + 1) % n; if (B) { tri(A[j], A[e], B[e]); tri(A[j], B[e], B[j]); } else tri(A[j], A[e], tip);
-      }
-    });
+ * them. On a few the brush left the head standing out, with paste round it as high as its washer and a little more. list = the heads: { on: the
+ * sheet under the middle, o: the way out, a: the way the strokes run, h: how far it stands out }. first = where the paste under them begins. */
+function hills(S, first, list, seed) {
+  const d = dice(seed), Z = SIZE, face = ways(S, first), last = S.i.length;
+  list.forEach(({ on, o, a, h }, i) => {
+    const at = { p: on, o, a, b: cross(o, a) }, see = seen(S, first, last, face, at, 1.6), mid = see(0, 0);
+    if (!mid || Math.min(mid.rim, mid.tip) < Z.mt_hill_in) return;
+    const bare = i % Z.mt_bare === 2, way = d.sign(), wide = d.in(...Z.mt_hill_wide), tail = d.in(...Z.mt_hill_tail), k2 = d.in(0, TAU),
+      k3 = d.in(0, TAU), k6 = d.in(0, TAU), top = bare ? Math.max(mid.h + .012, h - Z.mt_bare_out) : h + d.in(...Z.mt_hill_over);
+    heap(S, at, see, 24, Z.mt_hill, (c, f) => {
+      // up on the head its six corners can still be told
+      const w = wide * (1 + Z.mt_hill_odd * (Math.cos(2 * c + k2) + .7 * Math.cos(3 * c + k3)) * (1 - .6 * f) + .05 * f * Math.cos(6 * c + k6));
+      return [w * (Math.cos(c) * way > 0 ? 1 + tail * (1 - f) : 1), w];
+    }, top, Z.mt_hill_core);
   });
 }
 /** Where two runs meet, their last points lie on each other: from now on both face the same way, and no seam shows. */
@@ -281,6 +340,15 @@ function weld(S, from) {
     if (was === undefined) seen.set(k, i); else if (S.same[i] === i) S.same[i] = S.same[was];
   }
 }
+/** Where the strokes run on over the end of what they close, ahead inches: there they end one by one, and the rim beside them stays wide inches off.
+ * way = the direction there, side = how much of it goes aside, v1 = how far along the stroke the edge is, first = beside a place with a plain rim. */
+const ending = (ahead, wide, way, side, v1, first) => {
+  // along the edge itself there is nothing to stop the brush: there they reach a little farther
+  ahead += SIZE.mp_end_edge * (1 - soft(0, .35, side)); const ea = Math.min(ahead / Math.max(.02, way[2]), wide / Math.max(.02, side));
+  return {
+    k: 0, ea, tip: t => first ? 2 : ahead - t * way[2], side: t => first ? ea - t : wide - t * side, ua: t => [v1 - t * way[2], -t * side]
+  };
+};
 const swing = (seed, [a, len], round = 0) => { const c = round ? Math.round(round / len) : 4096, n = noise(seed, c);
   return v => a * n(1.5, round ? v / round * c : v / len); };
 /** Which things make up a machine's outside: its cabinet and its doors. */
@@ -351,7 +419,7 @@ function supplyBand(S, b, coil, world, seed) {
       return {
         v, a: t => [on([b.joint - b.way * t, cy + q.y, cz + q.z], o), o],
           b: (t, lift = 0) => [b.face(b.joint + b.way * t, v, lift + .012 * soft(1, 1.4, t)), out],
-        ea, k: mix(1, .3, near), eb: SIZE.mj_edge + wb(v), c0: mix(.3, .2, near), ...up
+        ea, k: mix(1, .3, near), crest: up.high && !P[i].p ? SIZE.mp_over_corner : 0, eb: SIZE.mj_edge + wb(v), c0: mix(.3, .2, near), ...up
       };
     }); brushed(S, at, { seed, cove, flip: b.way < 0 });
   };
@@ -377,7 +445,8 @@ function returnBand(S, b, unitBox, world, seed) {
   // front: up the corner between the furnace's end and the return's face. Toward the top the brush draws in: it ends short of the furnace's screw
   for (const y of steps(yb + .3, yt - .03, fine)) {
     const q = put(flat([xf(y), y, zf], Z, NX), board(b.on(y), Z), fine, y < yt - 1.4 ? 1 : mix(.25, .99, (yt - y) / 1.4));
-    q.ea = mix(q.ea, SIZE.mj_ahead, soft(yt - 2, yt - .1, y));
+    // and no thin film lies over the small dark gap at the plate's end
+    q.ea = mix(q.ea, SIZE.mj_neck, soft(yt - 2, yt - .1, y)); q.snug = mix(1, 2.5, soft(yt - .9, yt - .4, y));
   }
   /* top: along the strip of board above the furnace. Where that is narrow the paste goes all the way up and over the edge, as no one leaves such a
    * strip bare */
@@ -395,24 +464,30 @@ function returnBand(S, b, unitBox, world, seed) {
   };
   const last = eb => { if (narrow) at[at.length - 1].eb = eb; };
   /* at the box's corners the paste turns from one face to the next: on the front and behind it fans out round the furnace's corner up to the box's
-   * own, where all three rims come together. g = how far it has turned up, 0 = along the joint's side, 1 = straight up. The strokes do not turn with
-   * it: on the furnace they run on along the top's joint, on the board on along the front's */
-  const fan = (front, g, o) => t => {
-    const [px, py] = add([x, yt, 0], turn(NX, Y, g), t); return [b.face(px, b.on(py, front), .006 * soft(1, 1.4, t)), o];
+   * own, where all three rims come together. g = how far it has turned up, 0 = along the joint's side, 1 = straight up, round = how far it has gone
+   * round the box's edge. The strokes do not turn with it: on the furnace they run on along the top's joint, on the board on along the front's */
+  const fan = (front, g, o, lead = 0, round = 0) => t => {
+    const [px, py] = add([x - J * r * lead * (1 - Math.sin(round)), yt, 0], turn(NX, Y, g), t),
+      p = b.face(px, b.on(py, front), .006 * soft(1, 1.4, t));
+    p[2] -= r * (1 - Math.cos(round)); return [round ? add(p, o, .01) : p, o];                      // a hair thicker, so that the edge stays covered
   }, tall = g => narrow ? mix(SIZE.mj_edge + wb(v), high - .07, soft(.25, 1, g)) : SIZE.mj_edge + wb(v), c1 = [x, yt, zf], c2 = [x, yt, zb],
-    v0 = v, v1 = v + 1.8;
+    v0 = v;
+  next(); at[0].ua = t => [v0 - t, 0];                                                             // the stroke up the corner ends at that edge
   for (const q of steps(1 / 16, 1, 1 / 16)) {
-    const a = soft(0, .3, q), f = soft(.25, 1, q), g = soft(0, .8, q), way = turn(Z, X, f), rise = turn(NX, Y, g), side = Math.abs(way[0]);
+    const a = soft(0, .3, q), f = soft(.25, 1, q), g = soft(0, .8, q), way = turn(Z, X, f), rise = turn(NX, Y, g), side = Math.abs(way[0]),
+      round = soft(.7, 1, q) * Math.PI / 2;
     Object.assign(put(
-      flat(c1, way, turn(NX, Y, a), q > .6 ? top : undefined),
-      q > .99 ? climb(zf - .03) : fan(true, g, turn(Z, X, soft(.7, 1, q))), .1125, .25
-    ), { ea: Math.min(SIZE.mj_ahead / Math.max(.02, way[2]), (SIZE.mj_edge + wa(v)) / Math.max(.02, side)), ua: t => [v1 - t * way[2], -t * side],
-      ub: q > .99 ? null : t => [v0 + t * rise[1], t * Math.abs(rise[0])] });
+      flat([x, yt, zf - r * (1 - Math.cos(round))], way, turn(NX, Y, a), q > .6 ? top : undefined),
+      q > .99 ? climb(zf - r) : fan(true, g, [J * Math.sin(round), 0, Math.cos(round)], a, round), .1125, 0
+    ), ending(SIZE.mj_ahead, SIZE.mj_edge + wa(v), way, side, v0, q < .1), {
+      ub: t => [v0 + t * rise[1], t * Math.abs(rise[0])]
+    });
     last(q > .99 ? e1 + SIZE.mj_corner : tall(g));
   }
-  next();
-  for (const z of steps(zf - .03, zb + .03, fine).slice(1)) {
-    put(flat([x, yt, z], X, Y, top), climb(z), fine, z < zf - 1.4 ? 1 : mix(.25, .99, (zf - z) / 1.4));
+  next(); rows.u0 = v0 - v;                                                                        // its picture goes on where the corner's ended
+  for (const z of steps(zf - r, zb + .03, fine).slice(1)) {
+    const q = put(flat([x, yt, z], X, Y, top), climb(z), fine, z < zf - 1.4 ? 1 : mix(.25, .99, (zf - z) / 1.4));
+    if (zf - z < 3) q.tip = () => SIZE.mj_ahead + zf - z;
     last(e1 + mix(SIZE.mj_corner, SIZE.mj_over + wb(v), soft(0, 1.8, Math.min(zf - z, z - zb))));
   }
   next();
@@ -489,7 +564,8 @@ function jointBand(S, world, L, id, seed) {
     v += dv; at.push({ v, a, b, ea: ea + wa(v) * (more.k ?? 1), eb: Z.mt_free + wb(v), c0: .3, ...more });
   }, lay = (c, d, o, lie = p => p) => t => [lie(add(c, d, t)), o], fine = Z.mt_step, corner = [x, yt, zf];
   // over the cut edge of a lap the paste is a little thicker, or the edge would come through
-  const lap = (c, o, lie) => t => [add(lie(add(c, AX, t)), o, Z.mt_lap_t * soft(Z.mt_lap - .02, Z.mt_lap - .2, t) * soft(.3, .7, t)), o];
+  const onlap = t => Z.mt_lap_t * soft(Z.mt_lap - .02, Z.mt_lap - .2, t) * soft(.3, .7, t),
+    lap = (c, o, lie) => t => [add(lie(add(c, AX, t)), o, onlap(t)), o];
   // the flush joint begins under the box and comes round its lower edge; the one in the corner begins at the bottom
   if (!deep) {
     for (const z of steps(zf - Z.mt_under, zf - .06, fine)) put(
@@ -502,7 +578,7 @@ function jointBand(S, world, L, id, seed) {
     const c = [x, y, zf], tight = deep ? soft(low - 1, low - .3, y) * (1 - soft(up + .3, up + 1, y)) : 1;
     // toward the top the brush draws in: past the corner it runs out soon
     if (deep) put(
-      fine, lay(c, F, X, fill), lay(c, X, F, front), mix(Z.mt_end, Z.mt_ahead, soft(yt - 1.8, yt - .1, y)),
+      fine, lay(c, F, X, fill), lay(c, X, F, front), mix(Z.mt_end, Z.mt_neck, soft(yt - 1.8, yt - .1, y)),
       { c0: .3, fill: Z.mt_fill, k: mix(1, .15, Math.max(tight, soft(yt - 1.8, yt, y))), step: lip(y),
         most: Math.min(mix(9, room - Z.vent_clear, tight), slot(y - .4), slot(y), slot(y + .4)) }
     );
@@ -510,10 +586,15 @@ function jointBand(S, world, L, id, seed) {
   }
   if (deep) {
     const n = 8, v1 = v + (n + 1) * .12;
+    // the sheet's own end lies under it there: the paste comes down from that step little by little
+    const down = p => {
+      const q = top(p), t = soft(0, Z.mt_down, p[2] - zf);
+      q[1] = mix(Math.max(q[1], top([p[0], p[1], zf - .3])[1]) + onlap(Math.abs(p[0] - x)), q[1], t); return q;
+    };
     for (const q of steps(0, 1, 1 / n)) {       // round the furnace's corner; the strokes run straight on, along the top's joint
       const way = turn(F, AX, soft(.2, 1, q)), side = Math.abs(way[0]);
-      put(.12, lay(corner, way, turn(X, Y, soft(0, .3, q)), q > .4 ? top : undefined), lay(corner, X, turn(F, Y, soft(.1, .9, q))), 0,
-        { k: .3, ea: Math.min(Z.mt_ahead / Math.max(.02, way[2]), Z.mt_lap / Math.max(.02, side)), ua: t => [v1 - t * way[2], -t * side] });
+      put(.12, lay(corner, way, turn(X, Y, soft(0, .3, q)), q > .4 ? down : undefined), lay(corner, X, turn(F, Y, soft(.1, .9, q))), 0,
+        ending(Z.mt_ahead, Z.mt_lap, way, side, v1, !q));
     }
   }
   const close = deep ? Z.mt_lap : free(yt - .06, Z.mt_post);
@@ -521,18 +602,21 @@ function jointBand(S, world, L, id, seed) {
     put(.04, lay(corner, AX, turn(F, Y, q)), lay(corner, X, turn(F, Y, q)), 0, { ea: close, k: .1, c0: .2 });
   }
   for (const z of steps(zf - .06, zb + .06, fine)) put(
-    fine, lap([x, yt, z], Y, top), lay([x, yt, z], X, Y, top), mix(close, Z.mt_lap, soft(.3, 1.9, zf - z)), { k: deep ? 1 : soft(0, 1.5, zf - z) }
+    fine, lap([x, yt, z], Y, top), lay([x, yt, z], X, Y, top), mix(close, Z.mt_lap, soft(.3, 1.9, zf - z)),
+    { k: deep ? 1 : soft(0, 1.5, zf - z), tip: deep && zf - z < 3 && (() => Z.mt_ahead + zf - z) }
   );
   for (const q of steps(0, 1, 1 / 4)) put(.04, lay([x, yt, zb], AX, turn(Y, BK, q)), lay([x, yt, zb], X, turn(Y, BK, q)), Z.mt_lap, { k: .3 });
   const slow = Z.mp_edge_step_far;
   for (const y of steps(yt - .06, yb + Z.mt_from, slow)) put(slow, lap([x, y, zb], BK, back), lay([x, y, zb], X, BK, back), Z.mt_lap);
-  const run = brushed(S, at, { seed, flip: s < 0, thick: Z.mt_t, cove: deep ? 4 : 2, open: [true, true] }), list = [];
+  const first = S.i.length, list = []; brushed(S, at, { seed, flip: s < 0, thick: Z.mt_t, cove: deep ? 4 : 2, open: [true, true] });
   /* the screws in it: its own, and the furnace's where it lies over them */
   for (const t of mine) for (const { p, lo, hi } of heads(t)) if (p[1] > yb + .1 && (t === T || deep)) {
-    const [on, k, out] = p[1] > yt ? [top(p), 1, hi] : p[2] < zb ? [back(p), 2, lo] : deep && p[2] > zf ? [end(p), 0, s > 0 ? hi : lo] : [];
-    if (on && Math.abs(out[k] - on[k]) > .03) list.push({ p, on, h: Math.abs(out[k] - on[k]) });
+    const [on, k, out, o] = p[1] > yt ? [top(p), 1, hi, Y] : p[2] < zb ? [back(p), 2, lo, BK]
+      : deep && p[2] > zf ? [end(p), 0, s > 0 ? hi : lo, X] : [];
+    // one that is farther off sits deep inside the furnace
+    const h = on && Math.abs(out[k] - on[k]); if (h > .03 && h < .3) list.push({ on, o, a: o === Y ? F : Y, h });
   }
-  hills(S, run, list, seed + 9);
+  hills(S, first, list, seed + 9);
   return { x, s, deep, yb, yt, zb, zf };
 }
 /** For the finger: thin plates over the paste beyond the transition's own box, so that a tap on it is a tap on the transition. */
@@ -570,14 +654,14 @@ function collarRing(S, b, J, seed) {
       }
     });
   }
-  brushed(S, at, { seed, round: long, flip: true, thick: SIZE.ms_t, lip: SIZE.ms_lip, every: 4 });
+  const first = S.i.length; brushed(S, at, { seed, round: long, flip: true, thick: SIZE.ms_t, lip: SIZE.ms_lip, every: 4 });
   /* round the damper's axle the brush left a little more: it climbs up its foot and lies dark against it */
-  const d = dice(seed + 9), n = 14, z = SIZE.damper_out, id = SIZE.foot_r.map((r, i) => Array.from({ length: n }, (_, j) => {
-    const c = j / n * TAU, q = r * (i > 3 ? 1 : d.in(.86, 1.16)), k = Math.round((.25 - Math.cos(c) * q / (SIZE.handle_r - .4) / TAU) * N),
-      [p] = at[k].b(z + Math.sin(c) * q), y = p[1] + SIZE.ms_t * .7 + SIZE.foot_h[i] * (i > 3 ? 1 : d.in(.8, 1.25));
-    return S.point([cx + Math.cos(c) * q, i ? y : p[1] - .01, cz + z + Math.sin(c) * q], c * r + 3, i * .1, [1, 1, .97, .8, .42][i]);
-  }));
-  for (let i = 1; i < id.length; i++) for (let j = 0; j < n; j++) { const e = (j + 1) % n; S.quad(id[i - 1][e], id[i - 1][j], id[i][j], id[i][e]); }
+  const d = dice(seed + 9), z = SIZE.damper_out, h = J.reach(z, 0) + J.sink(z),
+    foot = { p: [cx, cy + h, cz + z], o: [0, 1, 0], a: [1, 0, 0], b: [0, 0, -1] }, see = seen(S, first, S.i.length, ways(S, first), foot, 1),
+    mid = see(0, 0), k2 = d.in(0, TAU), k3 = d.in(0, TAU);
+  if (mid) heap(S, foot, see, 28, SIZE.foot, (c, f) => {
+    const w = 1 + (1 - f) * (.1 * Math.cos(2 * c + k2) + .08 * Math.cos(3 * c + k3)); return [w * (1.2 - .2 * f), w];
+  }, mid.h + SIZE.foot_h, .2, { close: false, tint: [1, 1, 1, .97, .8, .42] });
 }
 
 // ------------------------------------------------------------------------------------------------ collar, damper, tie

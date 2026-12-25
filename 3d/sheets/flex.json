@@ -1619,8 +1619,14 @@
   "thin_from": {"v": 1.15, "how": "unconfirmed", "doc": "TRY"},
   "liner_dent_gap_min": {"v": 0.45, "how": "unconfirmed", "doc": "TRY"},
   "liner_dent_gap_max": {"v": 1.75, "how": "unconfirmed", "doc": "TRY"},
-  "liner_bow_min": {"v": 0.1, "how": "unconfirmed", "doc": "TRY"},
-  "liner_bow_max": {"v": 0.2, "how": "unconfirmed", "doc": "TRY"},
+  "liner_bow_min": {"v": 0.2, "how": "unconfirmed", "doc": "TRY"},
+  "liner_bow_max": {"v": 0.5, "how": "unconfirmed", "doc": "TRY"},
+  "liner_lies": {"v": 2, "how": "unconfirmed", "doc": "TRY", "note": "how many of the pieces of the liner's edge are not pushed in and still lie round"},
+  "liner_bow_at_min": {"v": 0.32, "how": "unconfirmed", "doc": "TRY", "note": "where along a piece of the liner's edge it is pushed in most, 0 to 1"},
+  "liner_bow_at_max": {"v": 0.68, "how": "unconfirmed", "doc": "TRY"},
+  "liner_round_len": {"v": 1.2, "how": "unconfirmed", "doc": "TRY", "note": "how wide the few quite round corners of the liner's edge are"},
+  "liner_round_n": {"v": 3, "how": "unconfirmed", "doc": "TRY"},
+  "liner_round_reach": {"v": [0.4, 1.1], "how": "unconfirmed", "doc": "TRY", "note": "how far from such a corner that roundness goes, and where it is gone"},
   "liner_wave": {"v": 0.035, "how": "unconfirmed", "doc": "TRY"},
   "liner_wave_len": {"v": 1.1, "how": "unconfirmed", "doc": "TRY"},
   "fk_lean_len": {"v": 4.5, "how": "unconfirmed", "doc": "TRY"},
@@ -1728,7 +1734,7 @@
    "doc": "TRY"
   },
   "liner_soft": {
-   "v": 0.55,
+   "v": 0.7,
    "how": "unconfirmed",
    "doc": "TRY"
   },

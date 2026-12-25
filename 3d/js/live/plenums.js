@@ -7,7 +7,7 @@ const SIZE = {
     board_wave2_len: 4, crease_h: .015,
   wool_edge_wave: .02, wool_fuzz: .04, wool_fuzz_step: [.08, .2], wool_loose_len: .25, wool_loose_per_in: .5, seam_up: 1.0625, seam_gap: .03, ret_cap_t: 2,
     ret_cap_open_top_y: 6.25, hole_d: 7,
-  uc_leg: 1, uc_t: .0248, uc_r: .05, uc_lap: .3, uc_wave: [.014, 5],
+  uc_leg: 1, uc_t: .0248, uc_r: .05, uc_lap: .3, uc_wave: [.014, 5], uc_from: .15,
   blank_t: .03, blank_z1: 25.45, blank_in: .35, blank_lip: .95, blank_r: .08, blank_shut: .07, blank_screw_z: [22.4, 24.7], blank_screw_in: .25,
 };
 const WOOL = { dark: tone('#8d7a36', '#e4d47c'), pale: [1, 1, .95] };
@@ -205,7 +205,7 @@ function inside(b, S, cap, hole) {
   wall(X, Y, (x, y) => [x, cy + y, cz + w], true, hole && ((x, y) => Math.abs(x - hole) > half || Math.abs(y) > half));
   wall(X, Y, (x, y) => [x, cy + y, cz - w], false); wall(along(joint + way * cap), Z, (x, z) => [x, cy + h, cz + z], false);
   wall(X, Z, (x, z) => [x, cy - h, cz + z], true);
-  if (cap) S.sheet(Y.length, Z.length, (i, j) => [[end, cy + Y[i], cz + Z[j]], Z[j], Y[i]], { flip: way > 0 });      // the duct goes on: from inside the furnace nobody looks out of its cut end
+  S.sheet(Y.length, Z.length, (i, j) => [[end, cy + Y[i], cz + Z[j]], Z[j], Y[i]], { flip: way > 0 });      // the duct goes on: from inside the furnace or the coil nobody looks out of its cut end
   // round the hole, out to the square it sits in
   if (hole) S.sheet(4, 49, (i, j) => {
     const a = j / 48 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = half / Math.max(Math.abs(c), Math.abs(s)),
@@ -244,8 +244,8 @@ function closing(b, foil, wool, mat) {
 function channel(b, S, cap, seed) {
   const Z = SIZE, { O: { H, D }, joint, way, cy, cz } = b, T = Z.board_t, r = Z.uc_r, n = noise(seed), cut = cap ? Z.ret_cap_open_top_y : H - T,
     bend = [0, .33, .67, 1].map(q => q * Math.PI / 2), uneven = (a, k) => Z.uc_wave[0] * clamp(.6 + n(a / Z.uc_wave[1], k), 0, 1.6);
-  // one length seen from its end: e = how deep in the board, x = how far into the plenum
-  const row = [[.06, 0], [.5, 0], [1.2, 0], ...bend.map(a => [T + Z.uc_t - r + r * Math.sin(a), r * (1 - Math.cos(a))]), [T + Z.uc_t, .3],
+  // one length seen from its end: e = how deep in the board, x = how far into the plenum. It begins behind the paste, or its edge would cut through
+  const row = [[Z.uc_from, 0], [.5, 0], [1.2, 0], ...bend.map(a => [T + Z.uc_t - r + r * Math.sin(a), r * (1 - Math.cos(a))]), [T + Z.uc_t, .3],
     [T + Z.uc_t, Z.uc_leg], [T, Z.uc_leg]], A = steps(0, 1, 1 / 9);
   // at(a, e, x) = the place, a = along it; from, to = where it ends, e deep; lift = how much it lies over its neighbor
   const length = (at, from, to, lift, flip, k) => S.sheet(row.length, A.length, (i, j) => {

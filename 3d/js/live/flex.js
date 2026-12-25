@@ -29,7 +29,8 @@ const SIZE = {
     wool_over: .07,
     wool_folds: 7, wool_round: 112, wool_wander: .34, wool_least: .3, wool_bulge: .12, wool_roll: .045, wool_gap: .035, wool_past: .07,
     wool_tufts: 26, wool_tuft_n: 9, wool_tuft_len: [.05, .2], wool_loose: 160, wool_loose_len: [.08, .3], wool_loose_w: .0045,
-    liner_dent_n: 9, liner_dent_gap: [.45, 1.75], liner_dent_h: .4, liner_bow: [.1, .2], liner_wave: [.035, 1.1], liner_soft: .55,
+    liner_dent_n: 9, liner_dent_gap: [.45, 1.75], liner_dent_h: .4, liner_bow: [.2, .5], liner_bow_at: [.32, .68], liner_lies: 2,
+    liner_wave: [.035, 1.1], liner_soft: .7, liner_round: [1.2, 3], liner_round_reach: [.4, 1.1],
     wool_up: .35, mesh_round: 104, mesh_along: .203, mesh_far: 27500, tile_side: 17.279,
     liner_tile: 11.519, dw_tile_long: 10,
 };
@@ -442,24 +443,35 @@ function endGrain() {
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
-/** The liner's opening where it is cut: some nine pieces of film between the places where it holds, no two as long or pushed in as far, with soft
- * corners. How far out it is, f = the angle from the top. The wool and the film both end on this line. */
+/** The liner's opening where it is cut: some nine pieces of film between the places where it holds, no two as long or pushed in as far, a few of them
+ * still round, with soft corners. How far out it is, f = the angle from the top. The wool and the film both end on this line. */
 function opening(seed) {
-  const S = SIZE, n = S.liner_dent_n, N = 720, d = dice(seed), r = S.liner_d / 2, gap = Array.from({ length: n }, () => d.in(...S.liner_dent_gap)),
-    all = gap.reduce((a, b) => a + b, 0), deep = gap.map(() => d.in(.4, 1.7)), R = new Float32Array(N), from = d.in(0, N) | 0; let a = 0;
+  const S = SIZE, n = S.liner_dent_n, N = 720, d = dice(seed), own = dice(seed + 4), r = S.liner_d / 2, [short, longest] = S.liner_dent_gap,
+    gap = Array.from({ length: n }, () => d.in(short, longest)), all = gap.reduce((a, b) => a + b, 0), deep = gap.map(() => d.in(.4, 1.7)),
+    R = new Float32Array(N), from = d.in(0, N) | 0, every = Math.round(n / S.liner_lies), at = []; let a = 0;
   gap.forEach((g, q) => {
-    const h = g / all * Math.PI, i0 = Math.round(a / TAU * N), i1 = Math.round((a + 2 * h) / TAU * N); a += 2 * h;
-    // the wool pushes the middle of a piece in, a long one more than a short one
-    const [short, longest] = S.liner_dent_gap, bow = mix(...S.liner_bow, (g - short) / (longest - short));
+    const h = g / all * Math.PI, i0 = Math.round(a / TAU * N), i1 = Math.round((a + 2 * h) / TAU * N); a += 2 * h; at.push((i0 + from) % N);
+    // the wool pushes nearly every piece in, a long one more than a short one, and never quite in its middle
+    const push = (q + 2) % every ? 1 : 0, bow = push * mix(...S.liner_bow, (g - short) / (longest - short)),
+      lean = Math.log(.5) / Math.log(own.in(...S.liner_bow_at));
     for (let i = i0; i < i1; i++) {
-      const t = (i + .5 - i0) / (i1 - i0);
-      R[(i + from) % N] = r - Math.min(S.liner_dent_h, r * (1 - Math.cos(h) / Math.cos((2 * t - 1) * h)) * deep[q]) - bow * Math.sin(Math.PI * t);
+      const t = (i + .5 - i0) / (i1 - i0), dent = push * r * (1 - Math.cos(h) / Math.cos((2 * t - 1) * h)) * deep[q];
+      R[(i + from) % N] = r - Math.min(S.liner_dent_h, dent) - bow * Math.sin(Math.PI * t ** lean);
     }
   });
-  const w = Math.round(S.liner_soft / r / TAU * N / 2);
-  for (let pass = 0; pass < 2; pass++) {
-    const o = R.slice(); for (let i = 0; i < N; i++) { let s = 0; for (let k = -w; k <= w; k++) s += o[(i + k + N) % N]; R[i] = s / (2 * w + 1); }
-  }
+  const inch = N / TAU / r, soften = wide => {
+    const w = Math.round(wide * inch / 2); let o = R;
+    for (let pass = 0; pass < 2; pass++) o = o.map((_, i) => {
+      let s = 0; for (let k = -w; k <= w; k++) s += o[(i + k + N) % N]; return s / (2 * w + 1);
+    });
+    return o;
+  };
+  const [wide, some] = S.liner_round, crisp = soften(S.liner_soft), blunt = soften(wide), first = own() * n | 0,
+    round = Array.from({ length: some }, (_, k) => at[(first + Math.round(k * n / some)) % n]);
+  R.forEach((_, i) => {
+    const near = Math.min(...round.map(c => { const q = Math.abs(i - c); return Math.min(q, N - q); })) / inch;
+    R[i] = mix(blunt[i], crisp[i], soft(...S.liner_round_reach, near));
+  });
   const [high, long] = S.liner_wave, turns = Math.round(TAU * r / long), wave = noise(seed + 9, turns);
   R.forEach((x, i) => { R[i] = x + high * wave(i / N * turns, 0); });
   return f => { const x = (((f / TAU) % 1) + 1) % 1 * N, i = Math.floor(x); return mix(R[i % N], R[(i + 1) % N], x - i); };

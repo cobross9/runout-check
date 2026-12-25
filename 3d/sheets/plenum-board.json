@@ -1148,6 +1148,12 @@
    "how": "unconfirmed",
    "doc": "TRY"
   },
+  "mp_over_corner": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how much thicker the paste lies over the joint where it goes round the plenum's rounded edge above the lower coil case"
+  },
   "mp_uneven": {
    "v": 0.55,
    "how": "unconfirmed",
@@ -1358,27 +1364,42 @@
    "how": "unconfirmed",
    "doc": "TRY"
   },
-  "foot_r": {
+  "foot": {
    "v": [
-    0.4,
-    0.3,
-    0.22,
-    0.16,
-    0.12
+    [
+     0.44,
+     0
+    ],
+    [
+     0.34,
+     0.05
+    ],
+    [
+     0.26,
+     0.17
+    ],
+    [
+     0.2,
+     0.38
+    ],
+    [
+     0.16,
+     0.66
+    ],
+    [
+     0.12,
+     1
+    ]
    ],
    "how": "unconfirmed",
-   "doc": "TRY"
+   "doc": "TRY",
+   "note": "the paste round the damper's axle: inches out from it, and how high there, 0 to 1"
   },
   "foot_h": {
-   "v": [
-    0,
-    0.05,
-    0.08,
-    0.125,
-    0.18
-   ],
+   "v": 0.16,
    "how": "unconfirmed",
-   "doc": "TRY"
+   "doc": "TRY",
+   "note": "how high that paste climbs"
   },
   "mp_over_seam": {
    "v": 0.03,
@@ -1422,6 +1443,18 @@
    "how": "unconfirmed",
    "doc": "TRY"
   },
+  "mp_end": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how far apart the single brush lines end where a stroke runs out"
+  },
+  "mp_end_edge": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how much farther a stroke runs out right along an edge"
+  },
   "mp_pass": {
    "v": 1.05,
    "how": "unconfirmed",
@@ -1429,14 +1462,32 @@
    "note": "one pass of the brush"
   },
   "mj_ahead": {
-   "v": 0.6,
+   "v": 0.75,
    "how": "unconfirmed",
    "doc": "TRY"
   },
+  "mj_neck": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how wide the paste is at the furnace's end where it comes to the top"
+  },
   "mt_ahead": {
-   "v": 0.5,
+   "v": 0.8,
    "how": "unconfirmed",
    "doc": "TRY"
+  },
+  "mt_neck": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how wide the paste is at the furnace's end where it comes to the top"
+  },
+  "mt_down": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "over what length the paste comes down from the sheet's end onto the furnace's top"
   },
   "mt_under": {
    "v": 1,
@@ -1478,6 +1529,24 @@
    "how": "unconfirmed",
    "doc": "TRY",
    "note": "paste over a screw head: how far out, how high there (1 = its top)"
+  },
+  "mt_hill_core": {
+   "v": 0.24,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how much of a lump's middle keeps its width where there is little room"
+  },
+  "mt_hill_soft": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how round the hollow is where a lump leans on something"
+  },
+  "mt_bare_out": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how far a bare screw head stands out of the paste round it"
   },
   "mt_hill_wide_min": {
    "v": 0.78,
@@ -1590,6 +1659,12 @@
    "v": 5,
    "how": "unconfirmed",
    "doc": "TRY"
+  },
+  "uc_from": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how far in from the facing the channel's web begins: it stays behind the paste"
   },
   "blank_r": {
    "v": 0.08,
