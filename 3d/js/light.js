@@ -7,7 +7,7 @@ import { ease } from './motion.js';
 
 const PAGE = { dark: '#15171a', light: '#f7f5f1' };
 const MARKS = { dark: { attn: '#f2775f', missing: '#ef4d45', lit: '#9fd0ff' }, light: { attn: '#b4830c', missing: '#c23a2b', lit: '#2b7fd0' } };   // the app's own warning colors
-const LAMP = new THREE.Vector3(.52, .74, .56).normalize();     // where the work lamp hangs, seen from the equipment
+const LAMP = new THREE.Vector3(-.42, .62, .66).normalize();     // where the work lamp hangs, seen from the equipment
 const SOFT = 160;                                              // how many directions the soft shadows are worked out from
 const LAMP_SIZE = .085;                                        // its half width by its distance: how fast its shadows go soft
 const SKY = 6;                                                 // how strong the attic's light is
@@ -22,7 +22,7 @@ export class Look {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 4, 1500);
     this.surfaces = new Surfaces(r);
-    this.key = new THREE.DirectionalLight('#ffefd9', 2.6); this.key.castShadow = true; this.key.shadow.mapSize.set(4096, 4096); this.key.shadow.normalBias = .05;
+    this.key = new THREE.DirectionalLight('#ffefd9', 3.3); this.key.castShadow = true; this.key.shadow.mapSize.set(4096, 4096); this.key.shadow.normalBias = .05;
     this.key.layers.enableAll(); this.scene.add(this.key, this.key.target);
     this.world = null; this.lay = []; this.shadowKey = '';
     /* depth of a faded thing first, so that only its nearest surface shows, not everything behind it */
@@ -41,7 +41,7 @@ export class Look {
   /** The attic, ready for mirroring at every roughness. The work lamp is not in it: its light, its gleam and its shadows come from the lamp itself. */
   surroundings() {
     const room = this.room = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(500, 64, 32), new THREE.MeshBasicMaterial({ map: this.sky, side: THREE.BackSide, toneMapped: false }));
-    ball.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 d=normalize(vDir);diffuseColor.rgb=texture2D(map,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb;').replace('#include <common>', '#include <common>\nvarying vec3 vDir;');
+    ball.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 d=normalize(vDir);diffuseColor.rgb=texture2D(map,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb;float g=max(0.,-d.y);vec2 q=d.xz/max(g,.02)*30.;diffuseColor.rgb+=mix(vec3(.60,.46,.31),vec3(.76,.73,.69),smoothstep(38.,60.,abs(q.y)))*.1/(1.+dot(q,q)/20000.)*smoothstep(0.,.08,g);').replace('#include <common>', '#include <common>\nvarying vec3 vDir;');
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir=position;'); };
     const sheet = (w, h, dir, far, color, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(...dir).normalize().multiplyScalar(far); m.lookAt(0, 0, 0); room.add(m); };
     room.add(ball);
@@ -120,6 +120,7 @@ export class Look {
     for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(s.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, -v.z); z1 = Math.max(z1, -v.z); }
     Object.assign(s, { left: x0, right: x1, bottom: y0, top: y1, near: Math.max(1, z0 - 5), far: z1 + 5 }); s.updateProjectionMatrix();
     const A = this.surfaces.all; A.uLamp.value.set(1 / (x1 - x0), 1 / (y1 - y0), s.far - s.near, LAMP_SIZE); A.uLampAxes.value.setFromMatrix4(s.matrixWorldInverse);
+    { const D = Math.max(150, R * 1.5), m = this.world.lampAt || c; A.uPool.value.set(m.x + LAMP.x * D, m.y + LAMP.y * D, m.z + LAMP.z * D, D); }
     this.renderer.shadowMap.needsUpdate = true;
   }
 

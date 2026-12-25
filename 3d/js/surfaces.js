@@ -13,10 +13,10 @@ const HERE = new URL('../surfaces/', import.meta.url).href;
    dust   how much dust lies on its upward faces;  smudge = how uneven its shine is;  fins = to the inch, drawn as lines */
 const LUMBER = [185, 158, 130], PLY = [202, 175, 136], OSB = [187, 151, 113], GRAY = [160, 160, 160], ZINC = [113, 115, 115];
 export const SURFACES = {
-  paint: { c: 'job', r: .4, m: 0, n: ['leather-n', .24], tile: 4, dust: .36, smudge: .3 },   // baked enamel over a fine leather grain
+  paint: { c: 'job', r: .36, m: 0, n: ['leather-n', .13], tile: 2.4, dust: .34, smudge: .3 },
   embossed: { c: 'job', r: .44, m: 0, n: ['leather-n', .5], tile: 4, dust: .42, smudge: .22 },
   galv: { c: '#c6d0da', r: .29, m: .9, map: ['galv-c', ZINC, .13], n: ['galv-n', .09], rm: ['galv-r', .5, .28], tile: 7, dust: .06, smudge: .46 },
-  galvold: { c: '#adb6bf', r: .42, m: .82, map: ['galv-c', ZINC, .13], n: ['galv-n', .14], rm: ['galv-r', .5, .3], tile: 8, dust: .15, smudge: .5 },
+  galvold: { c: '#adb6bf', r: .42, m: .82, map: ['galv-c', ZINC, .2], n: ['galv-n', .18], rm: ['galv-r', .5, .3], tile: 8, dust: .15, smudge: .5 },
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
   alum: { c: '#d6d9db', r: .42, m: .88, n: ['alum-n', .3], rm: ['alum-r', .47, .8], tile: 9, dust: .3, smudge: .3 },
   stainless: { c: '#cfc9c2', r: .35, m: .94, rm: ['alum-r', .47, .4], tile: 9, dust: .2, smudge: .4 },
@@ -39,7 +39,7 @@ export const SURFACES = {
   foiltape: { c: '#e2e5e7', r: .25, m: 1, n: ['foilsoft-n', .3], tile: 13, dust: .2, smudge: .3 },
   fiber: { c: '#d8c78a', r: .95, m: 0, map: ['fiberboard-c', GRAY, .9], n: ['fiberboard-n', 1.2], tile: 7, dust: .2, smudge: 0 },
   fluff: { c: '#e6e1d7', r: 1, m: 0, map: ['fiberboard-c', GRAY, .7], n: ['fiberboard-n', 1.6], tile: 6, dust: .1, smudge: 0 },
-  liner: { c: '#303136', r: .92, m: 0, map: ['fiberboard-c', GRAY, .7], n: ['fiberboard-n', .8], tile: 7, dust: .3, smudge: 0 },
+  liner: { c: '#2b2c30', r: .9, m: 0, n: ['web-n', .22, 1.6], dust: .16, smudge: 0 },
   wood: { c: '#d9bd92', r: .72, m: 0, map: ['lumber-c', LUMBER, 1], n: ['lumber-n', .6], rm: ['lumber-r', .68, .5], tile: 19.7, turn: 1, dust: .3, smudge: .1 },
   osb: { c: '#c6a779', r: .74, m: 0, map: ['osb-c', OSB, 1], n: ['osb-n', .7], rm: ['osb-r', .58, .4], tile: 66, dust: .35, smudge: .1 },
   plywood: { c: '#cfb085', r: .74, m: 0, map: ['plysheet-c', PLY, 1, [96, 48]], n: ['woodfiber-n', .55, 9], dust: .35, smudge: .1 },   // one whole 4 x 8 ft sheet: u along its 96 inches
@@ -49,13 +49,16 @@ export const SURFACES = {
   glow: { c: '#b9b4ab', r: .8, m: 0, dust: 0, smudge: .2 },
   gasket: { c: '#55565a', r: .95, m: 0, n: ['fiberboard-n', .5], tile: 5, dust: .2, smudge: 0 },
   glass: { c: '#9fb3b8', r: .08, m: 0, dust: .2, smudge: .3 },
-  facing: { c: '#dcdfe1', r: .27, m: 1, n: ['facing-n', .2, [7.464, 8]], dust: .9, smudge: .35 },            // duct board outside: foil on paper with glass threads between them; u along the box
-  facetape: { c: '#e2e5e7', r: .2, m: 1, n: ['tape-n', .2, [12, 3]], dust: .85, smudge: .3 },                // foil tape rubbed down on it; v across its 3 inches
-  boardwool: { c: '#ded096', r: .95, m: 0, map: ['boardwool-c', [206, 188, 125], .9, [6, 2.5]], n: ['boardwool-n', .14, [6, 2.5]], dust: .1, smudge: 0 },   // its cut edge; u along the wall
+  facing: { c: '#dcdfe1', r: .27, m: 1, n: ['facing-n', .2, [7.464, 8]], dust: .9, smudge: .1 },        // duct board's foil, glass threads under it
+  facetape: { c: '#e6e8ea', r: .28, m: 1, n: ['tape-n', .333, [12, 3]], dust: .85, smudge: .15 },       // foil tape rubbed down; v across it
+  // duct board's cut edge; u along the wall
+  boardwool: { c: '#e6d88a', r: .95, m: 0, map: ['boardwool-c', [212, 197, 118], .9, [6, 2.5]], n: ['boardwool-n', .16, [6, 2.5]], dust: .06, smudge: 0 },
   boardmat: { c: '#4a443d', r: .95, m: 0, n: ['boardwool-n', .3, [6, 2.5]], dust: .3, smudge: 0 },           // the dark skin inside
-  jacket: { c: '#dcdcd9', r: .21, m: 1, n: ['jacket-n', .25, 11.519], dust: .6, smudge: .3 },                // flex duct outside; u along the duct, three pictures round 11 inches
+  jacket: { c: '#dcdcd9', r: .16, m: 1, n: ['jacket-n', .4, 17.279], dust: .6, smudge: .3 },            // flex duct's film; twice round 11 inches
+  // the pink wool in a flex duct, cut; u round the ring. Both its pictures belong to other surfaces
+  ductwool: { c: '#f6cdc6', r: 1, m: 0, map: ['boardwool-c', [212, 197, 118], .8, [3, 1.25]], n: ['fiberboard-n', .8, 5], dust: 0, smudge: 0 },
   flexliner: { c: '#1a1b1d', r: .2, m: 0, dust: .1, smudge: .3 },                                            // its inner film
-  paste: { c: '#b0aea7', r: .62, m: 0, n: ['paste-n', .15, [12, 4]], dust: .4, smudge: .1 },                  // brushed duct mastic; u along the stroke
+  paste: { c: '#cfccc5', r: .62, m: 0, n: ['paste-n', .55, [12, 4]], dust: .3, smudge: .1 },            // brushed duct mastic; u along the stroke
   web: { c: '#2b2a25', r: .72, m: 0, n: ['web-n', .8, 1.75], dust: .5, smudge: .1 },                         // woven strap; u along it
   block: { c: '#ffffff', r: .7, m: 0, dust: 0, smudge: 0 },
 };
@@ -72,7 +75,9 @@ export class Surfaces {
     /* numbers every surface shares */
     this.all = {
       uDirt: { value: this.level },                   // r large uneven shine, g fine dust, b scratches and specks
-      uSky: { value: null }, uSkyDim: { value: 1 },   // the surroundings, for the soft light, also where a probe does the reflections
+      uSky: { value: null }, uSkyDim: { value: .72 }, uPool: { value: new THREE.Vector4(0, 0, 0, 0) },   // where the lamp hangs and how far off: things nearer to it are brighter
+      uWhite: { value: new THREE.Vector3(.98, 1, 1.035) },          // evens out the warm attic, as a camera does, so that light gray stays gray
+        // the surroundings, for the soft light, also where a probe does the reflections
       uDust: { value: new THREE.Color('#a79c8c') }, uDusty: { value: 1 },
       uBack: { value: new THREE.Color() },            // the page behind, as shown on the screen
       uEdge: { value: new THREE.Vector4(0, 0, 1e6, 1e6) },   // where the piece of floor fades out: middle x, z and half width, half depth
@@ -133,13 +138,14 @@ varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;`;
 
 const FRAG = `
 varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;
-uniform vec4 uSurface, uState, uMark, uEdge, uTone; uniform vec2 uRough; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
+uniform vec4 uPool; uniform vec3 uWhite; uniform vec4 uSurface, uState, uMark, uEdge, uTone; uniform vec2 uRough; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
 uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn, uFew;
 float skyHere = 1., skyBaked = 1.;`;
 
 /* The lamp is not a point: its shadows are sharp where things touch and go soft with distance. First look how far off the things in the way are,
    then blend over a width that fits. The surface's own slope is taken along, so that nothing shades itself. */
 const LAMP = `
+float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w > 0. ? uPool.w * uPool.w / dot(d, d) : 1.; }      // it hangs near: what is closer to it is brighter
 float lampShadow(sampler2D map, vec4 c) {
   vec3 p = c.xyz / c.w; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;
   vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22);
@@ -152,7 +158,7 @@ float lampShadow(sampler2D map, vec4 c) {
     if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
   }
   if (hit < .5) { float g = (p.z - texture2D(map, p.xy).r) * uLamp.z - bias; if (g <= 0.) return 1.; way = g; hit = 1.; }
-  float w = clamp(way / hit * uLamp.w, .045, wide), s = 0.;
+  float dot_ = 1. / (uLamp.x * float(textureSize(map, 0).x)), w = clamp(way / hit * uLamp.w, max(.045, 1.7 * dot_), wide), s = 0.;
   for (float i = 0.; i < B; i++) {
     float r = sqrt((i + .5) / B) * w, a = i * 2.3999632 + turn + 1.7; vec2 o = vec2(cos(a), sin(a)) * r;
     s += step((p.z - texture2D(map, p.xy + o * uLamp.xy).r) * uLamp.z + dot(slope, o) - bias, 0.);
@@ -176,7 +182,7 @@ function patch(sh, faded, fins) {
   put('fragmentShader', 'shadowmap_pars_fragment', LAMP);
   // the lamp's gleam: as wide as the lamp is, not a dot
   sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'float rough_ = material.roughness; material.roughness = min(1., sqrt(rough_ * rough_ + .05));\n'
-    + THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, 'lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] )') + '\nmaterial.roughness = rough_;');
+    + THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, 'lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] )') + '\nmaterial.roughness = rough_;');
   // the picture's pattern round the surface's own color and roughness
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
@@ -193,15 +199,16 @@ function patch(sh, faded, fins) {
   skyHere = min(baked, soft);
   vec3 wn = transformNormalByInverseViewMatrix(normal, viewMatrix);
   vec3 q = vAt * .031;
-  vec3 big = (abs(wn.y) > .7 ? texture2D(uDirt, q.xz) : abs(wn.x) > .7 ? texture2D(uDirt, q.zy) : texture2D(uDirt, q.xy)).rgb;
+  vec3 k3 = pow(abs(wn), vec3(5.)); k3 /= k3.x + k3.y + k3.z;
+  vec3 big = texture2D(uDirt, q.xz).rgb * k3.y + texture2D(uDirt, q.zy).rgb * k3.x + texture2D(uDirt, q.xy).rgb * k3.z;
   vec3 fine = texture2D(uDirt, vAt.xz * .19 + .37).rgb;
   float up = smoothstep(.45, .97, wn.y);
   vec3 near = texture2D(uDirt, vAt.xz * .071 + .13).rgb;
-  float d = uDusty * uSurface.x * up * (.5 + .3 * big.r + .35 * near.r) * (.4 + 1.05 * fine.g);
+  float d = uDusty * uSurface.x * up * (.62 + .16 * big.r + .26 * near.r) * (.45 + .95 * fine.g);
   d += uDusty * uSurface.x * .16 * big.r * (1. - skyBaked);          // a little of it in the corners
-  d = clamp(d, 0., .85);
+  float own = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), pale = smoothstep(.015, .22, own); d = clamp(d * mix(.42, 1., pale), 0., .85);
   roughnessFactor = clamp(roughnessFactor * (1. + uSurface.y * (mix(big.r, near.r, .5) - .5) * .9 + uSurface.y * (big.b - .5) * .5), .04, 1.);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uDust, d);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(uDust, vec3(.2126, .7152, .0722))), uDust, mix(.35, 1., pale)), d);
   roughnessFactor = mix(roughnessFactor, .96, min(1., d * mix(1.35, .45, metalnessFactor))); metalnessFactor *= 1. - min(1., d);      // between the grains a dusty metal still mirrors
 }`);
   if (fins) put('fragmentShader', 'emissivemap_fragment', FINS);
@@ -221,7 +228,7 @@ function patch(sh, faded, fins) {
   put('fragmentShader', 'opaque_fragment', `
 {
   float rim = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 2.2);
-  outgoingLight *= 1. + .28 * uLit;
+  outgoingLight *= uWhite * (1. + .28 * uLit);
   float lum = dot(outgoingLight, vec3(.2126, .7152, .0722));
   outgoingLight = mix(outgoingLight, uMark.rgb * (.35 + .9 * lum), uMark.w * (.34 + .4 * rim));
   outgoingLight += uTouchColor * uTouch * (.05 + .3 * rim);
