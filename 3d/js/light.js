@@ -49,6 +49,7 @@ export class Look {
     const sheet = (w, h, dir, far, color, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(...dir).normalize().multiplyScalar(far); m.lookAt(0, 0, 0); room.add(m); };
     room.add(ball);
     sheet(230, 120, [-.75, .42, .8], 210, '#eef1fb', .62); sheet(150, 90, [.55, .30, 1], 230, '#fff0dd', .42);      // two pale sheets behind the viewer, as a photographer hangs them, so that metal has something to mirror
+    sheet(150, 110, [-.42, -.04, 1], 235, '#f2f1ee', .3);      // at eye height, for upright doors
     sheet(210, 80, [-.1, .55, -1], 230, '#ecebe8', .45); sheet(26, 200, [.12, .55, -1], 215, '#fff', .012); sheet(150, 150, [1, .12, -.5], 230, '#ecebe8', .24);      // one behind the units with a dark upright before it, for the tops; one at the far right, for the plates that face that way
     for (const [w, d] of [[30, [.17, -.02, 1]], [26, [-.30, 0, 1]], [40, [-.95, 0, .8]], [40, [.8, 0, .7]]]) sheet(w, 700, d, 205, '#fff', .012);                  // and dark uprights between them: bare metal runs from nearly black to nearly white
     this.envMap?.dispose(); this.envMap = new THREE.PMREMGenerator(this.renderer).fromScene(room, .012, 1, 1000, { size: 256 });      // a touch soft, so that the grain of the roof boards does not streak the foil

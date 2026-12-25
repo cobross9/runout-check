@@ -29,6 +29,7 @@ export const SURFACES = {
   diecast: { c: '#b4b6b8', r: .48, m: .85, n: ['peel-n', .2], tile: .25, dust: .25, smudge: .2 },   // small die castings: a gas valve's body
   black: { c: '#1d1e20', r: .46, m: 0, n: ['foam-n', .12], tile: 4, dust: .5, smudge: .35 },
   plastic: { c: '#ffffff', r: .42, m: 0, n: ['plastic-n', .4], tile: 12, dust: .35, smudge: .25 },
+  foam: { c: '#34383d', r: .8, m: 0, n: ['foam-n', .5], tile: 5, dust: .4, smudge: .1 },      // the foam round a suction line
   rubber: { c: '#26272a', r: .78, m: 0, n: ['foam-n', .6], tile: 5, dust: .5, smudge: .1 },
   wire: { c: '#ffffff', r: .48, m: 0, dust: .25, smudge: .1 },
   hose: { c: '#ffffff', r: .4, m: 0, dust: .3, smudge: .1 },
@@ -40,22 +41,23 @@ export const SURFACES = {
   braze: { c: '#a39c90', r: .55, m: .8, n: ['mastic-n', .5], tile: 2, dust: .1, smudge: .5 },
   fin: { c: '#c6cacd', r: .5, m: .55, dust: 0, smudge: 0, fins: 14 },
   pcb: { c: '#2c6a49', r: .42, m: 0, dust: .3, smudge: .1 },
-  label: { c: '#ffffff', r: .46, m: 0, dust: .25, smudge: .15 },
+  label: { c: '#ffffff', r: .36, m: 0, n: ['wrinkle-n', .1], tile: 3, dust: .3, smudge: .3 },
   foil: { c: '#dcdfe1', r: .34, m: .9, n: ['foil-n', .38], tile: 26, dust: .3, smudge: .3 },
   foiltape: { c: '#e2e5e7', r: .25, m: 1, n: ['foilsoft-n', .3], tile: 13, dust: .2, smudge: .3 },
   fiber: { c: '#cdbb86', r: .95, m: 0, map: ['fiberboard-c', GRAY, .9], n: ['fiberboard-n', 1.2], tile: 7, dust: .2, smudge: 0 },
   fluff: { c: '#e6e1d7', r: 1, m: 0, map: ['fiberboard-c', GRAY, .7], n: ['fiberboard-n', 1.6], tile: 6, dust: .1, smudge: 0 },
-  liner: { c: '#2b2c30', r: .9, m: 0, n: ['web-n', .22, 1.6], dust: .16, smudge: 0 },
+  liner: { c: '#2b2c30', r: .9, m: 0, n: ['web-n', .22, 1.6], dust: .3, smudge: 0 },
   wood: { c: '#d9bd92', r: .72, m: 0, map: ['lumber-c', LUMBER, 1], n: ['lumber-n', .6], rm: ['lumber-r', .68, .5], tile: 19.7, turn: 1, dust: .3, smudge: .1 },
   osb: { c: '#c6a779', r: .74, m: 0, map: ['osb-c', OSB, 1], n: ['osb-n', .7], rm: ['osb-r', .58, .4], tile: 66, dust: .35, smudge: .1 },
   plywood: { c: '#cfb085', r: .74, m: 0, map: ['plysheet-c', PLY, 1, [96, 48]], n: ['woodfiber-n', .55, 9], dust: .35, smudge: .1 },   // one whole 4 x 8 ft sheet: u along its 96 inches
   drywall: { c: '#d8d5cd', r: .8, m: 0, n: ['drywall-n', .6], tile: 36, dust: .3, smudge: 0 },
   mastic: { c: '#9b9d9e', r: .62, m: 0, n: ['mastic-n', 1.2], rm: ['mastic-r', .51, .6], tile: 9, dust: .2, smudge: .2 },
+  enamel: { c: '#ffffff', r: .24, m: 0, dust: .15, smudge: .1 },      // plain and glossy: vinyl sleeves, varnished windings
   porcelain: { c: '#ece8de', r: .35, m: 0, dust: .15, smudge: .1 },
   glow: { c: '#b9b4ab', r: .8, m: 0, dust: 0, smudge: .2 },
   gasket: { c: '#55565a', r: .95, m: 0, n: ['fiberboard-n', .5], tile: 5, dust: .2, smudge: 0 },
   glass: { c: '#9fb3b8', r: .08, m: 0, dust: .2, smudge: .3 },
-  facing: { c: '#e6e8ea', r: .21, m: .97, n: ['facing-n', .26, [7.464, 8]], dust: .35, smudge: .3, wave: .08, fade: 80 },        // duct board's foil, glass threads under it
+  facing: { c: '#e6e8ea', r: .26, m: .95, n: ['facing-n', .26, [7.464, 8]], dust: .35, smudge: .3, wave: .045, fade: 80 },        // duct board's foil, glass threads under it
   facetape: { c: '#e6e8ea', r: .24, m: 1, n: ['tape-n', .333, [12, 3]], dust: .35, smudge: .15, wave: .08 },       // foil tape rubbed down; v across it
   // duct board's cut edge; u along the wall
   boardwool: { c: '#f0df90', glow: .5, r: .95, m: 0, map: ['boardwool-c', [214, 199, 121], 1.5, [6, 2.5]], n: ['boardwool-n', .42, [6, 2.5]], dust: .06, smudge: 0 },
