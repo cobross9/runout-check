@@ -10,7 +10,7 @@ const CLEAR = 9, TIGHT = 4.5;        // inches the eye keeps from the equipment,
 const FLOOR = 9;                     // inches the eye keeps above the attic floor
 const WHEEL = 16;                    // how quick a wheel's zoom follows, like SPEED
 const AHEAD = .9, ROUND = 2.6;       // how far ahead of a spin the eye looks for something in its way: seconds, but no more than so many radians
-const START = { wide: { az: .42, el: .33 }, tall: { az: .7, el: .5 } }, LOOK = { unit: { az: .12, el: .16 }, coil: { az: .3, el: .16 } };   // from where: everything; one open unit (the coil from farther right, past the vent pipe)
+const START = { wide: { az: .42, el: .33 }, tall: { az: .7, el: .5 }, attic: { az: .95, el: .95 } }, LOOK = { unit: { az: .12, el: .16 }, coil: { az: .3, el: .16 } };   // from where: everything; one open unit (the coil from farther right, past the vent pipe)
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
@@ -66,8 +66,8 @@ export class Stage {
   view(b) {
     if (b.at === 'own') return b.view;
     const { w, h, edge: e } = this, wide = w > h;
-    if (b.at === 'start') return this.fit(this.boxes, wide ? START.wide : START.tall, [.035 * w, e.t + 84, .035 * w, e.b + 84]);
-    return this.fit([this.units[b.at].box], LOOK[b.at] || LOOK.unit, wide ? [.15 * w, e.t + 96, .15 * w, e.b + 84] : [.07 * w, .16 * h, .07 * w, .16 * h]);
+    if (b.at === 'start') return this.fit(this.boxes, wide ? START.wide : !Object.keys(this.units).length ? START.attic : START.tall, [.035 * w, e.t + 84, .035 * w, e.b + 84]);
+    return this.fit([this.units[b.at].box], LOOK[b.at] || LOOK.unit, wide ? [.15 * w, Math.max(e.t, 40) + 96, .15 * w, e.b + 84] : [.07 * w, .16 * h, .07 * w, .16 * h]);
   }
 
   /** The nearest view from this side with all the boxes inside the free part of the screen. free: points kept clear left, above, right, below. */
@@ -83,7 +83,7 @@ export class Stage {
 
   /** Sends the view there. It glides from wherever it is, however it is moving. */
   go(base = this.base) {
-    this.loose(); this.base = base; this.hand = false; const v = this.view(base);
+    this.loose(); this.base = base; this.hand = this.flicking = false; const v = this.view(base);
     for (const k in this.V) { const n = this.V[k]; n.w = SPEED.view; n.to = k === 'az' ? n.x + Math.atan2(Math.sin(v.az - n.x), Math.cos(v.az - n.x)) : v[k]; }
   }
   /** There at once: another picture, the device was turned, or a picture for a test. */
@@ -260,9 +260,12 @@ function slices({ pts, I, n: corners, min, max }) {
 export class Fingers {
   constructor(stage, ask) { this.stage = stage; this.ask = ask; this.on = new Map(); this.trail = []; stage.moved = () => ask.moved(); }
 
+  /** Does this touch belong to the one finger there, for a pinch? To one that has just come, or that moves; not to one that only rests there, like the thumb of the hand that holds the iPad. */
+  pairs(e) { return !e.isPrimary && this.on.size > 0 && (this.on.size > 1 || this.spinning || e.timeStamp - this.since < 300); }
+
   /** quiet: this touch has done something already (it closed the menu); it may still spin or pinch, but it is no tap. */
   down(e, quiet = false) {
-    const { stage, on } = this, x = e.clientX, y = e.clientY; if (e.isPrimary && on.size) this.drop();      // a first finger while others still count: their end never arrived
+    const { stage, on } = this, x = e.clientX, y = e.clientY; if (on.size && (e.isPrimary || this.thumb(e.timeStamp))) this.drop();      // a first finger while others still count: their end never arrived
     if (on.size >= 2) return;                     // a third finger changes nothing
     on.set(e.pointerId, [x, y]);
     if (on.size === 2) { this.moved = true; this.ask.off(); if (!stage.fixed) { const m = this.middle(); stage.hold(m[0], m[1]); this.spread = m[2]; } return; }
@@ -291,9 +294,12 @@ export class Fingers {
       const T = this.trail, a = T[0], z = T[T.length - 1], rest = Math.max(0, e.timeStamp - z[0] - 16), s = (z[0] - a[0] + rest) / 1000;      // a finger that rests before it lifts flicks less, and soon not at all
       const v = e.type === 'pointerup' && s > .004 && rest < 90 ? [(z[1] - a[1]) / s, (z[2] - a[2]) / s] : [0, 0]; stage.spinEnd(...(Math.hypot(...v) > 60 ? v : [0, 0]));
     }
-    this.ask.off(); if (!this.moved && e.type === 'pointerup') this.ask.tap(this.what);
+    this.ask.off(); if (!this.moved && e.type === 'pointerup' && !this.thumb(e.timeStamp)) this.ask.tap(this.what);
     this.ask.moved();
   }
+
+  /** Is the one finger there the thumb of the hand that holds the iPad? It has rested at the very edge for a while: no half of a pinch, and no tap when it lifts. */
+  thumb(time) { const [x, y] = this.from, { w, h } = this.stage; return !this.moved && time - this.since > 400 && Math.min(x, y, w - x, h - y) < 28; }
 
   /** The page went out of sight: no finger counts any more. */
   drop() { for (const id of [...this.on.keys()]) this.up({ pointerId: id, type: 'pointercancel', timeStamp: 0 }); }

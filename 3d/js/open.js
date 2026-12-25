@@ -45,11 +45,11 @@ export class Flow {
   /** The three choices are for what sits inside a unit; anything else only has a name. */
   get choices() { return this.picked?.kind === 'in'; }
 
-  /** Good, Needs attention or Missing for the picked part. Good takes the mark out again. */
-  choose(v) {
+  /** Good, Needs attention or Missing for the picked part. Good takes the mark out again. quiet: put back as it was, without lighting up. */
+  choose(v, quiet = false) {
     const t = this.picked; if (!this.choices) return;
     if (v === 'ok') delete this.S.bStat[t.mark]; else this.S.bStat[t.mark] = v;
-    t.touch.set(.6); t.touch.to = 0; this.apply();
+    if (!quiet) t.touch.set(.6); t.touch.to = 0; this.apply();
   }
   /** Read back from S.bStat every time. A cabinet can share its name there with a part inside (the coil), so it never shows a mark itself. */
   mark(t) { const v = t.kind === 'in' || t.kind === 'rest' ? this.S.bStat[t.mark] : ''; return v === 'attn' || v === 'missing' ? v : 'ok'; }

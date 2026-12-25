@@ -18,7 +18,7 @@ const lap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) *
 
 export class Labels {
   constructor(root, picker, flow, stage) {
-    this.root = root; this.picker = picker; this.flow = flow; this.stage = stage; this.tags = []; this.titles = []; this.dots = []; this.early = []; this.todo = [];
+    this.root = root; this.picker = picker; this.flow = flow; this.stage = stage; this.tags = []; this.titles = []; this.dots = []; this.early = []; this.todo = []; this.turn = 0;
     this.lines = add(root, 'svg', 'lines'); this.low = add(root, 'div'); this.cards = [0, 1].map(() => new Card(root)); this.card = this.cards[0];
   }
 
@@ -28,10 +28,11 @@ export class Labels {
     this.lines.replaceChildren(); this.low.replaceChildren(); this.from = null; this.todo = []; for (const c of this.cards) { c.a.set(0); c.key = ''; }
     const n = (w = 14, eps = .05) => new Num(0, w, eps), alpha = () => n(SPEED.fade, .003);
     this.dots = Object.values(world.units).map(unit => { const el = add(this.low, 'i', 'dot'), box = add(el, 'svg'); box.setAttribute('viewBox', '0 0 20 20'); return { unit, el, sign: add(box, 'path'), a: alpha() }; });
+    this.deep = world.things.filter(t => t.id === 'hx' && t.kind === 'in').map(thing => { const el = add(this.low, 'i', 'dot'), box = add(el, 'svg'); box.setAttribute('viewBox', '0 0 20 20'); return { thing, el, sign: add(box, 'path'), a: alpha(), at: null }; });
     this.titles = Object.values(world.units).map(unit => { const el = add(this.low, 'div', 'title'); el.textContent = unit.name; return { unit, el, a: alpha(), up: n() }; });
     this.tags = world.things.filter(t => t.name && t.kind !== 'door').map(thing => {
       const el = add(this.low, 'div', 'tag'), g = add(this.lines, 'g'), halo = add(g, 'path', 'halo'), line = add(g, 'path'), dot = add(g, 'circle'); el.textContent = thing.name; dot.setAttribute('r', 3.5);
-      return { thing, el, g, halo, line, dot, a: alpha(), x: n(), y: n(), sx: n(), gx: n(), end: [n(14, .004), n(14, .004), n(14, .004)], at: null, way: 'over', row: 0 };
+      return { thing, el, g, halo, line, dot, a: alpha(), x: n(), y: n(), sx: n(), gx: n(), end: [n(14, .004), n(14, .004), n(14, .004)], at: null, way: 'over', row: 0, turn: 0 };
     });
     for (const t of [...this.tags, ...this.titles]) t.w = Math.ceil(t.el.offsetWidth);
     this.full = this.card.measure(null); this.only = new Map(world.things.filter(t => t.name).map(t => [t, this.card.measure(t.name)]));
@@ -41,7 +42,7 @@ export class Labels {
   size(w, h, edge, corner) { this.w = w; this.h = h; this.from = null; this.corner = corner; this.area = { l: EDGE + edge.l, t: EDGE + Math.max(edge.t, 40), r: w - EDGE - edge.r, b: h - EDGE - edge.b }; }
 
   /** Every picture. now: the camera as it is; goal: the camera of where the view is going (the same when a hand moves it). */
-  draw(now, goal) { this.drawCards(goal); this.drawDots(now); this.drawNames(now, goal, false); this.drawTitles(goal); }
+  draw(now, goal) { this.drawCards(goal); this.drawDots(now); this.drawDeep(now, goal); this.drawNames(now, goal, false); this.drawTitles(goal); }
   /** The view has come to rest: the names are laid out once more from nothing, so that they never depend on how the view got here. True while there is more to do. */
   rest(now) { this.drawNames(now, now, true); return this.todo.length > 0; }
 
@@ -112,7 +113,19 @@ export class Labels {
   drawDots(now) {
     for (const d of this.dots) {
       const v = this.flow.alarm(d.unit.id); d.a.to = v ? 1 : 0; if (v && d.v !== v) { d.v = v; d.el.dataset.v = v; d.sign.setAttribute('d', SIGN[v]); } if (!d.a.x && !d.a.to) { show(d.el, 0); continue; }
-      const b = d.unit.box, c = b.getCenter(new THREE.Vector3()), half = (b.max.z - b.min.z) / 2, [x, y] = this.picker.screen({ x: c.x, y: b.max.y, z: c.z + half * clamp((now.position.z - c.z) / half / 2, -1, 1) }, now); show(d.el, d.a.x, x, y);
+      const b = d.unit.box, c = b.getCenter(new THREE.Vector3()), half = (b.max.z - b.min.z) / 2, mid = o => (o.box.min.x + o.box.max.x) / 2, hit = this.flow.all.things.find(t => t.kind === 'in' && t.unit === d.unit.id && this.flow.mark(t) === d.v), doors = d.unit.doors;
+      if (hit && doors.length) c.x = mid(doors.reduce((a, o) => Math.abs(mid(o) - mid(hit)) < Math.abs(mid(a) - mid(hit)) ? o : a));      // over the door to take off for it
+      const [x, y] = this.picker.screen({ x: c.x, y: b.max.y, z: c.z + half * clamp((now.position.z - c.z) / half / 2, -1, 1) }, now); show(d.el, d.a.x, x, y);
+    }
+  }
+  /** The same dot on a part that its own unit hides even with the doors off: the heat exchanger behind its plate. It stands where the line of that part's name ends. */
+  drawDeep(now, goal) {
+    const { st } = this.flow;
+    for (const d of this.deep) {
+      const t = d.thing, m = isOpen(st, t.unit) && !st.part ? this.flow.mark(t) : 'ok', v = m === 'ok' ? null : m; d.a.to = v ? 1 : 0; if (v && d.v !== v) { d.v = v; d.el.dataset.v = v; d.sign.setAttribute('d', SIGN[v]); }
+      if (v && !d.at) { const net = this.picker.net(t, st, goal); if (net) { const by = this.picker.spot(net); d.at = this.picker.exact(net) || by; } }
+      if (!d.at || !d.a.x && !d.a.to) { if (!d.a.x) d.at = null; show(d.el, 0); continue; }
+      const [x, y] = this.picker.screen(d.at, now); show(d.el, d.a.x * ease((this.flow.all.units[t.unit].open.x - .3) / .5), x + 12, y);      // a little aside: the gas pipe's elbow ends there
     }
   }
 
@@ -122,17 +135,15 @@ export class Labels {
 
   drawNames(now, goal, atRest) {
     const { st, picked } = this.flow, state = [st.names, st.open, st.see].join(), from = goal.matrixWorld.elements; if (!st.names) { this.todo = []; if (!this.tags.some(t => t.a.x || t.a.to || t.shown)) return; }
-    const same = this.from?.every((v, i) => Math.abs(v - from[i]) < .002), hand = this.stage.hand && !atRest && !same, fresh = state !== this.state || !hand && !same; let looks = 2;      // same: laid out for this very view already
+    const same = this.from?.every((v, i) => Math.abs(v - from[i]) < .002), hand = this.stage.hand && !atRest && !same, fresh = state !== this.state || !hand && !same;      // same: laid out for this very view already
     if (st.names && (fresh || hand || this.todo.length)) {
-      const L = [];
-      for (const t of this.tags) {
-        if (!this.wanted(t.thing)) continue;
-        /* a name's line ends where the part can really be seen. By hand it keeps its place on the part while that shows, and only a few are looked for again in one picture */
-        if (fresh) { t.net = this.picker.net(t.thing, st, goal); t.at = t.net && this.picker.spot(t.net); }
-        else if (hand && looks && !(t.at && this.picker.shows(t.thing, t.at, st, goal))) { looks--; const net = this.picker.net(t.thing, st, goal); this.end(t, net && this.picker.spot(net, t.way)); }
-        if (t.at) L.push(t);
+      const all = this.tags.filter(t => this.wanted(t.thing));
+      if (fresh) for (const t of all) { t.net = this.picker.net(t.thing, st, goal); t.at = t.net && this.picker.spot(t.net); }
+      /* a name's line ends where the part can really be seen. By hand it keeps its place on the part while that shows. Few are looked for again in one picture, more would hold it up: two whose place went out of sight, or by turns one of those that have none */
+      else if (hand) for (const t of all.filter(t => !t.at || !this.picker.shows(t.thing, t.at, st, goal)).sort((a, b) => !a.at - !b.at || a.turn - b.turn).filter((t, i) => i < (t.at ? 2 : 1))) {
+        t.turn = ++this.turn; const net = this.picker.net(t.thing, st, goal, true); this.end(t, net && this.picker.spot(net, t.way));
       }
-      this.lay(L, goal, hand, fresh); this.live = new Set(L);
+      const L = all.filter(t => t.at); this.lay(L, goal, hand, fresh); this.live = new Set(L);
     }
     if (fresh) this.from = [...from]; else if (hand) this.from = null; this.state = state;
     const c = this.card, over = picked && c.a.to ? [c.x - 6, c.y - 6, c.x + c.w + 6, c.y + c.h + 6] : null;
@@ -156,12 +167,12 @@ export class Labels {
   /** Next to the equipment, never on it: over and under it. No line crosses another, or another name. */
   lay(L, cam, hand, fresh) {
     const { st, all } = this.flow, unit = all.units[st.open], E = [1e9, 1e9, -1e9, -1e9], end = (t, p) => { this.end(t, p); [t.px, t.py] = this.picker.screen(p, cam); };
-    for (const t of unit ? [unit.cabinet] : this.tags.map(t => t.thing).filter(t => t.kind !== 'in')) { const R = this.picker.rect(t, cam); E[0] = Math.min(E[0], R[0]); E[1] = Math.min(E[1], R[1]); E[2] = Math.max(E[2], R[2]); E[3] = Math.max(E[3], R[3]); }
+    for (const t of unit ? [unit.cabinet] : this.tags.map(t => t.thing).filter(t => t.kind !== 'in')) { const R = this.picker.rect(t, cam, !unit); E[0] = Math.min(E[0], R[0]); E[1] = Math.min(E[1], R[1]); E[2] = Math.max(E[2], R[2]); E[3] = Math.max(E[3], R[3]); }
     for (const t of L) [t.px, t.py] = this.picker.screen(t.at, cam);
     this.roof = E[1];                                                                        // the upper edge of it all, names included
     const ways = ['over', 'under']; if (fresh || hand) this.sides(L, E, ways, cam, hand);
     if (fresh) for (const t of L) end(t, this.picker.spot(t.net, t.side)); if (fresh || hand) this.todo = hand ? [] : [...L];      // now that its side is known: nearer to that edge, for a short line
-    const until = performance.now() + 4; while (this.todo.length && !fresh && performance.now() < until) { const t = this.todo.shift(); end(t, this.picker.exact(t.net)); }      // then, a few in each picture, by the real shapes
+    const until = performance.now() + 4; while (this.todo.length && !fresh && performance.now() < until) { const t = this.todo.shift(), p = this.picker.exact(t.net, L.filter(o => o !== t && !this.todo.includes(o)).map(o => [o.px, o.py])); if (p) end(t, p); else { t.at = null; L.splice(L.indexOf(t), 1); } }      // then, a few in each picture, by the real shapes: one that something hides after all goes
     const place = () => { for (const way of ways) this.rows(L.filter(t => t.side === way), way, E, !!unit); }; place();
     if (!hand) for (const over = new Set(); ;) {                                             // a line up and a line down that cross: the one that minds less goes to the other side
       let pair = null; for (const a of L) for (const b of L) if (!pair && a.side === ways[0] && b.side === ways[1] && cross(a, b)) pair = [a, b].filter(t => !over.has(t)); if (!pair?.length) break;

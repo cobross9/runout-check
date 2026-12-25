@@ -74,13 +74,18 @@ function setSee(on) { flow.see(on); $('menu').querySelector('[data-switch=see]')
 /* The finger's own place decides, not the element the browser names: near a button that would be the button. */
 const within = (e, x, y, more = 0) => { const r = e.getBoundingClientRect(); return x >= r.left - more && x <= r.right + more && y >= r.top - more && y <= r.bottom + more; };
 const pressed = new Map(), press = (id, el) => { pressed.set(id, el); el.classList.add('down'); };
-let menuOpen = false, saidAt = 0, saidDo = null, before = null;
+const PAIR = 200;                    // ms between the two fingers of a pinch, at most
+let menuOpen = false, saidAt = 0, saidDo = null, before = null, chose = null;
 
 function touch(e) {
   if (!world) return;
   const b = before; before = e;                                               // a tap on the iPad's trackpad can arrive twice, as a mouse and as a finger: the second one is no tap
   if (b && b.pointerId !== e.pointerId && b.pointerType !== e.pointerType && e.timeStamp - b.timeStamp < 120 && Math.hypot(e.clientX - b.clientX, e.clientY - b.clientY) < 8) return;
-  const x = e.clientX, y = e.clientY, id = e.pointerId, other = e.button > 0; let quiet = false;
+  if (fingers.pairs(e)) { fingers.down(e); return; }                          // the second finger of a pinch, whatever it lands on
+  if (chose && !e.isPrimary && e.timeStamp - chose.at < PAIR) {               // so was the first one, though it landed on the choices beside the part: what it chose is taken back
+    const { t, v, last } = chose; chose = null; if (t === flow.picked && flow.choices && flow.mark(t) !== v) flow.choose(v, true); fingers.down(last, true); fingers.down(e); wake(); return;
+  }
+  chose = null; const x = e.clientX, y = e.clientY, id = e.pointerId, other = e.button > 0; let quiet = false;
   if (!other) {
     if (!$('note').hidden && within($('note'), x, y) && e.timeStamp - saidAt > 400) { press(id, $('note')); saidDo(); return; }
     for (const b of [$('names'), $('menuButton')]) if (within(b, x, y, 5)) { press(id, b); act(b); return; }
@@ -90,7 +95,7 @@ function touch(e) {
     showMenu(false); quiet = true;                                            // a touch beside the menu closes it, and may go on as a spin or a pinch
   }
   const v = !other && !quiet && labels.choiceAt(x, y, e.timeStamp);
-  if (v) { if (v !== 'card') { flow.choose(v); wake(); } return; }
+  if (v) { chose = { at: e.timeStamp, last: e, t: flow.picked, v: flow.mark(flow.picked) }; if (v !== 'card') { flow.choose(v); wake(); } return; }
   fingers.down(e, quiet);
 }
 
@@ -109,8 +114,8 @@ function showMenu(on) { menuOpen = on; $('menu').classList.toggle('on', on); $('
 function listen() {
   const on = (kind, f) => addEventListener(kind, f, { passive: false });
   on('pointerdown', e => { const t = performance.now(), n = drawn, was = { moving: !resting && !sharp, sharpening: !resting && !!sharp }; if (e.pointerType === 'mouse') try { canvas.setPointerCapture(e.pointerId); } catch { /* it is gone already */ } touch(e); if (MEASURE) touches.push({ t: e.timeStamp, n, ...was, handler: performance.now() - t }); });
-  on('pointermove', e => fingers.move(e));
-  for (const k of ['pointerup', 'pointercancel']) on(k, e => { pressed.get(e.pointerId)?.classList.remove('down'); pressed.delete(e.pointerId); fingers.up(e); });
+  on('pointermove', e => { if (chose?.last.pointerId === e.pointerId) chose.last = e; fingers.move(e); });
+  for (const k of ['pointerup', 'pointercancel']) on(k, e => { pressed.get(e.pointerId)?.classList.remove('down'); pressed.delete(e.pointerId); if (chose?.last.pointerId === e.pointerId) chose = null; fingers.up(e); });
   on('wheel', e => { e.preventDefault(); if (menuOpen && within($('menu'), e.clientX, e.clientY)) return; if (fingers.on.size) return; stage.roll(e); wake(); });
   for (const k of ['gesturestart', 'gesturechange', 'gestureend']) on(k, e => e.preventDefault());
   for (const k of ['touchstart', 'touchmove', 'contextmenu', 'dblclick', 'selectstart', 'dragstart']) on(k, e => { if (e.cancelable) e.preventDefault(); });   // the browser's own scrolling, zooming, text picking and long-press menu
@@ -140,9 +145,9 @@ const frames = n => new Promise(done => { const f = () => n-- > 0 ? requestAnima
 async function load(id) {
   const mine = ++turn; loading++; $('wait').classList.remove('off');
   try {
-    const next = new World(), job = await build(next, id); if (mine !== turn) { next.clear(); drop(next.see); return; }
+    const next = new World(), job = await build(next, id); if (mine !== turn) { next.empty(); drop(next.see); return; }
     const old = world; look.use(next); picker.world(next); flow.world(next, job.S); labels.world(next); world = next; house = id; size(); stage.world(next, picker.shapes);
-    if (old) { old.clear(); drop(old.see); }
+    if (old) { old.empty(); drop(old.see); }
     for (const b of $('menu').querySelectorAll('[data-house]')) b.setAttribute('aria-checked', b.dataset.house === id);
     $('menu').querySelector('[data-switch=see]').hidden = !Object.keys(next.units).length;      // plain blocks have no cabinet to look into
     grain = 0; spans = []; stage.place(); look.warm(); labels.warm(true); $('menu').classList.add('warm'); await frames(3); labels.warm(false); $('menu').classList.remove('warm');   // every state is drawn once now, so that nothing has to be made at the first touch

@@ -82,10 +82,10 @@ export class Picker {
     return [a, b, c, d];
   }
 
-  /** What of the thing can really be seen from there: a net of points of the screen, each with its depth and how far inside it lies; null when nothing of it can. */
-  net(t, st, cam = this.cam) {
+  /** What of the thing can really be seen from there: a net of points of the screen, each with its depth and how far inside it lies; null when nothing of it can. quick: a coarse one only, which may miss a small or nearly hidden part. */
+  net(t, st, cam = this.cam, quick = false) {
     const R = this.rect(t, cam), a = Math.max(2, R[0]), b = Math.max(2, R[1]), c = Math.min(this.w - 2, R[2]), d = Math.min(this.h - 2, R[3]); if (a >= c || b >= d) return null;
-    for (const n of [9, 21]) {
+    for (const n of quick ? [9] : [9, 21]) {
       const hits = [], px = i => a + (c - a) * (i + .5) / n, py = j => b + (d - b) * (j + .5) / n, shown = new Set();
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const own = t.kind === 'cabinet' ? 1 : this.depthOf(t, px(i), py(j), cam); if (!own || this.seen(px(i), py(j), st, cam) !== t) continue;
@@ -105,16 +105,17 @@ export class Picker {
     const at = { x: 0, y: 0 }; for (const k of ['x', 'y']) { const all = L.map(p => p[k]), mid = all.reduce((s, v) => s + v, 0) / all.length, to = side === (k === 'x' ? 'left' : 'over') ? Math.min(...all) : side === (k === 'x' ? 'right' : 'under') ? Math.max(...all) : mid; at[k] = (mid + to) / 2; }
     for (const p of L) p.score = p.room - .12 * Math.hypot(p.x - at.x, p.y - at.y); L.sort((a, b) => b.score - a.score); return this.point(L[0], cam);
   }
-  /** The same by the real shapes, some milliseconds each: best where the part fills the place, less on a thin tube, or on a bare plate of its unit right in front of it. Call it after spot(). */
-  exact({ t, st, cam, L }) {
-    let end = L[0], most = -1e9;
+  /** The same by the real shapes, some milliseconds each: best where the part fills the place, less on a thin tube, or on a bare plate of its unit right in front of it; null when none of them shows it. Call it after spot(). taken: the places on the screen where other names' lines end already. */
+  exact({ t, st, cam, L }, taken = []) {
+    let end = null, most = -1e9;
     for (const p of L.slice(0, 40)) {
       if (p.score + 25 <= most) break; let depth = this.bare(t, p.x, p.y, st, cam), good = 25;
       if (depth) good = [[7, 0], [-7, 0], [0, 7], [0, -7]].reduce((s, [u, v]) => s + (this.bare(t, p.x + u, p.y + v, st, cam) ? 5 : 0), 5);
       else { const o = !st.see && this.seen(p.x, p.y, st, cam, this.real); if (o?.kind !== 'cabinet' || o.unit !== t.unit || p.depth - this.at > 1.5) continue; depth = this.at; good = 12; }
+      if (taken.some(([u, v]) => Math.hypot(p.x - u, p.y - v) < 26)) good -= 40;
       if (p.score + good > most) { most = p.score + good; end = { x: p.x, y: p.y, depth }; }
     }
-    return this.point(end, cam);
+    return end && this.point(end, cam);
   }
   point({ x, y, depth }, cam) { this.sight(x, y, cam); return new THREE.Vector3(...this.O).addScaledVector(new THREE.Vector3(...this.D), depth); }
   /** How deep the thing itself, as it is drawn, lies there; 0 when it does not, or when something else is drawn before it. */
