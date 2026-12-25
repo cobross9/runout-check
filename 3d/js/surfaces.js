@@ -16,6 +16,7 @@ export const SURFACES = {
   paint: { c: 'job', r: .36, m: 0, n: ['leather-n', .13], tile: 2.4, dust: .34, smudge: .3 },
   embossed: { c: 'job', r: .44, m: 0, n: ['leather-n', .5], tile: 4, dust: .42, smudge: .22 },
   galv: { c: '#c6d0da', r: .29, m: .9, map: ['galv-c', ZINC, .13], n: ['galv-n', .09], rm: ['galv-r', .5, .28], tile: 7, dust: .06, smudge: .46 },
+  galvnew: { c: '#d2dce6', r: .14, m: 1, map: ['galv-c', ZINC, .10], n: ['galv-n', .05], rm: ['galv-r', .5, .35], tile: 7, dust: .22, smudge: .25 },   // thin new sheet, the drain pan's
   galvold: { c: '#adb6bf', r: .42, m: .82, map: ['galv-c', ZINC, .2], n: ['galv-n', .18], rm: ['galv-r', .5, .3], tile: 8, dust: .15, smudge: .5 },
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
   alum: { c: '#d6d9db', r: .42, m: .88, n: ['alum-n', .3], rm: ['alum-r', .47, .8], tile: 9, dust: .3, smudge: .3 },
@@ -221,6 +222,7 @@ function patch(sh, faded, fins) {
 {
   float o = mix(.035, 1., skyHere), nv = saturate(dot(geometryNormal, geometryViewDir));
   reflectedLight.indirectDiffuse *= o;
+  reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * (1. - metalnessFactor) * vec3(1., .96, .9) * .25 * o);      // a white thing in the shade is gray, not brown
   float so = saturate(pow(nv + o, exp2(-16. * material.roughness - 1.)) - 1. + o);
   reflectedLight.indirectSpecular *= mix(so, 1., uState.w * .35);
 }`);

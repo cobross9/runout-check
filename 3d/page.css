@@ -1,0 +1,99 @@
+/* The little there is on the screen besides the model: two round buttons, the menu, names, the three choices, a message.
+   Colors, corners and letters are the app's own (css/app.css). Nothing in here takes a touch by itself: js/main.js goes by the finger's own
+   place, because a browser gives a touch that lands near a button to that button. */
+:root{
+  color-scheme:light;
+  --page:#f7f5f1;--panel:#ffffff;--glass:rgba(255,255,255,.95);--ink:#171a1f;--ink2:#4b525c;--muted:#6d747e;--quiet:rgba(23,26,31,.05);--hair:rgba(23,26,31,.1);
+  --accent:#b8791a;--accent-ink:#ffffff;--good:#1f8a4c;--warn:#b4830c;--bad:#c23a2b;--mark-ink:#ffffff;--leader:#171a1f;
+  --lift:0 0 0 .5px rgba(30,24,12,.09),0 1px 2px rgba(30,24,12,.07),0 6px 14px -4px rgba(30,24,12,.13),0 18px 38px -14px rgba(30,24,12,.26);
+  --lift-low:0 0 0 .5px rgba(30,24,12,.14),0 1px 3px rgba(30,24,12,.12);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#15171a;--panel:#1b2027;--glass:rgba(27,32,39,.95);--ink:#edf0f3;--ink2:#a9b2be;--muted:#8a94a1;--quiet:rgba(255,255,255,.055);--hair:rgba(255,255,255,.09);
+  --accent:#e9aa3e;--accent-ink:#1b1205;--good:#a9b2be;--warn:#f2775f;--bad:#ef4d45;--mark-ink:#14100e;--leader:#edf0f3;
+  --lift:0 0 0 .5px rgba(255,255,255,.12),0 2px 4px rgba(0,0,0,.34),0 14px 30px -10px rgba(0,0,0,.7);
+  --lift-low:0 0 0 .5px rgba(255,255,255,.16),0 1px 4px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--page);color:var(--ink);font:500 16px/1.25 "Manrope",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#over,#corner,#menu,#speed,#note,#wait,#edge{pointer-events:none}
+[hidden]{display:none!important}
+button{appearance:none;-webkit-appearance:none;margin:0;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;touch-action:none}
+svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---- the two round buttons: clear of the home bar and of the screen's round corners ---- */
+#corner{position:fixed;right:calc(env(safe-area-inset-right,0px) + 24px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;gap:12px;z-index:3}
+#corner button{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--glass);box-shadow:var(--lift);color:var(--ink)}
+#corner svg{width:30px;height:30px;stroke-width:1.75}
+#corner .cross{display:none}
+#corner [aria-expanded="true"] .cross{display:block}
+#corner [aria-expanded="true"] .bars{display:none}
+#corner [aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+#corner .down{background:var(--panel);box-shadow:var(--lift-low)}
+#corner .down[aria-pressed="true"]{background:var(--accent)}
+
+/* ---- the menu ---- */
+#menu{position:fixed;right:calc(env(safe-area-inset-right,0px) + 24px);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);width:316px;padding:8px;border-radius:22px;background:var(--glass);box-shadow:var(--lift);opacity:0;visibility:hidden;z-index:3}
+#menu.on{opacity:1;visibility:visible}
+#menu>div+div{margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)}
+#menu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:8px 14px;border-radius:14px;font-weight:600;font-size:17px}
+#menu .down{background:var(--quiet)}
+#menu small{display:block;margin-top:2px;font-weight:500;font-size:13.5px;color:var(--muted)}
+#menu [role="radio"] svg{width:24px;height:24px;stroke-width:2.3;color:var(--accent);opacity:0}
+#menu [role="radio"][aria-checked="true"] svg{opacity:1}
+#menu i{flex:none;width:52px;height:32px;border-radius:16px;background:var(--hair);box-shadow:inset 0 0 0 1px var(--hair);transition:background-color .12s}
+#menu i::before{content:"";display:block;width:26px;height:26px;margin:3px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .12s}
+#menu [aria-checked="true"] i{background:var(--accent)}
+#menu [aria-checked="true"] i::before{transform:translateX(20px)}
+#build{margin:8px 0 0;padding:11px 14px 6px;border-top:1px solid var(--hair);font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---- the picked part: its name and the three choices, big enough for a glove ---- */
+#over{position:fixed;inset:0;overflow:hidden;z-index:2}
+#over .card,#over .tag,#over .title,#over .dot{position:absolute;left:0;top:0;opacity:0;visibility:hidden;will-change:transform,opacity}
+.card{display:grid;gap:5px;width:216px;padding:7px;border-radius:21px;background:var(--glass);box-shadow:var(--lift)}
+.card b{padding:8px 11px 7px;font-weight:650;font-size:17.5px;letter-spacing:-.01em}
+.card button{display:flex;align-items:center;gap:12px;height:60px;padding:0 15px;border-radius:14px;background:var(--quiet);font-weight:600;font-size:17px}
+.card svg{flex:none;width:24px;height:24px;stroke-width:2.5}
+.card [data-v="ok"]{--c:var(--good)}.card [data-v="attn"]{--c:var(--warn)}.card [data-v="missing"]{--c:var(--bad)}
+.card svg{color:var(--c)}
+.card [aria-pressed="true"]{background:var(--c);color:var(--mark-ink);font-weight:700}
+.card [aria-pressed="true"] svg{color:inherit}
+.card.only{width:max-content;padding:0;border-radius:14px}
+.card.only b{padding:11px 16px}
+.card.only button{display:none}
+
+/* ---- the open unit's name, the dots, all the names ---- */
+.title{padding:0 14px;height:34px;border-radius:12px;background:var(--glass);box-shadow:var(--lift-low);font-weight:650;font-size:16px;line-height:34px;white-space:nowrap}
+.dot{--c:var(--warn);width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2.5px var(--page),0 0 0 6px color-mix(in srgb,var(--c) 34%,transparent),0 0 16px 3px color-mix(in srgb,var(--c) 60%,transparent)}
+.dot[data-v="missing"]{--c:var(--bad)}
+.tag{padding:0 11px;height:32px;border-radius:10px;background:var(--glass);box-shadow:var(--lift-low);font-weight:600;font-size:14.5px;line-height:32px;white-space:nowrap}
+.lines{position:absolute;inset:0;width:100%;height:100%;color:var(--leader)}
+.lines g{opacity:0;visibility:hidden}
+.lines path{stroke-width:1.5}
+.lines .halo{stroke:var(--page);stroke-width:4.5;opacity:.5}
+.lines circle{fill:currentColor;stroke:var(--page);stroke-width:1.5}
+/* shown once while loading, almost invisible, so that the browser has made every letter and box before the first tap */
+#over.warm .card,#over.warm .tag,#over.warm .title,#over.warm .dot,#over.warm g,#menu.warm{opacity:.01!important;visibility:visible!important}
+
+/* ---- what shows by itself, and only when there is something to say ---- */
+#note{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%);display:flex;align-items:center;gap:13px;max-width:min(560px,calc(100vw - 48px));min-height:54px;padding:10px 20px 10px 21px;border-radius:18px;background:var(--glass);box-shadow:var(--lift);font-weight:600;font-size:16.5px;z-index:4}
+#note i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 24%,transparent)}
+#note small{display:block;margin-top:2px;font-weight:500;font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
+#note small:empty{display:none}
+#note b{flex:none;margin-left:5px;font-weight:700;color:var(--accent)}
+#note.bad i{background:var(--bad);box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 24%,transparent)}
+#note.down{box-shadow:var(--lift-low)}
+#speed{position:fixed;left:calc(env(safe-area-inset-left,0px) + 20px);top:calc(env(safe-area-inset-top,0px) + 16px);padding:8px 13px;border-radius:12px;background:var(--glass);box-shadow:var(--lift-low);font-weight:600;font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2}
+#wait{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:3px solid var(--hair);border-top-color:var(--accent);opacity:0;animation:turn .9s linear infinite,come .25s .4s forwards;z-index:1}
+#wait.off{display:none}
+@keyframes turn{to{transform:rotate(1turn)}}
+@keyframes come{to{opacity:1}}
+/* never shown: tells js/main.js how much the device keeps free at its edges */
+#edge{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+/* opened from the Home Screen the picture goes under the clock, whose letters are always white there: a light page needs a little shade behind them */
+@media (display-mode:standalone){:root[data-theme="light"] body::after{content:"";position:fixed;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 12px);background:linear-gradient(rgba(23,26,31,.36),rgba(23,26,31,0));pointer-events:none;z-index:1}}
+@media (prefers-reduced-motion:reduce){#menu i,#menu i::before{transition:none}#wait{animation:turn 2.4s linear infinite,come .01s .4s forwards}}

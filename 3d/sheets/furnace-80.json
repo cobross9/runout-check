@@ -298,9 +298,10 @@
    "doc": "P1"
   },
   "cap_front_z": {
-   "v": 14.69,
+   "v": 14.72,
    "how": "scaled",
-   "doc": "P1"
+   "doc": "P1",
+   "note": "read as 14.69 from P1; set .03 farther out, within what the reading is good for, so that the gap behind the lip can be seen"
   },
   "cap_back_z": {
    "v": 6.25,
@@ -311,7 +312,7 @@
   "cap_side_lip_z": {
    "v": [
     6.46,
-    14.69
+    14.72
    ],
    "how": "scaled",
    "doc": "D4",
@@ -903,7 +904,8 @@
   },
   "liner_t": {
    "v": 0.42,
-   "how": "unconfirmed"
+   "how": "unconfirmed",
+   "note": "over the pressed panel of the wall. The lining's face is flat (8.116 from the middle; the blower side's wires lie on it), so at its cut edges, where the wall is not pressed in, it is .6"
   },
   "liner_y": {
    "v": [
@@ -919,6 +921,19 @@
    ],
    "how": "scaled",
    "doc": "P7"
+  },
+  "liner_notch_yz": {
+   "v": [
+    13.25,
+    12.6
+   ],
+   "how": "unconfirmed",
+   "note": "the thermostat holes: the lining is cut out round them. No photo shows how the maker does it"
+  },
+  "liner_notch_w": {
+   "v": 1.5,
+   "how": "unconfirmed",
+   "note": "a plain cut-out, open to the front edge"
   },
   "foil_t": {
    "v": 0.25,
@@ -1280,10 +1295,11 @@
   "run_label_yz": {
    "v": [
     26.55,
-    9.0
+    9.25
    ],
    "how": "scaled",
-   "doc": "P5"
+   "doc": "P5",
+   "note": "read as z 9.0; moved .25 to the front, because in P5 it lies beside the flange of the panel, not under it"
   },
   "strip_label_w": {
    "v": 4.0,

@@ -17,6 +17,7 @@
   "gauge": {"v": 24, "how": "printed", "doc": "D12", "page": 1},
   "bend_r": {"v": 0.05, "how": "unconfirmed"},
   "bow": {"v": 0.025, "how": "unconfirmed"},
+  "cross_break_high": {"v": 0.32, "how": "unconfirmed"},
   "furnace_open_x": {"v": [-8.0, 8.0], "how": "printed", "doc": "D11", "page": 5},
   "furnace_open_z": {"v": [-9.78, 9.72], "how": "scaled", "doc": "D11", "page": 5},
   "furnace_flange": {"v": 0.6, "how": "scaled", "doc": "D11", "page": 5},

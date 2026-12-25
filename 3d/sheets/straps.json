@@ -55,7 +55,7 @@
   "coilBoxHigh": {"v": 17.5, "how": "printed", "doc": "D7", "page": 8},
   "coilBoxDeep": {"v": 21.125, "how": "printed", "doc": "D7", "page": 8},
   "coilBoxLong": {"v": 26, "how": "printed", "doc": "D7", "page": 8},
-  "coilStrapFromFurnaceEnd": {"v": 11.7, "how": "unconfirmed", "doc": "A1"},
+  "coilStrapFromFurnaceEnd": {"v": 10.7, "how": "unconfirmed", "doc": "A1"},
   "supplyBoxHigh": {"v": 18, "how": "unconfirmed", "doc": "A2"},
   "supplyBoxDeep": {"v": 21.125, "how": "unconfirmed", "doc": "D7", "page": 8},
   "supplyStrapFromCoil": {"v": 5, "how": "unconfirmed", "doc": "A2"},
