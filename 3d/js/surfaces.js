@@ -18,7 +18,7 @@ export const SURFACES = {
   paint: { c: 'job', r: .3, m: 0, n: ['wrinkle-n', .27], tile: 3, dust: .34, smudge: .45 },   // baked enamel over a fine wrinkle
   embossed: { c: 'job', r: .32, m: 0, n: ['wrinkle-n', .26], tile: 3.4, dust: .4, smudge: .4 },   // the coil case's paint, wrinkled deeper
   galv: { c: '#ccd1d5', r: .26, m: .76, map: ['galv-c', ZINC, .15], n: ['galv-n', .13], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
-  galvnew: { c: '#dfe5ea', r: .2, m: .88, map: ['galv-c', ZINC, .45], n: ['galv-n', .08], rm: ['galv-r', .5, .6], tile: 22, dust: .1, smudge: .45, low: 1, wave: .035 },   // the drain pan's, the heater feet's and the blank plate's sheet: zinc scatters light, so it stays gray in the shade too; a warmer color here turns it brown
+  galvnew: { c: '#dfe5ea', r: .2, m: .8, map: ['galv-c', ZINC, .85], n: ['galv-n', .1], rm: ['galv-r', .5, .9], tile: 17, dust: .1, smudge: .45, low: 1, wave: .035 },   // the drain pan's, the heater feet's and the blank plate's sheet: zinc scatters light, so it stays gray in the shade too; a warmer color here turns it brown
   galvold: { c: '#a8b1ba', r: .3, m: .9, map: ['galv-c', ZINC, .25], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
   sheet: { c: '#969a9c', r: .32, m: .82, map: ['galv-c', ZINC, 1.0], n: ['galv-n', .28], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
@@ -231,7 +231,7 @@ function patch(sh, faded, fins, clear) {
   directLight.direction = normalize(vViewPosition + vec3(-3., 7., 0.));      // the lamp on the viewer's forehead: a hand above the eye, so it draws a hot spot and falls off to the sides
   directLight.color *= mix(.3, 1., smoothstep(.90, .995, normalize(vViewPosition).z));
 #endif`)
-    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, '( lampHere = lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) )') + '\nmaterial.roughness = rough_;\n{ float hot_ = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular *= 1. / (1. + hot_ / 2.);      // as film does: the brightest gleam still keeps its drawing\n  if (uSurface.w < 0.) reflectedLight.directSpecular *= .5 * max(.2, 1. + uTone.w * (texture2D(map, vMapUv).g / uTone.g - 1.));      // new zinc glows softly, and its crystals stay visible in it\n  if (FOIL) reflectedLight.directSpecular *= mix(.8, uSurface.z > 0. ? mix(.5, .35, afar) : .35, smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y));\n  if (quilted > 0.) reflectedLight.directSpecular += glitter(geometryViewDir); }');
+    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, '( lampHere = lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) )') + '\nmaterial.roughness = rough_;\n{ float hot_ = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular *= 1. / (1. + hot_ / 2.);      // as film does: the brightest gleam still keeps its drawing\n  if (uSurface.w < 0.) reflectedLight.directSpecular *= .5 * max(.2, 1. + uTone.w * (texture2D(map, vMapUv).g / uTone.g - 1.));      // new zinc glows softly, and its crystals stay visible in it\n  if (FOIL) reflectedLight.directSpecular *= mix(.8, uSurface.z > 0. ? mix(.4, .35, afar) : .35, smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y));\n  if (quilted > 0.) reflectedLight.directSpecular += glitter(geometryViewDir); }');
   // the picture's pattern round the surface's own color and roughness
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
@@ -270,7 +270,7 @@ function patch(sh, faded, fins, clear) {
     diffuseColor.rgb *= 1. - .3 * afar * smoothstep(.04, .3, length(texture2D(normalMap, vNormalMapUv).xy * 2. - 1.));      // from far off the threads show as darker lines, close up as fine bright ridges
     glint = vec2(mix(.0002, .0005, afar) + .012 * dot1 * dot1, mix(.3, 2.4, afar) * pow(own4.w, 8.));      // few glint, and those strongly; close up as fine points
     vec3 toEye = normalize(vViewPosition); float flat1 = 1. - abs(dot(normal, toEye)); flat1 *= flat1;      // seen flat, one sees mostly the slopes that face the eye
-    normal = normalize(normal + mix(.08, .3, afar) * flat1 * toEye + quilted * (1. + mix(-.75, 2., afar) * flat1) * (along * (mix(.07, .18, afar) * bulge + mix(.03, .06, afar) * tip)));
+    normal = normalize(normal + mix(.08, .3, afar) * flat1 * toEye + quilted * (1. + mix(-.75, 2. - 1.2 * smoothstep(.75, .95, wn.y), afar) * flat1) * (along * (mix(.07, .18, afar) * bulge + mix(.03, .06, afar) * tip)));
     roughnessFactor += .09 * afar + .05 * (1. - quilted);
   }
 #endif
@@ -304,7 +304,7 @@ function patch(sh, faded, fins, clear) {
   float rim = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 2.2);
   outgoingLight *= uWhite * (1. + .28 * uLit);
   float lum = dot(outgoingLight, vec3(.2126, .7152, .0722));
-  outgoingLight = mix(outgoingLight, uMark.rgb * (.32 + 1. * lum), min(1., uMark.w * (.7 + .2 * rim)));      // a flat film, not a shine: amber on a shiny part would pass for brass
+  outgoingLight = mix(outgoingLight, uMark.rgb * (.37 + .9 * lum), min(1., uMark.w * (.7 + .2 * rim)));      // a flat film, not a shine: amber on a shiny part would pass for brass
   outgoingLight += uTouchColor * uTouch * (.05 + .3 * rim);
   ${faded ? `diffuseColor.a = clamp(diffuseColor.a * (1. + ${clear ? '.8' : '2.6'} * rim), 0., 1.);` : ''}
   ${clear ? 'vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular; float most = min(1., max(shine.r, max(shine.g, shine.b)) * uWhite.g); outgoingLight = (outgoingLight * diffuseColor.a + shine * uWhite * (1. - diffuseColor.a)) / max(1e-3, max(diffuseColor.a, most)); diffuseColor.a = max(diffuseColor.a, most);' : ''}

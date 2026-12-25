@@ -482,7 +482,7 @@
    "doc": "TRY"
   },
   "th_grain": {
-   "v": 0.0009,
+   "v": 0.0003,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -535,7 +535,7 @@
    "page": 1
   },
   "tape_lift": {
-   "v": 0.008,
+   "v": 0.014,
    "how": "unconfirmed",
    "doc": "TRY"
   },

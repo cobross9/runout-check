@@ -41,7 +41,7 @@ function strip(S, b, k, x0, x1, seed, { up = 0, step = .5, dirt = null } = {}) {
   S.sheet(X.length, o.length, (i, j) => {
     const w = (o[j] < 0 ? n1 : n2)(X[i] / 2.6) * SIZE.tape_wander * Math.abs(o[j]) / F, edge = j === 0 || j === o.length - 1,
       end = i === 0 || i === X.length - 1, x = X[i] + (end ? skew[i ? 1 : 0] * o[j] * (i && Math.abs(x1 - b.cut) < .01 ? 0 : 1) : 0);
-    const h = up + (edge || end ? .006 : SIZE.tape_lift) + SIZE.tape_ridge_h * Math.exp(-((o[j] / SIZE.tape_ridge_w) ** 2));
+    const h = up + (edge || end ? .01 : SIZE.tape_lift) + SIZE.tape_ridge_h * Math.exp(-((o[j] / SIZE.tape_ridge_w) ** 2));
     return [
       b.face(x, v + o[j] + w, h), X[i] + shift, o[j] + F, dirt && j < 2 ? between([1, 1, 1], DIRT, soft(-.5, 1.1, n1(X[i] / 2.3, 7)) * dirt(X[i])) : 1
     ];
