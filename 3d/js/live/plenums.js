@@ -308,7 +308,7 @@ export function plenums(world, L) {
       foil = facing(b, b.joint + (cap ? b.way * SIZE.corner_closed_r : 0), at), { wool, mat } = cutEnd(b, seed);
     if (cap) closing(b, foil, wool, mat); const trim = new Skin(); channel(b, trim, cap, seed + 3); t.add(trim.mesh(), 'galv');
     if (id === 'ret' && L.boxes.unit.z[1] - b.B.z[1] > 3) {
-      const metal = new Skin(), zinc = new Skin(); plate(b, L.boxes.unit, metal, zinc); t.add(metal.mesh(), 'galvold'); t.add(zinc.mesh(), 'zinc');
+      const metal = new Skin(), zinc = new Skin(); plate(b, L.boxes.unit, metal, zinc); t.add(metal.mesh(), 'galvnew'); t.add(zinc.mesh(), 'zinc');
     }
     inside(b, mat, cap ? SIZE.ret_cap_t : 0, at); if (at) bore(b, wool, at);
     t.add(foil.mesh(), 'facing'); t.add(wool.mesh(), 'boardwool'); t.add(mat.mesh(), 'boardmat');
