@@ -7,7 +7,8 @@ const SIZE = {
     board_wave2_len: 4, crease_h: .015,
   wool_edge_wave: .02, wool_fuzz: .04, wool_fuzz_step: [.08, .2], wool_loose_len: .25, wool_loose_per_in: .5, seam_up: 1.0625, seam_gap: .03, ret_cap_t: 2,
     ret_cap_open_top_y: 6.25, hole_d: 7,
-  blank_t: .03, blank_z1: 25.45, blank_in: .35, blank_lip: .95, blank_screw_z: [22.4, 24.7], blank_screw_in: .25,
+  uc_leg: 1, uc_t: .0248, uc_r: .05, uc_lap: .3, uc_wave: [.014, 5],
+  blank_t: .03, blank_z1: 25.45, blank_in: .35, blank_lip: .95, blank_r: .08, blank_shut: .07, blank_screw_z: [22.4, 24.7], blank_screw_in: .25,
 };
 const WOOL = { dark: tone('#8d7a36', '#e4d47c'), pale: [1, 1, .95] };
 
@@ -237,25 +238,37 @@ function closing(b, foil, wool, mat) {
   wool.sheet(4, Z.length, (i, j) => [[mix(back, joint, i / 3), cy + open, cz + Z[j]], Z[j], i * .6], { flip: way > 0 });
 }
 
-/** The board's end at the joint: seen from inside the furnace or the coil. */
-function jointEnd(b, wool, below) {
-  const { O, joint, way, cy, cz } = b, J = O.places(1.7, 1.7),
-    put = (i, j) => { const q = O.spot(...J[j], [SIZE.facing_t, 1, SIZE.board_t][i]); return [joint, Math.min(cy + q.y, below), cz + q.z]; };
-  wool.sheet(
-    3, J.length, (i, j) => { const p = put(i, j); return [p, O.v(J[j]), i]; },
-    {
-      flip: way > 0, keep: (i, j) => Math.min(
-        put(i, j)[1], put(i, j + 1)[1], put(i + 1, j)[1], put(i + 1, j + 1)[1]
-      ) < below && !(i && !O.P[J[j][0]].p)
-    }
-  );
+/** The board's end at the joint: a thin sheet metal channel is pushed over it, as wide as the board is thick, a leg on each face, so that no raw wool
+ * lies in the air. One length for each wall, mitred at the corners; the upright ones lie on top there. cap = the return's closing piece ends in one
+ * too, facing down. The outer legs lie under foil and mastic, so only what the air sees is drawn: the web, its bend and the leg inside. */
+function channel(b, S, cap, seed) {
+  const Z = SIZE, { O: { H, D }, joint, way, cy, cz } = b, T = Z.board_t, r = Z.uc_r, n = noise(seed), cut = cap ? Z.ret_cap_open_top_y : H - T,
+    bend = [0, .33, .67, 1].map(q => q * Math.PI / 2), uneven = (a, k) => Z.uc_wave[0] * clamp(.6 + n(a / Z.uc_wave[1], k), 0, 1.6);
+  // one length seen from its end: e = how deep in the board, x = how far into the plenum
+  const row = [[.06, 0], [.5, 0], [1.2, 0], ...bend.map(a => [T + Z.uc_t - r + r * Math.sin(a), r * (1 - Math.cos(a))]), [T + Z.uc_t, .3],
+    [T + Z.uc_t, Z.uc_leg], [T, Z.uc_leg]], A = steps(0, 1, 1 / 9);
+  // at(a, e, x) = the place, a = along it; from, to = where it ends, e deep; lift = how much it lies over its neighbor
+  const length = (at, from, to, lift, flip, k) => S.sheet(row.length, A.length, (i, j) => {
+    const [e, x] = row[i], q = Math.min(e, T), a = mix(from(q), to(q), A[j]), w = uneven(a + k * 9 * Z.uc_wave[1], i > 5 ? 3 : 0);
+    return [at(a, e + (i > 5 ? w + lift : 0), x + (i < 5 ? .012 + w * .5 - lift : 0)), a, e + x];
+  }, { flip: flip !== way > 0 });
+  const lap = e => e < T ? Z.uc_lap * e / T : 0,
+    side = s => length((a, e, x) => [joint + way * x, cy + a, cz + s * (D - e)], e => e - H, e => cap ? cut : H - e, .02, s < 0, s + 2),
+    flat = (s, k) => length((a, e, x) => [joint + way * x, cy + s * (H - e), cz + a], e => e - D - lap(e), e => D - e + lap(e), 0, s > 0, k);
+  flat(-1, 5); if (!cap) flat(1, 6); side(1); side(-1); if (!cap) return;
+  // across the closing piece's lower edge, a leg up either face of it
+  const X = [[0, 1], [0, .3], ...bend.map(a => [r - r * Math.cos(a), r - r * Math.sin(a)]), [T * .5, 0],
+    ...bend.map(a => [T - r + r * Math.sin(a), r - r * Math.cos(a)]), [T, .3], [T, Z.uc_leg], [T - Z.uc_t, Z.uc_leg]], B = steps(T - D, D - T, 2);
+  S.sheet(X.length, B.length, (i, j) => {
+    const [x, y] = X[i], w = uneven(B[j] + 70 * Z.uc_wave[1], x > 1 ? 3 : 0);
+    return [[joint + way * (.012 + x + (x > 1 ? .02 : 0)), cy + cut - Z.uc_t + y + w * .5, cz + B[j]], B[j], i * .3];
+  }, { flip: way < 0 });
 }
-
 /** The furnace is deeper than the return: a sheet metal plate closes the rest of its opening. It is screwed to the opening's rim, its front edge is
  * bent in. */
 function plate(b, unit, metal, zinc) {
   const S = SIZE, { joint: x, way: w } = b, z0 = b.B.z[1] - .1, z1 = unit.z[0] + S.blank_z1, y0 = unit.y[0] + S.blank_in,
-    y1 = unit.y[1] - S.blank_in, r = .08, wave = noise(91), Y = [y0, y0 + .04, ...steps(y0 + .5, y1 - .5, 1.3), y1 - .04, y1];
+    y1 = unit.y[1] - S.blank_in, r = S.blank_r, wave = noise(91), Y = [y0, y0 + .04, ...steps(y0 + .5, y1 - .5, 1.3), y1 - .04, y1];
   for (const inner of [0, 1]) {
     const t = inner ? 0 : S.blank_t, q = inner ? r - S.blank_t : r,
       R = [
@@ -275,6 +288,11 @@ function plate(b, unit, metal, zinc) {
   for (const [y, s] of [[y0, -1], [y1, 1]]) metal.sheet(
     2, 5, (i, j) => { const z = mix(z0, z1 - r, j / 4); return [[x + w * S.blank_t * i, y, z], z, i * .03]; }, { flip: (w > 0) !== (s > 0) }
   );
+  /* its bent rim is as tall as the opening, so that no gap stays above and below it */
+  const [lo, hi] = [unit.y[0] + S.blank_shut, unit.y[1] - S.blank_shut];
+  for (const [p, q] of [[lo, y0], [y1, hi]]) metal.sheet(
+    2, 2, (i, j) => [[x + w * (S.blank_t - .02 - i * (S.blank_lip - .02)), mix(p, q, j), z1 - .004], i, j], { flip: w > 0 }
+  );
   for (const y of [y0 + S.blank_screw_in, y1 - S.blank_screw_in]) for (const z of S.blank_screw_z) {           // hex heads with their washer
     const at = d => ({ p: [x + w * (S.blank_t + d), y, unit.z[0] + z], a: [0, w, 0], b: [0, 0, 1] });
     bar(zinc, [0, .02, .035].map(at), circle(.2, 20), { ends: 'both', scale: i => [1, 1, .9][i] });
@@ -288,7 +306,7 @@ export function plenums(world, L) {
     const b = two[id], t = thing(world, id, name), cap = id === 'ret' && b.B.y[1] - L.boxes.unit.y[1] > 1,
       at = id === 'plenum' ? hole.find(x => (x - b.joint) * (x - b.cut) < 0) : 0,
       foil = facing(b, b.joint + (cap ? b.way * SIZE.corner_closed_r : 0), at), { wool, mat } = cutEnd(b, seed);
-    if (cap) closing(b, foil, wool, mat); jointEnd(b, wool, cap ? b.cy + SIZE.ret_cap_open_top_y : 1e9);
+    if (cap) closing(b, foil, wool, mat); const trim = new Skin(); channel(b, trim, cap, seed + 3); t.add(trim.mesh(), 'galv');
     if (id === 'ret' && L.boxes.unit.z[1] - b.B.z[1] > 3) {
       const metal = new Skin(), zinc = new Skin(); plate(b, L.boxes.unit, metal, zinc); t.add(metal.mesh(), 'galvold'); t.add(zinc.mesh(), 'zinc');
     }

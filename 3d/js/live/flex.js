@@ -17,6 +17,7 @@ const SIZE = {
     slack_strapped: .15, slack_lying: .6,
   tie_out: 2.25, waist_r: 4.565, tie_bite: .2, waist_len: 4.6, pleat_gap: [.7, 2.7], pleat_len: [2.4, 5.2], pleat_h: [.16, .26, .4, .55],
     pleat_lean: .22, pleat_fan: .35, pleat_w: [.2, .42], pleat_rise: .9, pleat_under_tie: .5, skirt_k_tie: .7, skirt_k_board: 1.65,
+  thin_gap: [.2, .5], thin_h: [.05, .17], thin_w: [.035, .06], thin_lean: .22, thin_out: [.7, 1.5], thin_from: 1.15,
   calm_near_tie: .12, gather_gap: [.75, 1.35], gather_len: [2, 6.6], gather_h: [.16, .4], gather_rise: .3, gather_near: .9, gather_puff: .3,
     gather_lean: .16, skirt_sharp: .45, skirt_valley: .1, skirt_dust: 1.1,
     near_len: 5.5, near_step: .24, calm_len: 3, calm_small: .25, ms_fill: .8, ms_sink: .07, ms_fill_round: 1.4, lie_soft: .9,
@@ -28,7 +29,8 @@ const SIZE = {
     wool_over: .07,
     wool_folds: 7, wool_round: 112, wool_wander: .34, wool_least: .3, wool_bulge: .12, wool_roll: .045, wool_gap: .035, wool_past: .07,
     wool_tufts: 26, wool_tuft_n: 9, wool_tuft_len: [.05, .2], wool_loose: 160, wool_loose_len: [.08, .3], wool_loose_w: .0045,
-    liner_dent_n: 9, liner_dent_h: .4, liner_soft: .55, wool_up: .35, mesh_round: 104, mesh_along: .203, mesh_far: 27500, tile_side: 17.279,
+    liner_dent_n: 9, liner_dent_gap: [.45, 1.75], liner_dent_h: .4, liner_bow: [.1, .2], liner_wave: [.035, 1.1], liner_soft: .55,
+    wool_up: .35, mesh_round: 104, mesh_along: .203, mesh_far: 27500, tile_side: 17.279,
     liner_tile: 11.519, dw_tile_long: 10,
 };
 // one turn of the liner's wire: the film lies over it, then sags
@@ -274,6 +276,20 @@ export function jacket(L, id) {
       }
     }
   }
+  /* besides the pleats the film between the tie and the board lies in many thin sharp folds, too narrow for the points above. How much deeper it lies
+   * there, on twice as many points round it: those narrow the pleats' round backs by half */
+  const thin = new Float32Array(n * nf * 2), c = dice('thin ' + id);
+  for (let a = 0; a < V - .1; a += c.in(...S.thin_gap)) {
+    const h = c.in(...S.thin_h), lean = c.bell(S.thin_lean), wide = c.in(...S.thin_w), out = c.in(...S.thin_out), lap = c.sign();
+    for (let i = row(tie - out), e = row(tie - .1); i < e; i++) {
+      const o = tie - U[i], k = h * soft(.1, .28, o) * (1 - soft(out - .5, out, o)), m = a + lean * o, r = Math.ceil(9 * wide / dv);
+      for (let q = Math.round(m / dv * 2) - r, z = q + 2 * r; q <= z; q++) {
+        // steep on one side, a long flat slope on the other
+        const x = q * dv / 2 - m, t = i * nf * 2 + ((q % (nf * 2)) + nf * 2) % (nf * 2), w = x * lap > 0 ? wide * 3.4 : wide;
+        thin[t] = Math.max(thin[t], k * Math.exp(-near0(x, .3 * dv) / w));
+      }
+    }
+  }
   // tieR = the inner side of the tie; nothing comes through it
   const full = noise(d() * 1e6, 23), tieR = (S.waist_r - S.tie_bite + .02) * Z;
   for (let i = 0, e = row(tie + 6); i < e; i++) {
@@ -336,7 +352,7 @@ export function jacket(L, id) {
       deep = (h(-3) + h(3) + h(-2) + h(2)) / 4 - h(0);
     const low = soft(...S.belly_from, down); return [...S.belly_tint.map(q => mix(1, q, low)), mix(1, S.belly, low) * (1 - S.valley * soft(.03, .3, deep))];
   };
-  const J = { id, D, R, line, U, nf, V, dv, P, M, web, holds, woodY, reach, lit, sink, long, row, cut: !!cut, tieR }; kept.set(D, J); return J;
+  const J = { id, D, R, line, U, nf, V, dv, P, M, web, holds, woodY, reach, lit, sink, long, row, cut: !!cut, tieR, thin }; kept.set(D, J); return J;
 }
 
 /** The way a tight strap takes round a duct and up to its two nails, as a rubber band would: r(f) = how far out it lies, f = the angle from the top;
@@ -429,17 +445,23 @@ function endGrain() {
 /** The liner's opening where it is cut: some nine pieces of film between the places where it holds, no two as long or pushed in as far, with soft
  * corners. How far out it is, f = the angle from the top. The wool and the film both end on this line. */
 function opening(seed) {
-  const S = SIZE, n = S.liner_dent_n, N = 720, d = dice(seed), r = S.liner_d / 2, gap = Array.from({ length: n }, () => d.in(.45, 1.75)),
+  const S = SIZE, n = S.liner_dent_n, N = 720, d = dice(seed), r = S.liner_d / 2, gap = Array.from({ length: n }, () => d.in(...S.liner_dent_gap)),
     all = gap.reduce((a, b) => a + b, 0), deep = gap.map(() => d.in(.4, 1.7)), R = new Float32Array(N), from = d.in(0, N) | 0; let a = 0;
   gap.forEach((g, q) => {
     const h = g / all * Math.PI, i0 = Math.round(a / TAU * N), i1 = Math.round((a + 2 * h) / TAU * N); a += 2 * h;
-    for (let i = i0; i < i1; i++) R[(i + from) % N] = r - Math.min(S.liner_dent_h,
-      r * (1 - Math.cos(h) / Math.cos((i + .5 - i0) / (i1 - i0) * 2 * h - h)) * deep[q]);
+    // the wool pushes the middle of a piece in, a long one more than a short one
+    const [short, longest] = S.liner_dent_gap, bow = mix(...S.liner_bow, (g - short) / (longest - short));
+    for (let i = i0; i < i1; i++) {
+      const t = (i + .5 - i0) / (i1 - i0);
+      R[(i + from) % N] = r - Math.min(S.liner_dent_h, r * (1 - Math.cos(h) / Math.cos((2 * t - 1) * h)) * deep[q]) - bow * Math.sin(Math.PI * t);
+    }
   });
   const w = Math.round(S.liner_soft / r / TAU * N / 2);
   for (let pass = 0; pass < 2; pass++) {
     const o = R.slice(); for (let i = 0; i < N; i++) { let s = 0; for (let k = -w; k <= w; k++) s += o[(i + k + N) % N]; R[i] = s / (2 * w + 1); }
   }
+  const [high, long] = S.liner_wave, turns = Math.round(TAU * r / long), wave = noise(seed + 9, turns);
+  R.forEach((x, i) => { R[i] = x + high * wave(i / N * turns, 0); });
   return f => { const x = (((f / TAU) % 1) + 1) % 1 * N, i = Math.floor(x); return mix(R[i % N], R[(i + 1) % N], x - i); };
 }
 /** The cut end: the wool lies round the liner in many thin loose layers. Most of them are only in its picture; between a few the wool really parts, and
@@ -553,10 +575,19 @@ export function flex(world, L, app, id) {
     const [p, u, v, c4] = put(U.length - 1, j), c = add(m.p, m.n, 0), q = add(p, c, -1), l = Math.hypot(...q), k = [.012, .035, .16][i];
     return [add(add(p, q, -k / l), m.t, [.03, .035, -.06][i]), u + k, v, c4];
   };
-  const near = S.sheet(a + 1, nf + 1, put, { loop: true })[a],
+  /* the skirt between the paste and the tie has twice as many points round it, for its thin folds */
+  const b = J.row(SIZE.thin_from), c = J.row(SIZE.tie_out), pleat = (i, j) => {
+    const [p, u, , c4] = put(i, j >> 1), [o] = put(i, j + 1 >> 1), q = between(p, o, .5), way = add(q, J.line.at(u).p, -1),
+      deep = J.thin[i * nf * 2 + j % (nf * 2)];
+    return [add(q, way, -deep / Math.hypot(...way)), u, j / nf / 2 * girth, [...c4.slice(0, 3), c4[3] * (1 - SIZE.valley * soft(.03, .16, deep))]];
+  };
+  const all = (_, k) => k, two = (_, k) => k * 2, under = S.sheet(b + 1, nf + 1, put, { loop: true })[b],
+    skirt = S.sheet(c - b, nf * 2 + 1, (i, j) => pleat(b + 1 + i, j), { loop: true }),
+    near = S.sheet(a - c, nf + 1, (i, j) => put(c + 1 + i, j), { loop: true }),
     far = S.sheet(U.length - a - 1 + lips, nf / 2 + 1, (i, j) => i < U.length - a - 1 ? put(a + 1 + i, j * 2) : edge(i - (U.length - a - 1), j * 2),
       { loop: true })[0];
-  S.stitch(near, far, near.map((_, k) => k), far.map((_, k) => k * 2));
+  S.stitch(under, skirt[0], under.map(two), skirt[0].map(all)); S.stitch(skirt[c - b - 1], near[0], skirt[0].map(all), near[0].map(two));
+  S.stitch(near[a - c - 1], far, near[0].map(all), far.map(two));
   /* the skirt flares toward the board: its flat petals look up less than the duct's back does, yet they carry the same dust */
   const film = S.mesh(), N = film.geometry.attributes.normal, w = new THREE.Vector3();
   for (let i = 0; i < N.count; i++) if (S.uv[i * 2] < SIZE.tie_out - .1) {

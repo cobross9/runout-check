@@ -579,7 +579,7 @@
    "doc": "APP"
   },
   "ms_edge": {
-   "v": 1.56,
+   "v": 1.5,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1501,7 +1501,7 @@
    "doc": "TRY"
   },
   "ms_wave": {
-   "v": 0.12,
+   "v": 0.1,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1605,6 +1605,24 @@
    "how": "unconfirmed",
    "doc": "TRY"
   },
+  "ms_lick_min": {"v": 0.05, "how": "unconfirmed", "doc": "TRY"},
+  "ms_lick_max": {"v": 0.45, "how": "unconfirmed", "doc": "TRY"},
+  "thin_gap_min": {"v": 0.2, "how": "unconfirmed", "doc": "TRY"},
+  "thin_gap_max": {"v": 0.5, "how": "unconfirmed", "doc": "TRY"},
+  "thin_h_min": {"v": 0.05, "how": "unconfirmed", "doc": "TRY"},
+  "thin_h_max": {"v": 0.17, "how": "unconfirmed", "doc": "TRY"},
+  "thin_w_min": {"v": 0.035, "how": "unconfirmed", "doc": "TRY"},
+  "thin_w_max": {"v": 0.06, "how": "unconfirmed", "doc": "TRY"},
+  "thin_lean": {"v": 0.22, "how": "unconfirmed", "doc": "TRY"},
+  "thin_out_min": {"v": 0.7, "how": "unconfirmed", "doc": "TRY"},
+  "thin_out_max": {"v": 1.5, "how": "unconfirmed", "doc": "TRY"},
+  "thin_from": {"v": 1.15, "how": "unconfirmed", "doc": "TRY"},
+  "liner_dent_gap_min": {"v": 0.45, "how": "unconfirmed", "doc": "TRY"},
+  "liner_dent_gap_max": {"v": 1.75, "how": "unconfirmed", "doc": "TRY"},
+  "liner_bow_min": {"v": 0.1, "how": "unconfirmed", "doc": "TRY"},
+  "liner_bow_max": {"v": 0.2, "how": "unconfirmed", "doc": "TRY"},
+  "liner_wave": {"v": 0.035, "how": "unconfirmed", "doc": "TRY"},
+  "liner_wave_len": {"v": 1.1, "how": "unconfirmed", "doc": "TRY"},
   "fk_lean_len": {"v": 4.5, "how": "unconfirmed", "doc": "TRY"},
   "fk_lean": {"v": 0.17, "how": "unconfirmed", "doc": "TRY"},
   "fk_own": {"v": 0.045, "how": "unconfirmed", "doc": "TRY"},
@@ -1716,16 +1734,6 @@
   },
   "liner_tile": {
    "v": 11.519,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "ms_finger_most": {
-   "v": 0.15,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "ms_finger": {
-   "v": 1.1,
    "how": "unconfirmed",
    "doc": "TRY"
   },

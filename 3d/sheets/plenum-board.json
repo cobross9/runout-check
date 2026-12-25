@@ -18,7 +18,9 @@
   "GF": "Goodman SS-GMES80/GCES80 6/19, furnace 0803B (size taken over from the plan)",
   "P038": "photo, mastic round collars",
   "P050": "photo, new duct board box",
-  "P061": "photo, new duct board with mastic"
+  "P061": "photo, new duct board with mastic",
+  "N7": "NAIMA Fibrous Glass Duct Construction Standards AH116, December 2025; page = page of the PDF (68 is the book's 3-30, figure 3-30A: sheet metal U-channel 1 in x board thickness x 1 in, 26 gauge)",
+  "J1": "Johns Manville duct board pocket installer AHS-3; page = page of the PDF (86 is the book's 85: for 2 in board a channel 1 x 2 x 1 in, there in 22 gauge)"
  },
  "sizes": {
   "sup_len": {
@@ -719,7 +721,7 @@
    "doc": "TRY"
   },
   "mp_ramp_pow": {
-   "v": 1.1,
+   "v": 1,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -746,7 +748,7 @@
    "page": 81
   },
   "mj_edge": {
-   "v": 1.85,
+   "v": 1.95,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -973,9 +975,10 @@
    "doc": "SUM"
   },
   "mp_tile_long": {
-   "v": 12,
+   "v": 30,
    "how": "unconfirmed",
-   "doc": "TRY"
+   "doc": "TRY",
+   "note": "how long the brush picture lies on the model; it was painted for mp_picture_long"
   },
   "mp_tile_wide": {
    "v": 4,
@@ -1151,32 +1154,32 @@
    "doc": "TRY"
   },
   "mp_thin_min": {
-   "v": 0.13,
+   "v": 0.55,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_thin_max": {
-   "v": 0.7,
+   "v": 1.15,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_edge_step": {
-   "v": 0.19,
+   "v": 0.38,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_edge_step_far": {
-   "v": 0.34,
+   "v": 0.6,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_every": {
-   "v": 4,
+   "v": 2,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_stroke_min": {
-   "v": 1,
+   "v": 1.4,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1200,38 +1203,18 @@
    "how": "unconfirmed",
    "doc": "TRY"
   },
-  "mp_tooth_a": {
-   "v": 0.012,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mp_tooth_a_len": {
-   "v": 0.21,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mp_tooth_b": {
-   "v": 0.03,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mp_tooth_b_len": {
-   "v": 0.8,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
   "mr_wave": {
-   "v": 0.2,
+   "v": 0.17,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mr_wave_len": {
-   "v": 9,
+   "v": 5,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "ring_tiles": {
-   "v": 3,
+   "v": 1,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1326,12 +1309,12 @@
    "doc": "TRY"
   },
   "mt_lap": {
-   "v": 1.4,
+   "v": 1.45,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mt_free": {
-   "v": 0.9,
+   "v": 0.95,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1341,17 +1324,12 @@
    "doc": "TRY"
   },
   "mt_post": {
-   "v": 0.38,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mt_screw": {
-   "v": 0.2,
+   "v": 0.4,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mt_step": {
-   "v": 0.23,
+   "v": 0.4,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1361,33 +1339,17 @@
    "doc": "TRY"
   },
   "mt_wave": {
-   "v": 0.12,
+   "v": 0.13,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mt_wave_len": {
-   "v": 7,
+   "v": 4.5,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mt_from": {
    "v": 0.3,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mt_head": {
-   "v": [
-    0.4,
-    0.27,
-    0.2,
-    0.15,
-    0.08
-   ],
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mt_head_over": {
-   "v": 0.02,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1419,7 +1381,248 @@
    "doc": "TRY"
   },
   "mp_over_seam": {
-   "v": 0.024,
+   "v": 0.03,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_picture_long": {
+   "v": 12,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "what app-tests/3d source/air_pictures.py painted the picture for"
+  },
+  "mp_rim": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_dry": {
+   "v": 0.42,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how deep a bite the torn rim has at most, over the usual .05"
+  },
+  "mp_film": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how far in from the rim the paste is only a thin film"
+  },
+  "mp_dry_tile": {
+   "v": [
+    15,
+    3
+   ],
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "length and width on the model that the picture of the torn, dry brush marks covers"
+  },
+  "mp_dry_bend": {
+   "v": 0.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_pass": {
+   "v": 1.05,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "one pass of the brush"
+  },
+  "mj_ahead": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_ahead": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_under": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_fill": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill": {
+   "v": [
+    [
+     0.72,
+     0
+    ],
+    [
+     0.56,
+     0.035
+    ],
+    [
+     0.43,
+     0.15
+    ],
+    [
+     0.325,
+     0.39
+    ],
+    [
+     0.235,
+     0.74
+    ],
+    [
+     0.15,
+     0.96
+    ]
+   ],
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "paste over a screw head: how far out, how high there (1 = its top)"
+  },
+  "mt_hill_wide_min": {
+   "v": 0.78,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_wide_max": {
+   "v": 1.08,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_odd": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_over_min": {
+   "v": 0.02,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_over_max": {
+   "v": 0.065,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_tail_min": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_tail_max": {
+   "v": 0.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_in": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_bare": {
+   "v": 7,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "one head in so many shows through"
+  },
+  "screw_clear": {
+   "v": 0.1,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "free space round a door's screws, as the main session asked for"
+  },
+  "screw_bay": {
+   "v": 0.36,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "door_gap": {
+   "v": 0.04,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "vent_clear": {
+   "v": 0.25,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "slot_clear": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "uc_web": {
+   "v": 2,
+   "how": "printed",
+   "doc": "J1",
+   "page": 86,
+   "note": "as wide as the board is thick"
+  },
+  "uc_leg": {
+   "v": 1,
+   "how": "printed",
+   "doc": "N7",
+   "page": 68
+  },
+  "uc_t": {
+   "v": 0.0248,
+   "how": "printed",
+   "doc": "N7",
+   "page": 68,
+   "note": "26 gauge, .63 mm"
+  },
+  "uc_r": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "uc_lap": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "uc_wave": {
+   "v": 0.014,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "uc_wave_len": {
+   "v": 5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "blank_r": {
+   "v": 0.08,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "blank_shut": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "pb_in": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pb_rail": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pb_face": {
+   "v": 0.36,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pb_wave": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pb_wave_len": {
+   "v": 3,
    "how": "unconfirmed",
    "doc": "TRY"
   }
