@@ -84,7 +84,7 @@
     const o = A.call.os.find(x => x.id === id), l = o && o.it[Number(i)]; if (!l) return { to: '#/options' };
     const x = at(l), w = wordsOf(l, x), p = picture(l), typing = part === 'words', here = `#/line/${id}/${i}`;
     return {
-      name: 'line', title: l.n, bare: true, cls: 'show' + (p ? '' : ' no-pic'), picture: p, stack: has(l) ? 'priced' : '',
+      name: 'line', title: l.n, bare: true, cls: 'show' + (p ? '' : ' no-pic') + (typing ? ' typing' : ''), picture: p, stack: has(l) ? 'priced' : '',
       words: U.h(nameIn(l)) + (typing ? U.area('What it is', 'line:is', w.is) + U.area(x ? 'What we found' : 'What it does for you', 'line:does', w.does) : U.p(w.does) + U.p(w.is))
         + `<div class="tools">${typing ? U.link('Done', { act: 'back' }) : U.link('Change the words', { go: here + '/words' })}</div>`
         + (o.it.length > 1 && !typing ? `<div class="strip">${o.it.map((m, j) => U.btn('', { act: `lineAt:${id}:${j}` }, pic(m) ? U.img(pic(m)) : `<b>${U.esc(m.n)}</b>`, ` aria-label="${U.esc(m.n)}"${j === Number(i) ? ' aria-current="true"' : ''}`)).join('')}</div>` : '')

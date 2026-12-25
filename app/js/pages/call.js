@@ -22,7 +22,7 @@
     };
     const parts = RC.call.uniq(L.filter(x => x.si === si && !x.open).map(x => A.short(x.part, s))), marked = parts.join(', ');
     const fact = (l, v, go, m) => U.btn('fact', { go }, `<span>${l}</span><b>${U.say(v)}</b>${m ? `<em>${U.say(m)}</em>` : ''}`);
-    const who = `<div class="who${call.why.length > 16 ? ' long' : ''}">${U.btn('who-name', { go: '#/customer' }, U.esc(call.name || (call.addr ? 'No name yet' : 'New call')))}${U.p(call.addr)}${call.name || call.addr ? '' : U.link('Add the customer', { go: '#/customer' })}${call.why ? U.btn('who-why', { go: '#/customer' }, U.say(call.why)) : ''}</div>`;
+    const who = `<div class="who${call.why.length > 16 ? ' long' : ''}">${U.btn('who-name' + (call.name || call.addr ? '' : ' new'), { go: '#/customer' }, call.name || call.addr ? U.esc(call.name || 'No name yet') : 'New call<span class="link">Add the customer</span>')}${U.p(call.addr)}${call.why ? U.btn('who-why', { go: '#/customer' }, U.say(call.why)) : ''}</div>`;
     const blank = RC.call.empty(call), back = blank && A.done.length ? U.links([U.link(A.done.length === 1 ? `Put ${A.done[0].call.addr || A.done[0].call.name || 'the last call'} back` : 'Put a call back', { go: '#/back' }, 'quiet')]) : '';
     const first = A.gaps()[0];
     return {

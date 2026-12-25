@@ -1,9 +1,9 @@
 // Opens every page at the phone's and the iPad's size with made-up calls, and checks that nothing is cut off, covered, wider than the
 // screen or too small to tap (44 by 44). For Claude's checks only; no part of the app. Needs Playwright.
-//   node app/tests/pages.js [phone|ipad|small|tall|sideways]     the sizes to look at; none = phone and iPad
+//   node app/tests/pages.js [phone|ipad|small|tall|sideways|standing|half]     the sizes to look at; none = phone and iPad
 //   PICTURES=<folder outside the repo> node app/tests/pages.js   also keeps a picture of every page
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), { serve } = require('./serve');
-const SIZES = { phone: [384, 638, true], ipad: [1376, 893], small: [360, 560, true], tall: [430, 780, true], sideways: [780, 330, true], standing: [1032, 1237], half: [688, 893] };
+const SIZES = { phone: [384, 638, true], ipad: [1376, 893], small: [360, 560, true], tall: [430, 780, true], sideways: [832, 304, true], standing: [1032, 1237], half: [688, 893] };
 const KEEP = process.env.PICTURES;
 
 // ---- made-up calls. Each page is an address, with what's on the screen while it's open.
@@ -15,7 +15,7 @@ const LONG = { name: 'Alexandria Montgomery-Featherstonehaugh', addr: '12345 Nor
 // runs inside the page: hands back what's wrong with what's on the screen
 const look = () => {
   const bad = [], W = innerWidth, H = innerHeight, layer = document.querySelector('.card') || document.querySelector('.page'), TAP = '[data-go],[data-act],input,textarea,[role=slider]', name = el => `"${(el.getAttribute('aria-label') || el.innerText || el.dataset.in || el.className || '').trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
-  const scrollers = [...document.querySelectorAll('.words, .card, .compare, .wide-table, .things.long, .strip')], tops = scrollers.map(e => [e, e.scrollTop, e.scrollLeft]);
+  const scrollers = [...document.querySelectorAll('.words, .card-in, .compare, .wide-table, .things.long, .strip')], tops = scrollers.map(e => [e, e.scrollTop, e.scrollLeft]);
   for (const e of scrollers) if (e.scrollWidth > e.clientWidth + 1 && !e.matches('.wide-table, .strip')) bad.push(`.${e.className} is ${e.scrollWidth - e.clientWidth} too wide`);
   if (document.documentElement.scrollWidth > W) bad.push('the page is wider than the screen');
   for (const el of layer.querySelectorAll(TAP)) {
@@ -38,7 +38,7 @@ const look = () => {
     const range = document.createRange(); range.selectNodeContents(n);
     for (const r of range.getClientRects()) {
       if (r.width < 1 || r.bottom <= 0 || r.top >= H) continue;
-      const box = el.closest('.words, .card, .wide-table, .compare, .things, .foot, .top, .picture'), b = box ? box.getBoundingClientRect() : { left: 0, right: W, top: 0, bottom: H };
+      const b = { left: 0, right: W, top: 0, bottom: H }; for (let e = el; (e = e.parentElement.closest('.words, .card-in, .wide-table, .compare, .things, .foot, .top, .picture')); ) { const q = e.getBoundingClientRect(); b.left = Math.max(b.left, q.left); b.right = Math.min(b.right, q.right); b.top = Math.max(b.top, q.top); b.bottom = Math.min(b.bottom, q.bottom); }
       if (!el.closest('.wide-table') && (r.left < b.left - 1 || r.right > b.right + 1)) { if (!el.closest('.fact')) bad.push(`"${n.nodeValue.trim().slice(0, 40)}" runs past its edge`); }
       if (r.top < b.top - 1 || r.bottom > b.bottom + 1) continue; // scrolled away for now
       seen.push({ n, r, t: n.nodeValue.trim().slice(0, 30) });
@@ -51,7 +51,7 @@ const look = () => {
     const w = Math.min(x.r.right, y.r.right) - Math.max(x.r.left, y.r.left), h = Math.min(x.r.bottom, y.r.bottom) - Math.max(x.r.top, y.r.top);
     if (w > 2 && h > 6) bad.push(`"${x.t}" lies on "${y.t}"`);
   }
-  const goes = scrollers.filter(e => e.matches('.words, .card, .compare') && e.scrollHeight > e.clientHeight + 1).map(e => e.scrollHeight - e.clientHeight);
+  const goes = scrollers.filter(e => e.matches('.words, .card-in, .compare') && e.scrollHeight > e.clientHeight + 1).map(e => e.scrollHeight - e.clientHeight);
   if (!document.fonts.check('600 20px Lexend')) bad.push('the font isn’t there');
   return { bad: [...new Set(bad)], scrolls: Math.max(0, ...goes) };
 };
@@ -68,6 +68,7 @@ const look = () => {
       const got = await p.evaluate(async ([sys, go, o, then]) => {
         const A = RC.app; A.now = A.blank(); A.trouble = '';
         if (sys) { A.call = Object.assign(RC.call.fresh(), { name: 'Test Customer', addr: '123 Sample St', why: 'No cooling', sys: sys.map(x => Object.assign(RC.call.system(), JSON.parse(JSON.stringify(x)))) }, o); if (!sys.length) A.call.sys = [RC.call.system()]; A.change(() => {}, true); }
+        if (o.trouble) A.trouble = o.trouble;
         if (RC.nav.here() !== go) RC.nav.swap(go); else A.draw();
         if (then) { await (0, eval)(`(async () => { const A = RC.app, D = RC.acts; ${then} })()`); }
         await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
@@ -136,7 +137,7 @@ const look = () => {
     await page('window, pressure chart', [FULL], '#/check/1', {}, `D.pt(1); D.ptRef('454');`); await page('window, say them', [FULL], '#/ask/1.cool/suction', {}, `D.sayAll(); RC.inputs.sayAll('suction 120 head 335 outdoor 90 suction line 52 liquid line 93 return 78 wet bulb 66');`); await page('window, say them, empty', [FULL], '#/ask/1.air/supply', {}, 'D.sayAll();');
     await page('the next house', [], '#/next', none, 'A.now.learnt = 3; A.learned.price["New capacitor"] = "285"; A.draw();');
     await page('window, what it learned', [], '#/next', none, `Object.assign(A.learned, { words: { weakcap: { name: 'Capacitor is tired', reads: 'x' } }, rec: { weakcap: 'New capacitor' }, last: { 'first:airflow': { id: 'dirtycoil' } }, own: { weakcap: ['A new capacitor and a new contactor'] }, price: { 'New capacitor': '285' } }); D.learned();`);
-    await page('out of room', [FULL], '#/full', {}, `A.trouble = 'full'; A.draw();`);
+    await page('out of room', [FULL], '#/full', { trouble: 'full' });
     if (errors.length) { failed++; log.push('  errors: ' + [...new Set(errors)].slice(0, 5).join(' | ')); }
     await c.close();
     console.log(`${size}, ${width} by ${height}: ${pages} pages, ${log.length ? log.length + ' with something wrong' : 'nothing wrong'}`); if (log.length) console.log(log.join('\n'));
