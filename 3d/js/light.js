@@ -6,7 +6,7 @@ import { Surfaces, thingNumbers } from './surfaces.js';
 import { ease } from './motion.js';
 
 const PAGE = { dark: '#15171a', light: '#f7f5f1' };
-const MARKS = { dark: { attn: '#f2775f', missing: '#ef4d45', lit: '#9fd0ff' }, light: { attn: '#b4830c', missing: '#c23a2b', lit: '#2b7fd0' } };   // the app's own warning colors
+const MARKS = { dark: { attn: '#f2775f', missing: '#ef4d45', lit: '#9fd0ff' }, light: { attn: '#b4830c', film: '#f0b010', missing: '#c23a2b', lit: '#2b7fd0' } };   // the app's own warning colors; film: the light page's amber as a tint, or a marked part would look like brass
 const THIN = ['wire', 'hose', 'label'];      // surfaces left out of the mirror pictures of the parts inside: see probes
 export const LAMP = new THREE.Vector3(-.42, .62, .66).normalize();     // where the work lamp hangs, seen from the equipment
 const SOFT = 160;                                              // how many directions the soft shadows are worked out from
@@ -212,13 +212,13 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       let o = 1 - .9 * t.fade.x; if (t.kind === 'door') o *= 1 - ease((open - .45) / .5); o *= 1 - .74 * t.ghost.x * (1 - t.fade.x * .6); o = Math.max(o, .3 * t.touch.x);
       t.solid = o > .998; t.hidden = o < .004;
       t.u.uTouch.value = t.touch.x; t.u.uLit.value = t.lit.x; t.u.uFade.value = t.fade.x; t.coreU.uFade.value = t.core.x;
-      const A = t.warn.x, M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x)); } else m.w = 0;
+      const A = t.warn.x, M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.film || this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x) * (1 + 1.2 * M)); } else m.w = 0;      // what is missing is a red film, what needs attention a tint
       const w = W.see.x; for (const s of [t.u.uState.value, t.inner.uState.value]) { s.x = (1 - open) * (1 - w); s.y = open * (1 - w); s.z = w; }
-      t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - .45) / .5) : 1);
+      t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - .45) / .5) : 1) * (1 - ease(t.core.x));      // what has faded away behind a picked part throws no shadow on it
       if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
       const q = 1 - .9 * t.core.x;
       for (const mesh of t.meshes) {
-        const p = mesh.userData.pair; if (!p) continue; let v = mesh.userData.core && t.kind === 'cabinet' ? q : o; if (mesh.userData.surface === 'label') v **= 1.9; const solid = v > .998;      // strong print goes sooner than the sheet it is on
+        const p = mesh.userData.pair; if (!p) continue; const v = mesh.userData.core && t.kind === 'cabinet' ? q : o, solid = v > .998;
         mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : mesh.userData.cutout ? 2 : 1); mesh.visible = v >= .004;
       }
     }
@@ -236,12 +236,18 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       r.autoClear = false; S.background = null; c.layers.set(1); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null;
       const cut = W.things.flatMap(t => t.solid || t.hidden ? [] : t.meshes.filter(m => m.userData.cutout));      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
       if (cut.length) { for (const m of cut) m.material.colorWrite = false; c.layers.set(2); r.render(S, c); for (const m of cut) m.material.colorWrite = true; c.layers.enable(1); }
-      r.render(S, c); S.background = this.back; r.autoClear = true;
+      r.render(S, c);
+      const top = W.things.find(t => t.solid && t.lit.x > .01);      // the picked part once more, over everything of the others that still shows in front of it
+      if (top) {
+        const back = top.meshes.map(m => [m, m.material]); for (const [m] of back) { const q = m.userData.pair?.faded; if (q) { q.opacity = top.lit.x; m.material = q; } m.layers.set(3); }
+        r.clearDepth(); c.layers.set(3); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null; r.render(S, c); for (const [m, was] of back) { m.material = was; m.layers.set(0); }
+      }
+      S.background = this.back; r.autoClear = true;
     }
     this.edges();
   }
 
-  /** Thin lines round what is picked or marked, so that a mark also reads without its color. */
+  /** Thin lines round what is picked or marked, so that a mark also reads without its color. They stay behind closed doors: a dot tells of those. */
   edges() {
     const W = this.world, on = W.things.filter(t => !t.hidden && (t.lit.x > .01 || t.warn.x > .01 || t.ghost.x > .01) && t.fade.x < .99); if (!on.length) return;
     const r = this.renderer, w = Math.max(1, Math.round(this.canvas.width / 2)), h = Math.max(1, Math.round(this.canvas.height / 2));
@@ -249,7 +255,12 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     this.maskMat ||= new THREE.MeshBasicMaterial({ toneMapped: false }); this.maskScene ||= new THREE.Scene();
     const col = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(); r.setRenderTarget(this.mask); r.setClearColor(0, 0); r.autoClear = false; r.clear();
     const S = this.scene, bg = S.background; S.background = null; S.overrideMaterial = this.maskMat; const seen = W.things.map(t => t.group.visible); this.camera.layers.enableAll();
-    for (const ch of ['lit', 'warn', 'ghost']) { const L = on.filter(t => t[ch].x > .01); if (!L.length) continue; for (const t of L) { W.things.forEach(q => { q.group.visible = q === t; }); const x = t[ch].x * (1 - t.fade.x); this.maskMat.color.setRGB(ch === 'lit' ? x : 0, ch === 'warn' ? x : 0, ch === 'ghost' ? x : 0); this.maskMat.blending = THREE.AdditiveBlending; this.maskMat.transparent = true; this.maskMat.depthTest = false; r.render(S, this.camera); } }
+    const M = this.maskMat, only = f => W.things.forEach(q => { q.group.visible = f(q); }), solid = W.things.filter(q => q.solid && q.id !== 'floor' && !on.some(t => t === q || t.kind === 'cabinet' && t.unit === q.unit));
+    M.blending = THREE.AdditiveBlending; M.transparent = true; M.depthWrite = false;
+    const stands = L => { if (!L.length) return; only(q => L.includes(q)); S.overrideMaterial = this.depthOnly; r.render(S, this.camera); S.overrideMaterial = M; };
+    const paint = L => { for (const t of L) for (const [k, ch] of ['lit', 'warn', 'ghost'].entries()) if (t[ch].x > .01) { only(q => q === t); const x = t[ch].x * (1 - t.fade.x); M.color.setRGB(k === 0 ? x : 0, k === 1 ? x : 0, k === 2 ? x : 0); r.render(S, this.camera); } };
+    // an open unit's parts show their lines through each other, but not through a wall; what stands outside is hidden by both
+    stands(solid.filter(q => q.kind !== 'in')); paint(on.filter(t => t.kind === 'in')); const out = on.filter(t => t.kind !== 'in'); if (out.length) { stands(solid.filter(q => q.kind === 'in')); paint(out); }
     W.things.forEach((t, i) => { t.group.visible = seen[i]; }); S.overrideMaterial = null; S.background = bg; r.setClearColor(col, al);
     this.edgeMat ||= flat(`uniform sampler2D t;uniform vec2 px;uniform vec3 A,M,L;uniform float wide;in vec2 u;out vec4 o;
 void main(){vec3 c=min(texture(t,u).rgb,1.),hi=c,lo=c;for(int i=0;i<12;i++){float a=float(i)*.5236;vec3 s=min(texture(t,u+vec2(cos(a),sin(a))*px*wide).rgb,1.);hi=max(hi,s);lo=min(lo,s);}

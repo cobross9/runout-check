@@ -120,9 +120,9 @@ export class Surfaces {
         color: s.c === 'job' ? this.job : new THREE.Color(s.c), roughness: s.r, metalness: s.m, map: picture || tex('map', this.white), normalMap: tex('n', this.level),
         roughnessMap: tex('rm', this.gray), normalScale: new THREE.Vector2(b, b), transparent: faded, name: name + (faded ? ' faded' : ''),
       });
-      const own = { uSurface: { value: new THREE.Vector4(s.dust ?? .3, s.smudge ?? .2, s.fins || 0, s.low ? -1 : s.glow || 0) }, uTone: { value: new THREE.Vector4(...tone) }, uRough: { value: new THREE.Vector2(...rough) } };
-      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.all, thing.u, own); patch(sh, faded, !!s.fins); if (this.peek) sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, this.peek + '}'); };
-      m.customProgramCacheKey = () => (faded ? 'f' : 's') + (s.fins ? 'n' : '');
+      const own = { uSurface: { value: new THREE.Vector4(s.dust ?? .3, s.smudge ?? .2, s.fins || 0, s.low ? -1 : s.glow || 0) }, uTone: { value: new THREE.Vector4(...tone) }, uRough: { value: new THREE.Vector2(...rough) } }, fades = faded && name === 'label';
+      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.all, thing.u, own); patch(sh, faded, !!s.fins); if (fades) { sh.uniforms.uPaint = { value: this.job }; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uPaint;\nvoid main() {').replace('#include <color_fragment>', FADES); } if (this.peek) sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, this.peek + '}'); };
+      m.customProgramCacheKey = () => (faded ? 'f' : 's') + (s.fins ? 'n' : '') + (fades ? 'l' : '');
       return m;
     };
     return { solid: make(false), faded: make(true) };
@@ -253,7 +253,7 @@ function patch(sh, faded, fins) {
   float rim = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 2.2);
   outgoingLight *= uWhite * (1. + .28 * uLit);
   float lum = dot(outgoingLight, vec3(.2126, .7152, .0722));
-  outgoingLight = mix(outgoingLight, uMark.rgb * (.35 + .9 * lum), uMark.w * (.34 + .4 * rim));
+  outgoingLight = mix(outgoingLight, uMark.rgb * (.08 + 1.4 * lum), min(1., uMark.w * (.7 + .2 * rim)));
   outgoingLight += uTouchColor * uTouch * (.05 + .3 * rim);
   ${faded ? 'diffuseColor.a = clamp(diffuseColor.a * (1. + 2.6 * rim), 0., 1.);' : ''}
 }`, false);
@@ -264,6 +264,9 @@ function patch(sh, faded, fins) {
   gl_FragColor.rgb = mix(gl_FragColor.rgb, uBack, f);
 }`);
 }
+
+/* A label that fades takes the paint's color first: strong print would stay as a dark plate on a door that is nearly gone. */
+const FADES = 'diffuseColor.rgb = mix(diffuseColor.rgb, uPaint, smoothstep(0., .8, uFade));\n#include <color_fragment>';
 
 /* Coil fins, 14 to the inch and more, drawn as lines instead of shapes. Up close one looks between them: the far side of each gap shows, dark
    deeper down. From far away the lines blend into their own average, so nothing shimmers. u runs across the fins. */
