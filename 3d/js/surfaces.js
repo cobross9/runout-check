@@ -18,7 +18,7 @@ export const SURFACES = {
   paint: { c: 'job', r: .3, m: 0, n: ['wrinkle-n', .27], tile: 3, dust: .34, smudge: .45 },   // baked enamel over a fine wrinkle
   embossed: { c: 'job', r: .32, m: 0, n: ['wrinkle-n', .26], tile: 3.4, dust: .4, smudge: .4 },   // the coil case's paint, wrinkled deeper
   galv: { c: '#ccd1d5', r: .26, m: .76, map: ['galv-c', ZINC, .15], n: ['galv-n', .13], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
-  galvnew: { c: '#dfe5ea', r: .2, m: .77, map: ['galv-c', ZINC, 1.1], n: ['galv-n', .16], rm: ['galv-r', .5, 1.2], tile: 13, dust: .1, smudge: .45, low: 1, wave: .035 },   // the drain pan's, the heater feet's and the blank plate's sheet: zinc scatters light, so it stays gray in the shade too; a warmer color here turns it brown
+  galvnew: { c: '#dfe5ea', r: .2, m: .88, map: ['galv-c', ZINC, .45], n: ['galv-n', .08], rm: ['galv-r', .5, .6], tile: 22, dust: .1, smudge: .45, low: 1, wave: .035 },   // the drain pan's, the heater feet's and the blank plate's sheet: zinc scatters light, so it stays gray in the shade too; a warmer color here turns it brown
   galvold: { c: '#a8b1ba', r: .3, m: .9, map: ['galv-c', ZINC, .25], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
   sheet: { c: '#969a9c', r: .32, m: .82, map: ['galv-c', ZINC, 1.0], n: ['galv-n', .28], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
@@ -62,7 +62,7 @@ export const SURFACES = {
   gasket: { c: '#55565a', r: .95, m: 0, n: ['fiberboard-n', .5], tile: 5, dust: .2, smudge: 0 },
   lens: { c: '#d9dedf', r: .14, m: 0, dust: .1, smudge: .5, clear: .26 },      // clear plastic: one looks through it, its gleam stays whole
   glass: { c: '#9fb3b8', r: .08, m: 0, dust: .2, smudge: .3 },
-  facing: { c: '#e6e8ea', r: .15, m: .97, n: ['facing-n', .26, [7.464, 8]], dust: .2, smudge: .4, wave: .145, fade: 260, quilt: 34 / 7.464 },        // duct board's foil, glass threads under it
+  facing: { c: '#e6e8ea', r: .15, m: .97, n: ['facing-n', .26, [7.464, 8]], dust: .05, smudge: .4, wave: .19, fade: 260, quilt: 34 / 7.464 },        // duct board's foil, glass threads under it
   facetape: { c: '#e6e8ea', r: .13, m: 1, n: ['tape-n', .45, [12, 3]], dust: .2, smudge: .3, wave: .10 },       // foil tape rubbed down; v across it
   // duct board's cut edge; u along the wall
   boardwool: { c: '#f0df90', glow: .5, r: .95, m: 0, map: ['boardwool-c', [214, 199, 121], 1.5, [6, 2.5]], n: ['boardwool-n', .42, [6, 2.5]], dust: .06, smudge: 0 },
@@ -156,7 +156,7 @@ uniform vec4 uPool; uniform vec2 uBeam; uniform vec3 uWay, uWhite; uniform vec4 
 uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn, uFew; uniform vec4 uPan, uOver;
 float skyHere = 1., skyBaked = 1., cloud = .5, lampHere = 0.;
 #define FOIL (uRough.z > .05)      // duct board's facing and the tape on it: nothing else waves that much
-float quilted = 0.; vec2 glint = vec2(1.); vec3 pillow = vec3(0.);      // its pillows: how far they show, how wide and how strong this one glints, which way it looks`;
+float quilted = 0., afar = 0.; vec2 glint = vec2(1.); vec3 pillow = vec3(0.);      // its pillows: how far they show, how far off they are (0 = close up), how wide and how strong this one glints, which way it looks`;
 
 /* The lamp is not a point: its shadows are sharp where things touch and go soft with distance. First look how far off the things in the way are,
    then blend over a width that fits. The surface's own slope is taken along, so that nothing shades itself. */
@@ -173,8 +173,8 @@ vec3 lowMirror(vec3 P, vec3 R, vec3 c, float r) {      // the floor of a drain p
 float lowLight(float y) {      // in the shade most light comes back from the lit floor: more of it low down, and near the lamp's spot
   vec2 off = vAt.xz - uPool.xz + uPool.w * uWay.xz; return mix(1.4, .5, smoothstep(2., 30., y)) * mix(uBeam.y, 1.12, exp(-dot(off, off) / 3600.)) * (.94 + .12 * cloud);
 }
-vec3 onFoil(vec3 c) {      // foil that mirrors something pale would look like white paint: the brighter, the more it is held back; and what lies on top mirrors the dark roof
-  c /= 1. + 1.5 * max(0., dot(c, vec3(.2126, .7152, .0722)) - .25); c *= 1. - .42 * smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y);
+vec3 onFoil(vec3 c) {      // foil that mirrors something pale would look like white paint: the brighter, the more it is held back, from far off more so, and what lies on top a little more
+  c *= mix(1., .66, afar); c /= 1. + mix(1.5, .6, afar) * max(0., dot(c, vec3(.2126, .7152, .0722)) - .25); c *= 1. - .3 * smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y);
   return uSurface.z > 0. ? c * mix(.8, 1., quilted) : c;
 }
 float glitter(vec3 eye) {      // every pillow shows each of the two lamps as one small dot, where it happens to lean the right way
@@ -231,7 +231,7 @@ function patch(sh, faded, fins, clear) {
   directLight.direction = normalize(vViewPosition + vec3(-3., 7., 0.));      // the lamp on the viewer's forehead: a hand above the eye, so it draws a hot spot and falls off to the sides
   directLight.color *= mix(.3, 1., smoothstep(.90, .995, normalize(vViewPosition).z));
 #endif`)
-    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, '( lampHere = lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) )') + '\nmaterial.roughness = rough_;\n{ float hot_ = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular *= 1. / (1. + hot_ / 2.);      // as film does: the brightest gleam still keeps its drawing\n  if (uSurface.w < 0.) reflectedLight.directSpecular *= .5 * max(.2, 1. + uTone.w * (texture2D(map, vMapUv).g / uTone.g - 1.));      // new zinc glows softly, and its crystals stay visible in it\n  if (FOIL) reflectedLight.directSpecular *= .35;\n  if (quilted > 0.) reflectedLight.directSpecular += glitter(geometryViewDir); }');
+    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, '( lampHere = lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) )') + '\nmaterial.roughness = rough_;\n{ float hot_ = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular *= 1. / (1. + hot_ / 2.);      // as film does: the brightest gleam still keeps its drawing\n  if (uSurface.w < 0.) reflectedLight.directSpecular *= .5 * max(.2, 1. + uTone.w * (texture2D(map, vMapUv).g / uTone.g - 1.));      // new zinc glows softly, and its crystals stay visible in it\n  if (FOIL) reflectedLight.directSpecular *= mix(.8, uSurface.z > 0. ? mix(.5, .35, afar) : .35, smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y));\n  if (quilted > 0.) reflectedLight.directSpecular += glitter(geometryViewDir); }');
   // the picture's pattern round the surface's own color and roughness
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
@@ -256,22 +256,22 @@ function patch(sh, faded, fins, clear) {
   float up = smoothstep(.45, .97, wn.y); cloud = big.r;
   if (uRough.z > 0.) {      // thin foil never lies flat: slow waves, so that one face runs from bright to dark
     vec3 a = vAt * .11, slow = sin(vec3(a.x * 2.1 + a.y * 2.7 + a.z, a.z * 2.3 - a.y * 2.2 + a.x * 1.3, a.x * 2.9 - a.z * 1.7 + a.y) + 1.6 * sin(a.yzx * 1.3 + 1.1)), wave = slow * .5 + .22 * sin(slow.zxy * 2.6 + a.zxy * 3.7);
-    if (FOIL) wave += .09 * sin(vAt.yzx * .83 + 2.3 * slow.zxy + 1.7 * sin(vAt.zxy * .47));
+    if (FOIL) wave += (uSurface.z > 0. ? .05 : .09) * sin(vAt.yzx * .83 + 2.3 * slow.zxy + 1.7 * sin(vAt.zxy * .47));
     normal = normalize(normal + uRough.z * (viewMatrix * vec4(wave - wn * dot(wave, wn), 0.)).xyz);
   }
 #ifdef USE_NORMALMAP
   if (FOIL && uSurface.z > 0.) {
-    // the threads show in the bright places too: beside each one the foil leans away
-    diffuseColor.rgb *= 1. - .3 * smoothstep(.04, .3, length(texture2D(normalMap, vNormalMapUv).xy * 2. - 1.));
     // which pillow this is, by the three sets of threads round it (as in the picture facing-n: rings, and two that lean, 1/2 inch apart), and where on it
     vec2 inch = vNormalMapUv * vec2(7.464, 8.); vec3 cell = vec3(inch.x * uSurface.z, (inch.y + inch.x * .268) * 2., (inch.y - inch.x * .268) * 2.), no = floor(cell), on = cell - no - .5;
     vec4 own4 = fract(sin(vec4(dot(no, vec3(12.99, 78.23, 37.72)), dot(no, vec3(39.35, 11.14, 83.16)), dot(no, vec3(73.16, 52.24, 9.15)), dot(no, vec3(26.65, 61.53, 47.91)))) * 43758.55);
     vec2 bulge = vec2(on.x + .5 * (own4.y - .5), on.y + on.z + .5 * (own4.z - .5)) * .35 * (.6 + .8 * own4.x), tip = (own4.xy + own4.zw - 1.) * .21; mat2x3 along = mat2x3(tbn[0], tbn[1]);
-    float dot1 = max(fwidth(cell.x), .5 * fwidth(cell.y));      // one point of the screen, in pillows: too small to see one by one from far off, they go before they would flicker
-    quilted = 1. - smoothstep(.28, .55, dot1); glint = vec2(.0005 + .012 * dot1 * dot1, 2.4 * pow(own4.w, 8.)); pillow = normalize(normal + along * (bulge + tip));      // few glint, and those strongly
+    float dot1 = max(fwidth(cell.x), .5 * fwidth(cell.y));      // one point of the screen, in pillows. From far off each leans less and the foil is duller, or its light and dark patches would break up into hard flecks; and they go before they would flicker
+    quilted = 1. - smoothstep(.35, .8, dot1); afar = smoothstep(.06, .25, dot1); pillow = normalize(normal + along * (bulge + tip));
+    diffuseColor.rgb *= 1. - .3 * afar * smoothstep(.04, .3, length(texture2D(normalMap, vNormalMapUv).xy * 2. - 1.));      // from far off the threads show as darker lines, close up as fine bright ridges
+    glint = vec2(mix(.0002, .0005, afar) + .012 * dot1 * dot1, mix(.3, 2.4, afar) * pow(own4.w, 8.));      // few glint, and those strongly; close up as fine points
     vec3 toEye = normalize(vViewPosition); float flat1 = 1. - abs(dot(normal, toEye)); flat1 *= flat1;      // seen flat, one sees mostly the slopes that face the eye
-    normal = normalize(normal + .3 * flat1 * toEye + quilted * (1. + 2. * flat1) * (along * (.18 * bulge + tip * mix(.08, .12, smoothstep(.05, .16, dot1)))));
-    roughnessFactor += .1 * (1. - quilted);
+    normal = normalize(normal + mix(.08, .3, afar) * flat1 * toEye + quilted * (1. + mix(-.75, 2., afar) * flat1) * (along * (mix(.07, .18, afar) * bulge + mix(.03, .06, afar) * tip)));
+    roughnessFactor += .09 * afar + .05 * (1. - quilted);
   }
 #endif
   vec3 q2 = vAt * .071 + .13, near = texture2D(uDirt, q2.xz).rgb * k3.y + texture2D(uDirt, q2.zy).rgb * k3.x + texture2D(uDirt, q2.xy).rgb * k3.z;
@@ -304,7 +304,7 @@ function patch(sh, faded, fins, clear) {
   float rim = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 2.2);
   outgoingLight *= uWhite * (1. + .28 * uLit);
   float lum = dot(outgoingLight, vec3(.2126, .7152, .0722));
-  outgoingLight = mix(outgoingLight, uMark.rgb * (.42 + .8 * lum), min(1., uMark.w * (.7 + .2 * rim)));      // a flat film, not a shine: amber on a shiny part would pass for brass
+  outgoingLight = mix(outgoingLight, uMark.rgb * (.32 + 1. * lum), min(1., uMark.w * (.7 + .2 * rim)));      // a flat film, not a shine: amber on a shiny part would pass for brass
   outgoingLight += uTouchColor * uTouch * (.05 + .3 * rim);
   ${faded ? `diffuseColor.a = clamp(diffuseColor.a * (1. + ${clear ? '.8' : '2.6'} * rim), 0., 1.);` : ''}
   ${clear ? 'vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular; float most = min(1., max(shine.r, max(shine.g, shine.b)) * uWhite.g); outgoingLight = (outgoingLight * diffuseColor.a + shine * uWhite * (1. - diffuseColor.a)) / max(1e-3, max(diffuseColor.a, most)); diffuseColor.a = max(diffuseColor.a, most);' : ''}

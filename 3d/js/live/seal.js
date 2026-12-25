@@ -8,7 +8,7 @@ import { boards, outline } from './plenums.js';
 import { jacket } from './flex.js';
 
 const SIZE = {
-  tape_face: 1.5, tape_lift: .008, tape_ridge_h: .008, tape_ridge_w: .12, tape_wander: .05, tape_start: 1, tape_end_lap: 1.5, corner_closed_r: .12,
+  tape_face: 1.5, tape_lift: .014, tape_ridge_h: .008, tape_ridge_w: .12, tape_wander: .05, tape_start: 1, tape_end_lap: 1.5, corner_closed_r: .12,
     staple_pitch: 2, staple_crown: .4, staple_in: .7, staple_bump: [.007, .014], staple_shift: .3, staple_turn_deg: 7,
   mp_t: .046, mp_over_edge: .06, mp_over_corner: .06, mp_over_seam: .03, mp_uneven: .55, mp_thin: [.55, 1.15], mp_ramp_pow: 1, mp_rim: .3,
     mp_edge_step: .38, mp_edge_step_far: .6, mp_every: 2, mp_lump_len: 1.9, mp_thin_len: 3.1, mp_pull: 1.1, mp_pull_len: 5, mp_dry: .42, mp_film: .5,
@@ -36,12 +36,12 @@ function strip(S, b, k, x0, x1, seed, { up = 0, step = .5, dirt = null } = {}) {
   const v = b.O.corner(k), n1 = noise(seed), n2 = noise(seed + 1), d = dice(seed + 2), F = SIZE.tape_face, X = steps(x0, x1, step);
   const o = k === 1 ? [
     -F, -F + .035, -F + .08, -1, -.5, -.2, -.12, -.06, 0, .06, .12, .2, .5, 1, F - .035, F
-  ] : [-F, -F + .035, -F + .08, -.7, -.24, -.1, 0, .1, .24, .7, F - .035, F],
+  ] : [-F, -F + .035, -F + .08, -1.2, -.95, -.7, -.46, -.24, -.1, 0, .1, .24, .46, .7, .95, 1.2, F - .08, F - .035, F],
     skew = [d.bell(.05), d.bell(.05)], shift = d() * 12;
   S.sheet(X.length, o.length, (i, j) => {
     const w = (o[j] < 0 ? n1 : n2)(X[i] / 2.6) * SIZE.tape_wander * Math.abs(o[j]) / F, edge = j === 0 || j === o.length - 1,
       end = i === 0 || i === X.length - 1, x = X[i] + (end ? skew[i ? 1 : 0] * o[j] * (i && Math.abs(x1 - b.cut) < .01 ? 0 : 1) : 0);
-    const h = up + (edge || end ? .002 : SIZE.tape_lift) + SIZE.tape_ridge_h * Math.exp(-((o[j] / SIZE.tape_ridge_w) ** 2));
+    const h = up + (edge || end ? .006 : SIZE.tape_lift) + SIZE.tape_ridge_h * Math.exp(-((o[j] / SIZE.tape_ridge_w) ** 2));
     return [
       b.face(x, v + o[j] + w, h), X[i] + shift, o[j] + F, dirt && j < 2 ? between([1, 1, 1], DIRT, soft(-.5, 1.1, n1(X[i] / 2.3, 7)) * dirt(X[i])) : 1
     ];

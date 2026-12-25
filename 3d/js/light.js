@@ -44,7 +44,8 @@ export class Look {
   /** The attic, ready for mirroring at every roughness. The work lamp is not in it: its light, its gleam and its shadows come from the lamp itself. */
   surroundings() {
     const room = this.room = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(500, 64, 32), new THREE.MeshBasicMaterial({ map: this.sky, side: THREE.BackSide, toneMapped: false }));
-    ball.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 d=normalize(vDir);diffuseColor.rgb=texture2D(map,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb;diffuseColor.rgb=min(diffuseColor.rgb,vec3(2.));float g=max(0.,-d.y);vec2 q=d.xz/max(g,.02)*30.;diffuseColor.rgb+=mix(vec3(.60,.46,.31),vec3(.76,.73,.69),smoothstep(38.,60.,abs(q.y)))*(.045+.2*exp(-dot(q-vec2(-32.,30.),q-vec2(-32.,30.))/2200.))*smoothstep(0.,.08,g);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),diffuseColor.rgb,.5);').replace('#include <common>', '#include <common>\nvarying vec3 vDir;');
+    const roof = { value: 0 };      // how strongly the work lamp lights the roof, in stripes between the rafters, and the wool at the right front. Only duct board mirrors that: its box tops, and its fronts seen flat, would be black without it
+    ball.material.onBeforeCompile = s => { s.uniforms.roof = roof; s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 d=normalize(vDir);diffuseColor.rgb=texture2D(map,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb;diffuseColor.rgb=min(diffuseColor.rgb,vec3(2.));float g=max(0.,-d.y);vec2 q=d.xz/max(g,.02)*30.;diffuseColor.rgb+=mix(vec3(.60,.46,.31),vec3(.76,.73,.69),smoothstep(38.,60.,abs(q.y)))*(.045+.2*exp(-dot(q-vec2(-32.,30.),q-vec2(-32.,30.))/2200.))*smoothstep(0.,.08,g);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),diffuseColor.rgb,.5);float u=max(0.,d.y);vec2 p=d.xz/max(u,.05)*80.;float bay=abs(fract(dot(p,vec2(.5,.87))/95.+.1*sin(dot(p,vec2(-.012,.019))))-.5)*2.;diffuseColor.rgb+=roof*vec3(.94,.96,1.)*mix(.22,1.,min(1.,smoothstep(-.3,.2,d.x)+smoothstep(-.1,.3,d.z)))*smoothstep(.2,.6,bay)*exp(-length(p)/180.)*smoothstep(.1,.3,u);diffuseColor.rgb+=roof*.55*vec3(.76,.74,.71)*(.6+.4*sin(dot(q,vec2(.07,.05))))*smoothstep(0.,.08,g)*smoothstep(.1,.6,d.x)*smoothstep(-.1,.3,d.z);').replace('#include <common>', '#include <common>\nvarying vec3 vDir;\nuniform float roof;');
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir=position;'); };
     const sheet = (w, h, dir, far, color, k) => {      // a pale one is lighter and darker in broad slanting bands, and darker toward its foot, as a roof with its rafters is: no metal mirrors one even white
       const g = new THREE.PlaneGeometry(w, h, Math.max(1, Math.round(w / 3)), 8), at = g.attributes.position, c = new Float32Array(at.count * 3);
@@ -56,7 +57,8 @@ export class Look {
     sheet(150, 110, [-.42, -.04, 1], 235, '#f2f1ee', .3);      // at eye height, for upright doors
     sheet(210, 80, [-.1, .55, -1], 230, '#ecebe8', .45); sheet(26, 200, [.12, .55, -1], 215, '#fff', .012); sheet(150, 150, [1, .12, -.5], 230, '#ecebe8', .24); sheet(70, 170, [-.5, -.12, -1], 230, '#f2ede6', .22); sheet(60, 170, [.42, -.15, -1], 230, '#eef1fb', .2); for (const x of [-.95, -.18, .16, .8]) sheet(34, 500, [x, -.1, -1], 205, '#fff', .012);      // one behind the units with a dark upright before it, for the tops; one at the far right, for the plates that face that way
     for (const [w, d] of [[30, [.17, -.02, 1]], [26, [-.30, 0, 1]], [40, [-.95, 0, .8]], [40, [.8, 0, .7]]]) sheet(w, 700, d, 205, '#fff', .012);                  // and dark uprights between them: bare metal runs from nearly black to nearly white
-    this.envMap?.dispose(); this.envMap = new THREE.PMREMGenerator(this.renderer).fromScene(room, .012, 1, 1000, { size: 256 });      // a touch soft, so that the grain of the roof boards does not streak the foil
+    const pm = new THREE.PMREMGenerator(this.renderer), mirror = (old, lit) => { old?.dispose(); roof.value = lit; return pm.fromScene(room, .012, 1, 1000, { size: 256 }); };      // a touch soft, so that the grain of the roof boards does not streak the foil
+    this.foilMap = mirror(this.foilMap, .4); this.envMap = mirror(this.envMap, 0); pm.dispose();
     this.scene.environment = this.envMap.texture; this.surfaces.all.uSky.value = this.envMap.texture;
   }
 
@@ -104,7 +106,9 @@ export class Look {
    */
   probes() {
     const W = this.world, r = this.renderer, parts = W.things.filter(t => t.kind === 'in' && t.meshes.length), kept = [];
-    for (const p of this.probed || []) p.dispose(); this.probed = []; if (!parts.length) return;
+    for (const p of this.probed || []) p.dispose(); this.probed = [];
+    for (const t of W.things) for (const k of ['facing', 'facetape']) if (t.mats[k]) for (const m of [t.mats[k].solid, t.mats[k].faded]) { m.envMap = this.foilMap.texture; m.envMapIntensity = SKY; m.needsUpdate = true; }
+    if (!parts.length) return;
     const pm = new THREE.PMREMGenerator(r), at = new THREE.Vector3(), c = this.key.color, k = this.key.intensity / Math.PI / SKY;
     const gray = q => q.clone().lerp(new THREE.Color().setScalar(.2126 * q.r + .7152 * q.g + .0722 * q.b), .9);      // the wood's own color would turn bare sheet into cardboard
     for (const t of W.things) for (const m of t.meshes) {
