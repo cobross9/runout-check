@@ -23,7 +23,7 @@ export const SURFACES = {
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
   alum: { c: '#d2d6da', r: .35, m: .96, n: ['alum-n', .14], rm: ['alum-r', .47, .5], tile: 9, dust: .3, smudge: .3 },
   stainless: { c: '#cfc9c2', r: .35, m: .94, rm: ['alum-r', .47, .4], tile: 9, dust: .2, smudge: .4 },
-  zinc: { c: '#ced1d4', r: .28, m: 1, dust: .08, smudge: .35 },
+  zinc: { c: '#d6d9dc', r: .36, m: .82, dust: .08, smudge: .35 },
   satin: { c: '#ced1d4', r: .45, m: .85, dust: .08, smudge: .35 },      // half dull gray metal: a valve's power head, silver solder
   steel: { c: '#8b8d90', r: .5, m: .85, dust: .4, smudge: .4 },
   castalum: { c: '#d2d4d5', r: .5, m: .85, n: ['peel-n', .2], tile: .5, dust: .3, smudge: .2 },
@@ -163,7 +163,7 @@ vec3 lowMirror(vec3 P, vec3 R, vec3 c, float r) {      // the floor of a drain p
   float k = .06 + r * .5;
   if (R.z < -.01 && P.z > uOver.w) { float t = (uOver.w - P.z) / R.z, w = .1 + t * k; vec3 H = P + R * t; c = mix(c, vec3(.52, .51, .49), within(uOver.x, uOver.y, H.x, w) * smoothstep(-w, w, H.y - uOver.z) * smoothstep(-w, w, uOver.z + 17.5 - H.y)); }
   if (R.y > .01) { float t = (uOver.z - P.y) / R.y, w = .1 + t * k; vec3 H = P + R * t; c = mix(c, vec3(.075, .073, .071), within(uOver.x, uOver.y, H.x, w) * within(0., uOver.w, H.z, w)); }
-  float tx = max(0., (R.x < 0. ? uPan.x - P.x : uPan.y - P.x) / (abs(R.x) < .001 ? .001 : R.x)), tz = max(0., (R.z < 0. ? uPan.z - P.z : uPan.w - P.z) / (abs(R.z) < .001 ? .001 : R.z));
+  float tx = max(0., (R.x < 0. ? uPan.x - P.x : uPan.y - P.x) / (R.x < 0. ? min(R.x, -.001) : max(R.x, .001))), tz = max(0., (R.z < 0. ? uPan.z - P.z : uPan.w - P.z) / (R.z < 0. ? min(R.z, -.001) : max(R.z, .001)));
   vec3 X = mix(vec3(.42, .43, .44), vec3(.10, .103, .108), step(R.x, 0.)), Z = mix(vec3(.10, .103, .108), vec3(.24, .245, .25), step(R.z, 0.));
   float t = min(tx, tz), w = .06 + t * k * .8; return mix(c, mix(X, Z, smoothstep(-w, w, tx - tz)), smoothstep(-w, w, 2. - P.y - R.y * t));
 }
@@ -220,7 +220,7 @@ function patch(sh, faded, fins, clear) {
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
   sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/normalScale/g, '( normalScale * mix(1., .25, smoothstep(.75, 1.5, length(vViewPosition) / uRough.w)) * (metalness > .5 ? 1. : 1. - .65 * smoothstep(3., 10., length(fwidth(vNormal)) / max(1e-4, length(fwidth(vAt))))) )'));      // on a tight bend the paint's grain would fray the edge
-  put('fragmentShader', 'lights_fragment_maps', 'if (uSurface.w < 0. && vAt.y < 1.) { vec3 up_ = transformNormalByInverseViewMatrix(normal, viewMatrix); if (up_.y > .8) radiance = mix(radiance, lowMirror(vAt, reflect(normalize(vAt - cameraPosition), up_), radiance, material.roughness), min(1., uPan.y)); }');
+  put('fragmentShader', 'lights_fragment_maps', 'if (uSurface.w < 0. && vAt.y < 1.) { vec3 up_ = transformNormalByInverseViewMatrix(normal, viewMatrix); if (up_.y > .8) radiance = mix(radiance, lowMirror(vAt, reflect(normalize(vAt - cameraPosition), normalize(mix(transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix), up_, .3))), radiance, material.roughness), min(1., uPan.y)); }');
   // color: the tint
   put('fragmentShader', 'color_fragment', 'diffuseColor.rgb *= vTint.rgb * vTint.rgb;');
   // dust on what looks up, and uneven shine; and how much of the sky gets here
