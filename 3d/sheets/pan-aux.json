@@ -34,10 +34,14 @@
   "earThick": {"v": 0.05, "how": "unconfirmed"},
   "earOff": {"v": 0.032, "how": "unconfirmed"},
   "earTopBelowRim": {"v": 0.04, "how": "unconfirmed"},
-  "clinchDia": {"v": 0.4, "how": "scaled", "doc": "D3", "page": 38},
-  "clinchFromCorner": {"v": 1.85, "how": "scaled", "doc": "D3", "page": 38},
+  "clinchDia": {"v": 0.36, "how": "unconfirmed", "doc": "D3", "page": 38, "note": "the ring the press leaves round the button; the punch mark in D3's picture is about 0.4 across"},
+  "clinchButtonDia": {"v": 0.26, "how": "unconfirmed", "note": "a round pressed button, set by eye"},
+  "clinchHigh": {"v": 0.05, "how": "unconfirmed"},
+  "clinchRingDeep": {"v": 0.008, "how": "unconfirmed"},
+  "clinchDentDia": {"v": 0.18, "how": "unconfirmed", "note": "the punch's round dent, inside on the hem"},
+  "clinchDentDeep": {"v": 0.034, "how": "unconfirmed"},
+  "clinchFromCorner": {"v": 1.36, "how": "unconfirmed", "note": "so that the whole button lies on the folded ear and holds both sheets; the punch mark in D3's picture, page 38, is right on the ear's tip, 1.85 from the corner"},
   "clinchY": {"v": 1.72, "how": "scaled", "doc": "D3", "page": 38},
-  "clinchDeep": {"v": 0.035, "how": "unconfirmed"},
   "cornerNotch": {"v": 0.15, "how": "scaled", "doc": "D3", "page": 38},
   "foldLineWide": {"v": 0.04, "how": "scaled", "doc": "D3", "page": 38},
   "cornerStarInside": {"v": [1, 1.5, 2], "how": "scaled", "doc": "D3", "page": 38},
@@ -86,8 +90,9 @@
   "fluffBits": {"v": 8, "how": "unconfirmed", "doc": "P2"},
   "fluffBitAcross": {"v": [0.2, 0.35, 0.6], "how": "unconfirmed", "doc": "P2"},
   "fluffAt": {"v": [[-12.6, 13.6, 0.42], [14.1, 11.2, 0.34], [3.9, 14.2, 0.27], [13.2, -13.6, 0.55], [-4.5, -11.2, 0.3], [7.7, -8.4, 0.38], [-14.2, -6.1, 0.48], [-9.9, 4.4, 0.22]], "how": "unconfirmed", "doc": "P2"},
-  "specks": {"v": 45, "how": "unconfirmed", "doc": "P2"},
-  "speckAcross": {"v": [0.03, 0.06, 0.12], "how": "unconfirmed", "doc": "P2"}
+  "specks": {"v": 12, "how": "unconfirmed", "doc": "P2"},
+  "speckAcross": {"v": [0.03, 0.06, 0.12], "how": "unconfirmed", "doc": "P2"},
+  "dustBand": {"v": [0.5, 1.0, 1.5], "how": "unconfirmed", "doc": "P2", "note": "how wide the film of dust along the walls is; set by eye"}
  },
  "parts": [
   {"part": "pan", "name": "Auxiliary drain pan"}
