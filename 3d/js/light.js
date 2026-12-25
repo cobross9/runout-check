@@ -7,7 +7,7 @@ import { ease } from './motion.js';
 
 const PAGE = { dark: '#15171a', light: '#f7f5f1' };
 const MARKS = { dark: { attn: '#f2775f', missing: '#ef4d45', lit: '#9fd0ff' }, light: { attn: '#b4830c', missing: '#c23a2b', lit: '#2b7fd0' } };   // the app's own warning colors
-const LAMP = new THREE.Vector3(-.42, .62, .66).normalize();     // where the work lamp hangs, seen from the equipment
+export const LAMP = new THREE.Vector3(-.42, .62, .66).normalize();     // where the work lamp hangs, seen from the equipment
 const SOFT = 160;                                              // how many directions the soft shadows are worked out from
 const LAMP_SIZE = .085;                                        // its half width by its distance: how fast its shadows go soft
 const SKY = 6;                                                 // how strong the attic's light is

@@ -16,7 +16,7 @@ export const SURFACES = {
   paint: { c: 'job', r: .36, m: 0, n: ['wrinkle-n', .16], tile: 3, dust: .34, smudge: .3 },   // baked enamel over a fine wrinkle
   embossed: { c: 'job', r: .44, m: 0, n: ['wrinkle-n', .4], tile: 4, dust: .42, smudge: .22 },   // the coil case's paint, wrinkled deeper
   galv: { c: '#c6d0da', r: .29, m: .9, map: ['galv-c', ZINC, .13], n: ['galv-n', .09], rm: ['galv-r', .5, .28], tile: 7, dust: .06, smudge: .46 },
-  galvnew: { c: '#d2dce6', r: .14, m: 1, map: ['galv-c', ZINC, .10], n: ['galv-n', .05], rm: ['galv-r', .5, .35], tile: 7, dust: .22, smudge: .25 },   // thin new sheet, the drain pan's
+  galvnew: { c: '#d2dce6', r: .23, m: .68, map: ['galv-c', ZINC, .28], n: ['galv-n', .13], rm: ['galv-r', .5, .5], tile: 11, dust: .1, smudge: .6 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
   galvold: { c: '#adb6bf', r: .42, m: .82, map: ['galv-c', ZINC, .2], n: ['galv-n', .18], rm: ['galv-r', .5, .3], tile: 8, dust: .15, smudge: .5 },
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
   alum: { c: '#d6d9db', r: .42, m: .88, n: ['alum-n', .3], rm: ['alum-r', .47, .8], tile: 9, dust: .3, smudge: .3 },
