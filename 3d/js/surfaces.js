@@ -11,7 +11,7 @@ const HERE = new URL('../surfaces/', import.meta.url).href;
    rm     [roughness picture, its average, how much of it shows]
    tile   inches one picture covers; a picture may name its own at the end of its list, one number or [wide, high];  turn = its grain runs the other way
    dust   how much dust lies on its upward faces;  smudge = how uneven its shine is;  fins = to the inch, drawn as lines;  glow = how much light goes on through it, as in wool */
-const LUMBER = [185, 158, 130], PLY = [202, 175, 136], OSB = [187, 151, 113], GRAY = [160, 160, 160], ZINC = [113, 115, 115];
+const LUMBER = [185, 158, 130], PLY = [198, 170, 131], OSB = [187, 151, 113], GRAY = [160, 160, 160], ZINC = [113, 115, 115];
 export const SURFACES = {
   paint: { c: 'job', r: .3, m: 0, n: ['wrinkle-n', .27], tile: 3, dust: .34, smudge: .45 },   // baked enamel over a fine wrinkle
   embossed: { c: 'job', r: .32, m: 0, n: ['wrinkle-n', .26], tile: 3.4, dust: .4, smudge: .4 },   // the coil case's paint, wrinkled deeper
