@@ -19,7 +19,7 @@ export const SURFACES = {
   galv: { c: '#ccd1d5', r: .26, m: .76, map: ['galv-c', ZINC, .15], n: ['galv-n', .13], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
   galvnew: { c: '#d2dce6', r: .33, m: .7, map: ['galv-c', ZINC, .5], n: ['galv-n', .14], rm: ['galv-r', .5, .4], tile: 7.5, dust: .2, smudge: .25, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
   galvold: { c: '#a8b1ba', r: .3, m: .9, map: ['galv-c', ZINC, .25], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
-  sheet: { c: '#969a9c', r: .32, m: .82, map: ['galv-c', ZINC, .5], n: ['galv-n', .28], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
+  sheet: { c: '#969a9c', r: .32, m: .82, map: ['galv-c', ZINC, 1.0], n: ['galv-n', .28], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
   alum: { c: '#d2d6da', r: .35, m: .96, n: ['alum-n', .14], rm: ['alum-r', .47, .5], tile: 9, dust: .3, smudge: .3 },
   stainless: { c: '#cfc9c2', r: .35, m: .94, rm: ['alum-r', .47, .4], tile: 9, dust: .2, smudge: .4 },
