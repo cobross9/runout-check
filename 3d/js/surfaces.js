@@ -264,7 +264,7 @@ function patch(sh, faded, fins, clear) {
     * (.78 + .44 * smoothstep(-1., 1., transformNormalByInverseViewMatrix(normal, viewMatrix).y)) * lowLight(vAt.y) * o);      // a white thing in the shade is gray, not brown
   reflectedLight.indirectDiffuse *= 1. + max(0., uSurface.w);
   float so = saturate(pow(nv + o, exp2(-16. * material.roughness - 1.)) - 1. + o);
-  reflectedLight.indirectSpecular *= mix(so, 1., uState.w * .35);
+  reflectedLight.indirectSpecular *= mix(so, 1., uState.w * .35 * min(1., uState.y + uState.z));
 }`);
   // marks, touch and the picked part's own light, before the picture is toned
   put('fragmentShader', 'opaque_fragment', `

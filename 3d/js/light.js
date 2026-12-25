@@ -102,10 +102,11 @@ export class Look {
     const W = this.world, r = this.renderer, parts = W.things.filter(t => t.kind === 'in' && t.meshes.length), kept = [];
     for (const p of this.probed || []) p.dispose(); this.probed = []; if (!parts.length) return;
     const pm = new THREE.PMREMGenerator(r), at = new THREE.Vector3(), c = this.key.color, k = this.key.intensity / Math.PI / SKY;
+    const gray = q => q.clone().lerp(new THREE.Color().setScalar(.2126 * q.r + .7152 * q.g + .0722 * q.b), .9);      // the wood's own color would turn bare sheet into cardboard
     for (const t of W.things) for (const m of t.meshes) {
       const s = m.userData.pair.solid; t.plain ||= {}; kept.push([m, m.material, m.layers.mask]); m.layers.set(0);
       m.material = t.plain[s.name] ||= new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, toneMapped: false,
-        uniforms: { sky: { value: null }, color: { value: s.color }, dim: { value: 1 - .35 * s.metalness }, sun: { value: new THREE.Vector3() }, way: { value: LAMP } }, vertexShader: PLAIN_V, fragmentShader: PLAIN_F });
+        uniforms: { sky: { value: null }, color: { value: t.id === 'floor' ? gray(s.color) : s.color }, dim: { value: 1 - .35 * s.metalness }, sun: { value: new THREE.Vector3() }, way: { value: LAMP } }, vertexShader: PLAIN_V, fragmentShader: PLAIN_F });
       m.material.uniforms.sky.value = this.envMap.texture; m.material.uniforms.sun.value.set(c.r * k, c.g * k, c.b * k); m.visible = !THIN.includes(m.userData.surface) && m.userData.pair.clear === 1;
     }
     for (const t of W.things) if (t.kind === 'door') t.group.visible = false;
@@ -131,6 +132,7 @@ export class Look {
     const c = b.getCenter(new THREE.Vector3()), R = b.getSize(new THREE.Vector3()).length() / 2, k = this.key, s = k.shadow.camera;
     k.position.copy(c).addScaledVector(LAMP, R + 40); k.target.position.copy(c); k.target.updateMatrixWorld(); k.updateMatrixWorld();
     const seen = new THREE.Object3D(); seen.position.copy(k.position); seen.lookAt(c); seen.updateMatrixWorld();   // tight round it, as the lamp sees it
+    s.up.set(.45, 1, 0).normalize();      // turned a little: rows of points that run along the furnace's edges would make a shadow's edge a saw blade
     s.position.copy(k.position); s.lookAt(c); s.updateMatrixWorld(); const v = new THREE.Vector3(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(s.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, -v.z); z1 = Math.max(z1, -v.z); }
     Object.assign(s, { left: x0, right: x1, bottom: y0, top: y1, near: Math.max(1, z0 - 5), far: z1 + 5 }); s.updateProjectionMatrix();
