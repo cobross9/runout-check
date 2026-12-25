@@ -352,11 +352,6 @@
    "how": "unconfirmed",
    "doc": "EST"
   },
-  "wool_layer": {
-   "v": 0.27,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
   "jk_d": {
    "v": 11,
    "how": "printed",
@@ -1501,7 +1496,7 @@
    "doc": "TRY"
   },
   "mesh_far": {
-   "v": 40000,
+   "v": 27500,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1600,26 +1595,47 @@
    "how": "unconfirmed",
    "doc": "TRY"
   },
-  "dw_strand_h": {
-   "v": 0.006,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
   "dw_hair_h": {
-   "v": 0.001,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "dw_layer_h": {
-   "v": 0.006,
+   "v": 0.0026,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "dw_gain": {
-   "v": 2.5,
+   "v": 5,
    "how": "unconfirmed",
    "doc": "TRY"
   },
+  "fk_lean_len": {"v": 4.5, "how": "unconfirmed", "doc": "TRY"},
+  "fk_lean": {"v": 0.17, "how": "unconfirmed", "doc": "TRY"},
+  "fk_own": {"v": 0.045, "how": "unconfirmed", "doc": "TRY"},
+  "fk_busy": {"v": 0.55, "how": "unconfirmed", "doc": "TRY"},
+  "fk_uneven": {"v": 0.42, "how": "unconfirmed", "doc": "TRY"},
+  "fk_busy_len": {"v": 1.9, "how": "unconfirmed", "doc": "TRY"},
+  "fk_least": {"v": 0.1, "how": "unconfirmed", "doc": "TRY"},
+  "fk_n": {"v": 3.0, "how": "unconfirmed", "doc": "TRY"},
+  "fk_half": {"v": [0.45, 3.0], "how": "unconfirmed", "doc": "TRY"},
+  "fk_h": {"v": [0.0028, 0.013], "how": "unconfirmed", "doc": "TRY"},
+  "fk_round": {"v": 1.3, "how": "unconfirmed", "doc": "TRY"},
+  "fk_w": {"v": [0.022, 0.044], "how": "unconfirmed", "doc": "TRY"},
+  "fk_big_n": {"v": 0.34, "how": "unconfirmed", "doc": "TRY"},
+  "fk_big_half": {"v": [1.0, 4.0], "how": "unconfirmed", "doc": "TRY"},
+  "fk_big_h": {"v": [0.02, 0.055], "how": "unconfirmed", "doc": "TRY"},
+  "fk_big_w": {"v": [0.07, 0.17], "how": "unconfirmed", "doc": "TRY"},
+  "fk_tiny_n": {"v": 2.2, "how": "unconfirmed", "doc": "TRY"},
+  "fk_tiny_half": {"v": [0.12, 0.7], "how": "unconfirmed", "doc": "TRY"},
+  "fk_tiny_own": {"v": 0.45, "how": "unconfirmed", "doc": "TRY"},
+  "fk_tiny_h": {"v": [0.003, 0.01], "how": "unconfirmed", "doc": "TRY"},
+  "fk_tiny_w": {"v": [0.02, 0.03], "how": "unconfirmed", "doc": "TRY"},
+  "fk_pair": {"v": 0.4, "how": "unconfirmed", "doc": "TRY"},
+  "fk_pair_min": {"v": 0.06, "how": "unconfirmed", "doc": "TRY"},
+  "fk_pair_max": {"v": 0.2, "how": "unconfirmed", "doc": "TRY"},
+  "fk_forks": {"v": 0.3, "how": "unconfirmed", "doc": "TRY"},
+  "fk_fork_min": {"v": 0.25, "how": "unconfirmed", "doc": "TRY"},
+  "fk_fork_max": {"v": 0.7, "how": "unconfirmed", "doc": "TRY"},
+  "fk_belly_len": {"v": 1.1, "how": "unconfirmed", "doc": "TRY"},
+  "fk_belly_h": {"v": 0.007, "how": "unconfirmed", "doc": "TRY"},
+  "fk_shine": {"v": 0.34, "how": "unconfirmed", "doc": "TRY"},
+  "fk_shine_k": {"v": 1.1, "how": "unconfirmed", "doc": "TRY"},
   "jc_mean": {
    "v": 0.78,
    "how": "unconfirmed",
@@ -1688,11 +1704,6 @@
    "how": "unconfirmed",
    "doc": "TRY"
   },
-  "wool_rim": {
-   "v": 0.06,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
   "wool_over": {
    "v": 0.07,
    "how": "unconfirmed",
@@ -1749,6 +1760,151 @@
   },
   "ms_level": {
    "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_fuzz_len": {
+   "v": 0.35,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_fuzz_h": {
+   "v": 0.0042,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_cloud_h": {
+   "v": 0.005,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_line_h": {
+   "v": 0.006,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_line_w": {
+   "v": 0.035,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_lines": {
+   "v": 9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "skirt_sharp": {
+   "v": 0.45,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "skirt_valley": {
+   "v": 0.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "skirt_dust": {
+   "v": 1.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wire_wide": {
+   "v": 0.055,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wire_glint": {
+   "v": 0.022,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_folds": {
+   "v": 7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_round": {
+   "v": 112,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_wander": {
+   "v": 0.34,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_least": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_bulge": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_roll": {
+   "v": 0.045,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_gap": {
+   "v": 0.035,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_past": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_tufts": {
+   "v": 26,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_loose": {
+   "v": 160,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_loose_len_min": {
+   "v": 0.08,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_loose_len_max": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_loose_w": {
+   "v": 0.0045,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_wave": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "dw_wave_fine": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_tuft_n": {
+   "v": 9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_tuft_len_min": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_tuft_len_max": {
+   "v": 0.2,
    "how": "unconfirmed",
    "doc": "TRY"
   }

@@ -145,23 +145,33 @@ export function wisp(S, p, t, l, d, out, tint, w = .005) {
     for (const i of id) S.aim(i, out); S.tri(id[0], id[1], id[2]); S.tri(id[1], id[3], id[2]); S.tri(id[2], id[3], id[4]);
   }
 }
+let kept = new WeakMap(); const one = new THREE.Vector3();
+/** Where the points of a mesh lie in the house, as one row of numbers. Kept while the air side is built, forget() lets go of them. */
+export function places(m) {
+  if (!kept.has(m)) {
+    const P = m.geometry.attributes.position, Q = new Float32Array(P.count * 3); m.updateMatrixWorld(true);
+    for (let i = 0; i < P.count; i++) one.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).toArray(Q, i * 3);
+    kept.set(m, Q);
+  }
+  return kept.get(m);
+}
+export const forget = () => { kept = new WeakMap(); };
 /** How far the finished panels of a Blender piece really stand out: they bow a little, and what is brushed over them has to lie on them, not on the
  * flat box of the plan. of(thing) = which things count; k, s = which way the face looks (0 x, 1 y, 2 z; 1 or -1); box = [[x0, x1], [y0, y1], [z0,
- * z1]], the stretch that matters. Gives a function of a place: how far out the panel is there, along k; more than .09 beyond flat = a screw or a
+ * z1]], the stretch that matters. Gives a function of a place: how far out the panel is there, along k; more than most beyond flat = a screw or a
  * rim, not counted. */
-export function panel(world, of, k, s, box, flat) {
+export function panel(world, of, k, s, box, flat, most = .09) {
   const [a, b] = [0, 1, 2].filter(x => x !== k), step = .25, na = Math.ceil((box[a][1] - box[a][0]) / step) + 1,
-    nb = Math.ceil((box[b][1] - box[b][0]) / step) + 1, G = new Float32Array(na * nb).fill(-1e9), v = new THREE.Vector3();
+    nb = Math.ceil((box[b][1] - box[b][0]) / step) + 1, G = new Float32Array(na * nb).fill(-1e9);
   for (const t of world.things) if (of(t)) for (const m of t.meshes) {
     const P = m.geometry.attributes.position, I = m.geometry.index; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
     m.updateMatrixWorld(true); const bb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld), lo = bb.min.toArray(), hi = bb.max.toArray();
     if ([0, 1, 2].some(x => hi[x] < box[x][0] || lo[x] > box[x][1])) continue;
-    const Q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).toArray(Q,
-      i * 3);
+    const Q = places(m);
     for (let i = 0, n = I ? I.count : P.count; i < n; i += 3) {
-      const [p, q, r] = [0, 1, 2].map(x => (I ? I.array[i + x] : i + x) * 3), pa = Q[p + a], pb = Q[p + b], qa = Q[q + a] - pa, qb = Q[q + b] - pb,
-        ra = Q[r + a] - pa, rb = Q[r + b] - pb, det = qa * rb - qb * ra;
-      if (Math.abs(det) < 1e-7 || Q[p + k] < box[k][0] || Q[p + k] > box[k][1]) continue;
+      const p = (I ? I.array[i] : i) * 3; if (Q[p + k] < box[k][0] || Q[p + k] > box[k][1]) continue;
+      const q = (I ? I.array[i + 1] : i + 1) * 3, r = (I ? I.array[i + 2] : i + 2) * 3, pa = Q[p + a], pb = Q[p + b], qa = Q[q + a] - pa,
+        qb = Q[q + b] - pb, ra = Q[r + a] - pa, rb = Q[r + b] - pb, det = qa * rb - qb * ra; if (Math.abs(det) < 1e-7) continue;
       const i0 = Math.max(0, Math.ceil((pa + Math.min(0, qa, ra) - box[a][0]) / step)),
         i1 = Math.min(na - 1, Math.floor((pa + Math.max(0, qa, ra) - box[a][0]) / step)),
         j0 = Math.max(0, Math.ceil((pb + Math.min(0, qb, rb) - box[b][0]) / step)),
@@ -170,7 +180,7 @@ export function panel(world, of, k, s, box, flat) {
         const da = box[a][0] + x * step - pa, db = box[b][0] + y * step - pb, e = (da * rb - db * ra) / det, g = (qa * db - qb * da) / det;
         if (e < -1e-4 || g < -1e-4 || e + g > 1.0001) continue;
         const h = s * (Q[p + k] + e * (Q[q + k] - Q[p + k]) + g * (Q[r + k] - Q[p + k]));
-        if (h > G[x * nb + y] && h < s * flat + .09) G[x * nb + y] = h;
+        if (h > G[x * nb + y] && h < s * flat + most) G[x * nb + y] = h;
       }
     }
   }

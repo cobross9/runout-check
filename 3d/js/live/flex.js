@@ -1,7 +1,9 @@
 // Insulated flex duct along any path: a slack bag of silver film over soft wool. Every fold is stamped on the unrolled jacket, seeded by the duct's
 // own name, so no two ducts are alike and none has even rings (that would be a dryer hose). Sizes: 3d/sheets/flex.json, under the names used below.
 import * as THREE from 'three';
-import { Skin, TAU, add, bar, between, circle, clamp, cross, dice, dot, mix, noise, pick, rounded, soft, steps, thing, unit } from './air.js';
+import {
+  Skin, TAU, add, bar, between, circle, clamp, cross, dice, dot, mix, noise, pick, rounded, soft, steps, thing, tone, unit, wisp
+} from './air.js';
 
 const SIZE = {
   jk_r: 5.5, straight: 6.5, bend_r: 12.1, bend_from_r: 24, bend_oval: .03, swell_len: 4.6, swell_round: 7, swell_h0: .06, swell_h1: .12,
@@ -16,17 +18,21 @@ const SIZE = {
   tie_out: 2.25, waist_r: 4.565, tie_bite: .2, waist_len: 4.6, pleat_gap: [.7, 2.7], pleat_len: [2.4, 5.2], pleat_h: [.16, .26, .4, .55],
     pleat_lean: .22, pleat_fan: .35, pleat_w: [.2, .42], pleat_rise: .9, pleat_under_tie: .5, skirt_k_tie: .7, skirt_k_board: 1.65,
   calm_near_tie: .12, gather_gap: [.75, 1.35], gather_len: [2, 6.6], gather_h: [.16, .4], gather_rise: .3, gather_near: .9, gather_puff: .3,
-    gather_lean: .16, near_len: 5.5, near_step: .24, calm_len: 3, calm_small: .25, ms_fill: .8, ms_sink: .07, ms_fill_round: 1.4, lie_soft: .9,
+    gather_lean: .16, skirt_sharp: .45, skirt_valley: .1, skirt_dust: 1.1,
+    near_len: 5.5, near_step: .24, calm_len: 3, calm_small: .25, ms_fill: .8, ms_sink: .07, ms_fill_round: 1.4, lie_soft: .9,
       lie_bulge: .035, lie_uneven: .12,
   web_w: 1.75, web_t: .024, web_gap: 44, web_dent: .42, web_dent_fade: 1.6, web_dent_pow: 1.3, web_dent_full_deg: 124, web_dent_gone_deg: 72,
     web_calm: .15, web_calm_len: .35, web_lift: .016, web_top: 9, web_beam: [1.5, 3.5, 13], web_twist_len: 3, web_tail: 1.5,
   wf_n: 7, wf_spread_deg: 85, wf_lean: [.5, 1.1], wf_half: [1.5, 3.8], wf_h: [.18, .38], wf_w: [.3, .5], wf_out: [.4, 2.6],
-  cut_at: 46, cut_strap: 10, liner_d: 7.375, liner_from: .78, wire_pitch: 1.8, wire_proud: .05, film_sag: .08, wool_layer: .27, wool_rim: .06,
-    wool_over: .07, liner_dent_n: 9, liner_dent_h: .4, liner_soft: .55, wool_up: .35, mesh_round: 104, mesh_along: .203, mesh_far: 40000, tile_side: 17.279,
+  cut_at: 46, cut_strap: 10, liner_d: 7.375, liner_from: .78, wire_pitch: 1.8, wire_proud: .05, wire_wide: .055, wire_glint: .022, film_sag: .08,
+    wool_over: .07,
+    wool_folds: 7, wool_round: 112, wool_wander: .34, wool_least: .3, wool_bulge: .12, wool_roll: .045, wool_gap: .035, wool_past: .07,
+    wool_tufts: 26, wool_tuft_n: 9, wool_tuft_len: [.05, .2], wool_loose: 160, wool_loose_len: [.08, .3], wool_loose_w: .0045,
+    liner_dent_n: 9, liner_dent_h: .4, liner_soft: .55, wool_up: .35, mesh_round: 104, mesh_along: .203, mesh_far: 27500, tile_side: 17.279,
     liner_tile: 11.519, dw_tile_long: 10,
 };
 // one turn of the liner's wire: the film lies over it, then sags
-const RAD = Math.PI / 180, WIRE = [0, .03, .08, .25, .55, .84, .96];
+const RAD = Math.PI / 180, WIRE = [0, .011, .024, .045, .25, .55, .8, .955, .976, .989];
 
 /** The middle of the tube, a place every quarter inch or closer: its direction T, up N and side X there, and how it bends (K: toward where, how
  * sharply). */
@@ -239,7 +245,7 @@ export function jacket(L, id) {
   const grip = (o, rise) => mix(S.pleat_under_tie, 1, clamp((o - .12) / rise, 0, 1));
   for (const s of [-1, 1]) for (let a = 0; a < V - 1; a += d.in(...S.pleat_gap)) {
     const v0 = a + d.in(-.2, .2), l = s > 0 ? d.in(...S.pleat_len) : 2.6, deep = d.of(S.pleat_h) * d.in(.8, 1.2), lean = d.bell(S.pleat_lean),
-      w = d.in(...S.pleat_w);
+      w = d.in(...S.pleat_w) * (s > 0 ? 1 : S.skirt_sharp);
     for (let i = s > 0 ? row(tie) : 0, e = s > 0 ? row(tie + l) : row(tie - .01); i < e; i++) {
       const o = Math.abs(U[i] - tie), f = clamp(o / l, 0, 1),
         k = (s > 0 ? (1 - f) ** 1.1 : S.skirt_k_tie + (S.skirt_k_board - S.skirt_k_tie) * f) * grip(o, S.pleat_rise),
@@ -261,7 +267,10 @@ export function jacket(L, id) {
         k = deep * (1 - f) ** .8 * (1 + S.gather_near * (1 - soft(.4, 1.3, o))) * grip(o, S.gather_rise);
       const m = a + y * lean + bow * y * y, wide = half * (1 + .5 * f), r = Math.ceil(wide / dv), c = Math.round(m / dv);
       for (let q = c - r; q <= c + r; q++) {
-        const x = near0(q * dv - m, .9 * dv) / wide; if (x < 1) H[i * nf + ((q % nf) + nf) % nf] -= k * (.7 * (1 - x) + .3 * Math.exp(-x * 5));
+        const y = near0(q * dv - m, .9 * dv), x = y / wide;
+        // on the skirt they are flat petals with sharp narrow valleys between them
+        if (x < 1) H[i * nf + ((q % nf) + nf) % nf] -= k * (s > 0 ? .7 * (1 - x) + .3 * Math.exp(-x * 5)
+          : .3 * (1 - x) + .9 * Math.exp(-y / S.skirt_valley));
       }
     }
   }
@@ -406,15 +415,15 @@ function hanger(J, hold, web, wood, metal, seed) {
 
 /** The sawn ends of the 2x4: a picture of its rings, drawn here. */
 function endGrain() {
-  const w = 96, h = 224, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'), im = g.createImageData(w, h), a = noise(77), b = noise(78);
+  const w = 96, h = 224, im = new ImageData(w, h), a = noise(77), b = noise(78);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {                                  // each ring darkens slowly outward and ends at once
     const r = Math.hypot(x / 64 + .9, (y / 64 - 1.2) * .92) + .035 * a(x / 40, y / 40), p = r * 6.4 % 1,
       dark = soft(.3, .9, p) * (1 - soft(.94, 1, p)), k = (.96 - .3 * dark) * (1 + .06 * b(x / 2.2, y / 2.2)), i = (y * w + x) * 4;
     im.data[i] = 255 * Math.min(1, k); im.data[i + 1] = 243 * Math.min(1, k * (1 - .05 * dark));
     im.data[i + 2] = 222 * Math.min(1, k * (1 - .1 * dark)); im.data[i + 3] = 255;
   }
-  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new THREE.DataTexture(im.data, w, h); t.flipY = true; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true;      // from its numbers: Safari would lose a 2D canvas together with the graphics
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
 /** The liner's opening where it is cut: some nine pieces of film between the places where it holds, no two as long or pushed in as far, with soft
@@ -433,22 +442,57 @@ function opening(seed) {
   }
   return f => { const x = (((f / TAU) % 1) + 1) % 1 * N, i = Math.floor(x); return mix(R[i % N], R[(i + 1) % N], x - i); };
 }
-/** The cut end: the wool in thin loose layers round the ring, cut flat, a little ragged where the knife went through the film, and pressed so tight
- * round the liner that it hides the liner's edge. */
+/** The cut end: the wool lies round the liner in many thin loose layers. Most of them are only in its picture; between a few the wool really parts, and
+ * there it swells out in soft low rolls. These gaps wave, come and go, and the rows of points follow them, so that they stay sharp. The wool comes a
+ * little past the film at the rim, and at the liner it hides the liner's edge. */
+const GAP = [.97, .87, .84], GLINT = tone('#a9abae', '#ffd8cc');
 function cutEnd(J, wool, open, seed) {
-  const S = SIZE, u = J.long, m = J.line.at(u), n = 144, wave = noise(seed + 1, 20), puff = noise(seed + 2, 48), fine = noise(seed + 3, 144),
-    up = J.D.od / 11 * S.wool_up, tiles = Math.max(1, Math.round(TAU * J.R * .84 / S.dw_tile_long)),
-    A = [0, .02, .05, .1, .18, .27, .36, .45, .54, .63, .72, .81, .89, .95, 1, 1, 1],
-    put = (f, q, o, c = 0) => add(add(add(m.p, m.n, Math.cos(f) * q + c), m.x, Math.sin(f) * q), m.t, o);
-  wool.sheet(A.length, n + 1, (k, j) => {
-    const g = (j % n) / n, f = g * TAU - Math.PI, a = A[k], lap = k - A.indexOf(1), out = J.reach(u, f) - .025, hole = open(f) - S.wool_over,
-      rag = k < 3 ? .035 * Math.max(0, fine(3.5, g * 144)) + .03 * puff(8.5, g * 48) : k > 12 ? .025 * fine(9.5, g * 144) : 0, q = mix(out, hole, a) + rag,
-      p = (out - q) / S.wool_layer + .9 * wave(1.5, g * 20), x = p - Math.floor(p), layer = Math.sin(Math.PI * x) ** .6;
-    const o = lap > 0 ? [0, -.05, -.16][lap]
-      : S.wool_rim * soft(0, .06, a) * soft(1.02, .9, a) + (.03 * layer - .015 + .035 * puff(q * 1.3, g * 48)) * soft(0, .1, a)
-      + (k < 3 ? .03 * Math.max(0, fine(5.5, g * 144)) - (k ? 0 : .03) : 0), s = .93 + .06 * layer + .06 * puff(q * 2 + 9, g * 48) - .25 * Math.max(0, lap);
-    return [put(f, q + (lap > 1 ? .04 : 0), o, up * a), j / n * tiles * S.dw_tile_long, a * 2.1 + .2 + Math.max(0, lap) * .06, clamp(s, .3, 1)];
+  const S = SIZE, u = J.long, m = J.line.at(u), n = S.wool_round, K = S.wool_folds, d = dice(seed), up = J.D.od / 11 * S.wool_up,
+    T = [0, .12, .34, .68, .9], tiles = Math.max(1, Math.round(TAU * J.R * .84 / S.dw_tile_long)),
+    N = (k, c) => { const f = noise(seed + k, c); return (x, g) => f(x, g * c); };
+  const slow = N(1, 9), wave = N(2, 23), quick = N(3, 47), lump = N(4, 13), roll = N(5, 19), pale = N(6, 11), fine = N(7, 74), hold = N(8, 14);
+  const put = (f, q, o, a) => add(add(add(m.p, m.n, Math.cos(f) * q + up * a), m.x, Math.sin(f) * q), m.t, o);
+  // where the gaps run (0 = at the film, 1 = at the liner) and how far each one is open there
+  const gaps = Array.from({ length: n }, (_, j) => {
+    const g = j / n, Y = [0], least = S.wool_least / K;
+    for (let k = 1; k < K; k++) {
+      Y.push(clamp((k + S.wool_wander * (slow(k * .4, g) + .7 * wave(k * .8, g) + .5 * quick(k * 1.3, g))) / K, 0, 1));
+    }
+    Y.push(1); for (let k = 1; k < K; k++) Y[k] = Math.max(Y[k], Y[k - 1] + least);
+    for (let k = K - 1; k; k--) Y[k] = Math.min(Y[k], Y[k + 1] - least);
+    return { Y, on: Y.map((_, k) => !k || k === K ? .6 : soft(-.1, 1.1, hold(k * 1.7, g) + .3)) };
+  });
+  const surface = (g, k, t, { Y, on }) => {
+    const e = Math.min(K, k + 1), f = g * TAU - Math.PI, a = mix(Y[k], Y[e], t), big = clamp((Y[e] - Y[k]) * K, .3, 1.5), out = J.reach(u, f) - .02;
+    const near = Math.max(on[k] * (1 - soft(0, .3, t)), on[e] * soft(.75, 1, t)), round = mix(1, Math.sin(Math.PI * t) ** .7, near),
+      swell = S.wool_roll * big * clamp(1 + .6 * roll(k * 3.1, g), .2, 2.2);
+    const o = S.wool_bulge * soft(0, .13, a) * soft(1.03, .8, a) * clamp(1 + .75 * lump(a * 2.6, g), .2, 2.4) + swell * round
+      - (t ? 0 : S.wool_gap * big * on[k]) + .022 * fine(a * 9, g);
+    const past = S.wool_past * soft(.16, .02, a) * Math.sin(Math.PI * t) * clamp(.35 + quick(9.5, g), 0, 1.6);
+    return { f, a, o, q: mix(out, open(f) - S.wool_over, a) + past };
+  };
+  wool.sheet(K * T.length + 3, n + 1, (i, j) => {
+    const g = (j % n) / n, lap = i - K * T.length, k = lap < 0 ? Math.floor(i / T.length) : K, t = lap < 0 ? T[i % T.length] : 0, G = gaps[j % n];
+    const { f, a, q, o } = surface(g, k, t, G), x = clamp(pale(k * 1.7, g) + .3, 0, 1.4), crest = [1 - .02 * x, 1 - .09 * x, 1 - .11 * x];
+    const deep = lap >= 0 ? .75 : t ? t < .2 ? .34 * G.on[k] : t > .88 ? .3 * G.on[k + 1] : 0 : k ? G.on[k] : .55;
+    return [put(f, q + (lap > 1 ? .04 : 0), lap >= 0 ? [.03, -.05, -.16][lap] : i ? o : -.05, a), j / n * tiles * S.dw_tile_long,
+      (k + t) * .3 + .2 + Math.max(0, lap) * .06, [...between(crest, GAP, deep), mix(1, .8, deep)]];
   }, { loop: true });
+  // loose fibers, most of them at the film, some in tufts where the knife pulled them out
+  const away = f => add(m.n.map(x => x * Math.cos(f)), m.x, Math.sin(f)), round = f => add(m.x.map(x => x * Math.cos(f)), m.n, -Math.sin(f));
+  const spot = rim => {
+    const j = Math.floor(d() * n), k = rim ? 0 : Math.floor(d.in(0, K)), s = surface(j / n, k, rim ? d.in(.1, .7) : d.in(.3, .7), gaps[j]);
+    return { ...s, p: put(s.f, s.q, s.o, s.a) };
+  };
+  const fiber = (p, f, rim, long) => {
+    const a = away(f), way = unit(add(add(m.t.map(x => x * d.in(.15, .7)), a, rim ? d.in(-.1, .9) : d.bell(.4)), round(f), d.bell(.9)));
+    wisp(wool, p, way, long, d, unit(add(m.t, a, rim ? .5 : 0)), [1, .97, .95], S.wool_loose_w);
+  };
+  for (let k = 0; k < S.wool_tufts; k++) {
+    const rim = d() < .6, { f, p } = spot(rim);
+    for (let i = 0; i < S.wool_tuft_n; i++) fiber(add(add(p, away(f), d.bell(.05)), round(f), d.bell(.08)), f, rim, d.in(...S.wool_tuft_len));
+  }
+  for (let k = 0; k < S.wool_loose; k++) { const rim = d() < .65, { f, p } = spot(rim); fiber(p, f, rim, d.in(...S.wool_loose_len)); }
 }
 /** The inside of the liner between two places: film over a wire that winds through it like a spring. Between its turns the film sags a little and
  * lies in flat pieces; the wire shows as a thin raised line. */
@@ -461,7 +505,7 @@ function tube(J, S, from, to, cols, at, open, wider = 0) {
         end = soft(12, 0, J.long - u),
         flat = open ? (r - open(f + .35 * own(t + w - f / TAU, 3) * soft(1.2, 3, J.long - u))) * mix(.16 + .5 * k ** .8, 1,
           soft(1.4, .1, J.long - u)) * mix(.55, 1, end) : 0,
-        q = r + (Z.film_sag * .5 * k - Z.wire_proud * (w ? w < .05 || w > .95 ? .6 : 0 : 1)) * soft(0, .15, to - u) - flat,
+        q = r + (Z.film_sag * .5 * k - Z.wire_proud * soft(Z.wire_wide, .008, Math.min(w, 1 - w) * W)) * soft(0, .15, to - u) - flat,
           up = open ? Z.wool_up * J.D.od / 11 * end : 0;
       line.push(S.point(add(add(m.p, m.n, Math.cos(f) * q + up), m.x, Math.sin(f) * q), u, f / TAU * 2 * Z.liner_tile, 1,
         j === cols && i >= at.length ? id[i - at.length][0] : -1));
@@ -475,7 +519,20 @@ function tube(J, S, from, to, cols, at, open, wider = 0) {
   }
 }
 
-/** The last bit of the liner at the cut, with as many points as the wool's own rim: it goes under the wool's edge, so that no gap shows between them. */
+/** The film lies tight over the wire and catches the light there: a thin gray line at every turn, now and then broken off. It goes into the wool's
+ * mesh, because that surface sends light back whatever stands in front of it. */
+function glints(J, S, from, to, open, wider) {
+  const Z = SIZE, W = Z.wire_pitch, n = 48, own = noise(77, 512), on = noise(78, 30), r = Z.liner_d / 2 + wider;
+  for (let t = 0; from + t * W < to; t++) S.sheet(n + 1, 2, (i, j) => {
+    const f = i / n * TAU - Math.PI, u = clamp(from + (t - f / TAU) * W - W / 2, from, to), m = J.line.at(u), end = soft(12, 0, J.long - u),
+      flat = (r - open(f + .35 * own(t - f / TAU, 3) * soft(1.2, 3, J.long - u))) * mix(.16, 1, soft(1.4, .1, J.long - u)) * mix(.55, 1, end),
+      q = r - Z.wire_proud * soft(0, .15, to - u) - flat - .006, up = Z.wool_up * J.D.od / 11 * end,
+      c = clamp(.5 + .6 * on(t * 3.7, i / n * 30), 0, 1), p = add(add(m.p, m.n, Math.cos(f) * q + up), m.x, Math.sin(f) * q);
+    return [add(p, m.t, (j - .5) * Z.wire_glint * (.4 + .6 * c)), u, j * .02, [...GLINT.map(x => x * c), .2 + .5 * c]];
+  });
+}
+/** The last bit of the liner at the cut, with as many points as the wool's own rim: it goes under the wool's edge, so that no gap shows between
+ * them. */
 function rim(J, S, open) {
   S.sheet(3, 145, (i, j) => {
     const f = (j % 144) / 144 * TAU - Math.PI, o = [-.03, -.2, -.62][i], m = J.line.at(J.long + o), q = open(f) - [0, .004, .015][i],
@@ -500,14 +557,20 @@ export function flex(world, L, app, id) {
     far = S.sheet(U.length - a - 1 + lips, nf / 2 + 1, (i, j) => i < U.length - a - 1 ? put(a + 1 + i, j * 2) : edge(i - (U.length - a - 1), j * 2),
       { loop: true })[0];
   S.stitch(near, far, near.map((_, k) => k), far.map((_, k) => k * 2));
-  t.add(S.mesh(), 'jacket'); t.around = J.line.at(J.long * .45).p;                // from here the light may take what the film mirrors
+  /* the skirt flares toward the board: its flat petals look up less than the duct's back does, yet they carry the same dust */
+  const film = S.mesh(), N = film.geometry.attributes.normal, w = new THREE.Vector3();
+  for (let i = 0; i < N.count; i++) if (S.uv[i * 2] < SIZE.tie_out - .1) {
+    w.fromBufferAttribute(N, i); w.y += SIZE.skirt_dust * soft(.1, .8, w.y); w.normalize(); N.setXYZ(i, w.x, w.y, w.z);
+  }
+  t.add(film, 'jacket'); t.around = J.line.at(J.long * .45).p;                // from here the light may take what the film mirrors
   if (off) {                                             // finer where one looks into its open end
     const open = opening(5), wool = new Skin(), mid = Math.max(SIZE.liner_from + 2, J.long - 17), near = Math.max(mid + 1, J.long - 7.2);
     cutEnd(J, wool, open, 9);
-    t.add(wool.mesh(), 'ductwool');
     // fine where one looks in, plain between
     tube(J, liner, SIZE.liner_from, 13, 24, [0, .06, .5, .94], null, .02); tube(J, liner, 12.5, mid + 1, 24, [0], null, .04);
-    tube(J, liner, mid, near, 38, [0, .06, .5, .94], open, .03); tube(J, liner, near, J.long - .4, 48, WIRE, open, .03); rim(J, liner, open);
+    tube(J, liner, mid, near + .5, 38, [0, .06, .5, .94], open, .055); tube(J, liner, near, J.long - .4, 48, WIRE, open, .03);
+    glints(J, wool, near, J.long - .4, open, .03); rim(J, liner, open);
+    t.add(wool.mesh(), 'ductwool');
   } else {                                               // seen through the collar from inside the plenum, as far as the bend
     tube(J, liner, SIZE.liner_from, 22, 36, [0, .06, .5, .94], null);
     const m = J.line.at(22), q = SIZE.liner_d / 2 + .1, c = liner.point(m.p, 0, 0, .3),

@@ -16,12 +16,12 @@ const LUMBER = [185, 158, 130], PLY = [198, 170, 131], OSB = [187, 151, 113], GR
 export const SURFACES = {
   paint: { c: 'job', r: .3, m: 0, n: ['wrinkle-n', .27], tile: 3, dust: .34, smudge: .45 },   // baked enamel over a fine wrinkle
   embossed: { c: 'job', r: .32, m: 0, n: ['wrinkle-n', .26], tile: 3.4, dust: .4, smudge: .4 },   // the coil case's paint, wrinkled deeper
-  galv: { c: '#c6d0da', r: .24, m: .92, map: ['galv-c', ZINC, .3], n: ['galv-n', .17], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
+  galv: { c: '#c6d0da', r: .24, m: .92, map: ['galv-c', ZINC, .15], n: ['galv-n', .13], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
   galvnew: { c: '#d2dce6', r: .23, m: .7, map: ['galv-c', ZINC, .7], n: ['galv-n', .1], rm: ['galv-r', .5, .25], tile: 20, dust: .16, smudge: .5, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
-  galvold: { c: '#a8b1ba', r: .34, m: .82, map: ['galv-c', ZINC, .5], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
-  sheet: { c: '#c4c7c9', r: .45, m: .86, map: ['galv-c', ZINC, .12], n: ['galv-n', .07], rm: ['galv-r', .5, .3], tile: 5, dust: .5, smudge: .4 },   // bare sheet inside a unit: dull, no crystals to speak of
+  galvold: { c: '#a8b1ba', r: .3, m: .9, map: ['galv-c', ZINC, .25], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
+  sheet: { c: '#969a9c', r: .5, m: .82, map: ['galv-c', ZINC, .5], n: ['galv-n', .14], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
-  alum: { c: '#d6d9db', r: .42, m: .88, n: ['alum-n', .3], rm: ['alum-r', .47, .8], tile: 9, dust: .3, smudge: .3 },
+  alum: { c: '#d2d6da', r: .35, m: .96, n: ['alum-n', .14], rm: ['alum-r', .47, .5], tile: 9, dust: .3, smudge: .3 },
   stainless: { c: '#cfc9c2', r: .35, m: .94, rm: ['alum-r', .47, .4], tile: 9, dust: .2, smudge: .4 },
   zinc: { c: '#ced1d4', r: .28, m: 1, dust: .08, smudge: .35 },
   steel: { c: '#8b8d90', r: .5, m: .85, dust: .4, smudge: .4 },
@@ -55,13 +55,13 @@ export const SURFACES = {
   glow: { c: '#b9b4ab', r: .8, m: 0, dust: 0, smudge: .2 },
   gasket: { c: '#55565a', r: .95, m: 0, n: ['fiberboard-n', .5], tile: 5, dust: .2, smudge: 0 },
   glass: { c: '#9fb3b8', r: .08, m: 0, dust: .2, smudge: .3 },
-  facing: { c: '#dcdfe1', r: .2, m: .9, n: ['facing-n', .32, [7.464, 8]], dust: .35, smudge: .6, wave: .12, fade: 60 },        // duct board's foil, glass threads under it
+  facing: { c: '#e6e8ea', r: .21, m: .97, n: ['facing-n', .26, [7.464, 8]], dust: .35, smudge: .3, wave: .08, fade: 80 },        // duct board's foil, glass threads under it
   facetape: { c: '#e6e8ea', r: .24, m: 1, n: ['tape-n', .333, [12, 3]], dust: .35, smudge: .15, wave: .08 },       // foil tape rubbed down; v across it
   // duct board's cut edge; u along the wall
-  boardwool: { c: '#edd189', r: .95, m: 0, map: ['boardwool-c', [214, 199, 121], 1.5, [6, 2.5]], n: ['boardwool-n', .42, [6, 2.5]], dust: .06, smudge: 0 },
+  boardwool: { c: '#f0df90', glow: .5, r: .95, m: 0, map: ['boardwool-c', [214, 199, 121], 1.5, [6, 2.5]], n: ['boardwool-n', .42, [6, 2.5]], dust: .06, smudge: 0 },
   boardmat: { c: '#4a443d', r: .95, m: 0, n: ['boardwool-n', .3, [6, 2.5]], dust: .3, smudge: 0 },           // the dark skin inside
-  jacket: { c: '#d8dadb', r: .2, m: 1, n: ['jacket-n', .4, 17.279], dust: .7, smudge: .3 },             // flex duct's film; twice round 11 inches
-  ductwool: { c: '#ffc6b6', glow: .75, r: 1, m: 0, map: ['ductwool-c', [169, 169, 169], .3, [10, 2.5]], n: ['ductwool-n', .11, [10, 2.5]], dust: 0, smudge: 0 },   // the pink wool in a flex duct, cut; u round the ring
+  jacket: { c: '#d8dadb', r: .14, m: 1, n: ['jacket-n', .4, 17.279], dust: .7, smudge: .3 },             // flex duct's film; twice round 11 inches
+  ductwool: { c: '#ffcdbd', glow: 1, r: 1, m: 0, map: ['ductwool-c', [169, 169, 169], .16, [10, 2.5]], n: ['ductwool-n', .11, [10, 2.5]], dust: 0, smudge: 0 },   // the pink wool in a flex duct, cut; u round the ring
   flexliner: { c: '#1a1b1d', r: .2, m: 0, n: ['jacket-n', .2, 11.519], dust: .1, smudge: .3 },                                            // its inner film
   paste: { c: '#cfccc5', r: .62, m: 0, n: ['paste-n', .55, [12, 4]], dust: .3, smudge: .1 },            // brushed duct mastic; u along the stroke
   web: { c: '#2b2a25', r: .72, m: 0, n: ['web-n', .8, 1.75], dust: .5, smudge: .1 },                         // woven strap; u along it
@@ -168,7 +168,7 @@ float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w * uPool.w / dot(d, d
 float lampShadow(sampler2D map, vec4 c) {
   vec3 p = c.xyz / c.w; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;
   vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22);
-  vec2 slope = clamp(n.xy / n.z, -4., 4.); float bias = .035 + .02 * length(slope);          // inches
+  vec2 slope = clamp(n.xy / n.z, -4., 4.); float bias = .012 + .008 * length(slope);          // inches
   float turn = (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn) * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0.;
   float A = uFew > .5 ? 7. : 12., B = uFew > .5 ? 9. : 20.;
   for (int j = 0; j < 12; j++) { float i = float(j); if (i >= A) break;      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
@@ -236,11 +236,11 @@ function patch(sh, faded, fins) {
     vec3 a = vAt * .11, slow = sin(vec3(a.x * 2.1 + a.y * 2.7 + a.z, a.z * 2.3 - a.y * 2.2 + a.x * 1.3, a.x * 2.9 - a.z * 1.7 + a.y) + 1.6 * sin(a.yzx * 1.3 + 1.1)), wave = slow * .5 + .22 * sin(slow.zxy * 2.6 + a.zxy * 3.7);
     normal = normalize(normal + uRough.z * (viewMatrix * vec4(wave - wn * dot(wave, wn), 0.)).xyz);
   }
-  vec3 near = texture2D(uDirt, vAt.xz * .071 + .13).rgb;
+  vec3 q2 = vAt * .071 + .13, near = texture2D(uDirt, q2.xz).rgb * k3.y + texture2D(uDirt, q2.zy).rgb * k3.x + texture2D(uDirt, q2.xy).rgb * k3.z;
   float d = uDusty * uSurface.x * up * (.62 + .16 * big.r + .26 * near.r) * mix(.45 + .95 * fine.g, .92, .7 * step(.95, metalnessFactor));      // on bright metal a haze more than grains
   d += uDusty * uSurface.x * .16 * big.r * (1. - skyBaked);          // a little of it in the corners
   float own = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), pale = smoothstep(.015, .22, own); d = clamp(d * mix(.42, 1., pale), 0., .85);
-  roughnessFactor = clamp(roughnessFactor * (1. + uSurface.y * (mix(big.r, near.r, .5) - .5) * .9 + uSurface.y * (big.b - .5) * .5), .04, 1.);
+  roughnessFactor = clamp(roughnessFactor * (1. + uSurface.y * (mix(big.r, near.r, .5) - .5) * .9 + uSurface.y * (big.b - .5) * .12), .04, 1.);
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(uDust, vec3(.2126, .7152, .0722))), uDust, mix(.35, 1., pale)), d);
   roughnessFactor = mix(roughnessFactor, .96, min(1., d * mix(1.35, .45, metalnessFactor))); metalnessFactor *= 1. - min(1., d);      // between the grains a dusty metal still mirrors
 }`);

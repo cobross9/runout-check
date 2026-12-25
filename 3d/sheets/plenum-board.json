@@ -397,7 +397,7 @@
    "doc": "TRY"
   },
   "board_wave2_spread": {
-   "v": 0.007,
+   "v": 0.017,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1151,22 +1151,22 @@
    "doc": "TRY"
   },
   "mp_thin_min": {
-   "v": 0.16,
+   "v": 0.13,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_thin_max": {
-   "v": 1,
+   "v": 0.7,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_edge_step": {
-   "v": 0.16,
+   "v": 0.19,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_edge_step_far": {
-   "v": 0.2,
+   "v": 0.34,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1176,47 +1176,47 @@
    "doc": "TRY"
   },
   "mp_stroke_min": {
-   "v": 1.7,
+   "v": 1,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_stroke_max": {
-   "v": 4,
+   "v": 5.2,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_stroke_out": {
-   "v": 0.07,
+   "v": 0.06,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_stroke_slant_min": {
-   "v": 0.02,
+   "v": 0.01,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_stroke_slant_max": {
-   "v": 0.07,
+   "v": 0.05,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_tooth_a": {
-   "v": 0.016,
+   "v": 0.012,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_tooth_a_len": {
-   "v": 0.19,
+   "v": 0.21,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_tooth_b": {
-   "v": 0.04,
+   "v": 0.03,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_tooth_b_len": {
-   "v": 0.6,
+   "v": 0.8,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1237,11 +1237,6 @@
   },
   "mj_over": {
    "v": 0.6,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mj_cross": {
-   "v": 0.05,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1276,42 +1271,17 @@
    "doc": "TRY"
   },
   "mp_stroke_most": {
-   "v": 0.12,
+   "v": 0.11,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_stroke_run_min": {
-   "v": 0.8,
+   "v": 0.5,
    "how": "unconfirmed",
    "doc": "TRY"
   },
   "mp_stroke_run_max": {
-   "v": 1.5,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mp_dry": {
-   "v": 0.55,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mp_dry_len_min": {
-   "v": 0.4,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mp_dry_len_max": {
-   "v": 1.9,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mp_dry_w_min": {
-   "v": 0.012,
-   "how": "unconfirmed",
-   "doc": "TRY"
-  },
-  "mp_dry_w_max": {
-   "v": 0.034,
+   "v": 1.6,
    "how": "unconfirmed",
    "doc": "TRY"
   },
@@ -1325,13 +1295,131 @@
    "how": "unconfirmed",
    "doc": "TRY"
   },
-  "mp_dry_gap_min": {
+  "mp_lump_len": {
+   "v": 1.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_thin_len": {
+   "v": 3.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_pull": {
+   "v": 1.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_pull_len": {
+   "v": 5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mj_corner": {
+   "v": 0.16,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_t": {
+   "v": 0.055,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_lap": {
+   "v": 1.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_free": {
+   "v": 0.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_end": {
+   "v": 1.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_post": {
+   "v": 0.38,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_screw": {
+   "v": 0.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_step": {
+   "v": 0.23,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_lap_t": {
+   "v": 0.035,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_wave": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_wave_len": {
+   "v": 7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_from": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_head": {
+   "v": [
+    0.4,
+    0.27,
+    0.2,
+    0.15,
+    0.08
+   ],
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_head_over": {
    "v": 0.02,
    "how": "unconfirmed",
    "doc": "TRY"
   },
-  "mp_dry_gap_max": {
-   "v": 0.05,
+  "rod_thread": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "foot_r": {
+   "v": [
+    0.4,
+    0.3,
+    0.22,
+    0.16,
+    0.12
+   ],
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "foot_h": {
+   "v": [
+    0,
+    0.05,
+    0.08,
+    0.125,
+    0.18
+   ],
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_over_seam": {
+   "v": 0.024,
    "how": "unconfirmed",
    "doc": "TRY"
   }

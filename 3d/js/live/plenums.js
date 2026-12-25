@@ -3,7 +3,7 @@
 import { Skin, bar, circle, clamp, dice, mix, noise, pick, soft, steps, thing, tone, unit, wisp } from './air.js';
 
 const SIZE = {
-  board_t: 2, facing_t: .012, mat_t: .035, corner_r: .3, corner_closed_r: .12, board_wave_spread: .022, board_wave_len: 9, board_wave2_spread: .007,
+  board_t: 2, facing_t: .012, mat_t: .035, corner_r: .3, corner_closed_r: .12, board_wave_spread: .022, board_wave_len: 9, board_wave2_spread: .017,
     board_wave2_len: 4, crease_h: .015,
   wool_edge_wave: .02, wool_fuzz: .04, wool_fuzz_step: [.08, .2], wool_loose_len: .25, wool_loose_per_in: .5, seam_up: 1.0625, seam_gap: .03, ret_cap_t: 2,
     ret_cap_open_top_y: 6.25, hole_d: 7,
@@ -93,15 +93,39 @@ export function boards(L) {
   return kept.get(L);
 }
 
-/** The outside: foil facing, drawn over the edge of the cut as thin as it is. from = where it starts (behind the rounded edge of a closing piece). */
-function facing(b, from) {
+/** The outside: foil facing, drawn over the edge of the cut as thin as it is. from = where it starts (behind the rounded edge of a closing piece).
+ * hole = where the collar goes through its front: with the duct taken away the opening is there to be seen. */
+function facing(b, from, hole) {
   const S = new Skin(), { O, cut, way } = b, J = O.places(.75, 1.8), X = [...steps(from, cut - way * .05, .75), cut - way * .006], n = X.length;
-  S.sheet(n + 2, J.length, (i, j) => {
+  // the last row and column of points on each side of it
+  const r = SIZE.hole_d / 2, Q = J.map(q => O.spot(...q)), rise = Q.map(q => (q.nz > .99 ? q.y : 1e9)), run = X.map(x => (x - hole) * way),
+    near = (list, s) => list.reduce((best, x, k) => (x * s > r + .1 && (best < 0 || x * s < list[best] * s) ? k : best), -1),
+    [i0, i1] = [near(run, -1), near(run, 1)], [j0, j1] = [near(rise, -1), near(rise, 1)].sort((p, q) => p - q);
+  const id = S.sheet(n + 2, J.length, (i, j) => {
     const v = O.v(J[j]), x = i < n ? X[i] : cut; if (i < n) return [b.face(x, v), Math.abs(x - b.joint), v];
     const q = O.spot(...J[j], i === n ? .005 : SIZE.facing_t), h = b.bow(cut, v);
     return [[x, b.cy + q.y + q.ny * h, b.cz + q.z + q.nz * h], Math.abs(x - b.joint) + .01 * (i - n + 1), v];
-  }, { loop: true, flip: way < 0 });
+  }, { loop: true, flip: way < 0, keep: hole && ((i, j) => i < i0 || i >= i1 || j < j0 || j >= j1) });
+  if (hole) {                                       // from the square that was left out in to the round edge
+    const rim = [];
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (i === i0 || i === i1 || j === j0 || j === j1) {
+      rim.push([id[i][j], Math.atan2(Q[j].y, X[i] - hole)]);
+    }
+    rim.sort((p, q) => p[1] - q[1]); const a = rim[0][1], A = Array.from({ length: 49 }, (_, k) => a + k / 48 * Math.PI * 2);
+    const edge = A.slice(0, 48).map(t => {
+      const v = b.on(b.cy + r * Math.sin(t)), x = hole + r * Math.cos(t); return S.point(b.face(x, v), Math.abs(x - b.joint), v);
+    });
+    S.stitch([...edge, edge[0]], [...rim.map(q => q[0]), rim[0][0]], A, [...rim.map(q => q[1]), a + Math.PI * 2]);
+  }
   return S;
+}
+/** The cut edge of the round opening for the collar, as thick as the board. */
+function bore(b, wool, hole) {
+  const r = SIZE.hole_d / 2, D = [0, .5, SIZE.board_t];
+  wool.sheet(3, 49, (i, j) => {
+    const a = j / 48 * Math.PI * 2, [x, y, z] = b.face(hole + r * Math.cos(a), b.on(b.cy + r * Math.sin(a)));
+    return [[x, y, z - D[i]], a * r, D[i], [...WOOL.dark.map(c => mix(c, 1, .5)), [1, .8, .5][i]]];
+  }, { loop: true, flip: true });
 }
 
 /** The cut end: pressed wool between the foil and the dark skin. Each wall is its own piece of board, with its fibers along it; at the corners the
@@ -180,6 +204,7 @@ function inside(b, S, cap, hole) {
   wall(X, Y, (x, y) => [x, cy + y, cz + w], true, hole && ((x, y) => Math.abs(x - hole) > half || Math.abs(y) > half));
   wall(X, Y, (x, y) => [x, cy + y, cz - w], false); wall(along(joint + way * cap), Z, (x, z) => [x, cy + h, cz + z], false);
   wall(X, Z, (x, z) => [x, cy - h, cz + z], true);
+  if (cap) S.sheet(Y.length, Z.length, (i, j) => [[end, cy + Y[i], cz + Z[j]], Z[j], Y[i]], { flip: way > 0 });      // the duct goes on: from inside the furnace nobody looks out of its cut end
   // round the hole, out to the square it sits in
   if (hole) S.sheet(4, 49, (i, j) => {
     const a = j / 48 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = half / Math.max(Math.abs(c), Math.abs(s)),
@@ -194,34 +219,34 @@ function closing(b, foil, wool, mat) {
     open = SIZE.ret_cap_open_top_y, back = joint + way * SIZE.ret_cap_t, y0 = open;
   const rows = [
     ...[0, 1, 2, 3, 4].map(k => [r * (1 - Math.sin(k * Math.PI / 8)), r * (1 - Math.cos(k * Math.PI / 8))]), [0, .5], [0, 1.1], [0, 1.8], [0, 2.4],
-    [0, 3]
+    [0, 3], [0, O.H - open]
   ],
     put = (i, j) => {
       const q = O.spot(...J[j], rows[i][1]), h = i < 5 ? b.bow(joint, O.v(J[j])) : 0;
-      return [joint + way * rows[i][0], cy + q.y + q.ny * h, cz + q.z + q.nz * h];
+      return [joint + way * rows[i][0], Math.max(cy + y0, cy + q.y + q.ny * h), cz + q.z + q.nz * h];
     };
   foil.sheet(
     rows.length, J.length, (i, j) => { const p = put(i, j); return [p, p[1], p[2]]; },
     {
-      flip: way > 0, keep: (i, j) => Math.min(
+      flip: way > 0, keep: (i, j) => Math.max(
         put(i, j)[1], put(i, j + 1)[1], put(i + 1, j)[1], put(i + 1, j + 1)[1]
       ) > cy + y0 && !(rows[i][1] > r && !O.P[J[j][0]].p)
     }
   );
-  const Z = steps(-D, D, 1.6); mat.sheet(3, Z.length, (i, j) => [[back, cy + mix(open, H, i / 2), cz + Z[j]], Z[j], i], { flip: way > 0 });
+  const Z = steps(-D, D, 1.6); mat.sheet(3, Z.length, (i, j) => [[back, cy + mix(open, H, i / 2), cz + Z[j]], Z[j], i], { flip: way < 0 });
   wool.sheet(4, Z.length, (i, j) => [[mix(back, joint, i / 3), cy + open, cz + Z[j]], Z[j], i * .6], { flip: way > 0 });
 }
 
 /** The board's end at the joint: seen from inside the furnace or the coil. */
 function jointEnd(b, wool, below) {
   const { O, joint, way, cy, cz } = b, J = O.places(1.7, 1.7),
-    put = (i, j) => { const q = O.spot(...J[j], [SIZE.facing_t, 1, SIZE.board_t][i]); return [joint, cy + q.y, cz + q.z]; };
+    put = (i, j) => { const q = O.spot(...J[j], [SIZE.facing_t, 1, SIZE.board_t][i]); return [joint, Math.min(cy + q.y, below), cz + q.z]; };
   wool.sheet(
     3, J.length, (i, j) => { const p = put(i, j); return [p, O.v(J[j]), i]; },
     {
-      flip: way > 0, keep: (i, j) => Math.max(
+      flip: way > 0, keep: (i, j) => Math.min(
         put(i, j)[1], put(i, j + 1)[1], put(i + 1, j)[1], put(i + 1, j + 1)[1]
-      ) <= below && !(i && !O.P[J[j][0]].p)
+      ) < below && !(i && !O.P[J[j][0]].p)
     }
   );
 }
@@ -261,12 +286,13 @@ export function plenums(world, L) {
   const two = boards(L), hole = Object.values(L.ducts).filter(d => d.face === 'near').map(d => d.from[0]);
   for (const [id, name, seed] of [['ret', 'Return plenum', 41], ['plenum', 'Supply plenum', 57]]) {
     const b = two[id], t = thing(world, id, name), cap = id === 'ret' && b.B.y[1] - L.boxes.unit.y[1] > 1,
-      foil = facing(b, b.joint + (cap ? b.way * SIZE.corner_closed_r : 0)), { wool, mat } = cutEnd(b, seed);
+      at = id === 'plenum' ? hole.find(x => (x - b.joint) * (x - b.cut) < 0) : 0,
+      foil = facing(b, b.joint + (cap ? b.way * SIZE.corner_closed_r : 0), at), { wool, mat } = cutEnd(b, seed);
     if (cap) closing(b, foil, wool, mat); jointEnd(b, wool, cap ? b.cy + SIZE.ret_cap_open_top_y : 1e9);
     if (id === 'ret' && L.boxes.unit.z[1] - b.B.z[1] > 3) {
       const metal = new Skin(), zinc = new Skin(); plate(b, L.boxes.unit, metal, zinc); t.add(metal.mesh(), 'galvold'); t.add(zinc.mesh(), 'zinc');
     }
-    inside(b, mat, cap ? SIZE.ret_cap_t : 0, id === 'plenum' ? hole.find(x => (x - b.joint) * (x - b.cut) < 0) : 0);
+    inside(b, mat, cap ? SIZE.ret_cap_t : 0, at); if (at) bore(b, wool, at);
     t.add(foil.mesh(), 'facing'); t.add(wool.mesh(), 'boardwool'); t.add(mat.mesh(), 'boardmat');
     const box = new Skin(), { x, y, z } = b.B, c = [...Array(8).keys()].map(k => box.point([x[k & 1], y[k >> 1 & 1], z[k >> 2 & 1]]));
     for (const q of [[4, 5, 7, 6], [1, 0, 2, 3], [5, 1, 3, 7], [0, 4, 6, 2], [6, 7, 3, 2], [0, 1, 5, 4]]) box.quad(...q.map(k => c[k]));
