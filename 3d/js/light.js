@@ -6,7 +6,7 @@ import { Surfaces, thingNumbers } from './surfaces.js';
 import { ease } from './motion.js';
 
 const PAGE = { dark: '#15171a', light: '#f7f5f1' };
-const MARKS = { dark: { attn: '#f2775f', missing: '#ef4d45', lit: '#9fd0ff' }, light: { attn: '#b4830c', film: '#f0b010', missing: '#c23a2b', lit: '#2b7fd0' } };   // the app's own warning colors; film: the light page's amber as a tint, or a marked part would look like brass
+const MARKS = { dark: { attn: '#f2775f', missing: '#ef4d45', lit: '#9fd0ff' }, light: { attn: '#b4830c', film: '#ffa400', missing: '#c23a2b', lit: '#2b7fd0' } };   // the app's own warning colors; film: the light page's amber as a tint, or a marked part would look like brass
 const THIN = ['wire', 'hose', 'label'];      // surfaces left out of the mirror pictures of the parts inside: see probes
 export const LAMP = new THREE.Vector3(-.42, .62, .66).normalize();     // where the work lamp hangs, seen from the equipment
 const SOFT = 160;                                              // how many directions the soft shadows are worked out from

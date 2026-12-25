@@ -180,7 +180,7 @@ vec3 onFoil(vec3 c) {      // foil that mirrors something pale would look like w
 float glitter(vec3 eye) {      // every pillow shows each of the two lamps as one small dot, where it happens to lean the right way
   vec3 lamp = normalize((viewMatrix * vec4(uPool.xyz - vAt, 0.)).xyz), brow = normalize(vViewPosition + vec3(-3., 7., 0.));
   vec2 miss = 1. - vec2(dot(pillow, normalize(lamp + eye)), dot(pillow, normalize(brow + eye)));
-  return quilted * glint.y * .002 / glint.x * dot(exp(-miss / glint.x), vec2(lampHere, 1.2));
+  return quilted * glint.y * .002 / glint.x * dot(exp(-miss / glint.x), vec2(lampHere, .7));
 }
 float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w * uPool.w / dot(d, d) * mix(uBeam.x, 1., smoothstep(.74, .99, -dot(normalize(d), uWay))); }      // it hangs near: what is closer to it is brighter, and it shines in a beam
 float lampShadow(sampler2D map, vec4 c) {
@@ -268,7 +268,7 @@ function patch(sh, faded, fins, clear) {
     vec4 own4 = fract(sin(vec4(dot(no, vec3(12.99, 78.23, 37.72)), dot(no, vec3(39.35, 11.14, 83.16)), dot(no, vec3(73.16, 52.24, 9.15)), dot(no, vec3(26.65, 61.53, 47.91)))) * 43758.55);
     vec2 bulge = vec2(on.x + .5 * (own4.y - .5), on.y + on.z + .5 * (own4.z - .5)) * .35 * (.6 + .8 * own4.x), tip = (own4.xy + own4.zw - 1.) * .21; mat2x3 along = mat2x3(tbn[0], tbn[1]);
     float dot1 = max(fwidth(cell.x), .5 * fwidth(cell.y));      // one point of the screen, in pillows: too small to see one by one from far off, they go before they would flicker
-    quilted = 1. - smoothstep(.28, .55, dot1); glint = vec2(.0005 + .012 * dot1 * dot1, .15 + 2.2 * own4.w * own4.w * own4.w); pillow = normalize(normal + along * (bulge + tip));
+    quilted = 1. - smoothstep(.28, .55, dot1); glint = vec2(.0005 + .012 * dot1 * dot1, 2.4 * pow(own4.w, 8.)); pillow = normalize(normal + along * (bulge + tip));      // few glint, and those strongly
     vec3 toEye = normalize(vViewPosition); float flat1 = 1. - abs(dot(normal, toEye)); flat1 *= flat1;      // seen flat, one sees mostly the slopes that face the eye
     normal = normalize(normal + .3 * flat1 * toEye + quilted * (1. + 2. * flat1) * (along * (.18 * bulge + tip * mix(.08, .12, smoothstep(.05, .16, dot1)))));
     roughnessFactor += .1 * (1. - quilted);
@@ -304,7 +304,7 @@ function patch(sh, faded, fins, clear) {
   float rim = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 2.2);
   outgoingLight *= uWhite * (1. + .28 * uLit);
   float lum = dot(outgoingLight, vec3(.2126, .7152, .0722));
-  outgoingLight = mix(outgoingLight, uMark.rgb * (.08 + 1.4 * lum), min(1., uMark.w * (.7 + .2 * rim)));
+  outgoingLight = mix(outgoingLight, uMark.rgb * (.42 + .8 * lum), min(1., uMark.w * (.7 + .2 * rim)));      // a flat film, not a shine: amber on a shiny part would pass for brass
   outgoingLight += uTouchColor * uTouch * (.05 + .3 * rim);
   ${faded ? `diffuseColor.a = clamp(diffuseColor.a * (1. + ${clear ? '.8' : '2.6'} * rim), 0., 1.);` : ''}
   ${clear ? 'vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular; float most = min(1., max(shine.r, max(shine.g, shine.b)) * uWhite.g); outgoingLight = (outgoingLight * diffuseColor.a + shine * uWhite * (1. - diffuseColor.a)) / max(1e-3, max(diffuseColor.a, most)); diffuseColor.a = max(diffuseColor.a, most);' : ''}
