@@ -10,7 +10,7 @@ export class Thing {
    * kind   'cabinet' | 'door' | 'in' (inside a cabinet) | 'rest' (everything else)
    * unit   'unit' or 'coil': what a cabinet, a door or an inside part belongs to; null for the rest
    * mark   the name its mark has in S.bStat, when that is not its id
-   * before = true: it hangs in front of its unit and goes when that opens (set after making it)
+   * before = true: it hangs in front of its unit and goes when that opens; faint = how far it is always faded: the finger goes through it (both set after making it)
    */
   constructor({ id, name = '', kind = 'rest', unit = null, mark = id }) {
     Object.assign(this, { id, name, kind, unit, mark });

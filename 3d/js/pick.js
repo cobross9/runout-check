@@ -38,7 +38,7 @@ export class Picker {
     let behind = null; this.at = null;                                  // the cabinet the line has gone through; the depth of the first surface
     for (const [t, depth] of [...met].sort((a, b) => a[1] - b[1])) {
       const open = t.unit && isOpen(st, t.unit);
-      if (t.kind === 'door' && open) continue;                          // it is off
+      if ((t.kind === 'door' || t.before) && open || t.faint) continue;  // it is off, or only hinted at
       if (t.kind === 'in' && !open && !st.see) continue;                // nobody can see it
       this.at ??= depth;
       if (t.kind === 'door' || t.kind === 'cabinet') { const c = this.all.units[t.unit].cabinet; if (!st.see) return c; behind ||= c; continue; }

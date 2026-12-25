@@ -120,7 +120,7 @@ export class Labels {
   wanted(t) { const { st } = this.flow; return st.names && (st.open ? t.kind === 'in' && isOpen(st, t.unit) : t.kind !== 'in' || st.see); }
 
   drawNames(now, goal, atRest) {
-    const { st, picked } = this.flow, state = [st.names, st.open, st.see].join(), from = goal.matrixWorld.elements; if (!st.names) { this.todo = []; if (!this.tags.some(t => t.a.x || t.a.to)) return; }
+    const { st, picked } = this.flow, state = [st.names, st.open, st.see].join(), from = goal.matrixWorld.elements; if (!st.names) { this.todo = []; if (!this.tags.some(t => t.a.x || t.a.to || t.shown)) return; }
     const same = this.from?.every((v, i) => Math.abs(v - from[i]) < .002), hand = this.stage.hand && !atRest && !same, fresh = state !== this.state || !hand && !same; let looks = 2;      // same: laid out for this very view already
     if (st.names && (fresh || hand || this.todo.length)) {
       const L = [];
@@ -145,7 +145,7 @@ export class Labels {
 
   drawTag(t, now) {
     const unit = t.thing.unit && this.flow.all.units[t.thing.unit], veil = t.thing.kind === 'in' && !this.flow.st.see ? ease((unit.open.x - .3) / .5) : 1, a = t.a.x * veil, x = px(t.x.x), y = px(t.y.x);
-    show(t.el, a, x, y); t.g.style.opacity = a.toFixed(3); t.g.style.visibility = a > .004 ? 'visible' : 'hidden'; if (a <= .004) return;
+    t.shown = a > .004; show(t.el, a, x, y); t.g.style.opacity = a.toFixed(3); t.g.style.visibility = a > .004 ? 'visible' : 'hidden'; if (a <= .004) return;
     const [ex, ey] = this.picker.screen({ x: t.end[0].x, y: t.end[1].x, z: t.end[2].x }, now), P = [];
     if (t.way === 'left' || t.way === 'right') P.push([t.way === 'left' ? x + t.w : x, y + TAG / 2]);
     else { const s = t.way === 'over' ? 1 : -1, edge = y + (s > 0 ? TAG : 0); P.push([t.sx.x, edge]); if (t.row) P.push([t.gx.x, edge + s * 3], [t.gx.x, edge + s * (STEP + TAG + 4)]); }

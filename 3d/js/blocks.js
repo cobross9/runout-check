@@ -170,6 +170,6 @@ export function blockHouse(world, L, app) {
     s.bar([[e0, run(e0)], [p, h], [p, h + tall(e0)], [e0, run(e0) + tall(e0)]], z - half, z + half);
     s.bar([[p, h], [e1, run(e1)], [e1, run(e1) + tall(e1)], [p, h + tall(e1)]], z - half, z + half);
   } return s; };
-  thing('roof', '', [[rafters(new Shape(6)), TINT.wood]], [rafters(new Shape(1e4))]);
+  thing('roof', '', [[rafters(new Shape(6)), TINT.wood]], [rafters(new Shape(1e4))]); world.by.roof.faint = .8;      // only hinted at, so that the equipment shows
   return world;
 }
