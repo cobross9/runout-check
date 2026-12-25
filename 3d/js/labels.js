@@ -73,7 +73,7 @@ export class Labels {
       const out = Math.max(0, S.l - u) + Math.max(0, u + w - S.r) + Math.max(0, S.t - v) + Math.max(0, v + h - S.b) + (lap([u, v, u + w, v + h], [a, b, c, d]) ? 60 : 0) + (u + w > this.corner[0] - 8 && v + h > this.corner[1] - 8 ? 60 : 0);
       const share = others.map(o => [lap([u, v, u + w, v + h], o), (o[2] - o[0]) * (o[3] - o[1])]), second = inside && (side === 'b' || side === 't') ? 50 : 0;
       const hides = share.reduce((s, [on, size]) => s + on / (w * h) + (inside && on > .85 * size ? 60 : 0), 0);                             // a part that is wholly hidden could not be tapped next
-      const bad = out * 100 + second + hides + (side === this.card.side && this.card.thing === t && this.stage.hand ? -.4 : 0); if (!best || bad < best.bad - .1) best = { side, bad, x: clamp(u, S.l, S.r - w), y: clamp(v, S.t, S.b - h) };
+      const bad = out * 100 + second + hides + (side === this.card.side && this.card.thing === t && this.stage.hand ? -70 : 0); if (!best || bad < best.bad - .1) best = { side, bad, x: clamp(u, S.l, S.r - w), y: clamp(v, S.t, S.b - h) };      // turned by hand it stays on its side as long as it fits there: it must not jump from under a finger
     }
     return best;
   }

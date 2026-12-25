@@ -54,7 +54,8 @@ function picture(h) { stage.place(h); look.pose(); flow.place(); look.draw(); la
 function arrive() { settle(); stage.arrive(); settle(); wake(); }
 
 // ---------------------------------------------------------------------------------------------------- what a tap does
-function tap(t) { const was = flow.st.open; flow.tap(t); follow(was); }
+function tap(t) { const was = flow.st.open; flow.tap(t); follow(was); opened = flow.st.open && flow.st.open !== was ? [performance.now(), ...(fingers.from || [-99, -99])] : null; }
+let opened = null;      // when and where a tap opened a unit
 function back() { const was = flow.st.open; if (flow.back()) follow(was); }
 
 /** The view goes along with what is open now: to the unit that opened, or back to exactly where it was before. */
@@ -94,6 +95,7 @@ function touch(e) {
     if (within($('menu'), x, y)) { const b = [...$('menu').querySelectorAll('button')].find(b => within(b, x, y)); if (b && !other) { press(id, b); act(b); } return; }
     showMenu(false); quiet = true;                                            // a touch beside the menu closes it, and may go on as a spin or a pinch
   }
+  if (opened && e.timeStamp - opened[0] < 350 && Math.hypot(x - opened[1], y - opened[2]) < 24) quiet = true;      // the second tap of a double tap on a unit: it is open already
   const v = !other && !quiet && labels.choiceAt(x, y, e.timeStamp);
   if (v) { chose = { at: e.timeStamp, last: e, t: flow.picked, v: flow.mark(flow.picked) }; if (v !== 'card') { flow.choose(v); wake(); } return; }
   fingers.down(e, quiet);

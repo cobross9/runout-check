@@ -118,6 +118,11 @@ export class Stage {
     this.pace = this.pace.map((p, k) => { const n = p + ((eye[k] - was[k]) / h - p) * (1 - Math.exp(-26 * h)); return Math.abs(n) < .0015 ? 0 : n; });
     if (this.held) { push.to = this.free(T, way(...eye), V.d.x, TIGHT) - V.d.x; return; }
     const pace = Math.hypot(...this.pace), time = Math.min(AHEAD, ROUND / pace), side = (n, k, t) => n.x !== n.to || n.v ? later(n, t) : n.x + this.pace[k] * t; if (pace) this.moved?.();      // right only once the turning is over: until then there is a next picture
+    if (this.hand && pace < 2.4 && V.d.x > 55) {      // turned slowly by a finger, or left as a finger left it: how far out depends on where the eye is, not on how fast it goes; so it stands still when the finger does, and goes back the way it came
+      const w = 26, a = V.az.x + this.pace[0] * 2 / w, e = V.el.x + this.pace[1] * 2 / w; let out = 0;
+      for (let i = -8; i <= 8; i++) for (const j of [-1, 0, 1]) { const k = Math.cos(Math.min(1, Math.hypot(i / 8, j * .7)) * Math.PI / 2) ** 2; if (k > .01) out = Math.max(out, k * (this.free(T, way(a + i / 8 * .4, e + j * .12), V.d.x, CLEAR) - V.d.x)); }
+      push.to = this.free(T, way(a, e), V.d.x + out, CLEAR) - V.d.x; push.w = w; return;
+    }
     const next = Array.from({ length: 13 }, (_, i) => { const t = i / 12 * time; return [t, later(V.d, t), this.blocked(V3(later(V.tx, t), later(V.ty, t), later(V.tz, t)), way(side(V.az, 0, t), side(V.el, 1, t)), CLEAR)]; });
     const deep = (D, L) => { for (const [a, b] of L) if (D > a && D < b - .02) return Math.min(D - a, b - D); return 0; }, [, last, there] = next[12];
     const meets = (to, w) => next.reduce((s, [t, d, L]) => s + (L.length && deep(d + later(push, t, to, w), L)), deep(last + to, there));      // how deep in something, all steps together
@@ -171,7 +176,7 @@ export class Stage {
     const { az, el, ty, d } = this.V, w = SPEED.flick, lo = this.low(ty.to, d.to + this.push.to), past = el.x < lo || el.x > TOP; if (calm.matches) vx = vy = 0;
     const a = clamp(-vx * SPIN[0], -10, 10); let e = vy * SPIN[1]; const room = Math.max(0, e < 0 ? el.x - lo : TOP - el.x); e = Math.sign(e) * Math.min(Math.abs(e), w * (room ? room + Math.min(.12, 12 / d.x) : 0));   // it may run a little past the limit, no more
     az.w = w; az.v = a; az.to = az.x + a / w; el.w = past ? SPEED.view : w; el.v = e; el.to = clamp(el.x + e / w, lo, TOP); this.flicking = !!(a || e); this.inside();
-    d.to = Math.min(d.x, Math.max(12, this.rim(V3(this.V.tx.to, ty.to, this.V.tz.to), way(az.to, el.to)))); this.own();      // the eye went round the point looked at: from the other side it may be too far out
+    d.to = Math.min(d.to, Math.max(12, this.rim(V3(this.V.tx.to, ty.to, this.V.tz.to), way(az.to, el.to)))); this.own();      // the eye went round the point looked at: from the other side it may be too far out
   }
 
   // ------------------------------------------------------------------------------------------------ two fingers, a wheel, a trackpad: a held point stays under them

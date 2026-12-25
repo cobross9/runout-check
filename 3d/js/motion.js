@@ -7,7 +7,7 @@ const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-mot
 let still = false; // the picture script and the tests set this: no motion at all
 
 /** How quick each kind of motion is, per second. Bigger is quicker; about 5 divided by it is how long it takes. */
-export const SPEED = { view: 11, flick: 5, door: 10, fade: 16, choices: 18, touch: 12 };
+export const SPEED = { view: 11, flick: 5, door: 10, fade: 16, choices: 18, touch: 24 };
 
 export class Num {
   /** x: where it starts. w: how quick (SPEED). eps: closer than this counts as there. */

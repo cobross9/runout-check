@@ -76,7 +76,7 @@ export class Flow {
     if (t?.kind === 'in' || t?.unit && isOpen(st, t.unit)) light([t], 1);
     else if (t?.unit) light(all.things.filter(x => x.unit === t.unit && x.kind !== 'in'), 1);
     else if (t?.name && !st.open) light([t], 1);
-    else light(all.things.filter(x => x.kind === 'rest'), st.part ? 1 : .4);      // faded away they hardly show: then it takes more
+    else light(all.things.filter(x => x.kind === 'rest'), st.part ? .4 : .25);      // faded away they hardly show: then it takes more
   }
   off() { for (const t of this.all.things) t.touch.to = 0; }
 

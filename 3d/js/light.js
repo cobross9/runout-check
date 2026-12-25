@@ -292,7 +292,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     const M = this.maskMat, only = f => W.things.forEach(q => { q.group.visible = f(q); }), solid = W.things.filter(q => q.solid && q.id !== 'floor' && !on.some(t => t === q || t.kind === 'cabinet' && t.unit === q.unit));
     M.blending = THREE.AdditiveBlending; M.transparent = true; M.depthWrite = false;
     const stands = L => { if (!L.length) return; only(q => L.includes(q)); S.overrideMaterial = this.depthOnly; r.render(S, this.camera); S.overrideMaterial = M; };
-    const bare = t => t.kind === 'in' ? Math.max(W.see.x, ease((W.units[t.unit].open.x - .2) / .5)) : 1;      // the lines go while the doors come, and none is left in a gap beside the flue or in the doors' slots
+    const bare = t => t.kind === 'in' ? Math.max(W.see.x, ease((W.units[t.unit].open.x - .5) / .35)) : 1;      // the lines go while the doors come, and none is left in a gap beside the flue or in the doors' slots
     const paint = L => { for (const t of L) for (const [k, ch] of ['lit', 'warn', 'ghost'].entries()) if (t[ch].x > .01 && (t.id !== 'hx' || !k)) { only(q => q === t); const x = t[ch].x * (1 - t.fade.x) * bare(t); M.color.setRGB(k === 0 ? x : 0, k === 1 ? x : 0, k === 2 ? x : 0); r.render(S, this.camera); } };
     // an open unit's parts show their lines through each other, but not through a wall; what stands outside is hidden by both
     const wires = W.things.flatMap(q => q.meshes.filter(m => m.userData.core && m.visible && [...THIN, 'vinyl', 'copper'].includes(m.userData.pair?.solid.name))); for (const m of wires) m.visible = false;      // they belong to the cabinet, but they are no wall: a line round each of them would color them
