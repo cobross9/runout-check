@@ -13,6 +13,7 @@
     ok: svg('16 13', 18, 15, 2.4, '<path d="M1.5 6.5 6 11 14.5 1.5"/>'),
     x: svg('18 18', 18, 18, 2, '<path d="M4 4 14 14M14 4 4 14"/>'),
     slide: svg('26 18', 26, 18, 2.4, '<path d="M8 2 2 9 8 16M18 2 24 9 18 16"/>'),
+    del: svg('26 20', 26, 20, 2.2, '<path d="M8.5 2H22a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8.5L2 10Z"/><path d="M12.5 7l6 6M18.5 7l-6 6"/>'),
     play: '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2.8v14.4L17 10Z"/></svg>',
     stop: '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="1.5"/></svg>'
   };
@@ -36,6 +37,8 @@
     lines: list => list.length ? `<div class="lines">${list.map(t => `<p>${say(t)}</p>`).join('')}</div>` : '',
     chips: list => `<div class="chips">${list.map(c => btn('chip' + (c.on ? ' on' : ''), c, say(c.t), ` aria-pressed="${!!c.on}"`)).join('')}</div>`,
     field: (label, name, value, o) => `<label class="label${o && o.wide ? ' wide' : ''}">${esc(label)}<input type="text" class="field" data-in="${name}" value="${esc(value)}" autocomplete="off" enterkeyhint="${o && o.last ? 'done' : 'next'}" ${o && o.set || 'autocapitalize="words"'}${o && o.focus ? ' data-focus' : ''}></label>`,
+    // the number keys. minus takes the point's place
+    keys: minus => `<div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', minus ? '−' : '.', '0', '⌫'].map(k => btn('key', { act: 'key:' + (k === '⌫' ? 'del' : k === '−' ? 'minus' : k) }, k === '⌫' ? ICONS.del : k, { '⌫': ' aria-label="Delete"', '.': ' aria-label="Point"', '−': ' aria-label="Minus"' }[k] || '')).join('')}</div>`,
     area: (label, name, value) => `<label class="label">${esc(label)}<textarea class="field" rows="3" data-in="${name}">${esc(value)}</textarea></label>`
   };
 
@@ -44,7 +47,8 @@
     if (now.nodeType !== 1) { if (now.nodeValue !== next.nodeValue) now.nodeValue = next.nodeValue; return; }
     for (const a of [...now.attributes]) if (!next.hasAttribute(a.name)) now.removeAttribute(a.name);
     for (const a of next.attributes) if (now.getAttribute(a.name) !== a.value) now.setAttribute(a.name, a.value);
-    if (now.nodeName === 'INPUT' || now.nodeName === 'TEXTAREA') { if (now.value !== next.value) now.value = next.value; return; }
+    // what's being typed is left alone, or the phone's keyboard starts repeating letters
+    if (now.nodeName === 'INPUT' || now.nodeName === 'TEXTAREA') { if (now.value !== next.value && now !== document.activeElement) now.value = next.value; return; }
     children(now, next);
   };
   const children = (now, next) => {

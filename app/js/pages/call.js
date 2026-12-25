@@ -23,13 +23,13 @@
     const parts = RC.call.uniq(L.filter(x => x.si === si && !x.open).map(x => A.short(x.part, s))), marked = parts.join(', ');
     const fact = (l, v, go, m) => U.btn('fact', { go }, `<span>${l}</span><b>${U.say(v)}</b>${m ? `<em>${U.say(m)}</em>` : ''}`);
     const who = `<div class="who">${U.btn('who-name', { go: '#/customer' }, U.say(call.name || (call.addr ? 'No name yet' : 'New call')))}${U.p(call.addr)}${call.name || call.addr ? '' : U.link('Add the customer', { go: '#/customer' })}${call.why ? U.btn('who-why', { go: '#/customer' }, U.say(call.why)) : ''}</div>`;
-    const back = empty && A.done.length ? U.links([U.link(A.done.length === 1 ? `Put ${A.done[0].call.addr || A.done[0].call.name || 'the last call'} back` : 'Put a call back', { go: '#/back' }, 'quiet')]) : '';
-    const first = A.gap();
+    const blank = RC.call.empty(call), back = blank && A.done.length ? U.links([U.link(A.done.length === 1 ? `Put ${A.done[0].call.addr || A.done[0].call.name || 'the last call'} back` : 'Put a call back', { go: '#/back' }, 'quiet')]) : '';
+    const first = A.gaps()[0];
     return {
       name: 'call', title: call.name || 'New call', step: 0,
       picture: `<div class="things${list.length > 2 ? ' many' : ''}${none > 1 ? ' few' : ''}">${list.map(thing).join('')}</div>`,
       words: who + A.which('call') + `<div class="facts">${fact('Readings', read ? read + (read === 1 ? ' reading' : ' readings') : 'None yet', read ? `#/readings/${n}` : `#/check/${n}`, gaps ? gaps + ' missing' : '')}${fact('Marked', marked ? marked[0].toUpperCase() + marked.slice(1) : 'Nothing yet', `#/marked/${n}`)}</div>` + back
-        + (empty ? `<p class="version">Version ${A.version}${A.ready ? '. Ready with no signal' : ''}</p>` : ''),
+        + (blank ? `<p class="version">Version ${A.version}${A.ready ? '. Ready with no signal' : ''}</p>` : ''),
       foot: empty ? U.big('Type the plate', { go: `#/plate/${n}.out` }) : nothingRead(call) ? U.big('Take the readings', { go: `#/check/${n}` }) : U.big('Looks right', { go: first ? A.gapPage(first) : '#/found' })
     };
   };
@@ -62,7 +62,7 @@
       words: U.kicker(A.on(kindOf(s, place), n)) + U.h(u ? RC.plate.name(u) : ASKS[place])
         + (u ? `<div class="plate">${row('Model', u.model, !u.serial)}${row('Serial', u.serial, !u.model)}${row('RLA', u.rla && u.rla + ' A')}${row('LRA', u.lra && u.lra + ' A')}</div>` : '')
         + U.btn('type-it', { go: `#/plate/${key}` }, U.icon('pen') + `<span>${u ? 'Change the plate' : 'Type the plate'}</span>`)
-        + (recent.length ? U.p('Or pick one') + U.rows(recent.map(r => ({ t: RC.plate.line(r), act: `pickUnit:${key}:${A.recent.indexOf(r)}` }))) : '')
+        + (recent.length ? U.p('Or pick one') + U.rows(recent.map(r => ({ t: `${RC.plate.name(r)}, ${RC.plate.says(r, place).split(/[,.] /)[0].replace(/\.$/, '').toLowerCase()}`, act: `pickUnit:${key}:${A.recent.indexOf(r)}` }))) : '')
         + (more ? U.link('This house has another system', { act: 'addSystem' }) : ''),
       foot: u ? U.big('Keep it', { act: 'toCall' }) : U.big('Skip this one', { act: 'toCall', dim: true })
     };
@@ -79,7 +79,7 @@
       if (place === 'out') { for (const f of ['rla', 'lra']) if (u[f]) delete s.v[f]; if (!old || old.model !== u.model) for (const [f, v] of [['refr', p.refr], ['stages', p.stages]]) if (v) delete s.v[f]; }
       if (place === 'coil' && p.meter) delete s.v.meter;
     }, true);
-    A.now.lit = n + '.' + place;
+    A.now.plate = null; A.now.lit = n + '.' + place;
     if (u.model) A.seen(u);
     RC.nav.back('#/call');
   };
@@ -90,22 +90,22 @@
   const told = (d, place) => d.model ? RC.plate.read({ model: d.model, serial: d.serial }, place) : {};
   P.plate = key => {
     const k = A.part(key); if (!k || !PLACES.includes(k.id)) return null;
-    const { s, n, id: place } = k, d = plate(key, s, place), t = told(d, place), sure = !!(t.sure && t.kind), kind = sure ? t.kind : d.kind || (place === 'coil' ? 'coil' : ''), at = RC.plate.PLACE[kind] || place, any = !!(d.model || d.serial), u = { ...d, kind: kind || KINDS[place][0] };
-    const says = any ? RC.plate.says(u, at) : '', size = t.sizeOnly && t.tons && !sure ? `The size digits say ${t.tons} ton. Check it.` : '', out = at === 'out', caps = 'autocapitalize="characters" autocorrect="off" spellcheck="false"', num = 'inputmode="decimal"';
+    const { s, n, id: place } = k, d = plate(key, s, place), t = told(d, place), sure = !!(t.sure && t.kind), kind = sure ? t.kind : d.kind || KINDS[place][0], at = RC.plate.PLACE[kind] || place, any = !!(d.model || d.serial), u = { ...d, kind };
+    const says = any ? RC.plate.says(u, at) : '', size = t.sizeOnly && t.tons && !sure ? `The size digits say ${t.tons} ton. Check it.` : '', out = at === 'out', caps = 'autocapitalize="characters" autocorrect="off" spellcheck="false" data-caps', num = 'inputmode="decimal"';
     const off = d.was && !any;
     return {
       name: 'plate', title: 'Type the plate', step: 0, back: RC.nav.before() === `#/unit/${key}` ? `#/unit/${key}` : '#/call', cls: 'no-pic-phone', picture: U.one(at === 'in' ? (kind === 'ah' ? 'air-handler' : 'gas-furnace') : picOf(s, at)),
-      words: U.kicker(A.on(kind ? RC.plate.KINDS[kind] : kindOf(s, place), n)) + U.h(any && (d.model || d.serial.length > 5) && kind ? RC.plate.name(u) : 'What’s on the plate?') + U.p([says, size].filter(Boolean).join(' '))
+      words: U.kicker(A.on(RC.plate.KINDS[kind], n)) + U.h(RC.plate.clean(d.model).length > 4 ? RC.plate.name(u) : 'What’s on the plate?') + U.p([says, size].filter(Boolean).join(' '))
         + `<div class="pair">${U.field('Model', 'plate:model', d.model, { wide: true, set: caps, focus: !d.model })}${U.field('Serial', 'plate:serial', d.serial, { wide: true, set: caps, last: !out })}${out ? U.field('RLA', 'plate:rla', d.rla, { set: num }) + U.field('LRA', 'plate:lra', d.lra, { set: num, last: true }) : ''}</div>`
         + (sure || place === 'coil' ? '' : U.chips(KINDS[place].map(x => ({ t: RC.plate.KINDS[x], on: kind === x, act: 'kind:' + x })))),
-      foot: off ? U.big('Take it off', { act: 'takeOff' }) : U.big('Use it', { act: 'usePlate', dim: !any || !kind })
+      foot: off ? U.big('Take it off', { act: 'takeOff' }) : U.big('Use it', { act: 'usePlate', dim: !any })
     };
   };
   I.plate = (v, f) => { A.now.plate[f] = f === 'model' || f === 'serial' ? v.toUpperCase() : v; A.hold(); };
   D.kind = k => { A.now.plate.kind = k; A.hold(); };
   D.usePlate = () => {
-    const d = A.now.plate, k = A.part(d.key), t = told(d, k.id), kind = t.sure && t.kind || d.kind || (k.id === 'coil' ? 'coil' : ''), amps = (v, lo, hi) => { const x = (String(v).match(/\d+(?:\.\d+)?/) || [''])[0]; return x && Number(x) >= lo && Number(x) <= hi ? x : ''; };
-    if (!kind || !(d.model.trim() || d.serial.trim())) return;
+    const d = A.now.plate, k = A.part(d.key), t = told(d, k.id), kind = t.sure && t.kind || d.kind || KINDS[k.id][0], amps = (v, lo, hi) => { const x = (String(v).match(/\d+(?:\.\d+)?/) || [''])[0]; return x && Number(x) >= lo && Number(x) <= hi ? x : ''; };
+    if (!(d.model.trim() || d.serial.trim())) return;
     const out = RC.plate.PLACE[kind] === 'out';
     A.now.plate = null;
     putUnit(k.n, { kind, model: d.model.trim(), serial: d.serial.trim(), rla: out ? amps(d.rla, 1, 80) : '', lra: out ? amps(d.lra, 5, 400) : '' });
@@ -116,7 +116,7 @@
   P.readings = n => {
     const s = A.call.sys[n - 1]; if (!s) return null;
     const list = C.taken(s); if (!list.length) return { to: '#/check/' + n };
-    return { name: 'readings', title: 'Readings', step: 0, back: '#/call', picture: U.one('outdoor-unit'), words: (A.call.sys.length > 1 ? U.kicker('System ' + n) : '') + U.h('Readings') + U.rows(list.map(id => ({ t: RC.call.words(s, C.LIST[id].name), go: A.open(n - 1, id) }))), foot: U.big('Looks right', { act: 'toCall' }) };
+    return { name: 'readings', title: 'Readings', step: 0, back: '#/call', picture: U.one('outdoor-unit'), words: (A.call.sys.length > 1 ? U.kicker('System ' + n) : '') + U.h('Readings') + U.rows(list.map(id => ({ t: RC.call.words(s, C.LIST[id].name), go: C.gaps(s, id).length ? A.gapPage({ n, check: id, field: C.gaps(s, id)[0] }) : A.open(n - 1, id) }))), foot: U.big('Looks right', { act: 'toCall' }) };
   };
   P.marked = n => {
     const s = A.call.sys[n - 1]; if (!s) return null;

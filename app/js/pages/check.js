@@ -21,73 +21,73 @@
 
   // ---- one question: a number with its keys, or a short list to pick from. how says where it was asked from:
   //      ask (taking the reading), missing (from the call), fix (from See the numbers)
+  const spot = () => { const at = RC.nav.here(), [, how, key, f] = at.split('/'), k = A.part(key); return { at, how, key, f, ...k }; };
+  // what's typed stays beside the call until Next puts it in
+  const typed = (at, s, f) => A.now.num && A.now.num.at === at ? A.now.num.v : s.v[f] === undefined ? '' : String(s.v[f]);
   const question = (how, key, f) => {
-    const k = A.part(key); if (!k || !C.LIST[k.id] || !C.FIELDS[f]) return null;
-    const { s, n, id } = k, F = C.FIELDS[f], v = s.v[f] === undefined ? '' : String(s.v[f]), miss = how === 'missing' ? A.gaps() : null, cap = C.CAPS[id];
-    const name = cap ? RC.call.words(s, C.LIST[id].name) : C.LIST[id].name;
-    const kicker = miss ? (miss.length > 1 ? miss.length + ' numbers are missing' : 'One number is missing') + (A.call.sys.length > 1 ? ', System ' + n : '') : A.on(name, n);
-    const base = { name: 'ask', k: 'ask', title: F.label, step: how === 'missing' ? 0 : how === 'fix' ? A.stepOf(k) : A.lit(), picture: U.one(C.pic(id, f)), back: how === 'missing' ? '#/call' : how === 'fix' ? `#/about/${A.keyOf(k.si, id)}/numbers` : A.lastAsked(key) || (anything() ? '#/found' : cap ? `#/check/${n}/cap` : '#/check/' + n) };
+    const k = A.part(key); if (!k || !C.LIST[k.id] || !C.FIELDS[f] || !C.fits(k.s, k.id)) return null;
+    const { s, n, id } = k, F = C.FIELDS[f], miss = how === 'missing' ? A.gaps() : null, cap = C.CAPS[id];
+    if (miss && !miss.length) return { to: '#/found' };
+    const kicker = miss ? (miss.length > 1 ? miss.length + ' numbers are missing' : 'One number is missing') + (A.call.sys.length > 1 ? ', System ' + n : '') : A.on(RC.call.words(s, C.LIST[id].name), n);
+    const base = { name: 'ask', k: 'ask' + C.pic(id, f), title: F.label, step: how === 'missing' ? 0 : how === 'fix' ? A.stepOf(k) : A.lit(), picture: U.one(C.pic(id, f)), back: how === 'missing' ? '#/call' : how === 'fix' ? `#/about/${A.keyOf(k.si, id)}/numbers` : A.lastAsked(key) || (cap ? `#/check/${n}/cap` : '#/check/' + n) };
     if (F.choices) {
-      const now = C.get(s, f);
-      return { ...base, words: U.kicker(kicker) + U.h(F.label) + U.p(C.hint(id, f)) + U.rows(F.choices.map(c => ({ t: c[1], on: String(now) === c[0], act: `pick:${c[0]}` }))), foot: U.big(has(now) ? 'Next' : 'Skip this one', { act: 'answered', dim: !has(now) }) };
+      const now = String(C.get(s, f)), on = F.choices.some(c => c[0] === now);
+      return { ...base, words: U.kicker(kicker) + U.h(F.label) + U.p(C.hint(id, f)) + U.rows(F.choices.map(c => ({ t: c[1], on: now === c[0], act: 'pick:' + c[0] }))), foot: U.big(on ? 'Next' : 'Skip this one', { act: 'answered', dim: !on }) };
     }
-    const talk = A.now.talk, typed = C.has(v), many = how === 'ask' && RC.hear.can(id);
-    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', f === 'heatOutdoor' ? '−' : '.', '0', '⌫'];
+    const v = typed(`#/${how}/${key}/${f}`, s, f), on = C.has(v), many = how === 'ask' && RC.hear.can(id);
     return {
       ...base,
-      words: U.kicker(kicker) + U.h(F.label) + U.p(C.hint(id, f), 'hint') + `<p class="number" aria-live="polite">${U.esc(v || '—')}${v ? `<i>${F.unit}</i>` : ''}</p>`
-        + (talk ? `<div class="talk"><input type="text" class="field" data-in="said" aria-label="${U.esc(F.label)}" value="${U.esc(A.now.said || '')}" placeholder="Say the number" autocomplete="off" enterkeyhint="next" data-focus>${U.p('Tap the microphone on your keyboard and talk.')}${U.link('Type it instead', { act: 'talk' })}</div>`
-          : `<div class="keys">${keys.map(x => U.btn('key', { act: 'key:' + (x === '⌫' ? 'del' : x === '−' ? 'minus' : x) }, x, ` aria-label="${x === '⌫' ? 'Delete' : x === '.' ? 'Point' : x === '−' ? 'Minus' : x}"`)).join('')}</div>` + U.btn('way', { act: many ? 'sayAll' : 'talk' }, U.icon('mic') + `<span>${many ? 'Say them' : 'Say it'}</span>`)),
-      foot: U.big(typed ? 'Next' : 'Skip this one', { act: 'answered', dim: !typed })
+      words: U.kicker(kicker) + U.h(F.label) + U.p(C.hint(id, f), 'hint') + `<p class="number" aria-live="polite">${U.esc(v.replace('-', '−') || '—')}${v ? `<i>${F.unit}</i>` : ''}</p>`
+        + (A.now.talk ? `<div class="talk"><input type="text" class="field" data-in="said" aria-label="${U.esc(F.label)}" value="${U.esc(A.now.said)}" placeholder="Say the number" autocomplete="off" enterkeyhint="next" data-focus>${U.p('Tap the microphone on your keyboard and talk.')}${U.link('Type it instead', { act: 'talk' })}</div>`
+          : `<div class="pad">${U.keys(F.minus)}${U.btn('way', { act: many ? 'sayAll' : 'talk' }, U.icon('mic') + `<span>${many ? 'Say them' : 'Say it'}</span>`)}</div>`),
+      foot: U.big(on ? 'Next' : 'Skip this one', { act: 'answered', dim: !on })
     };
   };
-  const has = C.has;
-  P.ask = (key, f) => question('ask', key, f);
-  P.fix = (key, f) => question('fix', key, f);
-  P.missing = (key, f) => question('missing', key, f);
-  const here = () => { const [, how, key, f] = RC.nav.here().split('/'); return { how, key, f, ...A.part(key) }; };
+  for (const how of ['ask', 'fix', 'missing']) P[how] = (key, f) => question(how, key, f);
 
-  // the first key on a number that's already there starts it over
-  const edit = (x, k, fresh, most) => {
+  // one more key on what's there. The first key on a number that's already in starts it over.
+  A.typed = (x, k, fresh, most) => {
     if (k === 'del') return x.slice(0, -1);
-    if (k === 'minus') return x.startsWith('-') ? x.slice(1) : '-' + (fresh ? '' : x);
+    if (k === 'minus') return x.startsWith('-') && !fresh ? x.slice(1) : '-' + (fresh ? '' : x);
     x = fresh ? '' : x;
     return k === '.' && x.includes('.') ? x : (x + k).slice(0, most);
   };
-  A.typed = edit;
   D.key = k => {
     if (A.now.sheet) return D.priceKey(k);
-    const { s, f } = here(), x = edit(String(s.v[f] === undefined ? '' : s.v[f]), k, A.now.fresh, 6);
-    A.now.fresh = false;
-    A.change(() => { if (x === '') delete s.v[f]; else s.v[f] = x; });
+    const { at, s, f } = spot(), n = A.now.num, on = n && n.at === at;
+    A.now.num = { at, v: A.typed(typed(at, s, f), k, !on || n.over, 6) };
+    A.hold();
   };
-  I.said = t => { const { s, f } = here(), x = RC.hear.one(t, f); A.now.said = t; A.now.fresh = true; A.change(() => { if (x) s.v[f] = x; else delete s.v[f]; }); };
-  D.talk = () => { A.now.talk = !A.now.talk; A.now.said = ''; A.hold(); };
-  D.pick = v => { const { s, f } = here(); A.change(() => { s.v[f] = v; }, true); D.answered(); };
-  // Next, or Skip this one: the answer goes in and the next question comes up, or the answer they add up to
+  I.said = t => { const { at, f } = spot(); A.now.said = t; A.now.num = { at, v: RC.hear.one(t, f), over: true }; A.hold(); };
+  D.talk = () => { A.now.talk = !A.now.talk; A.now.said = ''; A.draw(); if (A.now.talk) A.settle(); };
+  D.pick = v => { const { at } = spot(); A.now.num = { at, v }; D.answered(); };
+  // Next, or Skip this one: it goes in and the next question comes up, or the answer they add up to
   D.answered = () => {
-    const { how, key, f, s, si, id } = here(), was = C.flow(s, id).indexOf(f), gaps = how === 'missing' ? A.gaps() : [];
-    if (C.FIELDS[f].choices && !has(s.v[f]) && has(C.get(s, f))) { /* the plate already answers it */ } else A.change(() => C.put(s, id, f, s.v[f]), true);
-    A.now.fresh = true; A.now.talk = false;
+    const { at, how, key, f, s, si, n, id } = spot(), before = C.flow(s, id), all = how === 'missing' ? A.gaps() : [], v = A.now.num && A.now.num.at === at ? A.now.num.v : undefined;
+    // the plate already says it and nothing else was picked: there's nothing to put in
+    if (v !== undefined || C.has(s.v[f]) || !C.has(C.get(s, f))) A.change(() => C.put(s, id, f, v), true);
+    A.now.num = null;
     if (how === 'fix') return RC.nav.back(`#/about/${A.keyOf(si, id)}/numbers`);
-    const flow = C.flow(s, id), spot = flow.includes(f) ? flow.indexOf(f) : was, later = C.open(s, id).find(x => flow.indexOf(x) > spot);
+    const flow = C.flow(s, id), from = flow.includes(f) ? flow.indexOf(f) : before.indexOf(f);
     if (how === 'missing') {
-      // the rest of this check first, then what was missing after it
-      const at = gaps.findIndex(g => g.si === si && g.check === id && g.field === f), rest = A.gaps().filter(g => g.si === si && g.check === id ? flow.indexOf(g.field) > spot : gaps.slice(at + 1).some(o => o.si === g.si && o.check === g.check && o.field === g.field));
+      // what's left of this check first, then what was missing after it
+      const i = all.findIndex(g => g.si === si && g.check === id && g.field === f), later = all.slice(i + 1), rest = A.gaps().filter(g => g.si === si && g.check === id ? flow.indexOf(g.field) > from : later.some(o => o.si === g.si && o.check === g.check));
       return RC.nav.go(rest.length ? A.gapPage(rest[0]) : '#/found');
     }
-    if (later) return RC.nav.go(`#/ask/${key}/${later}`);
+    const next = C.open(s, id).find(x => flow.indexOf(x) > from);
+    if (next) return RC.nav.go(`#/ask/${key}/${next}`);
+    if (!s.did[id]) return RC.nav.go(anything() ? '#/found' : '#/check/' + n);
     A.now.far = Math.max(0, A.list().findIndex(x => x.si === si && x.checks.includes(id)));
-    RC.nav.go(s.did[id] ? A.open(si, id) : anything() ? '#/found' : `#/check/${si + 1}`);
+    RC.nav.go(A.open(si, id));
   };
 
   // ---- say them: several readings in one go, checked before they go in
-  D.sayAll = () => { A.now.sheet = { kind: 'say', key: here().key, text: '' }; A.hold(); };
+  D.sayAll = () => { A.now.sheet = { kind: 'say', key: spot().key, text: '' }; A.hold(); };
   I.sayAll = t => { A.now.sheet.text = t; A.hold(); };
   D.useSaid = () => {
     const { key, text } = A.now.sheet, k = A.part(key), got = RC.hear.all(k.id, text, k.s);
     A.change(() => { for (const f in got) if (f === 'refr') k.s.v.refr = got.refr; else C.put(k.s, k.id, f, got[f]); }, true);
-    A.now.sheet = null; A.now.fresh = true;
+    A.now.sheet = null; A.now.num = null;
     const next = C.open(k.s, k.id)[0];
     if (next) RC.nav.go(`#/ask/${key}/${next}`); else RC.nav.go(A.open(k.si, k.id));
   };

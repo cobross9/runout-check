@@ -45,7 +45,9 @@
   const main = (key, o) => {
     const x = o.x, a = o.a, on = button(o), numbers = `#/about/${key}/numbers`, base = { name: 'about', title: x ? x.name : a.name, step: A.stepOf(o), back: behind(o), picture: U.one(pic(o)), foot: U.big(on.t, on) };
     if (x) A.now.far = o.at;
-    if (!x) return { ...base, back: '#/found', words: (two() ? U.kicker('System ' + o.n) : '') + U.h(RC.call.words(o.s, a.name)) + U.p(a.why) + U.p(a.more, 'strong') + (a.numbersOnly ? values(o) : U.link('See the numbers', { go: numbers })) };
+    // numbers with nothing said about them, like heating pressures
+    if (!x && a.numbersOnly) return { ...base, back: '#/found', cls: 'no-pic-phone', words: (two() ? U.kicker('System ' + o.n) : '') + U.h(RC.call.words(o.s, a.name)) + U.p(a.why) + values(o, true), foot: U.big('Check something else', { go: '#/check/' + o.n }) };
+    if (!x) return { ...base, back: '#/found', words: (two() ? U.kicker('System ' + o.n) : '') + U.h(RC.call.words(o.s, a.name)) + U.p(a.why) + U.p(a.more, 'strong') + U.link('See the numbers', { go: numbers }) };
     if (x.open) {
       const few = A.now.all === key || a.look.length <= 4 ? a.look : a.look.slice(0, 3), more = a.look.length - few.length;
       return { ...base, words: U.kicker('Check first' + (two() ? ', System ' + o.n : '')) + U.h(x.name) + U.p(RC.call.words(o.s, a.why)) + U.lines(few.map(t => RC.call.words(o.s, t))) + U.links([more ? U.link(more + ' more to look at', { act: 'allLines:' + key }) : '', U.link('See the numbers', { go: numbers })]) };
@@ -64,11 +66,11 @@
   D.none = () => {};
 
   // ---- its numbers: what was typed, what they work out to, and what it leaned on
-  const values = o => {
+  const values = (o, single) => {
     const ids = o.x && o.x.a && o.x.a.both ? ['cap', 'capf'] : [o.id], typed = ids.flatMap(id => RC.answers.typed(o.s, id).map(r => ({ ...r, id, side: ids.length > 1 ? (id === 'cap' ? 'compressor side' : 'fan side') : '' })));
     const row = r => `<span>${U.say(r.l)}${r.n || r.side ? `<small>${U.say(r.side || r.n)}</small>` : ''}</span><b>${U.say(r.v)}</b>`;
     const left = typed.map(r => U.btn('value' + (r.v === '—' ? ' empty' : ''), { go: `#/fix/${o.n}.${r.id}/${r.field}` }, row(r))), right = o.a.rows.map(r => `<div class="value ${r.tone}">${row(r)}</div>`);
-    return `<div class="numbers" style="--columns:${right.length ? 2 : 1}"><div>${left.join('')}</div>${right.length ? `<div>${right.join('')}</div>` : ''}</div>`;
+    return `<div class="numbers" style="--columns:${right.length && !single ? 2 : 1}"><div>${left.join('')}</div>${right.length ? `<div>${right.join('')}</div>` : ''}</div>`;
   };
   const numbers = (key, o) => {
     if (!o.a) return { to: '#/about/' + key };
@@ -94,7 +96,7 @@
   // back to the problem, which may have moved among the others
   const home = (key, si, k) => { const x = A.list().find(y => y.si === si && (y.k === k || y.also.includes(k))); RC.nav.back('#/about/' + (x ? x.key : key)); };
   D.keep = () => { const { key } = now(); RC.nav.back('#/about/' + key); };
-  D.cause = id => { const { key, o } = now(); fix(o, { id, name: undefined, reads: undefined, rec: undefined }); home(key, o.si, o.x.k); };
+  D.cause = (...rest) => { const id = rest.join(':'), { key, o } = now(); fix(o, { id, name: undefined, reads: undefined, rec: undefined }); home(key, o.si, o.x.k); };
   D.lastWords = () => { const { key, o } = now(), l = o.x.last; fix(o, { id: undefined, name: l.name, reads: l.reads, rec: undefined }); home(key, o.si, o.x.k); };
   D.leaveOut = () => {
     const { o } = now(), x = o.x;
@@ -128,11 +130,11 @@
   D.rec = i => { const { key, o } = now(), r = o.x.recs[Number(i)]; if (r !== o.x.rec) fix(o, { rec: r }); home(key, o.si, o.x.k); };
   const own = (key, o) => {
     const x = o.x; if (!x || x.open) return { to: '#/about/' + key };
-    const t = A.now.own || '';
+    const t = A.now.own && A.now.own.k === x.key ? A.now.own.t : '';
     return { name: 'own', title: 'What do you recommend?', step: A.stepOf(o), back: `#/about/${key}/recommend`, picture: U.one(pic(o)), words: U.h('What do you recommend?') + `<input type="text" class="field" data-in="own" aria-label="What you recommend" value="${U.esc(t)}" placeholder="What you recommend" autocomplete="off" enterkeyhint="done" data-focus>` + U.p('Type it, or tap the microphone on your keyboard and talk. It stays on this list for next time.'), foot: U.big('Use it', { act: 'useOwn', dim: !t.trim() }) };
   };
-  I.own = v => { A.now.own = v; A.hold(); };
-  D.useOwn = () => { const { key, o } = now(), t = (A.now.own || '').trim(); if (!t) return; fix(o, { rec: t[0].toUpperCase() + t.slice(1) }); A.now.own = ''; home(key, o.si, o.x.k); };
+  I.own = v => { A.now.own = { k: now().o.x.key, t: v }; A.hold(); };
+  D.useOwn = () => { const { key, o } = now(), t = ((A.now.own || {}).t || '').trim(); if (!t) return; fix(o, { rec: t[0].toUpperCase() + t.slice(1) }); A.now.own = null; home(key, o.si, o.x.k); };
 
   const PART = { numbers, change, words, recommend: pickRec, own };
   P.about = (key, part) => { const o = look(key); if (!o) return { to: '#/found' }; if (o.x && o.x.key !== key) return { to: '#/about/' + o.x.key + (part ? '/' + part : '') }; return part ? (PART[part] ? PART[part](key, o) : null) : main(key, o); };

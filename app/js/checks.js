@@ -8,7 +8,7 @@
     refr: pick('Which refrigerant?', '', RC.pt.ORDER.map(k => [k, RC.pt.name(k)]), 'Refrigerant'),
     suction: num('Suction pressure', 'psi', 'At the big line’s service port.'),
     head: num('Head pressure', 'psi', 'At the small line’s service port.'),
-    outdoor: num('Outdoor temp', '°F', 'In the shade, near the unit.', { minus: true }),
+    outdoor: num('Outdoor temp', '°F', 'In the shade, near the unit.'),
     suctionLine: num('Suction line temp', '°F', 'Clamp the big line at the service valve.'),
     liquidLine: num('Liquid line temp', '°F', 'Clamp the small line at the service valve.'),
     meter: pick('TXV or piston?', 'At the evaporator coil.', [['txv', 'TXV or EEV'], ['piston', 'Piston']], 'Metering device'),

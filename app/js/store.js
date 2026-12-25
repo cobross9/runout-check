@@ -34,7 +34,7 @@
         await run('now', 'readwrite', s => { for (const k in todo) s.put(JSON.parse(todo[k]), k); });
         if (channel) for (const k in todo) channel.postMessage({ from: me, key: k });
         if (failed) { failed = false; onFull(false); }
-      } catch (e) { waiting = { ...todo, ...waiting }; failed = true; onFull(true); return false; }
+      } catch (e) { waiting = { ...todo, ...waiting }; failed = true; onFull(true, e); return false; }
     }
     return true;
   };

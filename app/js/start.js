@@ -1,0 +1,78 @@
+// Starts the app: opens what was saved, listens for taps and typing, and keeps the app on the device for when there's no signal.
+(RC => {
+  const A = RC.app, S = RC.store, root = document.getElementById('app');
+
+  // ---- taps
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-go], [data-act]'); if (!b || b.classList.contains('big') && A.tooSoon()) return;
+    A.event = e;
+    if (b.dataset.go) return RC.nav.go(b.dataset.go);
+    const [name, ...rest] = b.dataset.act.split(':'); RC.acts[name](...rest);
+  });
+  // ---- typing. data-in is the field's group and its name: plate:model
+  root.addEventListener('input', e => { const at = e.target.dataset.in; if (!at) return; const [group, name] = at.split(':'); RC.inputs[group](e.target.value, name); });
+  // the keyboard's Next goes to the next field, and its Done does what the big button does
+  root.addEventListener('keydown', e => {
+    const t = e.target;
+    if (e.key === 'Escape' && A.now.sheet) return RC.acts.shut();
+    if (t.getAttribute('role') === 'slider' && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); return slide(t.closest('[data-slide]'), (A.now.pct === undefined ? 50 : A.now.pct) + (e.key === 'ArrowLeft' ? -5 : 5)); }
+    if (e.key !== 'Enter' || t.nodeName !== 'INPUT' || e.isComposing) return;
+    e.preventDefault();
+    const all = [...(root.querySelector('.card') || root).querySelectorAll('.field')], next = all[all.indexOf(t) + 1], big = root.querySelector('.foot > .big');
+    if (next) return next.focus();
+    t.blur(); if (big && !big.classList.contains('dim')) big.click();
+  });
+
+  // ---- the line between the old one and a new one follows the finger
+  const slide = (el, to) => { const v = Math.max(3, Math.min(97, to)); A.now.pct = v; el.style.setProperty('--at', v + '%'); el.querySelector('[role=slider]').setAttribute('aria-valuenow', Math.round(v)); };
+  let held = null;
+  const drag = e => { const r = held.getBoundingClientRect(); slide(held, (e.clientX - r.left) / r.width * 100); };
+  root.addEventListener('pointerdown', e => { const el = e.target.closest('[data-slide]'); if (!el) return; held = el; try { el.setPointerCapture(e.pointerId); } catch (x) { /* it's gone already */ } drag(e); });
+  root.addEventListener('pointermove', e => { if (held) drag(e); });
+  for (const n of ['pointerup', 'pointercancel']) root.addEventListener(n, () => { held = null; });
+
+  // ---- the iPad's keyboard covers the page. Fit the page above it, so the big button and the field stay in view.
+  const view = window.visualViewport, fit = () => {
+    const up = view.scale === 1 && innerHeight - view.height > 100;
+    root.style.height = up ? view.height + 'px' : ''; root.style.top = up ? view.offsetTop + 'px' : '';
+    const f = document.activeElement; if (up && f && f.classList.contains('field')) f.scrollIntoView({ block: 'nearest' }); else if (!up) scrollTo(0, 0);
+  };
+  if (view) { view.addEventListener('resize', fit); view.addEventListener('scroll', fit); }
+
+  // ---- open
+  const keepUp = async () => {
+    if (!('serviceWorker' in navigator)) return;
+    const ok = () => { if (!A.ready) { A.ready = true; A.draw(); } };
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), had = !!reg.active;
+      // a newer version waits here until this page is done loading, then takes over for the next time it's opened
+      const watch = w => { if (!w) return; const look = () => { if (w.state === 'installed' && reg.active) w.postMessage('take over'); if (w.state === 'activated') { ok(); if (had) A.newer = true; } }; look(); w.addEventListener('statechange', look); };
+      if (reg.active) ok();
+      watch(reg.waiting); watch(reg.installing);
+      reg.addEventListener('updatefound', () => watch(reg.installing));
+      let last = Date.now();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 36e5) { last = Date.now(); reg.update().catch(() => {}); } });
+    } catch (e) { /* no signal the first time, or the browser won't: the version line keeps saying just the version */ }
+  };
+  const take = x => { if (!x || !x.call) return ''; A.call = x.call; A.now = { ...A.blank(), ...(x.now || {}) }; return x.place || ''; };
+  const open = async () => {
+    for (let i = 0; ; i++) {
+      try { const [call, learned, recent, done] = [await S.load('call'), await S.load('learned'), await S.load('recent'), await S.done.all()]; if (learned) A.learned = { ...A.learned, ...learned }; if (recent) A.recent = recent; A.done = done; return call; }
+      // what's saved can't be read: nothing gets written over it
+      catch (e) { if (i > 2) { A.off = true; A.trouble = 'other'; return null; } await new Promise(ok => setTimeout(ok, 250)); }
+    }
+  };
+  (async () => {
+    const kept = await open();
+    S.on((full, e) => { if (full) A.stuck(e); else { A.trouble = ''; } }, async key => {
+      // the same app open twice on this device: the one that isn't in use takes over what the other one saved
+      if (document.hidden) { const x = await S.load(key); if (key === 'call') { take(x); RC.nav.swap(x.place); } else if (key === 'learned') A.learned = x; else if (key === 'recent') A.recent = x; }
+    });
+    const go = place => RC.nav.start(place, isNew => A.moved(isNew), () => { if (!A.now.sheet) return false; RC.acts.shut(); return true; });
+    try { go(A.off ? '#/full' : take(kept)); }
+    // a saved call this version can't show: it's put aside whole, and a new one starts
+    catch (e) { console.error(e); if (kept) await S.save('aside', kept); A.call = RC.call.fresh(); A.now = A.blank(); go('#/call'); }
+    S.keep();
+    if (document.readyState === 'complete') keepUp(); else addEventListener('load', keepUp);
+  })();
+})(window.RC = window.RC || {});

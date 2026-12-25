@@ -1,0 +1,99 @@
+// The end of a call and what comes after it: finishing, the next house, putting a call back. And the other small windows.
+(RC => {
+  const A = RC.app, U = RC.ui, C = RC.checks, W = RC.words, S = RC.store, P = RC.pages, D = RC.acts, I = RC.inputs, V = RC.windows;
+
+  // ---- finish
+  D.finish = () => { A.now.sheet = { kind: 'finish' }; A.hold(); };
+  V.finish = () => ({ title: 'Finish this call', wide: 460, words: U.big('Start a new house', { act: 'newHouse' }) + U.p(S.phone() ? 'You can put this one back until you delete it.' : 'You can put this one back for 7 days.') + U.link('Cancel', { act: 'shut' }, 'quiet') });
+  D.newHouse = async () => {
+    const call = A.call;
+    if (!RC.call.empty(call)) {
+      // the finished call is on the disk before a new one takes its place
+      try { await S.done.put({ id: call.id, at: Date.now(), call, sent: false }); A.done = await S.done.all(); } catch (e) { A.now.sheet = null; return A.stuck(e); }
+    }
+    const learnt = RC.call.empty(call) ? 0 : RC.call.learn(call, A.learned);
+    A.keepLearned();
+    A.call = RC.call.fresh(); A.now = { ...A.blank(), learnt };
+    RC.nav.restart('#/next');
+  };
+  const known = () => { const M = A.learned; return ['last', 'words', 'rec', 'own', 'price'].some(k => Object.keys(M[k]).length); };
+  P.next = () => {
+    if (!RC.call.empty(A.call)) return { to: '#/call' };
+    const n = A.now.learnt;
+    return { name: 'next', title: 'Ready for the next house.', step: 9, picture: U.one('outdoor-unit'), words: U.h('Ready for the next house.') + (n ? U.p(`It learned ${n === 1 ? 'one thing' : n + ' things'} from you on that call.`) : '') + (known() ? U.link('See what it learned', { act: 'learned' }) : ''), foot: U.big('Start the next call', { act: 'startNext' }) };
+  };
+  // a good moment to move to a newer version: nothing is on the screen that could be lost
+  D.startNext = async () => { RC.nav.back('#/call'); if (A.newer) { A.keep(); await S.waiting(); location.reload(); } };
+
+  // ---- what it learned
+  D.learned = () => { A.now.sheet = { kind: 'learned' }; A.hold(); };
+  V.learned = () => {
+    const M = A.learned, app = f => f.startsWith('first:') ? RC.answers.FIRST[f.slice(6)].name : RC.call.spec(f).name, nm = f => (M.words[f] || {}).name || app(f);
+    const got = [
+      ...Object.keys(M.words).map(f => [app(f), 'You call it: ' + M.words[f].name, 'words', f]),
+      ...Object.keys(M.rec).map(f => [nm(f), M.rec[f] ? 'You recommend: ' + M.rec[f] : 'You recommend nothing', 'rec', f]),
+      ...Object.keys(M.last).map(f => [app(f), 'You said it was: ' + (M.last[f].name || nm(M.last[f].id)), 'last', f]),
+      ...Object.keys(M.own).flatMap(f => M.own[f].filter(t => t !== M.rec[f]).map(t => [nm(f), 'You added: ' + t, 'own', f + '|' + t])),
+      ...Object.keys(M.price).map(n => [n, 'Your price: $' + M.price[n], 'price', n])
+    ];
+    return { title: 'What it learned from you', wide: 560, words: (got.length ? `<div>${got.map(([a, b, box, k]) => `<div class="memory"><div><b>${U.say(a)}</b><span>${U.say(b)}</span></div>${U.link('Forget', { act: `forget:${box}:${k}` }, 'quiet')}</div>`).join('')}</div>` : U.p('Nothing yet. It learns when you finish a call.')) + (got.length > 1 ? U.link('Forget all of it', { act: 'forgetAll' }, 'quiet') : '') + U.link('Done', { act: 'shut' }) };
+  };
+  D.forget = (box, ...rest) => { const k = rest.join(':'), M = A.learned; if (box === 'own') { const [f, t] = k.split('|'); M.own[f] = M.own[f].filter(x => x !== t); if (!M.own[f].length) delete M.own[f]; } else delete M[box][k]; A.keepLearned(); A.draw(); };
+  D.forgetAll = () => { A.learned = RC.call.nothing(); A.keepLearned(); A.draw(); };
+
+  // ---- put a call back
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], day0 = t => new Date(t).setHours(0, 0, 0, 0);
+  const when = x => {
+    const ago = Math.round((day0(Date.now()) - day0(x.at)) / S.DAY), d = new Date(x.at), day = ago <= 0 ? 'Today' : ago === 1 ? 'Yesterday' : ago < 7 ? DAYS[d.getDay()] : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    return S.phone() || ago <= 0 ? day : `${day}. Here until ${ago < 6 ? 'next ' + DAYS[d.getDay()] : ago < 7 ? 'tomorrow' : 'today'}`;
+  };
+  let del = false;
+  A.leave.push(() => { del = false; });
+  P.back = () => {
+    const list = A.done; if (!list.length || !RC.call.empty(A.call)) return { to: '#/call' };
+    return {
+      name: 'back', title: 'Put a call back', step: 0, back: '#/call', picture: U.one('outdoor-unit'),
+      words: U.titled(U.h('Put a call back'), S.phone() ? U.link(del ? 'Done' : 'Delete', { act: 'delOn' }, 'quiet') : '') + `<div>${list.map(x => U.btn('old', { act: (del ? 'delCall:' : 'putBack:') + x.id }, `<span>${U.say([x.call.name, x.call.addr].filter(Boolean).join(', ') || 'No name yet')}<small>${U.esc(when(x))}</small></span>${del ? '<em>Delete</em>' : U.icon('next')}`)).join('')}</div>`,
+      foot: U.big('Go back', { act: 'back', dim: true })
+    };
+  };
+  D.delOn = () => { del = !del; A.draw(); };
+  D.delCall = async id => { try { await S.done.take(id); A.done = await S.done.all(); } catch (e) { return A.stuck(e); } if (!A.done.length) del = false; A.draw(); };
+  D.putBack = async id => {
+    const x = A.done.find(y => y.id === id); if (!x) return;
+    A.call = JSON.parse(JSON.stringify(x.call)); A.now = A.blank();
+    A.keep();
+    // it only leaves the list once it's saved as the call on the screen
+    if (await S.waiting()) { try { await S.done.take(id); A.done = await S.done.all(); } catch (e) { /* it stays on the list too, which loses nothing */ } }
+    RC.nav.back('#/call');
+  };
+
+  // ---- the last change didn't save
+  A.stuck = e => { A.trouble = e && e.name === 'QuotaExceededError' ? 'full' : 'other'; if (RC.nav.here() !== '#/full') RC.nav.go('#/full'); else A.draw(); };
+  P.full = () => {
+    if (!A.trouble) return { to: RC.nav.before() && RC.nav.before() !== '#/full' ? RC.nav.before() : '#/call' };
+    const who = { phone: 'This phone', iPad: 'This iPad', device: 'This device' }[S.device()];
+    return { name: 'full', title: 'Not saved', step: 0, back: RC.nav.before() || '#/call', picture: U.one('outdoor-unit'), words: U.kicker('Not saved') + U.h(who + (A.trouble === 'full' ? ' is out of room' : ' isn’t saving')) + U.p('Your last change didn’t save. Everything before it did.'), foot: U.big('Try again', { act: 'tryAgain' }) };
+  };
+  D.tryAgain = async () => { A.keep(); if (await S.waiting() && !A.off) { A.trouble = ''; D.up(); } };
+
+  // ---- several readings said or pasted in one go, looked over before they go in
+  V.say = sheet => {
+    const k = A.part(sheet.key); if (!k || !RC.hear.can(k.id)) return null;
+    const got = RC.hear.all(k.id, sheet.text, k.s), f = Object.keys(got), show = (x, v) => x === 'refr' ? RC.pt.name(v) : `${v} ${C.FIELDS[x].unit}`;
+    return {
+      title: 'Say them', wide: 560, high: true,
+      words: `<textarea class="field" rows="3" data-in="sayAll" aria-label="Say them" placeholder="${U.esc(RC.hear.like(k.id))}" data-focus>${U.esc(sheet.text)}</textarea>` + U.p('Tap the microphone on your keyboard and talk.')
+        + (f.length ? `<div>${f.map(x => { const was = k.s.v[x], now = show(x, got[x]); return `<div class="value"><span>${U.say(x === 'refr' ? 'Refrigerant' : C.FIELDS[x].label)}${C.has(was) && show(x, was) !== now ? `<small>was ${U.say(show(x, was))}</small>` : ''}</span><b>${U.say(now)}</b></div>`; }).join('')}</div>` + U.big(f.length === 1 ? 'Use this one' : 'Use these ' + f.length, { act: 'useSaid' }) : '') + U.link('Cancel', { act: 'shut' }, 'quiet')
+    };
+  };
+
+  // ---- the pressure and temperature chart
+  D.pt = n => { const s = A.call.sys[n - 1]; A.now.sheet = { kind: 'pt', r: C.get(s, 'refr') || '410', p: 118 }; A.hold(); };
+  D.ptRef = r => { A.now.sheet.r = r; A.hold(); };
+  I.pt = v => { A.now.sheet.p = Number(v); A.hold(); };
+  V.pt = ({ r, p }) => {
+    const dew = RC.pt.temp(r, p, 'dew'), bubble = RC.pt.temp(r, p, 'bubble');
+    return { title: 'Pressure and temperature', wide: 560, words: `<div class="refs">${RC.pt.ORDER.map(k => U.btn('row' + (k === r ? ' on' : ''), { act: 'ptRef:' + k }, `<span>${U.say(RC.pt.name(k))}</span>`, ` aria-pressed="${k === r}"`)).join('')}</div><p class="degrees"><span>${p} psi</span><b>${Math.round(dew)} °F</b></p>${Math.abs(dew - bubble) > .6 ? U.p(`Use ${Math.round(dew)} for superheat and ${Math.round(bubble)} for subcooling.`) : ''}<input type="range" class="range" data-in="pt" min="20" max="550" step="1" value="${p}" aria-label="Pressure">` + U.link('Done', { act: 'shut' }) };
+  };
+})(window.RC = window.RC || {});

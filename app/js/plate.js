@@ -171,6 +171,8 @@
     says: (unit, place) => {
       const i = read(unit, place), k = unit.kind || i.kind, t = i.tons ? i.tons + ' ton ' : '';
       const what = !k ? '' : k === 'furnace' ? (i.afue ? i.afue + ' % ' : '') + 'gas furnace' + (i.kbtu ? ', ' + i.kbtu + ',000 BTU' : '') : t + KINDS[k].toLowerCase();
+      // the kind alone says nothing new
+      if (!i.tons && !i.refr && !i.year && !i.afue && !i.kbtu) return '';
       const line = [what, PLACE[k] === 'out' && i.refr ? RC.pt.name(i.refr) : '', i.year ? 'made in ' + i.year : ''].filter(Boolean).join(', ');
       return line ? big(line) + '.' : '';
     }
