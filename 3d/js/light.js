@@ -85,6 +85,7 @@ export class Look {
       }
     }
     this.surfaces.all.uEdge.value.set(...(world.edge || [0, 0, 1e6, 1e6]));
+    ['uPan', 'uOver'].forEach((k, i) => this.surfaces.all[k].value.set(...(world.low ? world.low[i] : [0, 0, 0, 0])));
     this.softly(); this.probes(); this.frameShadow(); this.shadowKey = '';
   }
 

@@ -48,6 +48,7 @@ function unitPicture(world, L, got) {
   if (L.transAt) place(world, P.transition, L.transAt);
   place(world, P['vent-4'], { at: L.vent.path[0], pose: 'right' });
   const pan = L.boxes.pan; place(world, P['pan-aux'], { at: [(pan.x[0] + pan.x[1]) / 2, pan.y[0], (pan.z[0] + pan.z[1]) / 2], pose: 'right' });
+  { const m = (pan.x[0] + pan.x[1]) / 2, z = (pan.z[0] + pan.z[1]) / 2, c = L.boxes.coil; world.low = [[m - 15.9, m + 15.9, z - 15.9, z + 15.9], [...c.x, c.y[0], c.z[1]]]; }      // what the pan's floor mirrors
   for (const f of L.stand) place(world, P.feet, { at: [f.x, 0, (f.z[0] + f.z[1]) / 2], pose: 'right' });
   framing(world, L, app); insulation(world, L, app); plenums(world, L, app); flex(world, L, app, 'r4'); seal(world, L, app);
   for (const s of L.straps) {      // each strap belongs to the box it holds, so the boxes come first

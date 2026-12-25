@@ -10,13 +10,13 @@ const HERE = new URL('../surfaces/', import.meta.url).href;
    n      [bump picture, how strong]
    rm     [roughness picture, its average, how much of it shows]
    tile   inches one picture covers; a picture may name its own at the end of its list, one number or [wide, high];  turn = its grain runs the other way
-   dust   how much dust lies on its upward faces;  smudge = how uneven its shine is;  fins = to the inch, drawn as lines;  glow = how much light goes on through it, as in wool */
+   dust   how much dust lies on its upward faces;  smudge = how uneven its shine is;  fins = to the inch, drawn as lines;  glow = how much light goes on through it, as in wool;  low = it mirrors its own walls and what stands over it (a drain pan) */
 const LUMBER = [185, 158, 130], PLY = [198, 170, 131], OSB = [187, 151, 113], GRAY = [160, 160, 160], ZINC = [113, 115, 115];
 export const SURFACES = {
   paint: { c: 'job', r: .3, m: 0, n: ['wrinkle-n', .27], tile: 3, dust: .34, smudge: .45 },   // baked enamel over a fine wrinkle
   embossed: { c: 'job', r: .32, m: 0, n: ['wrinkle-n', .26], tile: 3.4, dust: .4, smudge: .4 },   // the coil case's paint, wrinkled deeper
   galv: { c: '#c6d0da', r: .24, m: .92, map: ['galv-c', ZINC, .3], n: ['galv-n', .17], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
-  galvnew: { c: '#d2dce6', r: .23, m: .68, map: ['galv-c', ZINC, .8], n: ['galv-n', .3], rm: ['galv-r', .5, .5], tile: 20, dust: .1, smudge: .6 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
+  galvnew: { c: '#d2dce6', r: .23, m: .7, map: ['galv-c', ZINC, .7], n: ['galv-n', .24], rm: ['galv-r', .5, .5], tile: 20, dust: .16, smudge: .5, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
   galvold: { c: '#a8b1ba', r: .34, m: .82, map: ['galv-c', ZINC, .5], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
   sheet: { c: '#c4c7c9', r: .45, m: .86, map: ['galv-c', ZINC, .12], n: ['galv-n', .07], rm: ['galv-r', .5, .3], tile: 5, dust: .5, smudge: .4 },   // bare sheet inside a unit: dull, no crystals to speak of
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
@@ -85,6 +85,7 @@ export class Surfaces {
       uEdge: { value: new THREE.Vector4(0, 0, 1e6, 1e6) },   // where the piece of floor fades out: middle x, z and half width, half depth
       uTouchColor: { value: new THREE.Color('#9fd0ff') },
       uLamp: { value: new THREE.Vector4(1, 1, 1, .1) }, uLampAxes: { value: new THREE.Matrix3() }, uTurn: { value: 0 },   // the lamp's shadow picture: see lampShadow
+      uPan: { value: new THREE.Vector4(0, 0, 0, 0) }, uOver: { value: new THREE.Vector4(0, 0, 0, 0) },      // the drain pan's walls (x, x, z, z), and the box over it (x, x, its underside, its front)
       uFew: { value: 0 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth
     };
   }
@@ -117,7 +118,7 @@ export class Surfaces {
         color: s.c === 'job' ? this.job : new THREE.Color(s.c), roughness: s.r, metalness: s.m, map: picture || tex('map', this.white), normalMap: tex('n', this.level),
         roughnessMap: tex('rm', this.gray), normalScale: new THREE.Vector2(b, b), transparent: faded, name: name + (faded ? ' faded' : ''),
       });
-      const own = { uSurface: { value: new THREE.Vector4(s.dust ?? .3, s.smudge ?? .2, s.fins || 0, s.glow || 0) }, uTone: { value: new THREE.Vector4(...tone) }, uRough: { value: new THREE.Vector2(...rough) } };
+      const own = { uSurface: { value: new THREE.Vector4(s.dust ?? .3, s.smudge ?? .2, s.fins || 0, s.low ? -1 : s.glow || 0) }, uTone: { value: new THREE.Vector4(...tone) }, uRough: { value: new THREE.Vector2(...rough) } };
       m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.all, thing.u, own); patch(sh, faded, !!s.fins); if (this.peek) sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, this.peek + '}'); };
       m.customProgramCacheKey = () => (faded ? 'f' : 's') + (s.fins ? 'n' : '');
       return m;
@@ -141,12 +142,21 @@ varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;`;
 const FRAG = `
 varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;
 uniform vec4 uPool; uniform vec3 uWhite; uniform vec4 uSurface, uState, uMark, uEdge, uTone; uniform vec2 uRough; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
-uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn, uFew;
+uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn, uFew; uniform vec4 uPan, uOver;
 float skyHere = 1., skyBaked = 1., cloud = .5;`;
 
 /* The lamp is not a point: its shadows are sharp where things touch and go soft with distance. First look how far off the things in the way are,
    then blend over a width that fits. The surface's own slope is taken along, so that nothing shades itself. */
 const LAMP = `
+float within(float a, float b, float x, float w) { return smoothstep(-w, w, x - a) * smoothstep(-w, w, b - x); }
+vec3 lowMirror(vec3 P, vec3 R, vec3 c, float r) {      // the floor of a drain pan mirrors the lit front of the box over it, that box's shaded underside, and its own walls: the lamp comes from the left front
+  float k = .06 + r * .5;
+  if (R.z < -.01 && P.z > uOver.w) { float t = (uOver.w - P.z) / R.z, w = .1 + t * k; vec3 H = P + R * t; c = mix(c, vec3(.52, .51, .49), within(uOver.x, uOver.y, H.x, w) * smoothstep(-w, w, H.y - uOver.z) * smoothstep(-w, w, uOver.z + 17.5 - H.y)); }
+  if (R.y > .01) { float t = (uOver.z - P.y) / R.y, w = .1 + t * k; vec3 H = P + R * t; c = mix(c, vec3(.075, .073, .071), within(uOver.x, uOver.y, H.x, w) * within(0., uOver.w, H.z, w)); }
+  float tx = max(0., (R.x < 0. ? uPan.x - P.x : uPan.y - P.x) / (abs(R.x) < .001 ? .001 : R.x)), tz = max(0., (R.z < 0. ? uPan.z - P.z : uPan.w - P.z) / (abs(R.z) < .001 ? .001 : R.z));
+  vec3 X = mix(vec3(.42, .43, .44), vec3(.10, .103, .108), step(R.x, 0.)), Z = mix(vec3(.10, .103, .108), vec3(.24, .245, .25), step(R.z, 0.));
+  float t = min(tx, tz), w = .06 + t * k * .8; return mix(c, mix(X, Z, smoothstep(-w, w, tx - tz)), smoothstep(-w, w, 2. - P.y - R.y * t));
+}
 float lowLight(float y) { return mix(1.22, .78, smoothstep(1., 34., y)) * (.86 + .28 * cloud); }      // in the shade most light comes back from the lit floor
 float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w > 0. ? uPool.w * uPool.w / dot(d, d) : 1.; }      // it hangs near: what is closer to it is brighter
 float lampShadow(sampler2D map, vec4 c) {
@@ -193,6 +203,7 @@ function patch(sh, faded, fins) {
   // the picture's pattern round the surface's own color and roughness
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
+  put('fragmentShader', 'lights_fragment_maps', 'if (uSurface.w < 0. && vAt.y < 1.) { vec3 up_ = transformNormalByInverseViewMatrix(normal, viewMatrix); if (up_.y > .8) radiance = mix(radiance, lowMirror(vAt, reflect(normalize(vAt - cameraPosition), up_), radiance, material.roughness), min(1., uPan.y)); }');
   // color: the tint
   put('fragmentShader', 'color_fragment', 'diffuseColor.rgb *= vTint.rgb * vTint.rgb;');
   // dust on what looks up, and uneven shine; and how much of the sky gets here
@@ -230,7 +241,7 @@ function patch(sh, faded, fins) {
   reflectedLight.indirectDiffuse *= o;
   reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * (1. - metalnessFactor) * vec3(1., .96, .9) * mix(.25, .42, smoothstep(.55, .95, material.roughness))
     * (.78 + .44 * smoothstep(-1., 1., transformNormalByInverseViewMatrix(normal, viewMatrix).y)) * lowLight(vAt.y) * o);      // a white thing in the shade is gray, not brown
-  reflectedLight.indirectDiffuse *= 1. + uSurface.w;
+  reflectedLight.indirectDiffuse *= 1. + max(0., uSurface.w);
   float so = saturate(pow(nv + o, exp2(-16. * material.roughness - 1.)) - 1. + o);
   reflectedLight.indirectSpecular *= mix(so, 1., uState.w * .35);
 }`);
