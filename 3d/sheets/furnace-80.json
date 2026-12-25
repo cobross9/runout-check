@@ -1,0 +1,1497 @@
+{
+ "piece": "furnace-80",
+ "units": "inch",
+ "docs": {
+  "D1": "Goodman SS-GMES80/GCES80, 6/19 (specification sheet)",
+  "D2": "Goodman IOG-2021B, 08/2019 (installation and operating instructions)",
+  "D3": "Goodman RP-G2328, June 2019 (repair parts)",
+  "D4": "Goodman SS-GRVT80/GDVT80-R32 (specification sheet of the sister model, same cabinet, drawn to scale)",
+  "P1": "maker's picture of the 17-1/2 inch cabinet, front left",
+  "P2": "dealer's picture of the 17-1/2 inch furnace, front right",
+  "P3": "dealer's photo of the burner door sold as the part for this cabinet",
+  "P4": "owner's photo, newer furnace of the same family lying in an attic",
+  "P5": "owner's photos, older furnace of the same family, side walls inside the burner compartment",
+  "P6": "owner's photo, older furnace of the same family, strip between the two compartments",
+  "P7": "repair guide photos, older furnace of the same family, doors on and off",
+  "P8": "owner's photo, blower compartment with the yellow strip",
+  "P9": "dealer's photo of the view port plug",
+  "S1": "size sheets of the inside pieces, furnace-80-fire.json and furnace-80-air.json: places that both sides share, taken over from there"
+ },
+ "sizes": {
+  "width": {
+   "v": 17.5,
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "height": {
+   "v": 33.375,
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "depth": {
+   "v": 28,
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "metal_t": {
+   "v": 0.034,
+   "how": "unconfirmed"
+  },
+  "bend_r": {
+   "v": 0.05,
+   "how": "unconfirmed"
+  },
+  "back_corner_r": {
+   "v": 0.1,
+   "how": "unconfirmed"
+  },
+  "side_bow": {
+   "v": 0.02,
+   "how": "unconfirmed"
+  },
+  "top_bow": {
+   "v": 0.01,
+   "how": "unconfirmed"
+  },
+  "post_w": {
+   "v": 0.65,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "post_lip": {
+   "v": 0.35,
+   "how": "unconfirmed"
+  },
+  "post_y0": {
+   "v": 0.1,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "press_upper_y": {
+   "v": [
+    18.3,
+    31.6
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "press_upper_z": {
+   "v": [
+    -11.3,
+    4.1
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "press_lower_w": {
+   "v": 23,
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "press_lower_h": {
+   "v": 15,
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "press_lower_y": {
+   "v": [
+    1.5,
+    16.5
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "press_lower_z": {
+   "v": [
+    -12.0,
+    11.0
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "press_r": {
+   "v": 1.0,
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "press_depth": {
+   "v": 0.15,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "press_slope": {
+   "v": 0.3,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "base_strip_h": {
+   "v": 1.0,
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "base_strip_z": {
+   "v": [
+    -11.4,
+    11.5
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "base_strip_screw_yz": {
+   "v": [
+    0.5,
+    7.05
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "base_side_screws_yz": {
+   "v": [
+    [
+     0.5,
+     12.25
+    ],
+    [
+     0.5,
+     13.25
+    ]
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "base_back_strip_h": {
+   "v": 1.0,
+   "how": "unconfirmed"
+  },
+  "base_back_screw_xy": {
+   "v": [
+    [
+     -6.5,
+     0.5
+    ],
+    [
+     6.5,
+     0.5
+    ]
+   ],
+   "how": "unconfirmed"
+  },
+  "base_rail_y": {
+   "v": [
+    0.14,
+    0.35
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "base_rail_x": {
+   "v": [
+    -8.1,
+    8.1
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "base_rail_front_z": {
+   "v": 14.0,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "base_deck_y": {
+   "v": 1.0,
+   "how": "scaled",
+   "doc": "P7"
+  },
+  "base_deck_z": {
+   "v": [
+    11.2,
+    13.95
+   ],
+   "how": "scaled",
+   "doc": "P7"
+  },
+  "base_deck_lip_h": {
+   "v": 0.7,
+   "how": "scaled",
+   "doc": "P7"
+  },
+  "bottom_open_x": {
+   "v": [
+    -7.9,
+    7.9
+   ],
+   "how": "unconfirmed"
+  },
+  "bottom_open_z": {
+   "v": [
+    -13.1,
+    11.2
+   ],
+   "how": "unconfirmed"
+  },
+  "supply_w": {
+   "v": 16,
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "supply_d": {
+   "v": 19.5,
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "supply_z": {
+   "v": [
+    -13.25,
+    6.25
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "supply_flange_h": {
+   "v": 0.73,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "supply_flange_cut": {
+   "v": 0.65,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "supply_slit_l": {
+   "v": 1.0,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "supply_slit_gap": {
+   "v": 0.25,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "supply_slit_w": {
+   "v": 0.08,
+   "how": "unconfirmed"
+  },
+  "cap_half_w": {
+   "v": 8.78,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "cap_front_z": {
+   "v": 14.69,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "cap_back_z": {
+   "v": 6.25,
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "cap_side_lip_z": {
+   "v": [
+    6.46,
+    14.69
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "cap_lip_h": {
+   "v": 1.0,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "cap_lip_corner_r": {
+   "v": 0.28,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "cap_side_lip_h": {
+   "v": 0.47,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "cap_edge_r": {
+   "v": 0.09,
+   "how": "unconfirmed"
+  },
+  "cap_screws_xz": {
+   "v": [
+    [
+     -8.4,
+     12.5
+    ],
+    [
+     8.4,
+     12.5
+    ],
+    [
+     -8.4,
+     7.75
+    ],
+    [
+     8.4,
+     7.75
+    ]
+   ],
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "cap_screw_head": {
+   "v": 0.25,
+   "how": "unconfirmed"
+  },
+  "cap_screw_wash": {
+   "v": 0.375,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 9
+  },
+  "cap_screw_high": {
+   "v": 0.13,
+   "how": "unconfirmed"
+  },
+  "flue_open_w": {
+   "v": 4.75,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "flue_open_xz": {
+   "v": [
+    -0.75,
+    10.25
+   ],
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "cap_slot_size_xz": {
+   "v": [
+    3.45,
+    0.47
+   ],
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "cap_slot_x": {
+   "v": 4.34,
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "cap_slot_z": {
+   "v": [
+    11.79,
+    11.03,
+    10.27,
+    9.51,
+    8.75,
+    7.99
+   ],
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "cap_holes_xz": {
+   "v": [
+    [
+     5.39,
+     13.2
+    ],
+    [
+     1.61,
+     7.0
+    ]
+   ],
+   "how": "scaled",
+   "doc": "D2",
+   "page": 26
+  },
+  "cap_hole_d": {
+   "v": 0.15,
+   "how": "unconfirmed"
+  },
+  "door_half_w": {
+   "v": 8.72,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "door_face_z": {
+   "v": 14.62,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "door_deep": {
+   "v": 0.47,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "door_edge_r": {
+   "v": 0.09,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "door_corner_gap": {
+   "v": 0.1,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "door_bow": {
+   "v": 0.02,
+   "how": "unconfirmed"
+  },
+  "door_upper_y": {
+   "v": [
+    18.2,
+    33.1
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "door_lower_y": {
+   "v": [
+    0.66,
+    16.7
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "flange_upper_y0": {
+   "v": 17.19,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "flange_upper_z": {
+   "v": 14.15,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "flange_half_w": {
+   "v": 8.67,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "flange_corner_r": {
+   "v": 0.3,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "flange_notch_w": {
+   "v": 0.58,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "flange_notch_top_y": {
+   "v": 17.78,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "flange_notch_mouth_w": {
+   "v": 1.18,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "flange_notch_mouth_r": {
+   "v": 0.3,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "flange_hole_d": {
+   "v": 0.28,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "switch_tab_xy": {
+   "v": [
+    3.2,
+    17.4
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "switch_tab_size_xy": {
+   "v": [
+    1.28,
+    0.42
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "switch_tab_out": {
+   "v": 0.03,
+   "how": "unconfirmed"
+  },
+  "ledge_half_w": {
+   "v": 7.95,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "ledge_hole_size_xz": {
+   "v": [
+    0.18,
+    0.4
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "flange_lower_y1": {
+   "v": 17.8,
+   "how": "scaled",
+   "doc": "D3",
+   "page": 4
+  },
+  "flange_lower_z": {
+   "v": 14.11,
+   "how": "scaled",
+   "doc": "D3",
+   "page": 4
+  },
+  "rail_screws_xy": {
+   "v": [
+    [
+     -6.95,
+     17.49
+    ],
+    [
+     0,
+     17.49
+    ],
+    [
+     6.95,
+     17.49
+    ]
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "rail_screw_head": {
+   "v": 0.25,
+   "how": "scaled",
+   "doc": "P7"
+  },
+  "rail_screw_wash": {
+   "v": 0.4,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "rail_screw_high": {
+   "v": 0.13,
+   "how": "unconfirmed"
+  },
+  "louver_size_xy": {
+   "v": [
+    4.38,
+    0.38
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "louver_x": {
+   "v": [
+    -5.5,
+    0,
+    5.5
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "louver_y": {
+   "v": [
+    28.47,
+    27.73
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "badge_w": {
+   "v": 8.2,
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "badge_h": {
+   "v": 2.2,
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "badge_r": {
+   "v": 0.6,
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "badge_xy": {
+   "v": [
+    0,
+    14.7
+   ],
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "badge_slope": {
+   "v": 0.15,
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "badge_depth": {
+   "v": 0.1,
+   "how": "unconfirmed"
+  },
+  "badge_hole_x": {
+   "v": [
+    -1.25,
+    1.25
+   ],
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "badge_hole_d": {
+   "v": 0.27,
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "port_xy": {
+   "v": [
+    0,
+    11.9
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "port_rim_d": {
+   "v": 1.13,
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "port_hole_d": {
+   "v": 1.06,
+   "how": "scaled",
+   "doc": "P3"
+  },
+  "port_window_d": {
+   "v": 0.78,
+   "how": "scaled",
+   "doc": "P9"
+  },
+  "port_high": {
+   "v": 0.14,
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "port_ring_deep": {
+   "v": 0.4,
+   "how": "scaled",
+   "doc": "P9"
+  },
+  "door_away": {
+   "v": [
+    -26,
+    0,
+    0
+   ],
+   "how": "unconfirmed"
+  },
+  "divider_lip_y": {
+   "v": [
+    17.0,
+    17.9
+   ],
+   "how": "scaled",
+   "doc": "S1"
+  },
+  "divider_lip_front_z": {
+   "v": 13.95,
+   "how": "scaled",
+   "doc": "S1"
+  },
+  "vest_z": {
+   "v": 6.5,
+   "how": "scaled",
+   "doc": "S1"
+  },
+  "vest_half_w": {
+   "v": 8.69,
+   "how": "unconfirmed"
+  },
+  "vest_top_y": {
+   "v": 33.31,
+   "how": "unconfirmed"
+  },
+  "vest_flange": {
+   "v": 0.65,
+   "how": "scaled",
+   "doc": "P5"
+  },
+  "vest_foot": {
+   "v": 0.6,
+   "how": "unconfirmed"
+  },
+  "vest_edge_screws_xy": {
+   "v": [
+    [
+     -8.15,
+     19.3
+    ],
+    [
+     8.15,
+     19.3
+    ]
+   ],
+   "how": "scaled",
+   "doc": "P7"
+  },
+  "vest_foot_screws_xz": {
+   "v": [
+    [
+     -5.6,
+     6.86
+    ],
+    [
+     0.0,
+     6.86
+    ],
+    [
+     5.6,
+     6.86
+    ]
+   ],
+   "how": "scaled",
+   "doc": "P7",
+   "note": "x read from P7; z follows vest_z"
+  },
+  "divider_half_w": {
+   "v": 8.05,
+   "how": "scaled",
+   "doc": "P7"
+  },
+  "divider_slant": {
+   "v": 0.35,
+   "how": "scaled",
+   "doc": "P7"
+  },
+  "rail_pilot_d": {
+   "v": 0.16,
+   "how": "unconfirmed"
+  },
+  "switch_open_xy": {
+   "v": [
+    3.1,
+    17.45
+   ],
+   "how": "scaled",
+   "doc": "S1"
+  },
+  "switch_open_size_xy": {
+   "v": [
+    1.3,
+    0.63
+   ],
+   "how": "scaled",
+   "doc": "S1"
+  },
+  "deck_back_z": {
+   "v": -13.95,
+   "how": "unconfirmed"
+  },
+  "deck_blower_open_x": {
+   "v": [
+    -4.06,
+    5.66
+   ],
+   "how": "scaled",
+   "doc": "S1"
+  },
+  "deck_blower_open_z": {
+   "v": [
+    -9.5,
+    -2.2
+   ],
+   "how": "scaled",
+   "doc": "S1"
+  },
+  "grommet_xz": {
+   "v": [
+    -6.85,
+    11.6
+   ],
+   "how": "unconfirmed",
+   "doc": "S1"
+  },
+  "grommet_hole_d": {
+   "v": 1.25,
+   "how": "scaled",
+   "doc": "D3",
+   "page": 4
+  },
+  "grommet_out_d": {
+   "v": 1.4,
+   "how": "unconfirmed",
+   "doc": "S1"
+  },
+  "grommet_high": {
+   "v": 0.3,
+   "how": "scaled",
+   "doc": "D3",
+   "page": 4
+  },
+  "jbox_y": {
+   "v": [
+    18.35,
+    21.8
+   ],
+   "how": "scaled",
+   "doc": "D3",
+   "page": 4
+  },
+  "jbox_z": {
+   "v": [
+    11.35,
+    13.5
+   ],
+   "how": "scaled",
+   "doc": "D3",
+   "page": 4
+  },
+  "jbox_out": {
+   "v": 1.45,
+   "how": "unconfirmed",
+   "note": "between 1.75 read from photo P7 and 1.15 in furnace-80-fire.json, so that the wires planned there leave through its bushing"
+  },
+  "jbox_ko_d": {
+   "v": 0.875,
+   "how": "unconfirmed"
+  },
+  "jbox_flap": {
+   "v": 0.4,
+   "how": "scaled",
+   "doc": "D3",
+   "page": 4
+  },
+  "jbox_cover_r": {
+   "v": 0.2,
+   "how": "scaled",
+   "doc": "D3",
+   "page": 4
+  },
+  "jbox_cover_over": {
+   "v": 0.06,
+   "how": "unconfirmed"
+  },
+  "liner_t": {
+   "v": 0.42,
+   "how": "unconfirmed"
+  },
+  "liner_y": {
+   "v": [
+    1.1,
+    17.4
+   ],
+   "how": "unconfirmed"
+  },
+  "liner_z": {
+   "v": [
+    -13.85,
+    13.4
+   ],
+   "how": "scaled",
+   "doc": "P7"
+  },
+  "foil_t": {
+   "v": 0.25,
+   "how": "unconfirmed"
+  },
+  "base_edge": {
+   "v": 0.85,
+   "how": "unconfirmed"
+  },
+  "door_apart": {
+   "v": 1.2,
+   "how": "unconfirmed"
+  },
+  "vest_tube_in_xy": {
+   "v": [
+    [
+     -3.05,
+     19.05
+    ],
+    [
+     -0.05,
+     19.05
+    ],
+    [
+     2.95,
+     19.05
+    ],
+    [
+     5.95,
+     19.05
+    ]
+   ],
+   "how": "scaled",
+   "doc": "S1"
+  },
+  "vest_tube_in_d": {
+   "v": 1.9,
+   "how": "unconfirmed",
+   "doc": "S1"
+  },
+  "vest_tube_out_xy": {
+   "v": [
+    [
+     -5.35,
+     31.45
+    ],
+    [
+     -2.35,
+     31.45
+    ],
+    [
+     0.65,
+     31.45
+    ],
+    [
+     3.65,
+     31.45
+    ]
+   ],
+   "how": "scaled",
+   "doc": "S1"
+  },
+  "vest_tube_out_d": {
+   "v": 1.35,
+   "how": "unconfirmed",
+   "doc": "S1"
+  },
+  "grommet_in_d": {
+   "v": 1.1,
+   "how": "unconfirmed",
+   "doc": "S1"
+  },
+  "jbox_exit_yz": {
+   "v": [
+    19.06,
+    12.1
+   ],
+   "how": "unconfirmed",
+   "doc": "S1"
+  },
+  "volt_bushing_out_d": {
+   "v": 1.08,
+   "how": "unconfirmed"
+  },
+  "volt_bushing_in_d": {
+   "v": 0.68,
+   "how": "unconfirmed"
+  },
+  "gas_pipe_y": {
+   "v": 27.875,
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "left_gas_slot_yz": {
+   "v": [
+    29.05,
+    12.25
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "left_gas_slot_size_yz": {
+   "v": [
+    3.39,
+    0.95
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "left_high_volt_yz": {
+   "v": [
+    20.0,
+    12.6
+   ],
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "volt_hole_d": {
+   "v": 0.875,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "left_box_holes_yz": {
+   "v": [
+    [
+     21.3,
+     12.36
+    ],
+    [
+     18.8,
+     13.1
+    ]
+   ],
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "left_box_hole_d": {
+   "v": 0.28,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "left_low_volt_yz": {
+   "v": [
+    13.25,
+    12.6
+   ],
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "knockout_deep": {
+   "v": 0.11,
+   "how": "scaled",
+   "doc": "P1"
+  },
+  "knockout_cut_w": {
+   "v": 0.03,
+   "how": "unconfirmed"
+  },
+  "knockout_tie_w": {
+   "v": 0.12,
+   "how": "unconfirmed"
+  },
+  "knockout_tie_deg": {
+   "v": [
+    -45,
+    45
+   ],
+   "how": "unconfirmed"
+  },
+  "side_slit_yz": {
+   "v": [
+    17.08,
+    6.92
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "side_slit_size_yz": {
+   "v": [
+    0.12,
+    0.5
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "flue_cut_yz": {
+   "v": [
+    30.55,
+    9.47
+   ],
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "flue_cut_d": {
+   "v": 4.7,
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "flue_cut_slot_w": {
+   "v": 0.19,
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "flue_cut_tie_w": {
+   "v": 0.5,
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "flue_cut_tie_deg": {
+   "v": [
+    0,
+    90,
+    180,
+    270
+   ],
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "right_gas_slot_yz": {
+   "v": [
+    29.1,
+    12.56
+   ],
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "right_gas_slot_size_yz": {
+   "v": [
+    3.36,
+    1.0
+   ],
+   "how": "scaled",
+   "doc": "P2"
+  },
+  "right_high_volt_yz": {
+   "v": [
+    23.3125,
+    12.6
+   ],
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "right_box_screws_yz": {
+   "v": [
+    [
+     24.65,
+     12.34
+    ],
+    [
+     22.1,
+     13.08
+    ]
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "right_low_volt_yz": {
+   "v": [
+    13.25,
+    12.6
+   ],
+   "how": "printed",
+   "doc": "D1",
+   "page": 5
+  },
+  "right_pin_holes_yz": {
+   "v": [
+    [
+     27.4,
+     11.65
+    ],
+    [
+     27.4,
+     6.3
+    ]
+   ],
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "right_pin_hole_d": {
+   "v": 0.16,
+   "how": "scaled",
+   "doc": "D4",
+   "page": 5
+  },
+  "label_t": {
+   "v": 0.006,
+   "how": "unconfirmed"
+  },
+  "door_label_w": {
+   "v": 10.55,
+   "how": "scaled",
+   "doc": "P4"
+  },
+  "door_label_h": {
+   "v": 7.5,
+   "how": "scaled",
+   "doc": "P4"
+  },
+  "door_label_r": {
+   "v": 0.1,
+   "how": "scaled",
+   "doc": "P4"
+  },
+  "door_label_xy": {
+   "v": [
+    0,
+    7.5
+   ],
+   "how": "scaled",
+   "doc": "P4"
+  },
+  "plate_w": {
+   "v": 4.0,
+   "how": "scaled",
+   "doc": "P5"
+  },
+  "plate_h": {
+   "v": 6.0,
+   "how": "scaled",
+   "doc": "P5"
+  },
+  "plate_r": {
+   "v": 0.2,
+   "how": "scaled",
+   "doc": "P5"
+  },
+  "plate_yz": {
+   "v": [
+    29.6,
+    9.2
+   ],
+   "how": "scaled",
+   "doc": "P5"
+  },
+  "run_label_w": {
+   "v": 4.0,
+   "how": "scaled",
+   "doc": "P5"
+  },
+  "run_label_h": {
+   "v": 2.35,
+   "how": "scaled",
+   "doc": "P5"
+  },
+  "run_label_r": {
+   "v": 0.06,
+   "how": "scaled",
+   "doc": "P5"
+  },
+  "run_label_yz": {
+   "v": [
+    26.55,
+    9.0
+   ],
+   "how": "scaled",
+   "doc": "P5"
+  },
+  "strip_label_w": {
+   "v": 4.0,
+   "how": "scaled",
+   "doc": "P6"
+  },
+  "strip_label_h": {
+   "v": 0.65,
+   "how": "scaled",
+   "doc": "P6"
+  },
+  "strip_label_r": {
+   "v": 0.08,
+   "how": "scaled",
+   "doc": "P6"
+  },
+  "strip_label_xy": {
+   "v": [
+    -3.6,
+    17.45
+   ],
+   "how": "scaled",
+   "doc": "P6",
+   "note": "x read from P6; y is the middle of the rail, and the rail's height comes from S1"
+  },
+  "deck_strip_w": {
+   "v": 11.0,
+   "how": "scaled",
+   "doc": "P8"
+  },
+  "deck_strip_h": {
+   "v": 0.6,
+   "how": "scaled",
+   "doc": "P8"
+  },
+  "deck_strip_r": {
+   "v": 0.03,
+   "how": "unconfirmed"
+  },
+  "deck_strip_xz": {
+   "v": [
+    1.2,
+    12.6
+   ],
+   "how": "unconfirmed"
+  },
+  "filter_note_w": {
+   "v": 3.0,
+   "how": "scaled",
+   "doc": "P7"
+  },
+  "filter_note_h": {
+   "v": 1.4,
+   "how": "scaled",
+   "doc": "P7"
+  },
+  "filter_note_r": {
+   "v": 0.06,
+   "how": "unconfirmed"
+  },
+  "filter_note_xz": {
+   "v": [
+    -6.1,
+    12.55
+   ],
+   "how": "unconfirmed"
+  },
+  "diagram_w": {
+   "v": 5.6,
+   "how": "unconfirmed"
+  },
+  "diagram_h": {
+   "v": 10.4,
+   "how": "unconfirmed"
+  },
+  "diagram_r": {
+   "v": 0.06,
+   "how": "unconfirmed"
+  },
+  "diagram_xy": {
+   "v": [
+    0,
+    5.95
+   ],
+   "how": "unconfirmed"
+  }
+ },
+ "parts": [
+  {
+   "part": "unit",
+   "unit": "unit",
+   "name": "Furnace"
+  },
+  {
+   "part": "udoorA",
+   "unit": "unit",
+   "name": ""
+  },
+  {
+   "part": "udoorB",
+   "unit": "unit",
+   "name": ""
+  }
+ ],
+ "closeups": [
+  {
+   "name": "rail middle screw",
+   "at": [
+    0,
+    17.4,
+    14.3
+   ],
+   "from": [
+    5,
+    21,
+    28.2
+   ]
+  },
+  {
+   "name": "door seam at the cap corner",
+   "at": [
+    8.72,
+    32.3,
+    14.3
+   ],
+   "from": [
+    15,
+    36,
+    27
+   ]
+  },
+  {
+   "name": "louver slots",
+   "at": [
+    -5.4,
+    28.1,
+    14.6
+   ],
+   "from": [
+    -9,
+    31,
+    28.5
+   ]
+  },
+  {
+   "name": "door label and view port",
+   "at": [
+    0,
+    7.5,
+    14.63
+   ],
+   "from": [
+    4,
+    10,
+    29
+   ]
+  },
+  {
+   "name": "collar opening and cap slots",
+   "at": [
+    0.8,
+    33.6,
+    10
+   ],
+   "from": [
+    5,
+    46,
+    18
+   ]
+  },
+  {
+   "name": "left side knockouts",
+   "at": [
+    -8.75,
+    16.8,
+    12.6
+   ],
+   "from": [
+    -22.4,
+    19,
+    18
+   ]
+  },
+  {
+   "name": "round flue cutout, right side",
+   "at": [
+    8.75,
+    30.5,
+    9.5
+   ],
+   "from": [
+    22.5,
+    32,
+    16
+   ]
+  },
+  {
+   "name": "rating plate, doors off",
+   "at": [
+    -8.7,
+    29.6,
+    9.2
+   ],
+   "from": [
+    3.5,
+    31.5,
+    17.5
+   ]
+  }
+ ]
+}

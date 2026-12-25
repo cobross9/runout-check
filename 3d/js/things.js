@@ -39,6 +39,7 @@ export class World {
     this.group = new THREE.Group();       // all that is drawn
     this.picks = new THREE.Group();       // all stand-in shapes; never drawn
     this.job = null;                      // the job's cabinet color, '#rrggbb'
+    this.frame = null;                    // which things the first view has to show: a function, null = all of them
     this.edge = null;                     // where the piece of floor fades into the page: middle x, middle z, half width, half depth
     this.see = new Num(0, SPEED.fade, .002);   // see-through: 0 off, 1 on. js/open.js sets where it goes; the light reads it
   }
@@ -54,7 +55,8 @@ export class World {
   /** Call once everything is in and in its place: works out the boxes. */
   finish() {
     this.group.updateMatrixWorld(true); this.picks.updateMatrixWorld(true);
-    for (const t of this.things) { t.box.makeEmpty(); for (const m of t.picks.length ? t.picks : t.meshes) t.box.expandByObject(m, true); }
+    for (const t of this.things) { t.box.makeEmpty(); for (const m of t.picks.length ? t.picks : t.meshes) if (!m.userData.loose) t.box.expandByObject(m, true);   // loose: a strap's free stretch, not part of the box it holds
+    }
     for (const u of Object.values(this.units)) if (u.cabinet) u.box.copy(u.cabinet.box);
     return this;
   }
