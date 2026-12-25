@@ -112,7 +112,7 @@ export class Look {
     this.room.add(W.group);
     for (const t of parts) {
       t.group.visible = false; t.box.getCenter(at); const p = pm.fromScene(this.room, .03, .3, 1000, { size: 256, position: at }); t.group.visible = true; this.probed.push(p);
-      for (const [key, q] of Object.entries(t.mats)) if (key.includes('|in')) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY * 2.3; m.needsUpdate = true; }
+      for (const [key, q] of Object.entries(t.mats)) if (key.includes('|in')) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY * (m.metalness > .4 ? 2.3 : 1); m.needsUpdate = true; }
     }
     this.scene.add(W.group); for (const t of W.things) t.group.visible = true; for (const [m, x, l] of kept) { m.material = x; m.layers.mask = l; m.visible = true; }
     pm.dispose();

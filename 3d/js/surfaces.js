@@ -19,7 +19,7 @@ export const SURFACES = {
   galv: { c: '#ccd1d5', r: .26, m: .76, map: ['galv-c', ZINC, .15], n: ['galv-n', .13], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
   galvnew: { c: '#d2dce6', r: .33, m: .7, map: ['galv-c', ZINC, .5], n: ['galv-n', .14], rm: ['galv-r', .5, .4], tile: 7.5, dust: .2, smudge: .25, low: 1 },   // the drain pan's sheet: it lies flat under everything, so it takes the lamp's light more than it mirrors the dark roof
   galvold: { c: '#a8b1ba', r: .3, m: .9, map: ['galv-c', ZINC, .25], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
-  sheet: { c: '#969a9c', r: .5, m: .82, map: ['galv-c', ZINC, .5], n: ['galv-n', .14], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
+  sheet: { c: '#969a9c', r: .32, m: .82, map: ['galv-c', ZINC, .5], n: ['galv-n', .28], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
   cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
   alum: { c: '#d2d6da', r: .35, m: .96, n: ['alum-n', .14], rm: ['alum-r', .47, .5], tile: 9, dust: .3, smudge: .3 },
   stainless: { c: '#cfc9c2', r: .35, m: .94, rm: ['alum-r', .47, .4], tile: 9, dust: .2, smudge: .4 },
@@ -53,6 +53,8 @@ export const SURFACES = {
   plywood: { c: '#cfb085', r: .74, m: 0, map: ['plysheet-c', PLY, 1, [96, 48]], n: ['woodfiber-n', .55, 9], dust: .35, smudge: .1 },   // one whole 4 x 8 ft sheet: u along its 96 inches
   drywall: { c: '#d8d5cd', r: .8, m: 0, n: ['drywall-n', .6], tile: 36, dust: .3, smudge: 0 },
   mastic: { c: '#9b9d9e', r: .62, m: 0, n: ['mastic-n', 1.2], rm: ['mastic-r', .51, .6], tile: 9, dust: .2, smudge: .2 },
+  vinyl: { c: '#ffffff', r: .28, m: 0, dust: .1, smudge: .15, clear: .62 },      // the half clear sleeve of a push-on terminal, its color in the tint
+  cloth: { c: '#ffffff', r: .85, m: 0, n: ['web-n', .6, .4], dust: .2, smudge: 0 },      // woven sleeve
   enamel: { c: '#ffffff', r: .24, m: 0, dust: .15, smudge: .1 },      // plain and glossy: vinyl sleeves, varnished windings
   porcelain: { c: '#ece8de', r: .35, m: 0, dust: .15, smudge: .1 },
   glow: { c: '#b9b4ab', r: .8, m: 0, dust: 0, smudge: .2 },
