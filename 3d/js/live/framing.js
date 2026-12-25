@@ -257,7 +257,7 @@ void main() {
     // what stands or lies on it takes the sky and some of the lamp away; the white wool beside its cut sides throws light on them,
     // and gives some back to the boards where the equipment shades them
     ['skyHere = min(baked, soft);', `skyHere = min(baked, soft);
-  skyHere = max(mix(skyHere, 1., .55 * smoothstep(.2, .7, skyHere)) * (1. - .36 * used_.b), .7 * (1. - top_));`],
+  skyHere = max(mix(skyHere, 1., .55 * smoothstep(.2, .7, skyHere)) * (1. - .36 * used_.b - .38 * used_.b * used_.b * used_.b), .7 * (1. - top_));`],
     ['normalScale * mix(1., .25,', 'normalScale * flat_ * mix(1., .25,'],                       // no bumps on the broken edge: there they would look like the teeth of a zipper
     ['vec3 totalDiffuse =', 'reflectedLight.directDiffuse *= 1. - .72 * used_.b;\n  vec3 totalDiffuse ='],
   ];

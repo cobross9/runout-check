@@ -162,7 +162,7 @@ export class Look {
     const W = 2048, H = Math.ceil(n / W), P = new Float32Array(W * H * 4), Q = new Float32Array(W * H * 4), v = new THREE.Vector3(), nm = new THREE.Matrix3(), I = new Uint32Array(tri), ends = [0, 0, 0]; let e = 0;
     for (const m of meshes) {
       const k0 = at.get(m.geometry), ix = m.geometry.index; let k = k0 * 4;
-      for (let i = 0, c = ix ? ix.count : m.geometry.attributes.position.count; i < c; i++) I[e++] = k0 + (ix ? ix.array[i] : i);
+      if (m.castShadow) for (let i = 0, c = ix ? ix.count : m.geometry.attributes.position.count; i < c; i++) I[e++] = k0 + (ix ? ix.array[i] : i);      // loose wool throws none: its shape is only a rough cover, its shade on the boards is drawn
       ends[order(m.userData.thing)] = e; const p = m.geometry.attributes.position, q = m.geometry.attributes.normal; nm.getNormalMatrix(m.matrixWorld);
       for (let i = 0; i < p.count; i++, k += 4) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); P[k] = v.x; P[k + 1] = v.y; P[k + 2] = v.z; P[k + 3] = 1; v.fromBufferAttribute(q, i).applyMatrix3(nm).normalize(); Q[k] = v.x; Q[k + 1] = v.y; Q[k + 2] = v.z; }
     }

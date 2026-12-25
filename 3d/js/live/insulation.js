@@ -332,11 +332,22 @@ export function insulation(world, L, app) {
   for (let j = 1; j < rows.length; j++) { wall(rows[j - 1][0], rows[j][0]); wall(tail(rows[j]), tail(rows[j - 1])); }
   for (let i = 1; i < rows[0].length; i++) wall(rows[0][i], rows[0][i - 1]); for (let i = 1; i < last.length; i++) wall(last[i - 1], last[i]);
 
-  /* its shade on the boards */
+  /* its shade on the boards, worked out every .3 inches and then softened: it must not break off in a line where the wool dips under the wood's top */
   const used = floor.wood?.used, UP = [.12, .3, .55, .9, 1.35], [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
-  const shaded = (u, v, X, Z) => UP.reduce((m, h) => Math.max(m, soft(-.12, .3, height(X + SUN[0] * h, Z + SUN[1] * h) - h) * (1 - .3 * h)), 0);
+  const softened = (A, s) => A.map((_, t) => { if (t < 4 * s || t >= A.length - 4 * s) return 0; let v = 0; for (let k = -4; k <= 4; k++) v += (5 - Math.abs(k)) * A[t + k * s]; return v / 25; });
+  const dim = softened(softened(mean.map((_, t) => {
+    const x = P.x[0] - 6 + t % W * g, z = P.z[0] - 6 + Math.floor(t / W) * g, d = Math.min(x - x0, x1 - x, z - z0, z1 - z); if (d < -1.6 || d > HIDE + 1) return 0;
+    return UP.reduce((m, h) => Math.max(m, soft(-.12, .3, height(x + SUN[0] * h, z + SUN[1] * h) - h) * (1 - .3 * h)), 0);
+  }), 1), W);
+  { // under the wool itself nearly black, and farther out a wide faint one, as under any thick soft thing
+    const wider = [2, 2 * W, 2, 2 * W].reduce(softened, dim); for (let k = 0; k < dim.length; k++) dim[k] = .5 * Math.min(1, 1.3 * dim[k]) + .5 * Math.min(1, 2.4 * wider[k]);
+  }
+  const shaded = (u, v, X, Z) => {
+    const a = clamp((X - P.x[0] + 6) / g, 0, W - 1.01), b = clamp((Z - P.z[0] + 6) / g, 0, N - 1.01), i = a | 0, j = b | 0, k = j * W + i;
+    return mix(mix(dim[k], dim[k + 1], a - i), mix(dim[k + W], dim[k + W + 1], a - i), b - j);
+  };
   if (used) for (const [x, z, l, w] of [[mx, z1 - 2.5, wide, 5], [mx, z0 + 2.5, wide, 5], [x0 + 2.5, mz, 5, long - 10], [x1 - 2.5, mz, 5, long - 10]]) {
-    used.draw(x, z, l, w, 0, [0, 0, .72, 0], shaded);
+    used.draw(x, z, l, w, 0, [0, 0, 1, 0], shaded);
   }
 
   // ---------------------------------------------------------------------------------------------- tufts on it
