@@ -49,8 +49,9 @@
    "how": "unconfirmed"
   },
   "side_bow": {
-   "v": 0.02,
-   "how": "unconfirmed"
+   "v": 0.045,
+   "how": "unconfirmed",
+   "note": "how far the long waves of a big flat side stand off a true plane; .03 to .06 is what sheet of this thickness does by the eye"
   },
   "top_bow": {
    "v": 0.01,
@@ -391,6 +392,21 @@
    "doc": "D2",
    "page": 26
   },
+  "flue_open_less": {
+   "v": 0.2,
+   "how": "unconfirmed",
+   "note": "how much smaller the opening is at its lower and at its rear edge as the furnace lies in the attic, so that no dark slit shows beside the vent's plate"
+  },
+  "flue_inner_w": {
+   "v": 5.7,
+   "how": "unconfirmed",
+   "note": "the sheet inside the furnace that the vent's plate is screwed to"
+  },
+  "flue_inner_y": {
+   "v": -0.292,
+   "how": "unconfirmed",
+   "note": "how far it lies under the cap's top, just under the plate"
+  },
   "cap_slot_size_xz": {
    "v": [
     3.45,
@@ -464,8 +480,9 @@
    "doc": "P3"
   },
   "door_bow": {
-   "v": 0.02,
-   "how": "unconfirmed"
+   "v": 0.045,
+   "how": "unconfirmed",
+   "note": "the same for the doors"
   },
   "door_upper_y": {
    "v": [
@@ -694,17 +711,35 @@
    "doc": "P3"
   },
   "port_window_d": {
-   "v": 0.78,
+   "v": 0.9,
    "how": "scaled",
-   "doc": "P9"
+   "doc": "P7",
+   "note": "the clear, slightly hollow middle inside the low rim, read from P7 and P4 (one clear plug, no separate ring); the .78 read earlier from P9 is the far end of its collar"
   },
   "port_high": {
-   "v": 0.14,
+   "v": 0.045,
    "how": "scaled",
-   "doc": "P2"
+   "doc": "P7",
+   "note": "read as .14 from P2, a drawn picture; in the photos the plug lies almost flat on the door"
+  },
+  "port_low": {
+   "v": 0.055,
+   "how": "scaled",
+   "doc": "P7",
+   "note": "how much lower the middle of the clear plastic lies than the rim round it"
+  },
+  "port_bowl": {
+   "v": 0.016,
+   "how": "unconfirmed",
+   "note": "how much of that is the soft hollow of the middle itself"
   },
   "port_ring_deep": {
    "v": 0.4,
+   "how": "scaled",
+   "doc": "P9"
+  },
+  "port_collar_t": {
+   "v": 0.045,
    "how": "scaled",
    "doc": "P9"
   },
@@ -818,6 +853,17 @@
    "v": -13.95,
    "how": "unconfirmed"
   },
+  "deck_front_z": {
+   "v": 13.5,
+   "how": "scaled",
+   "doc": "P7",
+   "note": "only the narrow lip of the rail is painted; from about half an inch behind its front on the deck is bare galvanized"
+  },
+  "rail_flange_z": {
+   "v": 12.9,
+   "how": "unconfirmed",
+   "note": "how far the painted rail's flange goes in under the deck; from below its edge shows"
+  },
   "deck_blower_open_x": {
    "v": [
     -4.06,
@@ -922,18 +968,36 @@
    "how": "scaled",
    "doc": "P7"
   },
-  "liner_notch_yz": {
+  "liner_hole_yz": {
    "v": [
     13.25,
     12.6
    ],
    "how": "unconfirmed",
-   "note": "the thermostat holes: the lining is cut out round them. No photo shows how the maker does it"
+   "note": "the thermostat hole on the left: the lining is cut out round it. No photo shows how the maker does it; on the right, where no cable comes in, the lining runs through"
   },
-  "liner_notch_w": {
-   "v": 1.5,
+  "liner_hole_d": {
+   "v": 1.1,
    "how": "unconfirmed",
-   "note": "a plain cut-out, open to the front edge"
+   "note": "a round hole a little larger than the plug in the wall"
+  },
+  "liner_fine_z": {
+   "v": [
+    1.0,
+    10.75
+   ],
+   "how": "scaled",
+   "doc": "S1",
+   "note": "where the blower side's wires lie on the lower lining: points close together there"
+  },
+  "liner_fine_y": {
+   "v": [
+    2.5,
+    13.0
+   ],
+   "how": "scaled",
+   "doc": "S1",
+   "note": "the same, up the furnace"
   },
   "foil_t": {
    "v": 0.25,
@@ -946,6 +1010,16 @@
   "door_apart": {
    "v": 1.2,
    "how": "unconfirmed"
+  },
+  "flake_l": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "note": "the longest flake of paint off a door's edge"
+  },
+  "crumb_l": {
+   "v": 0.022,
+   "how": "unconfirmed",
+   "note": "the crumbs round it"
   },
   "vest_tube_in_xy": {
    "v": [
@@ -1086,25 +1160,19 @@
    "doc": "D1",
    "page": 5
   },
-  "knockout_deep": {
-   "v": 0.11,
-   "how": "scaled",
-   "doc": "P1"
-  },
-  "knockout_cut_w": {
-   "v": 0.03,
-   "how": "unconfirmed"
-  },
   "knockout_tie_w": {
    "v": 0.12,
    "how": "unconfirmed"
   },
-  "knockout_tie_deg": {
-   "v": [
-    -45,
-    45
-   ],
-   "how": "unconfirmed"
+  "knockout_flat_cut_w": {
+   "v": 0.01,
+   "how": "unconfirmed",
+   "note": "the fine cut round a knockout that was never pushed in"
+  },
+  "knockout_flat_low": {
+   "v": 0.012,
+   "how": "unconfirmed",
+   "note": "how far such a disc stands off the sheet. The maker's picture (P1) shows the one for the thermostat cable pushed in about .11 at its back edge; decided: every hole that is not used here is closed almost flush"
   },
   "side_slit_yz": {
    "v": [
