@@ -1,6 +1,6 @@
 // What the cooling pressures say.
 // This is the live app's rule (src/diagnose/02-readings.js, renderDiag, v205) without its page parts and without heat.
-// The names, the kinds and the lines are the live app's own, word for word, so app/tests/cooling.js can compare every one.
+// The names, the kinds and the lines are the live app's own, word for word, so app/tests/same-answers.js can compare every one.
 // What the app calls each answer on its pages is in js/answers.js.
 //
 // Where the limits come from: the live app names no manual or page for any of them. It records this much:
@@ -17,11 +17,16 @@
   // r: refr, suction, head, outdoor, suctionLine, liquidLine, returnAir, wetBulb, meter (txv or piston),
   //    stages (1, 2, v or u for not known), amps, rla, heatPump
   RC.rules = RC.rules || {};
+  // What to look at when the amps are high
+  RC.rules.HIGH_AMPS = ['Supply voltage under load, loose lugs, bad contactor pole', 'Run capacitor out of tolerance',
+    'Low superheat with liquid return washing out oil, or very high superheat overheating the motor', 'Hard-start kit masking a failing compressor'];
+  // The least the rule can read, in psi: under these an answer means nothing
+  RC.rules.LEAST = { suction: 20, head: 60 };
   RC.rules.cooling = r => {
     const has = n => n > 0 ? +n : 0;
     const suction = has(r.suction), head = has(r.head), outdoor = r.outdoor, suctionLine = has(r.suctionLine), liquidLine = has(r.liquidLine);
     const returnAir = has(r.returnAir), wetBulb = has(r.wetBulb), amps = has(r.amps), rla = has(r.rla), txv = r.meter === 'txv', stages = String(r.stages || 'u');
-    if (suction < 20 || head < 60 || outdoor == null || !Number.isFinite(outdoor)) return { kind: 'waiting', pattern: '', cards: [], numbers: [], off: {} };
+    if (suction < RC.rules.LEAST.suction || head < RC.rules.LEAST.head || outdoor == null || !Number.isFinite(outdoor)) return { kind: 'waiting', pattern: '', cards: [], numbers: [], off: {} };
 
     const coil = middle(r.refr, suction), condensing = middle(r.refr, head), lift = condensing - coil;
     const sh = suctionLine ? suctionLine - temp(r.refr, suction, 'dew') : null, sc = liquidLine ? temp(r.refr, head, 'bubble') - liquidLine : null;
@@ -50,9 +55,7 @@
     const put = (k, name, why, look) => cards.push({ kind: k, name, why, look: look || [] });
     const leak = ['Leak search: Schraders, flares, coil U-bends, line set', 'Weigh the charge in after the repair, never top off by pressure alone'];
     const drier = ['Temperature drop across the filter drier (more than 3 °F = plugged)', 'TXV screen, stuck valve, lost bulb charge (warm bulb, valve closed)', 'Kinked or crushed liquid line, piston installed backward'];
-    const motor = end => put('check', 'Compressor running hot or high amps', `${apHi ? 'Amps ' + fmt(ap) + '% of RLA. ' : ''}${end}`, [
-      'Supply voltage under load, loose lugs, bad contactor pole', 'Run capacitor out of tolerance',
-      'Low superheat with liquid return washing out oil, or very high superheat overheating the motor', 'Hard-start kit masking a failing compressor']);
+    const motor = end => put('check', 'Compressor running hot or high amps', `${apHi ? 'Amps ' + fmt(ap) + '% of RLA. ' : ''}${end}`, [...RC.rules.HIGH_AMPS]);
 
     // superheat and subcooling count even when the pressures look fine
     const shN = sh == null ? null : whole(sh), scN = sc == null ? null : whole(sc), under = scN != null && scN < 5, overSc = scN != null && scN > 16;
