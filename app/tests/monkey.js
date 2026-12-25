@@ -26,9 +26,9 @@ const play = async ([n, seed, make]) => {
     const root = document.querySelector('.card') || document.querySelector('.page'), taps = [...root.querySelectorAll('[data-go],[data-act]')].filter(b => !(b.dataset.act === 'newHouse' && r() < .6) && !(b.dataset.act === 'forgetAll' && r() < .7)), fields = [...root.querySelectorAll('input,textarea')];
     if (!taps.length) return fail('nothing to tap on ' + RC.nav.here());
     if (fields.length && r() < .6) { const f = fields[Math.floor(r() * fields.length)]; f.focus(); f.value = f.type === 'range' ? String(20 + Math.floor(r() * 500)) : SAY[Math.floor(r() * SAY.length)]; trail.push('type ' + f.dataset.in + ' ' + f.value.slice(0, 20)); f.dispatchEvent(new Event('input', { bubbles: true })); if (r() < .3) f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }
-    else if (r() < .06 && history.state && history.state.rc2 > 0) { trail.push('device back'); history.back(); await new Promise(ok => setTimeout(ok, 12)); }
+    else if (r() < .06 && history.state && history.state.rc2 > 0) { trail.push('device back'); await new Promise(ok => { addEventListener('popstate', ok, { once: true }); setTimeout(ok, 4000); history.back(); }); }
     else { const big = root.querySelector('.foot > .big, .card .big'), b = big && r() < .35 ? big : taps[Math.floor(r() * taps.length)]; trail.push((b.dataset.go || b.dataset.act) + ' @' + RC.nav.here()); b.click(); }
-    await rest(); for (let k = 0; k < 200 && (A.busy || RC.nav.moving()); k++) await new Promise(ok => setTimeout(ok, 2));
+    await rest(); for (const t = performance.now(); (A.busy || RC.nav.moving()) && performance.now() - t < 8000;) await new Promise(ok => setTimeout(ok, 2));
     if (errs.length) return fail(errs.join(' | '));
     const at = RC.nav.here(), pg = document.querySelector('.page'); seen[at.split('/')[1]] = (seen[at.split('/')[1]] || 0) + 1;
     if (location.hash !== at && !(trail[trail.length - 1] || '').startsWith('device')) { await new Promise(ok => setTimeout(ok, 30)); if (location.hash !== RC.nav.here()) return fail(`the address says ${location.hash}, the app says ${RC.nav.here()}`); }

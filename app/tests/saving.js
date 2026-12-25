@@ -36,6 +36,27 @@ const TESTS = {
     await p.evaluate(() => { location.hash; }); for (let i = 0; i < 40 && await at(p) !== '#/call'; i++) { await p.goBack(); await wait(20); } must(await at(p) === '#/call', 'Back didn’t lead to the call page');
     must(!p.errors.length, p.errors.join(' ')); await c.close();
   },
+  // Back never leads out of the app: tapped again while the browser is still slow to go back, and in a call with more pages behind it
+  // than a browser remembers
+  async 'Back in a slow browser and a very long call'(b, s) {
+    const c = await b.newContext(PHONE), p = await open(c, s.url), here = async (want, when) => { await p.waitForFunction(x => location.hash === x && RC.nav.here() === x && !RC.nav.moving(), want).catch(() => { throw new Error(`${when} it was on`); }); must(await p.evaluate(() => !!document.querySelector('.page')), 'the page is empty'); };
+    await plate(p); await p.evaluate(() => { const go = history.go.bind(history); window.slow = 0; history.go = n => window.slow ? setTimeout(() => go(n), window.slow) : go(n); });
+    await go(p, '#/unit/1.out'); await go(p, '#/plate/1.out'); await p.evaluate(() => { window.slow = 1200; });
+    await p.locator('.back').click(); await wait(700); await p.locator('.back').click({ force: true }); await wait(1300); await here('#/unit/1.out', 'after two taps on a slow Back'); await p.evaluate(() => { window.slow = 0; });
+    // a window closed with the device's Back, after going back a few pages
+    await go(p, '#/plate/1.out'); await p.locator('.back').click(); await here('#/unit/1.out', 'after Back'); await go(p, '#/call'); await go(p, '#/check/1'); await go(p, '#/customer');
+    await p.goBack(); await p.goBack(); await here('#/call', 'after the device’s Back twice'); await p.evaluate(() => { RC.app.now.sheet = { kind: 'learned' }; RC.app.hold(); }); await p.goBack(); await wait(100); must(await at(p) === '#/call' && !await p.locator('.card').count(), 'the window didn’t close first');
+    // the same after a jump of several pages, and the next house still starts right on top of the call page
+    for (const a of ['#/unit/1.out', '#/customer', '#/check/1', '#/found']) await go(p, a); await p.evaluate(() => { RC.acts.finish(); history.go(-3); }); await wait(100); must(await at(p) === '#/found' && !await p.locator('.card').count(), 'the window didn’t close first after a jump');
+    await p.evaluate(() => { RC.app.change(c => { c.name = 'Test Customer'; }); RC.acts.finish(); }); await p.locator('.card .big').click(); await here('#/next', 'after a jump and Start a new house'); await p.goBack(); await here('#/call', 'after the device’s Back from the next house');
+    // 130 pages one after the other: the first ones are gone from the browser
+    for (const end of ['back', 'house']) {
+      await p.evaluate(() => { RC.app.change(c => { c.name = 'Test Customer'; }); for (let i = 0; i < 65; i++) { RC.nav.go('#/unit/1.out'); RC.nav.go('#/plate/1.out'); } });
+      if (end === 'back') { for (let i = 0; i < 6 && await at(p) !== '#/call'; i++) { await p.locator('.back').click(); await wait(60); } await here('#/call', 'after Back from 130 pages deep'); must((await call(p)).name === NAME, 'the call is gone'); }
+      else { await p.evaluate(() => RC.acts.finish()); await p.locator('.card .big').click(); await here('#/next', 'after Start a new house from 130 pages deep'); await p.evaluate(() => { RC.app.guard = 0; }); await p.locator('.big').click(); await here('#/call', 'after Start the next call'); must((await call(p)).name === '', 'the old call is still there'); }
+    }
+    must(!p.errors.length, p.errors.join(' ')); await c.close();
+  },
   // the battery dies: the whole browser is killed a moment after the last tap
   async 'a dead battery'(b, s) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rc2-battery-')), start = () => chromium.launchPersistentContext(dir, PHONE);

@@ -1,9 +1,11 @@
 // Opens every page at the phone's and the iPad's size with made-up calls, and checks that nothing is cut off, covered, wider than the
 // screen or too small to tap (44 by 44). For Claude's checks only; no part of the app. Needs Playwright.
-//   node app/tests/pages.js [phone|ipad|small|tall|sideways|standing|half]     the sizes to look at; none = phone and iPad
+//   node app/tests/pages.js [phone|ipad|small|tall|sideways|standing|half|typing|ipadtyping]     the sizes to look at; none = phone and iPad
 //   PICTURES=<folder outside the repo> node app/tests/pages.js   also keeps a picture of every page
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), { serve } = require('./serve');
-const SIZES = { phone: [384, 638, true], ipad: [1376, 893], small: [360, 560, true], tall: [430, 780, true], sideways: [832, 304, true], standing: [1032, 1237], half: [688, 893] };
+const SIZES = { phone: [384, 638, true], ipad: [1376, 893], small: [360, 560, true], tall: [430, 780, true], sideways: [832, 304, true], standing: [1032, 1237], half: [688, 893],
+  // with the on-screen keyboard up. Android makes the page itself shorter; on an iPad the app does (js/start.js, fit).
+  typing: [384, 338, true], ipadtyping: [1376, 893] }, TYPING = { typing: 338, ipadtyping: 470 };
 const KEEP = process.env.PICTURES;
 
 // ---- made-up calls. Each page is an address, with what's on the screen while it's open.
@@ -19,6 +21,7 @@ const look = () => {
   for (const e of scrollers) if (e.scrollWidth > e.clientWidth + 1 && !e.matches('.wide-table, .strip')) bad.push(`.${e.className} is ${e.scrollWidth - e.clientWidth} too wide`);
   if (document.documentElement.scrollWidth > W) bad.push('the page is wider than the screen');
   for (const el of layer.querySelectorAll(TAP)) {
+    if (!el.getClientRects().length) continue; // not on this size
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = el.getBoundingClientRect(), hit = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h.closest(TAP) === el || h.closest('label') && h.closest('label').contains(el)); };
     // the middle, or any other spot of it: a big area may have a smaller button standing on it
@@ -56,24 +59,38 @@ const look = () => {
   return { bad: [...new Set(bad)], scrolls: Math.max(0, ...goes) };
 };
 
+// the same for each field on the page, with the keyboard up: the field and the big button are both in sight, and neither covers the other
+const type = high => {
+  const root = document.getElementById('app'), bad = [], layer = document.querySelector('.card') || document.querySelector('.page'), fields = [...layer.querySelectorAll('.field')], before = [root.style.height, root.style.top];
+  if (high < innerHeight) { root.style.height = high + 'px'; root.style.top = '0px'; }
+  for (const f of fields) {
+    f.focus(); f.scrollIntoView({ block: 'nearest' }); const r = f.getBoundingClientRect(), nm = f.getAttribute('aria-label') || f.dataset.in, big = layer.querySelector('.foot > .big'), q = big && big.getBoundingClientRect(), at = (x, y) => { const h = document.elementFromPoint(x, y); return h === f; };
+    if (r.top < 0 || r.bottom > high + .5) bad.push(`${nm} isn't in sight (${r.top.toFixed(0)} to ${r.bottom.toFixed(0)} of ${high})`); else if (![r.top + 5, r.top + r.height / 2, r.bottom - 5].every(y => at(r.left + 20, y))) bad.push(`${nm} is partly covered`);
+    if (q && (q.bottom > high + .5 || q.top < 0)) bad.push('the big button is off the screen'); if (q && q.top < r.bottom - .5 && q.bottom > r.top) bad.push('the big button lies on ' + nm);
+  }
+  const more = high < innerHeight ? [] : look().bad; [root.style.height, root.style.top] = before; return { bad: [...new Set([...bad, ...more])], fields: fields.length };
+};
+
 (async () => {
   const sizes = process.argv.slice(2).filter(x => SIZES[x]), s = await serve(), b = await chromium.launch(); let failed = 0;
   const one = async size => {
     const [width, height, isMobile] = SIZES[size], log = [], long = []; let pages = 0;
     const c = await b.newContext({ viewport: { width, height }, screen: isMobile && width > height ? { width: height + 60, height: width } : { width, height: height + 60 }, isMobile: !!isMobile, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage(), errors = [];
     p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await p.goto(s.url + 'app/'); await p.waitForSelector('.page'); await p.evaluate(() => document.fonts.ready); await p.evaluate(`window.look = ${look}`);
+    await p.goto(s.url + 'app/'); await p.waitForSelector('.page'); await p.evaluate(() => document.fonts.ready); await p.evaluate(`window.look = ${look}; window.typeIn = ${type}`);
     // puts a call on the screen and opens an address, then maybe does one more thing (then runs in the page)
     const page = async (name, sys, go, o = {}, then = '') => {
-      const got = await p.evaluate(async ([sys, go, o, then]) => {
+      const got = await p.evaluate(async ([sys, go, o, then, high]) => {
         const A = RC.app; A.now = A.blank(); A.trouble = '';
         if (sys) { A.call = Object.assign(RC.call.fresh(), { name: 'Test Customer', addr: '123 Sample St', why: 'No cooling', sys: sys.map(x => Object.assign(RC.call.system(), JSON.parse(JSON.stringify(x)))) }, o); if (!sys.length) A.call.sys = [RC.call.system()]; A.change(() => {}, true); }
         if (o.trouble) A.trouble = o.trouble;
         if (RC.nav.here() !== go) RC.nav.swap(go); else A.draw();
         if (then) { await (0, eval)(`(async () => { const A = RC.app, D = RC.acts; ${then} })()`); }
         await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        if (high) { const t = typeIn(high); return { bad: t.bad, fields: t.fields, scrolls: 0, at: RC.nav.here() }; }
         return { ...look(), at: RC.nav.here() };
-      }, [sys, go, o, then]);
+      }, [sys, go, o, then, TYPING[size]]);
+      if (TYPING[size] && !got.fields) return;
       pages++;
       if (got.at !== go && !then) got.bad.push('it went to ' + got.at);
       if (got.bad.length) { failed++; log.push(`  ${name} (${go}): ${got.bad.join('; ')}`); }
@@ -126,6 +143,8 @@ const look = () => {
       if (x) await page(k + ', change', [sys], at + '/change');
       if (kind === 'fault') { await page(k + ', recommend', [sys], at + '/recommend'); await page(k + ', show', [sys], '#/show/1.' + id, {}, `for (const o of A.call.os) for (const l of o.it) l.p = '1285'; A.draw();`); }
     }
+    const mine = then => `const was = A.learned; A.learned = { ...was, words: { weakcap: { name: 'Capacitor is tired', reads: 'It’s wearing out.' } }, rec: { weakcap: 'New capacitor' } }; A.change(() => {}, true); ${then} A.draw(); A.learned = was;`;
+    await page('in its own words', [FULL], '#/about/1.cap', {}, mine('')); await page('in its own words, two systems, many problems', [{ ...FULL, marks: marks('Compressor', 'Contactor', 'Filter') }, { ...FULL, marks: marks('Compressor') }], '#/about/2.cap', {}, mine('')); await page('in its own words, change', [FULL], '#/about/1.cap/change', {}, mine(''));
     await page('say it my way', [FULL], '#/about/1.cap/words'); await page('own recommendation', [FULL], '#/about/1.cap/own');
     // ---- the options
     const priced = `for (const o of A.call.os) for (const l of o.it) l.p = '12850';`, more = n => `${priced} while (A.call.os.length < ${n}) { A.now.foc = 'o2'; D.another(); }`;

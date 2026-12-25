@@ -3,10 +3,13 @@
 (RC => {
   const KEY = 'rc2-trail';
   let trail = [], at = 0, onMove = () => {}, onHold = () => false, then = '', left = 0;
-  const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(trail.slice(-60))); } catch (e) { /* only for a reload */ } };
+  const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(trail)); } catch (e) { /* only for a reload */ } };
   const here = () => trail[at] || '#/call';
-  // Going back takes the browser a moment. Until it's there the old page is still up, and nothing on it counts any more.
-  const leave = n => { left = performance.now(); history.go(n); }, moving = () => left > 0 && performance.now() - left < 500;
+  // Going back takes the browser a moment. Until it's there the old page is still up, and nothing on it counts any more: a second
+  // Back would go twice as far, and out of the app. (3 seconds is only so a browser that never answers can't lock the page.)
+  const leave = n => { left = performance.now(); history.go(n); }, moving = () => left > 0 && performance.now() - left < 3000;
+  // The first page that's still there. A browser only remembers so many (50 in Chrome), and forgets the first ones.
+  const first = () => Math.max(0, trail.length - history.length);
   const go = to => {
     if (to === here()) return onMove(here(), false);
     trail = trail.slice(0, at + 1); trail.push(to); at = trail.length - 1;
@@ -14,16 +17,17 @@
   };
   // the page isn't possible any more, or has done its work: put the other one in its place
   const swap = to => { const same = to === here(); trail[at] = to; history.replaceState({ rc2: at }, '', to); keep(); onMove(to, !same); };
-  const back = to => { for (let i = at - 1; i >= 0; i--) if (trail[i] === to) return leave(i - at); swap(to); };
+  const back = to => { for (let i = at - 1; i >= first(); i--) if (trail[i] === to) return leave(i - at); swap(to); };
   // the call is over: the pages behind it are gone, and to stands right on top of the call page
-  const restart = to => { if (!at) { trail = ['#/call']; return go(to); } then = to; leave(-at); };
+  const restart = to => { const n = at - first(); if (n < 1) { trail = ['#/call']; at = 0; history.replaceState({ rc2: 0 }, '', '#/call'); return go(to); } then = to; leave(-n); };
   addEventListener('popstate', e => {
     left = 0;
     if (then) { const to = then; then = ''; trail = ['#/call']; at = 0; history.replaceState({ rc2: 0 }, '', '#/call'); return go(to); }
-    // the device's Back closes an open window first
-    if (onHold()) { history.pushState({ rc2: at }, '', here()); return; }
-    const to = location.hash || '#/call', i = e.state && e.state.rc2;
-    if (typeof i === 'number') { at = i; trail[i] = to; } else { trail = trail.slice(0, at + 1); trail.push(to); at = trail.length - 1; history.replaceState({ rc2: at }, '', to); }
+    const stay = onHold() ? here() : '', to = location.hash || '#/call', i = e.state && e.state.rc2;
+    if (typeof i === 'number') at = i; else { trail = trail.slice(0, at + 1); at = trail.length; history.replaceState({ rc2: at }, '', to); }
+    trail[at] = to;
+    // the device's Back closes an open window first: the page it was open on goes right back on top
+    if (stay) { trail = trail.slice(0, at + 1); trail.push(stay); at++; history.pushState({ rc2: at }, '', stay); return keep(); }
     keep(); onMove(to, true);
   });
   // opened fresh: the call page is always underneath, so the device's Back leads there and not out of the app

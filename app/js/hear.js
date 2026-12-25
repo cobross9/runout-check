@@ -4,7 +4,7 @@
 (RC => {
   const T = '(-?\\d{1,3}(?:\\.\\d+)?)', P = '(\\d{2,3}(?:\\.\\d+)?)', A = '(\\d{1,3}(?:\\.\\d+)?)', S = '(-?0?\\.\\d{1,3})';
   const W = { // the words for each reading
-    suction: ['(?:suction|vapor|low)(?:\\s*side)?(?:\\s*line)?(?:\\s*press(?:ure)?)?|ss|lp', P], head: ['(?:head|high\\s*side|high|discharge|liquid(?:\\s*line)?(?=\\s*press))(?:\\s*line)?(?:\\s*press(?:ure)?)?|hp', P],
+    suction: ['(?:suction|low)(?:\\s*side)?(?:(?:\\s*line)?\\s*press(?:ure)?)?|vapor(?:\\s*line)?\\s*press(?:ure)?|ss|lp', P], head: ['(?:head|high(?:\\s*side)?)(?:\\s*press(?:ure)?)?|(?:discharge|liquid)(?:\\s*line)?\\s*press(?:ure)?|hp', P],
     outdoor: ['outdoor|outside|ambient|od|oat', T], suctionLine: ['(?:suction|vapor|big)\\s*(?:line(?:\\s*temp(?:erature)?)?|temp(?:erature)?)|slt', T], liquidLine: ['(?:liquid|small)\\s*(?:line(?:\\s*temp(?:erature)?)?|temp(?:erature)?)|liquid|llt', T],
     returnAir: ['return(?:\\s*air)?(?:\\s*temp(?:erature)?)?|indoor(?:\\s*temp(?:erature)?)?|rat', T], wetBulb: ['(?:return\\s*(?:air\\s*)?|indoor\\s*)?wet\\s*bulb|r?wb|iwb', T],
     supplyAir: ['supply(?:\\s*air)?(?:\\s*temp(?:erature)?)?|sat', T], supplyWet: ['supply\\s*(?:air\\s*)?wet\\s*bulb|swb', T], superheat: ['super\\s*heat|sh', T], subcooling: ['sub\\s*cool(?:ing)?|sc', T],
@@ -19,16 +19,27 @@
     comp: { list: ['rla', 'amps', 'lra', 'startAmps'], like: 'RLA 20, running 16, LRA 110, starting 104' },
     air: { list: ['supply', 'ret', 'filter', 'coil', 'rated'], like: 'supply .38, return .42, filter .15' }
   };
+  // Some keyboards write a spoken number in words, or take it for a time of day: three thirty-two, or 3:32, for 332.
+  const N = { oh: 0, zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  const any = Object.keys(N).join('|'), point = `point(?=[\\s-]+(?:${any})\\b)`, SPOKEN = new RegExp(`\\b(?!oh\\b)(?:a\\s+(?=hundred))?(?:${any}|hundred|${point})(?:[\\s-]+(?:and\\s+(?=(?:${any})\\b))?(?:${any}|hundred|${point}))*\\b`, 'gi');
+  const run = list => list.reduce((s, w, i) => N[list[i - 1]] >= 20 && N[w] > 0 && N[w] < 10 ? s.slice(0, -1) + N[w] : s + N[w], '');
+  const spell = said => {
+    const t = said.toLowerCase().split(/[\s-]+/).filter(w => w !== 'a' && w !== 'and'), p = t.indexOf('point'), whole = p < 0 ? t : t.slice(0, p), h = whole.indexOf('hundred');
+    return (h < 0 ? run(whole) : (run(whole.slice(0, h)) || '1') + run(whole.slice(h + 1)).padStart(2, '0')) + (p < 0 ? '' : '.' + run(t.slice(p + 1).filter(w => w in N)));
+  };
+  const digits = text => String(text).replace(/\b(\d{1,2}):(\d{2})\b/g, '$1$2').replace(/(\d)\s*\bpoint\s+(?=[a-z\d])/gi, '$1.').replace(SPOKEN, m => /^one$/i.test(m) ? m : spell(m))
+    .replace(/\bminus\s*(?=\d)/gi, '-').replace(/\bpoint\s*(?=\d)/gi, '.').replace(/(\d),(?=\d{3}\b)/g, '$1');
   const tidy = (v, f) => { let x = String(v); if (RC.checks.FIELDS[f] && RC.checks.FIELDS[f].abs) x = x.replace('-', ''); return x.slice(0, 6); };
   const all = (check, text, s) => {
-    const t = String(text).replace(/\bminus\s*(?=\d)/gi, '-').replace(/\bpoint\s*(?=\d)/gi, '.').replace(/(\d),(?=\d{3}\b)/g, '$1'), hits = [];
+    const t = digits(text), hits = [];
     for (const f of SETS[check].list) {
       const [words, number] = heat[f] || W[f], re = new RegExp(`(${words})[^0-9.\\-]{0,14}(?:-(?!\\.?\\d))?${number}`, 'gi');
       for (let m; (m = re.exec(t));) {
         re.lastIndex = m.index + 1;
         if (/[a-z]/i.test(t[m.index - 1] || '')) continue;
-        if (/^(suctionLine|liquidLine)$/.test(f) && /press|psi/i.test(m[0])) continue;
-        const v = m[2], from = m.index + m[0].length - v.length;
+        const v = m[2], from = m.index + m[0].length - v.length, after = t.slice(from + v.length, from + v.length + 9), psi = /press|psi/i.test(m[0]) || /^\s*psi/i.test(after);
+        // a pressure is never a temperature, or the other way around
+        if (/^(suctionLine|liquidLine)$/.test(f) && psi || /^(suction|head)$/.test(f) && /^\s*(?:°|deg|f\b)/i.test(after)) continue;
         if (/\d/.test(t[from + v.length] || '')) continue;
         hits.push({ f, v, from, to: from + v.length, start: m.index, end: m.index + m[1].trim().length });
       }
@@ -50,6 +61,6 @@
   RC.hear = {
     can: check => !!SETS[check], like: check => 'Like: ' + SETS[check].like, all,
     // the first number in what was said, for one reading
-    one: (text, f) => { const m = String(text).replace(/\bminus\s*(?=\d)/gi, '-').replace(/\bpoint\s*(?=\d)/gi, '.').replace(/(\d),(?=\d{3}\b)/g, '$1').match(/-?(?:\d+(?:\.\d+)?|\.\d+)/); if (!m) return ''; const F = RC.checks.FIELDS[f]; return tidy(F.minus ? m[0] : m[0].replace('-', ''), f); }
+    one: (text, f) => { const m = digits(text).match(/-?(?:\d+(?:\.\d+)?|\.\d+)/); if (!m) return ''; const F = RC.checks.FIELDS[f]; return tidy(F.minus ? m[0] : m[0].replace('-', ''), f); }
   };
 })(window.RC = window.RC || {});
