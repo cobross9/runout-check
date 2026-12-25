@@ -63,6 +63,8 @@ export class Look {
     this.dpr = Math.min(dpr || devicePixelRatio, 2); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.drop();
   }
+  /** How sharp the next pictures are: 1 = every point of the screen. Less only while something moves on a device that cannot keep up (keepUp in js/main.js). */
+  grain(k) { const q = this.dpr * k; if (Math.abs(this.renderer.getPixelRatio() - q) > 1e-4) { this.renderer.setPixelRatio(q); this.drop(); } }
   drop() { for (const k of ['copy', 'sum', 'mask']) { this[k]?.dispose(); this[k] = null; } }
 
   // ------------------------------------------------------------------------------------------------ getting a picture ready
@@ -213,7 +215,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       const q = 1 - .9 * t.core.x;
       for (const mesh of t.meshes) {
         const p = mesh.userData.pair; if (!p) continue; const v = mesh.userData.core && t.kind === 'cabinet' ? q : o, solid = v > .998;
-        mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : 1); mesh.visible = v >= .004;
+        mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : mesh.userData.cutout ? 2 : 1); mesh.visible = v >= .004;
       }
     }
     if (key !== this.shadowKey) { this.shadowKey = key; this.renderer.shadowMap.needsUpdate = true; }
@@ -225,7 +227,12 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     const r = this.renderer, c = this.camera, S = this.scene, W = this.world; if (!W) { r.setRenderTarget(null); r.render(S, c); return; }
     if (r.shadowMap.needsUpdate) { c.layers.enableAll(); S.overrideMaterial = this.depthOnly; r.setRenderTarget(this.tiny); r.render(S, c); S.overrideMaterial = null; }        // the shadow picture sees every layer
     r.setRenderTarget(null); r.info.reset(); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
-    if (W.things.some(t => !t.solid && !t.hidden)) { r.autoClear = false; S.background = null; c.layers.set(1); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null; r.render(S, c); S.background = this.back; r.autoClear = true; }
+    if (W.things.some(t => !t.solid && !t.hidden)) {
+      r.autoClear = false; S.background = null; c.layers.set(1); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null;
+      const cut = W.things.flatMap(t => t.solid || t.hidden ? [] : t.meshes.filter(m => m.userData.cutout));      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
+      if (cut.length) { for (const m of cut) m.material.colorWrite = false; c.layers.set(2); r.render(S, c); for (const m of cut) m.material.colorWrite = true; c.layers.enable(1); }
+      r.render(S, c); S.background = this.back; r.autoClear = true;
+    }
     this.edges();
   }
 
@@ -243,7 +250,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
 void main(){vec3 c=min(texture(t,u).rgb,1.),hi=c,lo=c;for(int i=0;i<12;i++){float a=float(i)*.5236;vec3 s=min(texture(t,u+vec2(cos(a),sin(a))*px*wide).rgb,1.);hi=max(hi,s);lo=min(lo,s);}
 vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.r*.55+A*e.g+M*e.b)/max(.001,e.r*.55+e.g+e.b);o=vec4(col*k,k)*.95;}`,
       { t: { value: null }, px: { value: new THREE.Vector2() }, A: { value: new THREE.Color() }, M: { value: new THREE.Color() }, L: { value: new THREE.Color() }, wide: { value: 1 } }, true);
-    const U = this.edgeMat.uniforms; U.t.value = this.mask.texture; U.px.value.set(1 / w, 1 / h); U.wide.value = 1.1 * this.dpr / 2 * 1.0; for (const [k, n] of [['A', 'attn'], ['M', 'missing'], ['L', 'lit']]) U[k].value.copy(this.colors[n]).convertLinearToSRGB();
+    const U = this.edgeMat.uniforms; U.t.value = this.mask.texture; U.px.value.set(1 / w, 1 / h); U.wide.value = 1.1 * r.getPixelRatio() / 2; for (const [k, n] of [['A', 'attn'], ['M', 'missing'], ['L', 'lit']]) U[k].value.copy(this.colors[n]).convertLinearToSRGB();
     this.pass(this.edgeMat, null); r.autoClear = true;
   }
 

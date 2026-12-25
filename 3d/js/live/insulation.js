@@ -104,7 +104,7 @@ function wear(mesh, color, bumps, fray) {
   reflectedLight.directDiffuse *= vec3(1., 1.045, 1.11) * mix(1., open, .15) * pow(even, calm * (1. - lit_));
   vec3 totalDiffuse =`],
   ];
-  mesh.userData.picture = color;
+  mesh.userData.picture = color; mesh.userData.cutout = fray;
   Object.defineProperty(mesh, 'castShadow', { get: () => false, set() {} });                    // it throws no hard shadows either
   mesh.onBeforeRender = () => {
     const pair = mesh.userData.pair; if (!pair || pair.wool) return; pair.wool = true;
