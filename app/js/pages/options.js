@@ -50,6 +50,7 @@
 
   // ---- add something: what was recommended first, then the usual extras
   D.add = () => { A.now.sheet = { kind: 'add', o: chosen().id }; A.hold(); };
+  D.none = () => {}; // it's on the option already
   RC.windows.add = sheet => {
     const o = A.call.os.find(x => x.id === sheet.o); if (!o) return null;
     const fix = A.list().filter(x => x.rec).map(x => ({ n: x.rec, k: x.key, s: x.si })), list = [...fix.filter((l, i) => fix.findIndex(twin(l)) === i)];

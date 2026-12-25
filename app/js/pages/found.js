@@ -40,7 +40,8 @@
   const button = o => { const x = o.x; if (!x) return A.onward(Math.max(0, A.now.far)); return x.open ? { t: 'What did you find?', go: `#/about/${x.key}/change` } : { t: 'Show the customer', go: '#/show/' + x.key }; };
   const behind = o => o.at > 0 ? '#/about/' + o.L[o.at - 1].key : '#/found';
   const pic = o => o.x ? RC.pics.found(o.x, o.s) : C.LIST[o.id].pic;
-  const gauge = g => { const cap = g.of !== undefined && g.unit !== 'A', span = cap ? 1.2 : 1.4, mark = cap ? .94 : 1; return `<div class="gauge"><span style="width:${Math.min(100, g.share / span * 100).toFixed(1)}%"></span><i style="left:${(mark / span * 100).toFixed(1)}%"></i></div>`; };
+  // measured over rated, with a mark where it stops being good: 94 %, or 106 % for one that reads high
+  const gauge = g => { const all = g.high ? 1.3 : 1, w = x => (Math.min(1, x / all) * 100).toFixed(1) + '%'; return `<div class="gauge"><span style="width:${w(g.share)}"></span><i style="left:${w(g.high ? 1.06 : .94)}"></i></div>`; };
 
   const main = (key, o) => {
     const x = o.x, a = o.a, on = button(o), numbers = `#/about/${key}/numbers`, base = { name: 'about', title: x ? x.name : a.name, step: A.stepOf(o), back: behind(o), picture: U.one(pic(o)), foot: U.big(on.t, on) };
@@ -52,18 +53,18 @@
       const few = A.now.all === key || a.look.length <= 4 ? a.look : a.look.slice(0, 3), more = a.look.length - few.length;
       return { ...base, words: U.kicker('Check first' + (two() ? ', System ' + o.n : '')) + U.h(x.name) + U.p(RC.call.words(o.s, a.why)) + U.lines(few.map(t => RC.call.words(o.s, t))) + U.links([more ? U.link(more + ' more to look at', { act: 'allLines:' + key }) : '', U.link('See the numbers', { go: numbers })]) };
     }
-    const says = !a ? started(o.s, x) : a.gauge ? '' : a.say || a.why;
+    const m = marked(o), says = m ? started(o.s) : !a || a.gauge ? '' : a.say || a.why;
     return { ...base, words:
       U.titled(U.kicker(place(o, x)), U.link('Change', { go: `#/about/${x.key}/change` }), true) + U.h(x.name) + (x.reads ? U.p(x.reads, 'for-customer') : '')
-      + (a && a.gauge ? U.btn('reading', { go: numbers }, `<span class="reading-big"><span><b>${U.esc(a.gauge.value)}</b> of ${U.esc(a.gauge.of)} ${a.gauge.unit === 'A' ? 'A' : 'µF'}</span><em>See the numbers</em></span>${gauge(a.gauge)}`) : says ? U.btn('reading', a ? { go: numbers } : { act: 'none' }, `<span class="reading-says">${U.say(RC.call.words(o.s, says))}</span>${a ? '<em>See the numbers</em>' : ''}`) : '')
+      + (a && a.gauge ? U.btn('reading', { go: numbers }, `<span class="reading-big"><span><b>${U.esc(a.gauge.value)}</b> of ${U.esc(a.gauge.of)} µF</span><em>See the numbers</em></span>${gauge(a.gauge)}`) : says ? U.btn('reading', { go: numbers }, `<span class="reading-says">${U.say(RC.call.words(o.s, says))}</span><em>See the numbers</em>`) : '')
       + (a && a.lead ? U.p(a.lead, 'strong') : '')
       + recommend(o, x) };
   };
   const recommend = (o, x) => { const n = x.rec, p = n ? RC.pics.line(n, o.s, x.part) : ''; return U.btn('recommend' + (p ? '' : ' no-pic'), { go: `#/about/${x.key}/recommend` }, (p ? U.img(p) : '') + `<span>${n ? `<small>${x.same ? 'You recommend, like last time' : 'You recommend'}</small>${U.say(RC.call.words(o.s, n))}` : 'Pick what to recommend'}</span>${U.icon('next')}`); };
-  // a compressor marked by hand: what it pulled to start, when that was read
-  const started = (s, x) => { const v = C.val(s, 'startAmps'), l = C.val(s, 'lra'); return x.part === 'Compressor' && v ? `It pulled ${v} amps to start.` + (l ? ` Its nameplate LRA is ${l}.` : '') : ''; };
+  // a compressor marked by hand goes with its amps, once what it pulled to start was read
+  const marked = o => o.x && !o.a && o.x.mark === 'Compressor' && o.s.did.comp && C.val(o.s, 'startAmps') ? RC.answers.get(o.s, 'comp') : null;
+  const started = s => { const l = C.val(s, 'lra'); return `It pulled ${C.val(s, 'startAmps')} amps to start.` + (l ? ` Its nameplate LRA is ${l}.` : ''); };
   D.allLines = key => { A.now.all = key; A.hold(); };
-  D.none = () => {};
 
   // ---- its numbers: what was typed, what they work out to, and what it leaned on
   // one column, and two only when they'd run off the page
@@ -74,11 +75,10 @@
     return `<div class="numbers" style="--columns:${right.length && typed.length + right.length > 13 ? 2 : 1}"><div>${left.join('')}</div>${right.length ? `<div>${right.join('')}</div>` : ''}</div>`;
   };
   const numbers = (key, o) => {
-    if (!o.a) return { to: '#/about/' + key };
-    const x = o.x, a = o.a, on = button(o), why = x && !x.open ? a.why : '';
+    const m = marked(o), x = o.x, a = o.a || m, on = button(o), why = m ? 'You marked this one.' : x && !x.open ? a && a.why : ''; if (!a) return { to: '#/about/' + key };
     return { name: 'numbers', title: 'See the numbers', step: A.stepOf(o), back: '#/about/' + key, cls: 'no-pic-phone', picture: U.one(pic(o)),
-      words: (two() ? U.kicker('System ' + o.n) : '') + U.titled(U.h(x ? x.name : RC.call.words(o.s, a.name)), U.link('Hide them', { act: 'back' })) + U.p(RC.call.words(o.s, why)) + values(o) + (a.notes.length ? `<div class="notes">${a.notes.map(t => U.p(t)).join('')}</div>` : '')
-        + (x && !x.open && a.look.length ? U.p('What to look at', 'strong') + U.lines(a.look.map(t => RC.call.words(o.s, t))) : ''),
+      words: (two() ? U.kicker('System ' + o.n) : '') + U.titled(U.h(x ? x.name : RC.call.words(o.s, a.name)), U.link('Hide them', { act: 'back' })) + U.p(RC.call.words(o.s, why)) + values(m ? { ...o, id: 'comp', a } : o) + (a.notes.length ? `<div class="notes">${a.notes.map(t => U.p(t)).join('')}</div>` : '')
+        + (x && !x.open && !m && a.look.length ? U.p('What to look at', 'strong') + U.lines(a.look.map(t => RC.call.words(o.s, t))) : ''),
       foot: U.big(on.t, on) };
   };
 

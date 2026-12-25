@@ -149,7 +149,7 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - `node app/tests/same-answers.js 6000 11`: random readings on all five refrigerants, capacitors, gas and static against v205's own code. Use another last number each time.
 - `node app/tests/plates.js` and `node app/tests/say.js`: model numbers and spoken readings against the live app.
 - `node app/tests/calls.js`: whole calls tapped through at both sizes. `node app/tests/typing.js`: every field, letter by letter.
-- `node app/tests/pages.js phone ipad`: opens over 500 pages at each size and says what's cut off, covered or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. `PICTURES=<folder outside the repo>` keeps a picture of each.
+- `node app/tests/pages.js phone ipad`: opens over 500 pages at each size and says what's cut off, covered, squeezed or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. `PICTURES=<folder outside the repo>` keeps a picture of each.
 - `node app/tests/saving.js`: tries to lose a call. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later. `node app/tests/monkey.js 3000 1`: taps at random.
 - `node app/tests/ask.js cool suction=118 head=332 outdoor=85`: asks the rules one thing.
 - There's no Safari here. Everything was checked in Chrome's engine at the iPad's size, so what's special to an iPad needs a look on the real one: its keyboard, the microphone, the home-screen icon, and no signal.
@@ -160,6 +160,8 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **Tapping.** The big button ignores a second tap in the first 0.3 seconds of a new page, and nothing counts while the browser is still going back. The device's Back closes an open window first.
 - **Found.** More than 3 problems are laid out in rows of 3 (4 of them two by two). When the steps don't fit at 44 wide on the phone, the problems share one tap at the top that opens Found.
 - **Options.** At most 6. "+ Another mid-range" copies the one it's on, right after it. A price goes on the same line in every option of that system, and on another system's line of the same name only when that one has none. Changed words go to the same line in every option. With nothing on the options yet, Options opens the page that changes them.
+- **A capacitor's bar** is what it measured over what it's rated for. The mark is at 94 %, or at 106 % for one that reads high.
+- **A compressor marked by hand**, once its starting amps are typed, says what it pulled to start and opens the amps check's numbers.
 - **Units.** With a model it doesn't know, the first choice (Condenser, Gas furnace) starts picked.
 - **Put a call back** has a quiet Delete, on the phone only.
 - **Numbers.** 0.38 and not .38, a real minus sign, and air moved rounded to 10 CFM.
@@ -177,4 +179,5 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - `index.html`'s content rule has to let the reader run: `worker-src 'self' blob:` and `script-src 'self' 'wasm-unsafe-eval'`. Nothing wider.
 - `js/specs.js` holds brands' parts lists, so don't load it. Make a file in `app/` with only its model numbers, and a check that nothing else came along.
 - The live app's scan, its result and its lessons are in `src/label`, photos in `src/photos`. Keep the lessons under a name of this app's own.
+- "Your reading" on the customer's page, with "It pulled 104 amps to start." beside it, comes with the technician's own photo of the meter. The design's clamp meter only stands in for that photo and has 104.2 painted on it, so it's left out on purpose. Never show it as a reading.
 - Type the plate becomes the design's Scan plate, with typing still one tap away. The photo buttons and the Photos row come back.

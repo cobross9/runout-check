@@ -55,6 +55,15 @@ const CALLS = {
     // nothing wrong after all
     await h.tap(first.trim()); await h.tap('Change'); await h.tap('Leave it out'); await h.page('#/found', 'All good so far');
   },
+  async 'a compressor marked by hand'(h) {
+    // starting amps close to its LRA are never a problem by themselves
+    await plate(h); await h.big('Take the readings'); await h.tap('Compressor amps'); await number(h, '16'); await number(h, '104'); while (/^#\/ask/.test(await h.at())) await h.big(); await h.page('#/about/1.comp', 'Compressor amps are at 80 %'); await h.tap('Found'); await h.page('#/found', 'All good so far');
+    // marked by hand it's a problem, with what it pulled to start and the numbers behind it
+    await more(h); await h.tap('Condenser'); await h.tap('Compressor'); await h.tap('Needs attention'); await h.tap('Found'); await h.page('#/found', 'Found 1 problem'); await h.big(); await h.page('#/about/1.compressor', 'Compressor needs attention'); await h.has('It pulled 104 amps to start. Its nameplate LRA is 110.');
+    await h.tap('Change'); await h.has('What you marked'); await h.tap('It struggles to start'); await h.page('#/about/1.compressor', 'It struggles to start'); await h.tap('It pulled 104 amps'); await h.page('#/about/1.compressor/numbers', 'It struggles to start'); await h.has('You marked this one.', '16', '104', '110');
+    // a number changed from there comes back to the same page
+    await h.tap('Starting amps'); await h.page('#/fix/1.comp/startAmps'); for (let i = 0; i < 3; i++) await h.p.locator('.page .key').last().tap(); await number(h, '98'); await h.page('#/about/1.compressor/numbers'); await h.has('98'); await h.tap('Hide them'); await h.page('#/about/1.compressor'); await h.has('It pulled 98 amps to start.');
+  },
   async 'a unit put in, changed and taken off'(h) {
     await plate(h); await cap; await h.tap('Gas furnace'); await h.has('What’s inside?'); await h.tap('Type the plate'); await h.type('plate:model', 'CBA25UHV-048'); await h.has('Lennox CBA25UHV'); await h.big('Use it'); await h.has('Air handler'); await h.not('Evaporator coil'); h.is(Object.keys((await h.call()).sys[0].units), ['out', 'in'], 'the units');
     await h.tap('Change the plate', 1); await h.type('plate:model', 'ML180UH090P48C'); await h.big('Use it'); await h.has('Gas furnace', 'Evaporator coil'); await h.tap('Gas furnace'); await h.tap('Change the plate'); await h.type('plate:model', ''); await h.type('plate:serial', ''); await h.big('Take it off'); await h.page('#/call'); h.is(Object.keys((await h.call()).sys[0].units), ['out'], 'the units after taking one off'); await h.has('None yet');

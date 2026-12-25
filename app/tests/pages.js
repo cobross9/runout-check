@@ -1,5 +1,5 @@
 // Opens every page at the phone's and the iPad's size with made-up calls, and checks that nothing is cut off, covered, wider than the
-// screen or too small to tap (44 by 44). For Claude's checks only; no part of the app. Needs Playwright.
+// screen, squeezed to a sliver, too small to tap (44 by 44), or a tap that leads nowhere. For Claude's checks only; no part of the app. Needs Playwright.
 //   node app/tests/pages.js [phone|ipad|ipadtouch|small|tall|sideways|standing|half|typing|ipadtyping]     the sizes to look at; none = phone and iPad
 //   PICTURES=<folder outside the repo> node app/tests/pages.js   also keeps a picture of every page
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), { serve } = require('./serve');
@@ -20,6 +20,11 @@ const look = () => {
   const scrollers = [...document.querySelectorAll('.words, .card-in, .compare, .wide-table, .things.long, .strip')], tops = scrollers.map(e => [e, e.scrollTop, e.scrollLeft]);
   for (const e of scrollers) if (e.scrollWidth > e.clientWidth + 1 && !e.matches('.wide-table, .strip')) bad.push(`.${e.className} is ${e.scrollWidth - e.clientWidth} too wide`);
   if (document.documentElement.scrollWidth > W) bad.push('the page is wider than the screen');
+  // every tap leads to a page that exists or does something, and what's typed goes somewhere
+  for (const el of document.querySelectorAll('[data-go],[data-act],[data-in]')) {
+    const { go, act, in: field } = el.dataset;
+    if (go && !RC.pages[go.split('/')[1]] || act && typeof RC.acts[act.split(':')[0]] !== 'function' || field && typeof RC.inputs[field.split(':')[0]] !== 'function') bad.push(`${name(el)} leads nowhere: ${go || act || field}`);
+  }
   for (const el of layer.querySelectorAll(TAP)) {
     if (!el.getClientRects().length) continue; // not on this size
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -54,6 +59,9 @@ const look = () => {
     const w = Math.min(x.r.right, y.r.right) - Math.max(x.r.left, y.r.left), h = Math.min(x.r.bottom, y.r.bottom) - Math.max(x.r.top, y.r.top);
     if (w > 2 && h > 6) bad.push(`"${x.t}" lies on "${y.t}"`);
   }
+  // pictures squeezed to a sliver: how tall and wide each one is really drawn inside its box
+  const drawn = [...layer.querySelectorAll('.picture img, .band img, .slider img')].map(e => { const r = e.getBoundingClientRect(), k = e.naturalWidth ? Math.min(r.width / e.naturalWidth, r.height / e.naturalHeight) : 0; return [e.src.split('/').pop(), e.naturalWidth * k, e.naturalHeight * k, !!e.closest('.one, .still, .slider')]; });
+  for (const [n, w, h, alone] of drawn) if (w && Math.max(w, h) < (alone ? 80 : 30)) bad.push(`the picture ${n} is only ${Math.round(w)} by ${Math.round(h)}`);
   const goes = scrollers.filter(e => e.matches('.words, .card-in, .compare') && e.scrollHeight > e.clientHeight + 1).map(e => e.scrollHeight - e.clientHeight);
   if (!document.fonts.check('600 20px Lexend')) bad.push('the font isn’t there');
   return { bad: [...new Set(bad)], scrolls: Math.max(0, ...goes) };
@@ -125,6 +133,7 @@ const type = high => {
     // ---- found, and every answer there is, with every page behind it
     await page('found nothing', [{ units: { out: AC } }], '#/found');
     for (const [n, list] of [[1, []], [2, ['Compressor']], [3, ['Compressor', 'Contactor']], [4, ['Compressor', 'Contactor', 'Filter']], [6, ['Compressor', 'Contactor', 'Filter', 'Igniter', 'Drain']], [10, ['Compressor', 'Contactor', 'Filter', 'Igniter', 'Drain', 'Blower', 'Fan motor', 'Condenser coil', 'Gas valve']]]) await page('found ' + n, [{ ...FULL, did: { ...FULL.did, air: 0 }, marks: marks(...list) }], '#/found');
+    await page('a marked compressor', [{ ...FULL, marks: marks('Compressor') }], '#/about/1.compressor'); await page('a marked compressor, numbers', [{ ...FULL, marks: marks('Compressor') }], '#/about/1.compressor/numbers');
     await page('found on two systems', [FULL, { ...FULL, marks: marks('Compressor', 'Contactor') }], '#/found');
     const kinds = await p.evaluate(() => {
       const R = n => Math.random() * n, C = RC.checks, got = {}, hp = { kind: 'hp', model: 'EL16XP1-048-230A04', serial: '', rla: '20', lra: '110' }, range = { suction: [60, 190], head: [180, 520], outdoor: [70, 110], suctionLine: [30, 90], liquidLine: [70, 120], returnAir: [68, 88], wetBulb: [55, 75], supplyAir: [45, 90], supplyWet: [44, 70], rla: [15, 25], amps: [6, 30], lra: [90, 130], startAmps: [60, 130], supply: [.02, .6], ret: [.05, .6], filter: [.05, .4], coil: [.05, .5], gasSeconds: [25, 60], gasReturn: [65, 72], gasSupply: [90, 150], heatSuction: [40, 120], heatHead: [250, 420], heatOutdoor: [10, 60], heatReturn: [65, 75], zoneSet: [.4, .7], zoneSupply: [.05, .7], zoneReturn: [.05, .4], zoneAir: [40, 60] };

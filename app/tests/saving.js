@@ -39,10 +39,11 @@ const TESTS = {
   // Back never leads out of the app: tapped again while the browser is still slow to go back, and in a call with more pages behind it
   // than a browser remembers
   async 'Back in a slow browser and a very long call'(b, s) {
-    const c = await b.newContext(PHONE), p = await open(c, s.url), here = async (want, when) => { await p.waitForFunction(x => location.hash === x && RC.nav.here() === x && !RC.nav.moving(), want).catch(() => { throw new Error(`${when} it was on`); }); must(await p.evaluate(() => !!document.querySelector('.page')), 'the page is empty'); };
-    await plate(p); await p.evaluate(() => { const go = history.go.bind(history); window.slow = 0; history.go = n => window.slow ? setTimeout(() => go(n), window.slow) : go(n); });
-    await go(p, '#/unit/1.out'); await go(p, '#/plate/1.out'); await p.evaluate(() => { window.slow = 1200; });
-    await p.locator('.back').click(); await wait(700); await p.locator('.back').click({ force: true }); await wait(1300); await here('#/unit/1.out', 'after two taps on a slow Back'); await p.evaluate(() => { window.slow = 0; });
+    const c = await b.newContext(PHONE), p = await open(c, s.url), here = async (want, when) => { await p.waitForFunction(x => location.hash === x && RC.nav.here() === x && !RC.nav.moving(), want).catch(async () => { throw new Error(`${when} it was on ${await at(p) || p.url()}, not ${want}`); }); must(await p.evaluate(() => !!document.querySelector('.page')), 'the page is empty'); };
+    await plate(p); await p.evaluate(() => { const go = history.go.bind(history); window.slow = null; history.go = n => window.slow ? window.slow.push(() => go(n)) : go(n); });
+    await go(p, '#/unit/1.out'); await go(p, '#/plate/1.out'); await p.evaluate(() => { window.slow = []; });
+    // both taps come before the browser has gone back at all
+    await p.locator('.back').click(); await p.locator('.back').click({ force: true }); must(await at(p) === '#/plate/1.out', 'the browser went back too soon for this check'); await p.evaluate(() => { const all = window.slow; window.slow = null; all.forEach(f => f()); }); await wait(150); await here('#/unit/1.out', 'after two taps on a slow Back');
     // a window closed with the device's Back, after going back a few pages
     await go(p, '#/plate/1.out'); await p.locator('.back').click(); await here('#/unit/1.out', 'after Back'); await go(p, '#/call'); await go(p, '#/check/1'); await go(p, '#/customer');
     await p.goBack(); await p.goBack(); await here('#/call', 'after the device’s Back twice'); await p.evaluate(() => { RC.app.now.sheet = { kind: 'learned' }; RC.app.hold(); }); await p.goBack(); await wait(100); must(await at(p) === '#/call' && !await p.locator('.card').count(), 'the window didn’t close first');

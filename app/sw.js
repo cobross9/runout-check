@@ -50,7 +50,6 @@ const FILES = [
   'pictures/capacitor-new.webp',
   'pictures/capacitor-single-failing.webp',
   'pictures/capacitor-single-new.webp',
-  'pictures/clamp-meter.webp',
   'pictures/compressor.webp',
   'pictures/contactor-new.webp',
   'pictures/contactor-worn.webp',

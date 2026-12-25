@@ -22,6 +22,8 @@
   // ---- one question: a number with its keys, or a short list to pick from. how says where it was asked from:
   //      ask (taking the reading), missing (from the call), fix (from See the numbers)
   const spot = () => { const at = RC.nav.here(), [, how, key, f] = at.split('/'), k = A.part(key); return { at, how, key, f, ...k }; };
+  // back to the numbers it was opened from. A marked compressor shows its amps too.
+  const numbersOf = (si, id) => { const own = `#/about/${A.keyOf(si, id)}/numbers`; return id === 'comp' && RC.nav.last(own, `#/about/${si + 1}.compressor/numbers`) || own; };
   // what's typed stays beside the call until Next puts it in
   const typed = (at, s, f) => A.now.num && A.now.num.at === at ? A.now.num.v : s.v[f] === undefined ? '' : String(s.v[f]);
   const question = (how, key, f) => {
@@ -29,7 +31,7 @@
     const { s, n, id } = k, F = C.FIELDS[f], miss = how === 'missing' ? A.gaps() : null, cap = C.CAPS[id];
     if (miss && !miss.length) return { to: '#/found' };
     const kicker = miss ? (miss.length > 1 ? miss.length + ' numbers are missing' : 'One number is missing') + (A.call.sys.length > 1 ? ', System ' + n : '') : A.on(RC.call.words(s, C.LIST[id].name), n);
-    const base = { name: 'ask', k: 'ask' + C.pic(id, f), title: F.label, step: how === 'missing' ? 0 : how === 'fix' ? A.stepOf(k) : A.lit(), picture: U.one(C.pic(id, f)), back: how === 'missing' ? '#/call' : how === 'fix' ? `#/about/${A.keyOf(k.si, id)}/numbers` : A.lastAsked(key) || (cap ? `#/check/${n}/cap` : '#/check/' + n) };
+    const base = { name: 'ask', k: 'ask' + C.pic(id, f), title: F.label, step: how === 'missing' ? 0 : how === 'fix' ? A.stepOf(k) : A.lit(), picture: U.one(C.pic(id, f)), back: how === 'missing' ? '#/call' : how === 'fix' ? numbersOf(k.si, id) : A.lastAsked(key) || (cap ? `#/check/${n}/cap` : '#/check/' + n) };
     if (F.choices) {
       const now = String(C.get(s, f)), on = F.choices.some(c => c[0] === now);
       return { ...base, words: U.kicker(kicker) + U.h(F.label) + U.p(C.hint(id, f)) + U.rows(F.choices.map(c => ({ t: c[1], on: now === c[0], act: 'pick:' + c[0] }))), foot: U.big(on ? 'Next' : 'Skip this one', { act: 'answered', dim: !on }) };
@@ -67,7 +69,7 @@
     // the plate already says it and nothing else was picked: there's nothing to put in
     if (v !== undefined || C.has(s.v[f]) || !C.has(C.get(s, f))) A.change(() => C.put(s, id, f, v), true);
     A.now.num = null;
-    if (how === 'fix') return RC.nav.back(`#/about/${A.keyOf(si, id)}/numbers`);
+    if (how === 'fix') return RC.nav.back(numbersOf(si, id));
     const flow = C.flow(s, id), from = flow.includes(f) ? flow.indexOf(f) : before.indexOf(f);
     if (how === 'missing') {
       // what's left of this check first, then what was missing after it
