@@ -66,7 +66,7 @@ export const SURFACES = {
   // duct board's cut edge; u along the wall
   boardwool: { c: '#f0df90', glow: .5, r: .95, m: 0, map: ['boardwool-c', [214, 199, 121], 1.5, [6, 2.5]], n: ['boardwool-n', .42, [6, 2.5]], dust: .06, smudge: 0 },
   boardmat: { c: '#4a443d', r: .95, m: 0, n: ['boardwool-n', .3, [6, 2.5]], dust: .3, smudge: 0 },           // the dark skin inside
-  jacket: { c: '#d8dadb', r: .14, m: 1, n: ['jacket-n', .4, 17.279], dust: .7, smudge: .3 },             // flex duct's film; twice round 11 inches
+  jacket: { c: '#d8dadb', r: .20, m: 1, n: ['jacket-n', .4, 17.279], dust: .7, smudge: .3 },             // flex duct's film; twice round 11 inches
   ductwool: { c: '#ffcdbd', glow: 1, r: 1, m: 0, map: ['ductwool-c', [169, 169, 169], .16, [10, 2.5]], n: ['ductwool-n', .11, [10, 2.5]], dust: 0, smudge: 0 },   // the pink wool in a flex duct, cut; u round the ring
   flexliner: { c: '#1a1b1d', r: .2, m: 0, n: ['jacket-n', .2, 11.519], dust: .1, smudge: .3 },                                            // its inner film
   paste: { c: '#bcbdbb', r: .66, m: 0, n: ['paste-n', .16, [30, 4]], dust: .3, smudge: .1 },            // brushed duct mastic; u along the stroke
