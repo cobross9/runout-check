@@ -79,7 +79,7 @@ export class Surfaces {
     /* numbers every surface shares */
     this.all = {
       uDirt: { value: this.level },                   // r large uneven shine, g fine dust, b scratches and specks
-      uSky: { value: null }, uSkyDim: { value: .72 }, uPool: { value: new THREE.Vector4(0, 0, 0, 0) },   // where the lamp hangs and how far off: things nearer to it are brighter
+      uSky: { value: null }, uSkyDim: { value: .72 }, uPool: { value: new THREE.Vector4(0, 0, 0, 1) }, uBeam: { value: new THREE.Vector2(1, 1) }, uWay: { value: new THREE.Vector3(0, 1, 0) },   // where the lamp hangs and how far off; its beam: see BEAM in js/light.js; the way to it
       uWhite: { value: new THREE.Vector3(.98, 1, 1.035) },          // evens out the warm attic, as a camera does, so that light gray stays gray
         // the surroundings, for the soft light, also where a probe does the reflections
       uDust: { value: new THREE.Color('#a79c8c') }, uDusty: { value: 1 },
@@ -144,7 +144,7 @@ varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;`;
 
 const FRAG = `
 varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;
-uniform vec4 uPool; uniform vec3 uWhite; uniform vec4 uSurface, uState, uMark, uEdge, uTone; uniform vec2 uRough; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
+uniform vec4 uPool; uniform vec2 uBeam; uniform vec3 uWay, uWhite; uniform vec4 uSurface, uState, uMark, uEdge, uTone; uniform vec2 uRough; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
 uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn, uFew; uniform vec4 uPan, uOver;
 float skyHere = 1., skyBaked = 1., cloud = .5;`;
 
@@ -160,8 +160,10 @@ vec3 lowMirror(vec3 P, vec3 R, vec3 c, float r) {      // the floor of a drain p
   vec3 X = mix(vec3(.42, .43, .44), vec3(.10, .103, .108), step(R.x, 0.)), Z = mix(vec3(.10, .103, .108), vec3(.24, .245, .25), step(R.z, 0.));
   float t = min(tx, tz), w = .06 + t * k * .8; return mix(c, mix(X, Z, smoothstep(-w, w, tx - tz)), smoothstep(-w, w, 2. - P.y - R.y * t));
 }
-float lowLight(float y) { return mix(1.22, .78, smoothstep(1., 34., y)) * (.94 + .12 * cloud); }      // in the shade most light comes back from the lit floor
-float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w > 0. ? uPool.w * uPool.w / dot(d, d) : 1.; }      // it hangs near: what is closer to it is brighter
+float lowLight(float y) {      // in the shade most light comes back from the lit floor: more of it low down, and near the lamp's spot
+  vec2 off = vAt.xz - uPool.xz + uPool.w * uWay.xz; return mix(1.4, .5, smoothstep(2., 30., y)) * mix(uBeam.y, 1.12, exp(-dot(off, off) / 3600.)) * (.94 + .12 * cloud);
+}
+float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w * uPool.w / dot(d, d) * mix(uBeam.x, 1., smoothstep(.74, .99, -dot(normalize(d), uWay))); }      // it hangs near: what is closer to it is brighter, and it shines in a beam
 float lampShadow(sampler2D map, vec4 c) {
   vec3 p = c.xyz / c.w; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;
   vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22);
@@ -202,7 +204,11 @@ function patch(sh, faded, fins) {
   put('fragmentShader', 'shadowmap_pars_fragment', LAMP);
   // the lamp's gleam: as wide as the lamp is, not a dot
   sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'float rough_ = material.roughness; material.roughness = min(1., sqrt(rough_ * rough_ + .05));\n'
-    + THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, 'lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] )') + '\nmaterial.roughness = rough_;');
+    + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );
+#if UNROLLED_LOOP_INDEX == 0
+  directLight.direction = normalize((viewMatrix * vec4(uPool.xyz - vAt, 0.)).xyz);      // the lamp's light comes from where it hangs
+#endif`)
+    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, 'lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] )') + '\nmaterial.roughness = rough_;');
   // the picture's pattern round the surface's own color and roughness
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');

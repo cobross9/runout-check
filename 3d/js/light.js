@@ -11,7 +11,8 @@ const THIN = ['wire', 'hose', 'label'];      // surfaces left out of the mirror 
 export const LAMP = new THREE.Vector3(-.42, .62, .66).normalize();     // where the work lamp hangs, seen from the equipment
 const SOFT = 160;                                              // how many directions the soft shadows are worked out from
 const LAMP_SIZE = .085;                                        // its half width by its distance: how fast its shadows go soft
-const SKY = 6;                                                 // how strong the attic's light is
+const LAMP_D = 66, BEAM = [.3, .4];                             // how far off it hangs, in inches; how much of its light is left beside its beam, and of the light that comes back from the floor far from its spot
+const SKY = 2.8;                                               // how strong the attic's light is
 const PICTURES = 32;                                           // how many shifted pictures make the sharp one
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = Math.floor(i / b); } return x; };
 
@@ -23,7 +24,7 @@ export class Look {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 4, 1500);
     this.surfaces = new Surfaces(r);
-    this.key = new THREE.DirectionalLight('#ffefd9', 3.3); this.key.castShadow = true; this.key.shadow.mapSize.set(4096, 4096); this.key.shadow.normalBias = .05; this.key.shadow.camera.layers.enableAll();      // its picture sees every layer
+    this.key = new THREE.DirectionalLight('#ffefd9', 4.3); this.key.castShadow = true; this.key.shadow.mapSize.set(4096, 4096); this.key.shadow.normalBias = .05; this.key.shadow.camera.layers.enableAll();      // its picture sees every layer
     this.key.layers.enableAll(); this.scene.add(this.key, this.key.target);
     this.brow = new THREE.DirectionalLight('#f4f6ff', 0.3); this.brow.layers.enableAll(); this.scene.add(this.brow, this.brow.target);      // the small lamp on the viewer's forehead: it goes where the eye goes, so it needs no shadows
     this.world = null; this.lay = []; this.shadowKey = '';
@@ -109,7 +110,7 @@ export class Look {
     this.room.add(W.group);
     for (const t of parts) {
       t.group.visible = false; t.box.getCenter(at); const p = pm.fromScene(this.room, .03, .3, 1000, { size: 256, position: at }); t.group.visible = true; this.probed.push(p);
-      for (const [key, q] of Object.entries(t.mats)) if (key.includes('|in')) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY * 1.9; m.needsUpdate = true; }
+      for (const [key, q] of Object.entries(t.mats)) if (key.includes('|in')) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY * 2.3; m.needsUpdate = true; }
     }
     this.scene.add(W.group); for (const t of W.things) t.group.visible = true; for (const [m, x, l] of kept) { m.material = x; m.layers.mask = l; m.visible = true; }
     pm.dispose();
@@ -126,8 +127,17 @@ export class Look {
     for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(s.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, -v.z); z1 = Math.max(z1, -v.z); }
     Object.assign(s, { left: x0, right: x1, bottom: y0, top: y1, near: Math.max(1, z0 - 5), far: z1 + 5 }); s.updateProjectionMatrix();
     const A = this.surfaces.all; A.uLamp.value.set(1 / (x1 - x0), 1 / (y1 - y0), s.far - s.near, LAMP_SIZE); A.uLampAxes.value.setFromMatrix4(s.matrixWorldInverse);
-    { const D = 112, m = this.world.lampAt || c; A.uPool.value.set(m.x + LAMP.x * D, m.y + LAMP.y * D, m.z + LAMP.z * D, D); }
+    this.spots = Object.values(this.world.units).filter(u => u.cabinet).map(u => { const q = u.cabinet.box; return { u, at: new THREE.Vector3((q.min.x + q.max.x) / 2, (q.min.y + q.max.y) / 2 + 2, q.max.z) }; });
+    A.uWay.value.copy(LAMP); A.uBeam.value.set(...(this.spots.length ? BEAM : [1, 1])); if (!this.spots.length) this.hang(c, R * 1.4); else this.aim();
     this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  /** Where the lamp shines, and from how far. */
+  hang(p, D) { this.surfaces.all.uPool.value.set(p.x + LAMP.x * D, p.y + LAMP.y * D, p.z + LAMP.z * D, D); }
+  /** The technician takes the lamp along: it shines on the first unit, and goes to the one that is open as fast as its doors come off. */
+  aim() {
+    const [a, b] = this.spots; if (!a) return; const k = b ? ease(b.u.open.x) * (1 - .5 * a.u.open.x) : 0;
+    this.hang(b ? a.at.clone().lerp(b.at, k) : a.at, LAMP_D);
   }
 
   /**
@@ -202,7 +212,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   // ------------------------------------------------------------------------------------------------ every picture
   /** Reads the numbers of every thing and sets what is solid, faded, marked, lit and moved. Call after the camera and the numbers moved. */
   pose() {
-    const W = this.world; if (!W) return; let key = '';
+    const W = this.world; if (!W) return; let key = ''; this.aim();
     for (const u of Object.values(W.units)) for (const d of u.doors) {
       const p = u.open.x, a = d.group.userData.away || [40, 0, 0], s = ease((p - .3) / .7);
       d.group.position.set(a[0] * s, a[1] * s + 1.5 * ease(p / .4), a[2] * s + 7 * ease(p / .45)); d.group.updateMatrixWorld(true);
