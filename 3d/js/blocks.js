@@ -91,9 +91,10 @@ function rounded(line, r) {
   return [...out, V[V.length - 1]].map((v) => v.toArray());
 }
 
+const SAYS = { ret: 'Return plenum', coil: 'Evaporator coil' };         // the same words as in the finished picture; the app's own are 'Return' and 'Evaporator'
 /** Puts the whole house into the world as plain blocks. L = layout(app). */
 export function blockHouse(world, L, app) {
-  const F = L.floor, B = L.boxes, name = (id, sub) => app.selName(id, sub);
+  const F = L.floor, B = L.boxes, name = (id, sub) => SAYS[id] || app.selName(id, sub);
   const thing = (id, says, shapes, picks = [], mark = id) => {
     const t = new Thing({ id, name: says, mark }); for (const [s, tint] of shapes) t.add(s.mesh(tint), 'block');
     for (const s of picks) t.pick(s.mesh(0)); return world.add(t);

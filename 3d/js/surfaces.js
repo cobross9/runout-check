@@ -58,7 +58,7 @@ export const SURFACES = {
   facing: { c: '#dcdfe1', r: .2, m: .9, n: ['facing-n', .32, [7.464, 8]], dust: .35, smudge: .6, wave: .12, fade: 60 },        // duct board's foil, glass threads under it
   facetape: { c: '#e6e8ea', r: .24, m: 1, n: ['tape-n', .333, [12, 3]], dust: .35, smudge: .15, wave: .08 },       // foil tape rubbed down; v across it
   // duct board's cut edge; u along the wall
-  boardwool: { c: '#ead07c', r: .95, m: 0, map: ['boardwool-c', [214, 199, 121], .9, [6, 2.5]], n: ['boardwool-n', .16, [6, 2.5]], dust: .06, smudge: 0 },
+  boardwool: { c: '#edd189', r: .95, m: 0, map: ['boardwool-c', [214, 199, 121], 1.5, [6, 2.5]], n: ['boardwool-n', .42, [6, 2.5]], dust: .06, smudge: 0 },
   boardmat: { c: '#4a443d', r: .95, m: 0, n: ['boardwool-n', .3, [6, 2.5]], dust: .3, smudge: 0 },           // the dark skin inside
   jacket: { c: '#d8dadb', r: .2, m: 1, n: ['jacket-n', .4, 17.279], dust: .7, smudge: .3 },             // flex duct's film; twice round 11 inches
   ductwool: { c: '#ffc6b6', glow: .75, r: 1, m: 0, map: ['ductwool-c', [169, 169, 169], .3, [10, 2.5]], n: ['ductwool-n', .11, [10, 2.5]], dust: 0, smudge: 0 },   // the pink wool in a flex duct, cut; u round the ring
