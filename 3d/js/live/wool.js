@@ -1,7 +1,7 @@
 // The bed of loose wool as a real shape. Its height is worked out for points as close together as the screen can show them, and all its light for the same points:
 // for a dot of the screen only its own fibers are left to look up. Where it lies, how high, and what its picture shows comes from insulation.js.
 import * as THREE from 'three';
-import { SHADOW } from '../surfaces.js';
+import { SHADOW } from '../dots.js';
 
 const M = 20;                                                  // a tile has so many squares each way
 const ROOT = 20, LEAF = 4, CELL = 2.5;                         // inches: the pieces it is looked through in, down to how small each gets a measure of its own, and the squares in which its slopes are known
@@ -35,7 +35,7 @@ export class Wool {
     Object.assign(this, { how, at, cover }); this.group = new THREE.Group(); this.v = 1;
     const c = cover.geometry.boundingBox || (cover.geometry.computeBoundingBox(), cover.geometry.boundingBox), x = own.uMeanAt.value.x, z = own.uMeanAt.value.y, w = 1 / own.uMeanAt.value.z, h = 1 / own.uMeanAt.value.w;
     this.low = c.min.y; this.high = c.max.y + 1;
-    this.own = { ...own, uCover: { value: null }, uLies: { value: null }, uLit: { value: null }, uTops: { value: this.tops(x, z, w, h) }, uTop: { value: c.max.y }, uCoverAt: { value: new THREE.Vector4(x, z, 1 / w, 1 / h) }, uDot: { value: 1 }, uLamps: { value: null }, uLampAt: { value: new THREE.Matrix4() }, uKey: { value: new THREE.Vector3() }, uBrow: { value: new THREE.Vector3() }, uSkies: { value: 1 },
+    this.own = { ...own, uCover: { value: null }, uLies: { value: null }, uLit: { value: null }, uTops: { value: this.tops(x, z, w, h) }, uTop: { value: c.max.y }, uCoverAt: { value: new THREE.Vector4(x, z, 1 / w, 1 / h) }, uDot: { value: 1 },
       uTip: { value: new THREE.Vector3(...tint).divideScalar(tint[1]) }, opacity: { value: 1 } };
     this.size = [Math.round(w * 4), Math.round(h * 4)]; this.grid = grid(); this.slopes(); this.roots = this.lay(); this.sets = {}; this.group.add(this.slit = this.rim());
   }
@@ -93,9 +93,9 @@ export class Wool {
   shows(x, z, w, h) { return this.gone(x, z, w, h) < 1; }
   gone(x, z, w, h) { const [a, b] = this.at.mid; return this.at.far(a < x ? x : a > x + w ? x + w : a, b < z ? z : b > z + h ? z + h : b); }
 
-  /** What all surfaces share goes in here too. */
+  /** The numbers and pictures all surfaces share go in here too. */
   wear(look) {
-    const all = look.surfaces.all, u = { ...all, ...this.own, uState: this.u.uState }, { BRIGHT, MIDDLE, KEEN, CLUMPS, GLARE, RELIEF, SMOOTH, LIFT, LEAN, RIM, BED } = this.how; this.look = look;
+    const all = look.surfaces.all, u = { ...all, ...this.own, uState: this.u.uState }, { BRIGHT, MIDDLE, KEEN, CLUMPS, GLARE, RELIEF, SMOOTH, LIFT, LEAN, RIM, BED } = this.how;
     const defs = { RELIEF: n(RELIEF), SOFT: n(400 * SMOOTH / BED), LEAN: n(LEAN), RIM: n(RIM), BED: n(BED), CELLS: n(CELLS), CLUMPS: n(CLUMPS), B0: n(BRIGHT[0]), B1: n(BRIGHT[1]), M0: n(MIDDLE[0]), M1: n(MIDDLE[1]), K0: n(KEEN[0]), K1: n(KEEN[1]), G0: n(GLARE[0]), G1: n(GLARE[1]), DROP: n(DROP), WALL: n(WALL), EDGE: n(.2) };
     const make = (kind, way) => {
       const over = kind !== 'field', m = new THREE.ShaderMaterial({ name: `wool ${kind} ${way}`, uniforms: u, defines: { ...defs, ...(over && { OVER: 1 }), ...(kind === 'hair' && { HAIR: n(HAIR), SIDE: n(M) }), CUT: way === 'solid' ? '.1' : '.5', ...(way !== 'solid' && { FADED: 1 }), ...(way === 'depth' && { DEPTH: 1 }) }, vertexShader: VERT, fragmentShader: FRAG, transparent: way !== 'solid' });
@@ -126,33 +126,31 @@ export class Wool {
 
   /** And how much of the lamp's light gets there: asked once whenever the lamp's shadow picture is a new one, not for every point in every picture. */
   light(look) {
-    const o = this.own, r = look.renderer; o.uLamps.value = look.key.shadow.map.depthTexture; o.uLampAt.value.copy(look.key.shadow.matrix);
+    const o = this.own;
     this.lit ||= new THREE.WebGLRenderTarget(...this.size, { format: THREE.RedFormat, depthBuffer: false, generateMipmaps: false }); o.uLit.value = this.lit.texture;
     this.asks ||= new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...look.surfaces.all, ...o }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; precision highp sampler2D; precision highp usampler2D;
 #define AT_POINTS
-uniform sampler2D uLies, uMean, uLamps; uniform vec4 uCoverAt, uMeanAt, uLamp, uSides; uniform vec2 uSideLeft; uniform mat4 uLampAt; uniform mat3 uLampAxes; out vec4 lit;
+uniform sampler2D uLies, uMean, uLamps; uniform vec4 uCoverAt, uMeanAt, uLamp, uSides; uniform vec2 uSideLeft; uniform mat4 uToLamp; uniform mat3 uLampAxes; out vec4 lit;
 ${SHADOW}
 void main() {
   vec2 at = gl_FragCoord.xy / vec2(textureSize(uLies, 0)); vec4 c = textureLod(uLies, at, 0.); vec3 C = vec3(uCoverAt.xy + at / uCoverAt.zw, c.r).xzy;
   if (c.r < -4.) { c = textureLod(uMean, (C.xz - uMeanAt.xy) * uMeanAt.zw, 0.); C.y = c.r; c = vec4(c.r, -c.b, -c.a, 1.); }
-  vec3 F = normalize(vec3(c.g, 1., c.b)), u = uLampAxes * F; u.z = max(abs(u.z), .22); lit = vec4(lampShadow(uLamps, (uLampAt * vec4(C + F * .05, 1.)).xyz, clamp(u.xy / u.z, -4., 4.)));
+  vec3 F = normalize(vec3(c.g, 1., c.b)), u = uLampAxes * F; u.z = max(abs(u.z), .22); lit = vec4(lampShadow(uLamps, (uToLamp * vec4(C + F * .05, 1.)).xyz, clamp(u.xy / u.z, -4., 4.)));
 }` });
     look.pass(this.asks, this.lit);
   }
 
-  /** Solid, or so far faded; on which layer. */
-  pose(v, layer) {
+  /** Solid, or so far faded. */
+  pose(v) {
     this.v = v; this.own.opacity.value = v; this.group.visible = v >= .004; this.way = v > .998 ? 'solid' : 'faded';
-    for (const k in this.sets) { const { mesh } = this.sets[k]; mesh.material = this.mats[k][this.way]; mesh.layers.set(layer); } this.slit.layers.set(layer); this.slit.visible = this.way === 'solid';
+    for (const k in this.sets) { const { mesh } = this.sets[k]; mesh.material = this.mats[k][this.way]; } this.slit.visible = this.way === 'solid';
   }
   /** Faded, its depth is laid first, so that only what is nearest shows. */
   first(on) { for (const k in this.sets) { const { mesh, n } = this.sets[k]; mesh.material = this.mats[k][on ? 'depth' : this.way] || mesh.material; mesh.visible = n > 0 && !(on && k === 'hair'); } this.slit.visible = on || this.way === 'solid'; }
 
   /** Before every picture: which tiles the eye sees, and how many it takes. lines = how many dots the picture is high. */
   aim(cam, lines) {
-    if (!this.group.visible) return; const E = cam.position, dot = 2 * Math.tan(cam.fov * Math.PI / 360) / lines, look = this.look, o = this.own; o.uDot.value = dot;
-    o.uSkies.value = look.scene.environmentIntensity;
-    for (const [k, l] of [['uKey', look.key], ['uBrow', look.brow]]) o[k].value.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity);
+    if (!this.group.visible) return; const E = cam.position, dot = 2 * Math.tan(cam.fov * Math.PI / 360) / lines, o = this.own; o.uDot.value = dot;
     const e = (this.P ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, now = [...cam.matrixWorld.elements, dot, cam.aspect, this.v > .3 ? 1 : 0]; if (this.was && now.every((v, i) => v === this.was[i])) return; this.was = now;
     const F = []; for (const [i, s] of [[0, 1], [0, -1], [1, 1], [1, -1]]) F.push([e[3] + s * e[i], e[7] + s * e[4 + i], e[11] + s * e[8 + i], e[15] + s * e[12 + i] + .02 * e[15]]);
     const { low, high, steep, across, deep, at, sets, hills } = this, { max, min, floor } = Math, pale = this.v > .3 ? 1 : PALE, X = at.x[0], Z = at.z[0];

@@ -93,64 +93,36 @@ function bristles() {
   const t = brush = new THREE.DataTexture(px, N, N); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-/* The paste's own touch on the shared shader. vRim = inches in from the paste's rim, and inches to where its strokes end, if they do. At the rim the
+/* The paste's own touch on the program all surfaces share (js/dots.js says what the names mean). vRim = inches in from the paste's rim, and inches to where its strokes end, if they do. At the rim the
  * brush ran dry: it is torn, and behind it lies a thin gray film that lets what is below show through, then full paste. For some inches the rim is
  * nearly whole, for some it is ragged: how deep a bite may go is one line of the picture, so that no hole opens far from the rim. Where the strokes
  * end, every hair of the brush gives out at its own place, and what is left there hardly stands out. On the hills over the screws the bristles show a
  * little more. */
-const DRY = [
-  ['vertexShader', '#include <common>', '#include <common>\nattribute vec2 aRim; varying vec2 vRim;'],
-  ['vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvRim = aRim;'],
-  ['fragmentShader', '#include <common>', '#include <common>\nvarying vec2 vRim; float high_ = 0.;'],
-  ['fragmentShader', 'void main() {', 'uniform sampler2D uBrush; uniform vec4 uDry;\nvoid main() {'],
-  ['fragmentShader', '#include <alphamap_fragment>', `{
-  vec2 q = vMapUv, p = q / uDry.xy; vec3 pass = texture2D(uBrush, p).rgb, two = texture2D(uBrush, vec2(p.x + .37, p.y * 1.7 + p.x + .2)).rgb;
-  float torn = smoothstep(.3, .85, texture2D(uBrush, vec2(p.x, q.y < 0. ? .13 : .61)).a);
-  float bite = mix(texture2D(uBrush, vec2(p.x, p.y * .45)).r, two.r, .35), hill = smoothstep(9.5, 24., vRim.x);
+const DRY = {
+  name: 'dry', corner: { more: 'in vec2 aRim; out vec2 vRim;', main: 'vRim = aRim;' }, more: 'in vec2 vRim; uniform sampler2D uBrush; uniform vec4 uDry;',
+  tinted: ({ faded }) => `float high_; {
+  vec2 q = p / uDry.xy; vec3 pass = texture(uBrush, q).rgb, two = texture(uBrush, vec2(q.x + .37, q.y * 1.7 + q.x + .2)).rgb;
+  float torn = smoothstep(.3, .85, texture(uBrush, vec2(q.x, p.y < 0. ? .13 : .61)).a);
+  float bite = mix(texture(uBrush, vec2(q.x, q.y * .45)).r, two.r, .35), hill = smoothstep(9.5, 24., vRim.x);
   float dry = min(1.25 * bite * bite * bite, .05 + uDry.z * torn) + .22 * pass.r * pass.r * (1. - smoothstep(.03, .22, vRim.x));
-  float left = vRim.x - dry - (pass.g - .5) * .05, hair = texture2D(uBrush, vec2(p.x * .2 + .13, p.y)).r + pass.g - .5;
+  float left = vRim.x - dry - (pass.g - .5) * .05, hair = texture(uBrush, vec2(q.x * .2 + .13, q.y)).r + pass.g - .5;
   if (vRim.y < 4.) left = min(left, vRim.y - ${SIZE.mp_end} * smoothstep(.2, .85, hair));
   float w = .5 * fwidth(left) + .015, there = smoothstep(-w, w, left);
-  float body = smoothstep(0., uDry.w, left + (two.g - .5) * .12 + (pass.r - .5) * .3), solid = there * mix(.52, 1., body);
-  #ifdef ALPHA_TO_COVERAGE
-  if (there < .02) discard;
-  #else
-  if (left < 0.) discard;
-  solid = 1.;
-  #endif
-  diffuseColor.rgb *= mix(vec3(.86, .864, .868), vec3(.98 + .04 * two.r), body);
+  float body = smoothstep(0., uDry.w, left + (two.g - .5) * .12 + (pass.r - .5) * .3), solid = ${faded ? '1.' : 'there * mix(.52, 1., body)'};
+  if (${faded ? 'left < 0.' : 'there < .02'}) discard;
+  col *= mix(vec3(.86, .864, .868), vec3(.98 + .04 * two.r), body);
   float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))) + uTurn) - .5;
-  if (solid < .995) diffuseColor.a *= clamp(solid + grain * .22, 0., 1.);
+  if (solid < .995) alpha *= clamp(solid + grain * .22, 0., 1.);
   high_ = mix(.0035, .012, smoothstep(.4, 1.6, vRim.y)) * smoothstep(0., .1, left)
     + (mix(.0012, .0026, hill) * (pass.g + two.g - 1.) + .011 * pass.b) * there;
-}`],
+}`,
   // its streaks and their rims stand out by a hair
-  ['fragmentShader', '#include <clearcoat_normal_fragment_begin>', `{
-  vec3 X = dFdx(-vViewPosition), Y = dFdy(-vViewPosition), A = cross(Y, normal), B = cross(normal, X); float d = dot(X, A);
-  normal = normalize(abs(d) * normal - sign(d) * (dFdx(high_) * A + dFdy(high_) * B));
-}
-#include <clearcoat_normal_fragment_begin>`],
-];
+  bumped: '{ vec3 A = cross(ay, N), B = cross(N, ax); float d = dot(ax, A); N = normalize(abs(d) * N - sign(d) * (dFdx(high_) * A + dFdy(high_) * B)); }',
+};
 /** The finished mesh of what was brushed on S, in its own dress. */
 function paste(S) {
   const mesh = S.mesh(), rim = Float32Array.from({ length: S.n * 2 }, (_, i) => (i % 2 ? S.tip : S.rim)?.[i >> 1] ?? 9);
-  mesh.geometry.setAttribute('aRim', new THREE.BufferAttribute(rim, 2)); mesh.userData.cutout = true; mesh.userData.dress = 'dry';
-  mesh.onBeforeRender = () => {
-    const pair = mesh.userData.pair; if (!pair || pair.dry) return; pair.dry = true;
-    for (const m of [pair.solid, pair.faded]) {
-      const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = () => key() + 'dry';
-      if (!m.transparent) Object.assign(m, { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });      // the canvas stays solid, or the page behind it would shine through at every rim while something moves
-      m.onBeforeCompile = (s, r) => {
-        was(s, r); s.uniforms.uBrush = { value: bristles() };
-        s.uniforms.uDry = { value: new THREE.Vector4(...SIZE.mp_dry_tile, SIZE.mp_dry, SIZE.mp_film) };
-        for (const [part, from, to] of DRY) {
-          if (!s[part].includes(from)) throw new Error('paste: no ' + from); s[part] = s[part].replace(from, () => to);
-        }
-      };
-      m.needsUpdate = true;
-    }
-  };
-  return mesh;
+  mesh.geometry.setAttribute('aRim', new THREE.BufferAttribute(rim, 2)); Object.assign(mesh.userData, { cutout: true, dress: { ...DRY, pictures: { uBrush: bristles() }, numbers: { uDry: [...SIZE.mp_dry_tile, SIZE.mp_dry, SIZE.mp_film] } } }); return mesh;
 }
 
 /** Mastic brushed along a joint. at = the places along it: { v: inches along the stroke, a(t), b(t): [place, direction] of the surface t inches from

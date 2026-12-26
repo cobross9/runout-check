@@ -1,12 +1,12 @@
 // Where the lamp's light is certain. Most points of a picture lie in full light or in full shade, and a dozen looks into the lamp's shadow picture only say so
 // again. So whenever that picture is new, two small ones are made from it, a square for every 8 x 8 of its points: what they call certain comes out exactly as with
-// all the looks (lampShadow in js/surfaces.js); only near a shadow's edge they are still taken.
+// all the looks (lampShadow in js/dots.js); only near a shadow's edge they are still taken.
 import * as THREE from 'three';
 
 const ACROSS = 512, EACH = 8;                                  // their squares, and how many points of the shadow picture lie along one
 const CONE = .5 * .35, WIDE = 26, FIRST = .204;                // as in lampShadow: what counts as in the way, how far it looks (both by the lamp's size), and how far off its first look is at least, of that
 const NEAR = .7;                                               // the numbers for a surface that looks up, to the front or to the left are good for all that lean at most so much another way
-const READ = '/ 60000. - 1.02';                                // the numbers are parts of the way from the lamp to the farthest point, in whole steps, always rounded to the careful side
+const READ = '/ 60000. - 1.02', n = v => v.toFixed(4);                                // the numbers are parts of the way from the lamp to the farthest point, in whole steps, always rounded to the careful side
 
 const small = () => { const t = new THREE.DataTexture(new Uint16Array([65535, 65535, 65535, 65535]), 1, 1, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.needsUpdate = true; return t; };
 /** What the shared shader needs of it, before there is a shadow picture: nothing is certain. */
@@ -17,13 +17,13 @@ export const nothing = () => ({ uSure: { value: small() }, uSureFar: { value: sm
    looks up, one to the front, one to the left. 1 = the lamp shines there, 0 = it does not, -2 = only what touches it can still be in the way, -1 = look closer. */
 export const SURE = `
 uniform highp usampler2D uSure, uSureFar;
-float surely(vec3 p, vec2 slope, float bias) {
-  vec2 at = p.xy * ${ACROSS}., mid = (floor(at) + .5 - at) / (${ACROSS}. * uLamp.xy); ivec2 c = ivec2(at);
-  vec4 q = (vec4(texelFetch(uSure, c, 0)) ${READ}) * uLamp.z; float z = p.z * uLamp.z - bias, lean = length(slope), wide = ${WIDE}. * uLamp.w;
+float surely(vec3 p, vec2 slope, float lean, float bias) {      // lean = how long slope is
+  vec2 at = p.xy * ${ACROSS}., mid = (floor(at) + .5 - at) / (${ACROSS}. * uLamp.xy), a = slope - uSides.xy, b = slope - uSides.zw, d = slope - uSideLeft; ivec2 c = ivec2(at);
+  vec4 q = (vec4(texelFetch(uSure, c, 0)) ${READ}) * uLamp.z, off = vec4(lean * lean, dot(a, a), dot(b, b), dot(d, d)); float z = p.z * uLamp.z - bias, wide = ${WIDE}. * uLamp.w;      // off: how far from each of the four, squared
   if (z - q.w - uLamp.z > lean * wide) return 0.;
-  if (z + q.x + lean * .09 + max(0., lean - 2.) * wide < 0. || distance(slope, uSides.xy) < .012 && z + q.y + dot(uSides.xy, mid) < 0. || distance(slope, uSides.zw) < .012 && z + q.z + dot(uSides.zw, mid) < 0.) return 1.;
-  vec4 far_ = (vec4(texelFetch(uSureFar, c, 0)) ${READ}) * uLamp.z, off = vec4(lean, distance(slope, uSides.xy), distance(slope, uSides.zw), distance(slope, uSideLeft)); float over = 9.;
-  if (off.x < ${NEAR}) over = far_.x; else if (off.y < ${NEAR}) over = far_.y + dot(uSides.xy, mid); else if (off.z < ${NEAR}) over = far_.z + dot(uSides.zw, mid); else if (off.w < ${NEAR}) over = far_.w + dot(uSideLeft, mid);
+  if (z + q.x + lean * .09 + max(0., lean - 2.) * wide < 0. || off.y < .000144 && z + q.y + dot(uSides.xy, mid) < 0. || off.z < .000144 && z + q.z + dot(uSides.zw, mid) < 0.) return 1.;
+  vec4 far_ = (vec4(texelFetch(uSureFar, c, 0)) ${READ}) * uLamp.z; float over = 9.;
+  if (off.x < ${n(NEAR * NEAR)}) over = far_.x; else if (off.y < ${n(NEAR * NEAR)}) over = far_.y + dot(uSides.xy, mid); else if (off.z < ${n(NEAR * NEAR)}) over = far_.z + dot(uSides.zw, mid); else if (off.w < ${n(NEAR * NEAR)}) over = far_.w + dot(uSideLeft, mid);
   return z + over < 0. ? -2. : -1.;
 }`;
 

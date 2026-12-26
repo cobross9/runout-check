@@ -2,7 +2,6 @@
 // Sizes come from 3d/sheets/attic-floor.json (fg..., edge..., stray...): each number in SIZE carries its name from there.
 import * as THREE from 'three';
 import { Thing } from '../things.js';
-import { PICTURE } from '../surfaces.js';
 import { SUN, Shape, clamp, deckBox, dice, hills, mix, picture, soft, tone } from './framing.js';
 import { TUFTS } from './tufts.js';
 import { Wool } from './wool.js';
@@ -62,56 +61,24 @@ const PATCH = Array.from({ length: 16 }, (_, n) => {
 }).flat();
 
 /**
- * Dresses the tufts as wool; the bed itself is made in wool.js. Some things of it the shared surfaces do not know, so they are added to this mesh's own two materials when it is first drawn:
+ * Dresses the tufts as wool; the bed itself is made in wool.js. Some things of it the shared surfaces do not know, so they are laid over their program (js/dots.js says what the names mean):
  * - its picture is light, not color: what the lamp and what the attic throw on every fiber was worked out with real fibers, so no bump picture is needed;
  *   how much the ground there leans toward the lamp comes on top of that.
  * - what is clear in a tuft's picture is not drawn. Partly covered points of the screen make that soft: a hard outline looks like torn paper.
  */
-function wear(mesh, color) {
-  const lamp = THREE.ShaderChunk.lights_physical_pars_fragment
-    .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', `bool lamp_ = dot( directLight.direction, normalize( ( viewMatrix * vec4( uPool.xyz - vAt, 0. ) ).xyz ) ) > .9999;      // the other light goes where the eye goes
-  float dotNL = ( .62 * dot( nrm_, directLight.direction ) + .19 ) / .81; dotNL = max( 0., dotNL ) * ( lamp_ ? ${n(BRIGHT[0])} : ${n(BRIGHT[1])} ); all_ += dotNL * dot( directLight.color, vec3( .3183 * .2126, .3183 * .7152, .3183 * .0722 ) );
-  dotNL *= lamp_ ? pow( light_ / ${n(MIDDLE[0])}, ${n(KEEN[0])} ) : pow( attic_ / ${n(MIDDLE[1])}, ${n(KEEN[1])} );`)
-    .replace('reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;', '');
-  const up = 'viewMatrix[ 1 ].xyz';
-  const sky = THREE.ShaderChunk.lights_fragment_maps.replace('getIBLIrradiance( geometryNormal )', `getIBLIrradiance( normalize( nrm_ + 3. * ${up} ) )`);
-  const changes = [
-    ['#include <lights_physical_pars_fragment>', lamp], ['#include <lights_fragment_maps>', sky],
-    [PICTURE, `
-  { vec4 c = texture2D(map, vMapUv, vMapUv.y > 1. ? 1.2 : 0.); nrm_ = normalize(vNormal); light_ = vMapUv.x > 1. ? c.b : c.r; attic_ = c.g; cut_ = c.a; }`],
-    ['#include <alphatest_fragment>', 'cut_ = smoothstep(.05, .95, cut_);\n#ifdef ALPHA_TO_COVERAGE\nif (cut_ < .1) discard; diffuseColor.a *= cut_;\n#else\nif (cut_ < .5) discard;\n#endif\n'],      // apart from how far it is faded
-    ['#define FACES (dot(geometryNormal, directLight.direction) > 0.)', '#define FACES true'],      // light goes through a tuft
-    // a tuft beside the bed is not shaded by it: that is only the mesh the bed is drawn on
-    ['skyHere = min(baked, soft);', 'skyHere = mix(1., min(baked, max(soft, .6)), .6);'],
-    // and white wool evens out the lamp's warm color. sky_ = how much of the attic's light the shared surface gives, one number instead of three:
-    // it has a lower limit for each color, and where only one of them is reached, flat patches with sharp outlines would show
-    ['vec3 totalDiffuse =', `float sky_ = reflectedLight.indirectDiffuse.g / max(1e-4, diffuseColor.g);
-  reflectedLight.indirectDiffuse = diffuseColor.rgb * sky_ * vec3(1.02, 1.05, .93) * ${n(BRIGHT[1])} * pow(attic_ / ${n(MIDDLE[1])}, ${n(KEEN[1])});
-  reflectedLight.directDiffuse *= vec3(1., 1.068, 1.095);
-  { float k = 1. / (1. + ${n(GLARE[1])} * max(0., all_ + sky_ * ${n(BRIGHT[1])} - ${n(GLARE[0])})); reflectedLight.directDiffuse *= k; reflectedLight.indirectDiffuse *= k; }      // close to the lamp it does not burn out: an eye gets used to white
-  normal = normalize(vViewPosition);      // the shared surface gives what is faded a light rim: on wool that would be bright spots on every crest
-  vec3 totalDiffuse =`],
-    ['#include <common>', '#include <common>\nfloat light_ = 1., attic_ = 1., all_ = 0., cut_ = 1.; vec3 nrm_;'],
-  ];
-  mesh.userData.picture = color; mesh.userData.cutout = true;
-  mesh.userData.shadeless = true;                                                             // it throws no hard shadows
-  mesh.onBeforeRender = () => {
-    const pair = mesh.userData.pair; if (!pair || pair.wool) return; pair.wool = true;
-    for (const m of [pair.solid, pair.faded]) {
-      const was = m.onBeforeCompile, key = m.customProgramCacheKey;
-      m.customProgramCacheKey = () => key() + 'wool';
-      if (!m.transparent) Object.assign(m, { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });      // the canvas stays solid, or the page behind it would shine through at every rim while something moves
-      m.onBeforeCompile = (s, r) => {
-        was(s, r);
-        for (const [from, to] of changes) {
-          if (!s.fragmentShader.includes(from)) throw new Error('wool: no ' + from); s.fragmentShader = s.fragmentShader.replaceAll(from, () => to);
-        }
-      };
-      m.needsUpdate = true;
-    }
-  };
-  return mesh;
-}
+const WOOL = {
+  name: 'wool', gleams: false, faces: 'true', skyward: 'N0 + vec3(0., 3., 0.)',      // light goes through a tuft
+  picture: ({ faded }) => `float light_, attic_, all_ = 0.; { vec2 q = p / vec2(${ATLAS.map(n)}); vec4 c = texture(uPicture, q, q.y > 1. ? 1.2 : 0.); light_ = q.x > 1. ? c.b : c.r; attic_ = c.g; c.a = smoothstep(.05, .95, c.a); ${faded ? 'if (c.a < .5) discard;' : 'if (c.a < .1) discard; alpha *= c.a;'} }`,
+  fall: first => { const i = first ? 0 : 1; return `float nl = max(0., (.62 * dot(N0, ${first ? 'L' : 'L2'}) + .19) / .81) * ${n(BRIGHT[i])}; all_ += nl * dot(light, vec3(.3183 * .2126, .3183 * .7152, .3183 * .0722)); nl *= pow(${first ? 'light_' : 'attic_'} / ${n(MIDDLE[i])}, ${n(KEEN[i])});`; },
+  // a tuft beside the bed is not shaded by it: that is only the mesh the bed is drawn on
+  sky: 'sky = mix(1., min(uState.z > 0. ? mix(baked, pow(max(baked, 1e-3), .55), uState.z) : baked, max(soft, .6)), .6);',
+  // and white wool evens out the lamp's warm color. sky_ = how much of the attic's light the shared surface gives, one number instead of three:
+  // it has a lower limit for each color, and where only one of them is reached, flat patches with sharp outlines would show
+  total: `{ float sky_ = ambient.g / max(1e-4, col.g); ambient = col * sky_ * vec3(1.02, 1.05, .93) * ${n(BRIGHT[1])} * pow(attic_ / ${n(MIDDLE[1])}, ${n(KEEN[1])}); direct *= vec3(1., 1.068, 1.095);
+    sky_ = 1. / (1. + ${n(GLARE[1])} * max(0., all_ + sky_ * ${n(BRIGHT[1])} - ${n(GLARE[0])})); direct *= sky_; ambient *= sky_; }      // close to the lamp it does not burn out: an eye gets used to white
+  nv0 = 1.;      // the shared surface gives what is faded a light rim: on wool that would be bright spots on every crest`,
+};
+const wear = (mesh, picture) => { Object.assign(mesh.userData, { picture, cutout: true, shadeless: true, dress: WOOL }); return mesh; };      // shadeless: it throws no hard shadows
 
 export function insulation(world, L, app) {
   const F = L.floor, P = L.piece || { x: F.x, z: F.z }, D = deckBox(L), floor = world.by.floor || world.add(new Thing({ id: 'floor' }));

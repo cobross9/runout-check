@@ -230,53 +230,31 @@ function fibers() {
 }
 
 /**
- * Lays that picture and the fibers over the plywood when it is first drawn; the shared surface does the rest. Only what looks up gets them, not the cut edges.
+ * Lays that picture and the fibers over the plywood; the program all surfaces share does the rest (js/dots.js says what the names mean). Only what looks up gets them, not the cut edges.
  * Old plywood's late wood stands in bold red-brown bands: the shared picture has them pale, so they are made deeper here.
  */
-function usedWood(mesh, used, fiber) {
-  const changes = [
-    ['void main() {', 'uniform sampler2D uUsed, uFiber; uniform vec4 uDeck;\nvoid main() {'],
-    ['start_();', `start_();
-  float up_ = transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y, top_ = step(.6, up_) * step(-.3, vAt.y), flat_ = mix(1., smoothstep(.9, .995, up_), top_);
-  float near_ = top_ * (1. - smoothstep(24., 120., length(vViewPosition)));
-  vec4 used_ = texture2D(uUsed, (vAt.xz - uDeck.xy) * uDeck.zw) * top_;
-  vec4 fiber_ = vec4(.5); { vec2 a_ = dFdx(vMapUv), b_ = dFdy(vMapUv); if (top_ > 0.) fiber_ = .62 * textureGrad(uFiber, vMapUv * 12., a_ * 12., b_ * 12.) + .38 * textureGrad(uFiber, vMapUv * 8.7 + .37, a_ * 8.7, b_ * 8.7); }`],
-    ['diffuseColor.rgb *= vTint.rgb * vTint.rgb;', `diffuseColor.rgb *= vTint.rgb * vTint.rgb;
+const USED = {
+  more: 'uniform sampler2D uUsed, uFiber; uniform vec4 uDeck;',
+  // flat_: no bumps on the broken edge: there they would look like the teeth of a zipper
+  tinted: `float top_ = step(.6, N0.y) * step(-.3, vAt.y), near_ = top_ * (1. - smoothstep(24., 120., far)); flat_ = mix(1., smoothstep(.9, .995, N0.y), top_);
+  vec4 used_ = texture(uUsed, (vAt.xz - uDeck.xy) * uDeck.zw) * top_, fiber_ = vec4(.5);
+  { vec2 a_ = dFdx(uvM), b_ = dFdy(uvM); if (top_ > 0.) fiber_ = .62 * textureGrad(uFiber, uvM * 12., a_ * 12., b_ * 12.) + .38 * textureGrad(uFiber, uvM * 8.7 + .37, a_ * 8.7, b_ * 8.7); }
   {
     // deeper and redder bands, single fibers near the eye
-    float band_ = clamp(dot(map_, vec3(.25, .5, .25)), .4, 1.25);
-    diffuseColor.rgb *= mix(vec3(1.), pow(vec3(band_), vec3(.75, 1.35, 1.9)), top_) * (1. + .8 * near_ * (fiber_.r - .5)) * (1. + .55 * (.35 * top_ + .65 * near_) * (fiber_.g - .5));
+    float band_ = clamp(dot(tone, vec3(.25, .5, .25)), .4, 1.25);
+    col *= mix(vec3(1.), pow(vec3(band_), vec3(.75, 1.35, 1.9)), top_) * (1. + .8 * near_ * (fiber_.r - .5)) * (1. + .55 * (.35 * top_ + .65 * near_) * (fiber_.g - .5));
     // gray with age, dark where feet and knees rubbed dirt in, and dust over all of it
-    float lum_ = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
-    diffuseColor.rgb = mix(diffuseColor.rgb, lum_ * vec3(1.14, .985, .78), .8 * (1. - top_));      // the cut sides: dull tan and brown, whatever band of the picture lies there
-    float grit_ = texture2D(uDirt, vAt.xz * .13 + .21).g;
-    diffuseColor.rgb = mix(diffuseColor.rgb, lum_ * vec3(1.03, 1., .93), .24 + .40 * used_.a) * (1. - .42 * used_.a) * (1. - vec3(.25, .28, .28) * top_);
-    diffuseColor.rgb *= 1. - used_.g * vec3(.68, .70, .70);
-    diffuseColor.rgb = mix(diffuseColor.rgb, uDust * vec3(.75, .765, .83), clamp(1.3 * used_.r * (.40 + 1.2 * grit_) * (1.15 - .3 * band_), 0., .82));
-  }`],
-    // what stands or lies on it takes the sky and some of the lamp away; the white wool beside its cut sides throws light on them,
-    // and gives some back to the boards where the equipment shades them
-    ['skyHere = min(baked, soft);', `skyHere = min(baked, soft);
-  skyHere = max(mix(skyHere, 1., .55 * smoothstep(.2, .7, skyHere)) * (1. - .36 * used_.b - .38 * used_.b * used_.b * used_.b), .7 * (1. - top_));`],
-    ['normalScale * mix(1., .25,', 'normalScale * flat_ * mix(1., .25,'],                       // no bumps on the broken edge: there they would look like the teeth of a zipper
-    ['vec3 totalDiffuse =', 'reflectedLight.directDiffuse *= 1. - .72 * used_.b;\n  vec3 totalDiffuse ='],
-  ];
-  mesh.onBeforeRender = () => {
-    const pair = mesh.userData.pair; if (!pair || pair.used) return; pair.used = true;
-    const own = { uUsed: { value: used.map }, uFiber: { value: fiber }, uDeck: { value: new THREE.Vector4(used.x, used.z, 1 / used.wide, 1 / used.long) } };
-    for (const m of [pair.solid, pair.faded]) {
-      const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = () => key() + 'used';
-      m.onBeforeCompile = (s, r) => {
-        was(s, r); Object.assign(s.uniforms, own);
-        for (const [from, to] of changes) {
-          if (!s.fragmentShader.includes(from)) throw new Error('deck: no ' + from); s.fragmentShader = s.fragmentShader.replaceAll(from, () => to);
-        }
-      };
-      m.needsUpdate = true;
-    }
-  };
-  return mesh;
-}
+    float lum_ = dot(col, vec3(.2126, .7152, .0722)), grit_ = texture(uDirt, vAt.xz * .13 + .21).g;
+    col = mix(col, lum_ * vec3(1.14, .985, .78), .8 * (1. - top_));      // the cut sides: dull tan and brown, whatever band of the picture lies there
+    col = mix(col, lum_ * vec3(1.03, 1., .93), .24 + .40 * used_.a) * (1. - .42 * used_.a) * (1. - vec3(.25, .28, .28) * top_);
+    col *= 1. - used_.g * vec3(.68, .70, .70);
+    col = mix(col, uDust * vec3(.75, .765, .83), clamp(1.3 * used_.r * (.40 + 1.2 * grit_) * (1.15 - .3 * band_), 0., .82));
+  }`,
+  // what stands or lies on it takes the sky and some of the lamp away; the white wool beside its cut sides throws light on them, and gives some back to the boards where the equipment shades them
+  sky: 'sky = max(mix(sky, 1., .55 * smoothstep(.2, .7, sky)) * (1. - .36 * used_.b - .38 * used_.b * used_.b * used_.b), .7 * (1. - top_));',
+  total: 'direct *= 1. - .72 * used_.b;',
+};
+const usedWood = (mesh, used, fiber) => { mesh.userData.dress = { name: 'used', ...USED, pictures: { uUsed: used.map, uFiber: fiber }, numbers: { uDeck: [used.x, used.z, 1 / used.wide, 1 / used.long] } }; return mesh; };
 
 /**
  * The deck: four pieces of plywood. It lies on the frame, so the sheets are never higher than y = 0 where something stands on them; they sag a hair between

@@ -7,7 +7,7 @@ const TIP = 44;                      // points of the screen a fingertip needs; 
 const RINGS = [6, 12, 18];           // how far round the finger such a part is looked for
 const PACK = 384;                    // corners in one pack of 128 triangles
 
-/** Toward its edge the piece of floor fades into the page, and so does all that stands there (js/surfaces.js). From about half way on it is not there for a finger, a name or the view. */
+/** Toward its edge the piece of floor fades into the page, and so does all that stands there (js/dots.js). From about half way on it is not there for a finger, a name or the view. */
 export const faded = (e, x, z) => !!e && ((x - e[0]) / e[2]) ** 4 + ((z - e[1]) / e[3]) ** 4 > .6;
 
 export class Picker {
