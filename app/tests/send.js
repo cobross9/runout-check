@@ -205,6 +205,17 @@ const STORIES = {
     // a photo of a new part that's added later is new to send
     await own(a, 'Float switch'); a.is(await a.p.evaluate(() => { RC.app.draw(); return document.querySelector('.send').className; }), 'send', 'the button at the top without that line'); await a.p.evaluate(() => { const c = RC.app.call; RC.app.change(() => RC.call.addLine(c, c.os[0], { n: 'Float switch', p: '', k: '', s: 0 })); }); await a.p.locator('.send').tap(); a.is(await rows(a), { Options: 'Float switch', 'Your photos': 'Float switch' }, 'what’s new to send'); await o.pic(a, 'your photos');
   },
+  // heating or cooling, once it's tapped, goes along to the iPad and stays that way there. It's never asked, and by itself it's nothing new to send
+  async 'the switch goes along'(a, b, o) {
+    const on = h => h.p.evaluate(() => document.querySelector('.page .which:not(.tight) [aria-pressed="true"]').innerText), at = async h => { await go(h, '#/check/1'); await wait(h, () => !RC.nav.moving() && document.querySelector('.p-check')); return on(h); }, turn = async (h, t) => { await at(h); await h.p.locator('.page .which button', { hasText: t }).tap(); h.is(await on(h), t, 'the switch after a tap'); await go(h, '#/call'); };
+    await typed(a); a.is(await at(a), 'Cooling', 'the side for No cooling'); await turn(a, 'Heating'); await pick(b, await send(a)); await b.big('Use it'); b.is(await at(b), 'Heating', 'the side on the iPad'); await b.has('Flame sensor', 'Gas input'); await b.not('Temperature split');
+    await b.p.evaluate(() => RC.store.waiting()); await again(b); b.is(await at(b), 'Heating', 'the side after opening the iPad again'); await go(b, '#/call');
+    // only the switch was tapped on the phone: nothing to send for
+    await turn(a, 'Cooling'); await a.has('Sent'); a.is(await a.p.evaluate(() => document.querySelector('.send').className), 'send', 'the button at the top'); await a.p.evaluate(() => RC.app.change(c => { c.sys[0].v.head = '340'; })); await a.tap('Send'); a.is(await rows(a), { Readings: 'Pressures, 1 number' }, 'what’s new to send'); await a.big('Send it'); await a.big('Done');
+    await pick(b, await last(a)); b.is(await rows(b), { Readings: 'Pressures, 1 number' }, 'what’s new'); await b.big('Add what’s new'); await b.page('#/call'); b.is(await at(b), 'Cooling', 'the side it was tapped to on the phone since'); await go(b, '#/call');
+    // tapped on both since then: the iPad keeps its own, and doesn't ask
+    await turn(a, 'Heating'); await a.p.evaluate(() => RC.app.change(c => { c.sys[0].v.head = '341'; })); await turn(b, 'Heating'); await turn(b, 'Cooling'); await a.tap('Send'); await a.big('Send it'); await a.big('Done'); await pick(b, await last(a)); await b.not('match'); await b.big('Add what’s new'); await b.page('#/call'); b.is([await at(b), await b.p.evaluate(() => RC.app.call.sys[0].v.head)], ['Cooling', '341'], 'the side on the iPad, and the number that came');
+  },
   async 'a name in other letters'(a, b, o) {
     await typed(a, { name: '测试 Łukasz 🙂', addr: '12 Próbna St' }); const f = await send(a); if (KEEP) fs.writeFileSync(path.join(KEEP, 'other-letters.pdf'), f.buffer); if (!f.buffer.includes('/DCTDecode')) throw new Error('its name isn’t a picture on the page'); await pick(b, f); await b.has('测试 Łukasz 🙂', '12 Próbna St'); await b.big('Use it'); b.is(await things(b), await things(a), 'the call');
   },

@@ -55,6 +55,14 @@ const CAMERA = {
     await h.has('I couldn’t find the model', 'Show me where it is', 'Another photo', 'Type it'); await o.pic('stopped'); const [x, y, w, hi] = await inBox(h); h.is([x >= 0, x + w <= 100, Math.abs(y + hi / 2 - guide * 100) < 6, w > 40], [true, true, true, true], `the box, ${[x, y, w, hi]}, being where the plate was held`); h.is(await h.p.evaluate(() => { const i = document.querySelector('.whole img'); return i.naturalWidth > 600; }), true, 'the photo');
     h.is((await h.call()).sys[0].units, {}, 'the units');
   }],
+  'from a photo, with the camera on': ['wall', async (h, o) => {
+    // the scan page has both ways out: a photo that's there already, or typing it. Without a pick the camera goes on
+    const phone = await h.p.evaluate(() => RC.store.phone()), key = phone ? '1.any' : '1.out', scan = async () => { if (phone) await h.big('Scan a plate'); else await h.tap('Scan plate'); await h.page('#/scan/' + key, 'Fit the plate in the box'); await h.p.waitForFunction(() => RC.camera.at.on); }; await scan(); await h.has('From a photo', 'Type it');
+    const w = h.p.waitForEvent('filechooser'); await h.tap('From a photo'); await w; await h.p.waitForTimeout(300); await h.page('#/scan/' + key); h.is(await h.p.evaluate(() => RC.camera.at.on), true, 'the camera while nothing is picked'); await o.pic('scan page');
+    await photo(h, await o.plate('condenser')); await got(h); await h.page('#/read/' + key, 'Lennox ML14XC1-036'); h.is(await off(h), true, 'the camera being off'); h.is((await h.call()).sys[0].units, {}, 'the units before Use it'); await h.big('Use it'); await h.page('#/call'); h.is((await unit(h, 'out')).model, 'ML14XC1-036-230A02', 'its model');
+    // Type it from there, and Back from that goes where the scan page was opened from
+    await h.tap('Gas furnace'); await h.tap('Scan plate'); await h.p.waitForFunction(() => RC.camera.at.on); await h.tap('Type it'); await h.page('#/plate/1.in'); h.is(await off(h), true, 'the camera being off');
+  }],
   'Back, and out of sight, turn the camera off': ['wall', async h => {
     await h.tap('Condenser'); await h.tap('Scan plate'); await h.p.waitForFunction(() => RC.camera.at.on);
     const see = v => h.p.evaluate(v => { Object.defineProperty(document, 'hidden', { value: !v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
