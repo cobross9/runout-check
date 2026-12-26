@@ -1,6 +1,7 @@
 // The live camera on Scan plate. The same looks, limits and agreement as the live app's own scan (src/label/09-live-scan.js, v205): every
 // 150 ms the part inside the box is looked at, small. When it was steady for three looks and is sharp, that frame is read, and a value
-// counts once two reads agree on it. Nothing leaves the device. The camera goes off with its page, and while the app is out of sight.
+// counts once two reads agree on it. After about 20 seconds without a model it stops, and hands over a photo to draw a box on. Nothing
+// leaves the device. The camera goes off with its page, and while the app is out of sight.
 (RC => {
   const EVERY = 150, STEADY = 3, MOTION = .04, SHARP = .3, RANGE = 40, SMALL = 640, FAILS = 3;
   // with the model settled, how many more reads the serial gets before it goes on without one
@@ -11,11 +12,11 @@
   let run = null;
   const show = o => { if (Object.keys(o).some(k => at[k] !== o[k])) { Object.assign(at, o); RC.app.draw(); } };
 
-  // ---- on and off. video and box are the page's own; o: { brands, done(rep), lost(why) }
+  // ---- on and off. video and box are the page's own; o: { brands, done(rep), lost(why), tired({ src, box }) }
   const start = async (video, box, o) => {
     if (document.hidden || run && run.video === video) return;
     stop();
-    const r = run = { video, box, o, steady: 0, past: null, peaks: [], fails: 0, after: 0, busy: false, over: false, T: tally() };
+    const r = run = { video, box, o, steady: 0, past: null, peaks: [], fails: 0, after: 0, busy: false, over: false, seen: 0, spent: 0, T: tally() };
     show({ on: false, says: 'Starting the camera', why: '', taking: false, light: false, canLight: false });
     let s;
     try {
@@ -33,6 +34,8 @@
     if (run !== r) return;
     r.timer = setInterval(() => look(r), EVERY);
     show({ on: true, says: 'Hold still', canLight: !!can.torch });
+    // the engine starts while the plate is still being aimed at. Without it there's no use going on
+    RC.reader.wake().catch(e => { if (run === r && !r.over && e && e.code === 'load') gone(r, 'load'); });
   };
   const stop = () => {
     const r = run; run = null; if (!r) return;
@@ -41,6 +44,7 @@
     r.video.srcObject = null; r.T.reads.forEach(R => drop(R));
     Object.assign(at, { on: false, says: '', why: '', taking: false, light: false, canLight: false });
   };
+  const gone = (r, why) => { const lost = r.o.lost; stop(); lost(why); };
   const drop = (R, keep) => { RC.reader.free(R.rep, keep); if (R.src) R.src.width = R.src.height = 0; };
 
   // ---- one small look: its contrast (range), how crisp its sharpest edges are against that (sharp), and how much it changed since the
@@ -74,7 +78,10 @@
     let L; try { L = glance(r, g); } catch (e) { return; }
     r.steady = L.motion < MOTION ? r.steady + 1 : 0;
     // sharp: past the floor, and near the sharpest of the last two seconds, so a camera that's still finding its focus waits for it
-    const now = performance.now(); r.peaks = r.peaks.filter(p => now - p[0] < 2000); r.peaks.push([now, L.sharp]);
+    const now = performance.now(), took = now - (r.seen || now); r.seen = now; r.peaks = r.peaks.filter(p => now - p[0] < 2000); r.peaks.push([now, L.sharp]);
+    // how long it has been at it: held still on something, or reading. Walking up to the plate doesn't count, nor does starting the engine
+    if (RC.reader.on() && (r.busy || r.steady)) r.spent += took;
+    if (r.spent > RC.reader.limit) return enough(r);
     const sharp = L.sharp >= Math.max(SHARP, .8 * Math.max(...r.peaks.map(p => p[1])));
     if (r.busy) return;
     if (r.steady >= STEADY && sharp && L.range >= RANGE) return frame(r, g);
@@ -96,7 +103,7 @@
     catch (e) {
       drop(R); if (run !== r || r.over) return;
       // no signal the first time, or an engine that won't start: no use going on
-      if (e && e.code === 'load' || ++r.fails >= FAILS) { const lost = r.o.lost; stop(); return lost(e && e.code === 'load' ? 'load' : ''); }
+      if (e && e.code === 'load' || ++r.fails >= FAILS) return gone(r, e && e.code === 'load' ? 'load' : '');
       r.busy = false; return;
     }
     if (run !== r || r.over) return drop(R);
@@ -135,10 +142,12 @@
     T.reads = [];
     return RC.reader.over(base.rep, got, signal);
   };
+  // time's up. With the model settled it goes on with that, else with a photo of what's in front of it now
+  const enough = async r => { if (settled(r.T, 'model')) return finish(r); const tired = r.o.tired, x = await photo(); if (x) tired(x); };
   const finish = async r => {
     r.over = true; clearInterval(r.timer); r.video.pause(); show({ says: 'Got it' });
     const ctl = r.ctl = new AbortController(); let rep;
-    try { rep = await result(r.T, ctl.signal); } catch (e) { if (run !== r) return; const lost = r.o.lost; stop(); return lost(''); }
+    try { rep = await result(r.T, ctl.signal); } catch (e) { return run === r && gone(r, ''); }
     if (run !== r) return RC.reader.free(rep);
     const done = r.o.done; stop(); done(rep);
   };
@@ -154,13 +163,15 @@
   const photo = async () => {
     const r = run; if (!r || !at.on || r.over) return null;
     r.over = true; clearInterval(r.timer); if (r.ctl) r.ctl.abort(); show({ says: 'Hold still', taking: true });
-    let src = null;
+    let src = null; const g = region(r), w = r.video.videoWidth, h = r.video.videoHeight;
     try { const b = await Promise.race([still(r.track), wait(4000)]); if (b && b.size) src = await RC.reader.open(b); } catch (e) { /* the picture on the screen, then */ }
     if (run !== r) return null;
     if (!src) { const v = r.video; src = document.createElement('canvas'); src.width = v.videoWidth; src.height = v.videoHeight; src.getContext('2d').drawImage(v, 0, 0); }
     let had = null; if (settled(r.T, 'model')) try { had = await result(r.T); } catch (e) { /* the photo alone, then */ }
     if (run !== r) return null;
-    stop(); return { src, had };
+    // where the box on the screen is in that photo. A still can show more than the video did: more above and below, or on the sides
+    const k = Math.min(src.width / w, src.height / h), ox = (src.width - w * k) / 2, oy = (src.height - h * k) / 2, part = (v, of) => Math.max(0, Math.min(1, v / of));
+    stop(); return { src, had, box: g && [part(ox + g.x * k, src.width), part(oy + g.y * k, src.height), part(ox + (g.x + g.w) * k, src.width), part(oy + (g.y + g.h) * k, src.height)] };
   };
   const light = async () => { const r = run, on = !at.light; if (!r || !at.canLight) return; try { await r.track.applyConstraints({ advanced: [{ torch: on }] }); if (run === r) show({ light: on }); } catch (e) { /* it stays the way it is */ } };
 

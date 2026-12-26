@@ -27,6 +27,17 @@ exports.page = p => {
     .w{font-weight:700;font-size:${Math.round(w * z * .036)}px;letter-spacing:.06em;margin-bottom:.35em}.r{display:flex;gap:1.6em;font-size:${Math.round(w * z * .0235)}px;line-height:1.75;white-space:nowrap}.r i{font-style:normal}.r b{font-weight:600}.big{font-size:${Math.round(w * z * .034)}px;font-weight:700}.big i{display:inline-block;min-width:6.4em}hr{border:0;border-top:3px solid;opacity:.6;margin:.5em 0}
     small{display:block;font-size:${Math.round(w * z * .017)}px;margin-top:.8em}</style>${p.none ? '' : `<div class="pl"><div class="w">${p.word || ''}</div>${p.rows.map(line).join('')}<small>MADE UP FOR TESTING. NOT A REAL UNIT.</small></div>`}`;
 };
+// a dark, grainy photo of one. light: how much of the light is left, noise: how strong the grain is. Some of these an engine never gets through
+exports.grainy = async (browser, jpeg, light, noise) => {
+  const pg = await browser.newPage();
+  try {
+    return Buffer.from(await pg.evaluate(async ([d, light, noise]) => {
+      const im = new Image(); im.src = 'data:image/jpeg;base64,' + d; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const q = x.getImageData(0, 0, c.width, c.height), a = q.data; let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296, g = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.73;
+      for (let i = 0; i < a.length; i += 4) { const n = g() * noise; for (let k = 0; k < 3; k++) a[i + k] = a[i + k] * light + 14 + n + g() * noise * .4; } x.putImageData(q, 0, 0); return c.toDataURL('image/jpeg', .85).split(',')[1];
+    }, [jpeg.toString('base64'), light, noise]), 'base64');
+  } finally { await pg.close(); }
+};
 exports.draw = async (browser, p) => {
   const pg = await browser.newPage({ viewport: { width: p.w || 1600, height: p.h || 1200 }, deviceScaleFactor: 1 });
   try { await pg.setContent(exports.page(p)); if (p.blur) await pg.addStyleTag({ content: `body{filter:blur(${p.blur}px)}` }); return await pg.screenshot({ type: 'jpeg', quality: p.quality || 88 }); } finally { await pg.close(); }

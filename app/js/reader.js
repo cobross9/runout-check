@@ -1,6 +1,7 @@
 // The plate reader. The reading itself is the live app's own js/label.js, loaded from where it is and not changed. This file:
 //   - tells it what this app knows (the same patterns, families, model numbers and serial rules as the live app: tests/plates.js)
 //   - starts its engine (vendor/tesseract) from this app's own offline copies
+//   - stops a reading that takes too long, and never takes a line with volts, phase or hertz for a serial
 //   - works out where on the plate the lines are that it read, so the close-up can ring them
 // Nothing leaves the device.
 (RC => {
@@ -46,7 +47,7 @@
     self.addEventListener('message', take);
     self.fetch = async u => { const f = await files, w = /\\.wasm/.test(u && u.url || u); return new Response(w ? f.wasm : f.letters, { headers: { 'content-type': w ? 'application/wasm' : 'application/octet-stream' } }); };
   })();\n`;
-  let engine = null;
+  let engine = null, on = false; const starts = []; // on: from the moment it has started until js/label.js lets it go
   const load = () => engine = engine || (async () => {
     if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = V + 'tesseract.min.js'; s.onload = ok; s.onerror = () => { s.remove(); no({ code: 'load' }); }; document.head.append(s); });
     const make = Tesseract.createWorker;
@@ -55,26 +56,46 @@
       const core = o.corePath.split('/').pop(), [runs, js, wasm, letters] = await Promise.all([grab('worker.min.js', 'text'), grab(core, 'text'), grab(core.replace(/js$/, 'wasm'), 'arrayBuffer'), grab('eng.traineddata.gz', 'arrayBuffer')]);
       const at = URL.createObjectURL(new Blob([LEAD, js, '\n', runs], { type: 'text/javascript' })), Real = window.Worker; let made;
       try { window.Worker = function (u) { const w = new Real(u); w.postMessage({ rc2: { wasm, letters } }, [wasm, letters]); return w; }; made = make(lang, mode, { ...o, workerPath: at, corePath: 'core.js' }); } finally { window.Worker = Real; }
-      try { return await made; } finally { URL.revokeObjectURL(at); }
+      try { const w = await made, end = w.terminate; w.terminate = (...a) => { on = false; return end.apply(w, a); }; on = true; starts.splice(0).forEach(f => f()); return w; } finally { URL.revokeObjectURL(at); }
     };
   })().catch(e => { engine = null; throw e; });
 
-  // ---- one reading. Every whole look at the plate is kept beside it, because js/label.js says what it read and not where. They go one
-  // after the other: the looks of two at once would get mixed up. One that isn't wanted any more is stopped with its signal.
-  let line = Promise.resolve();
-  const read = (src, box, o) => { const p = line.then(() => { if (o && o.signal && o.signal.aborted) throw { code: 'cancelled' }; return one(src, box, o); }); line = p.catch(() => {}); return p; };
-  const one = async (src, box, o) => {
-    await load();
-    const looks = []; let rep;
-    RCLabel.hook(async (cv, how, run) => { const w = cv.width, r = await run(); if (how.startsWith(RCLabel.P.psm + '|')) looks.push({ cv, w, r }); return r; });
-    try { rep = await RCLabel.read(src, box, o); } finally { RCLabel.hook(null); }
-    rep.from = { src, box }; rep.tk = wordsOf(rep, looks); rep.spots = where(rep);
-    if (!o || o.words !== 'live') await amps(rep, o && o.signal);
-    return rep;
+  // ---- how long a reading may take. A dark, grainy photo can keep the engine busy for minutes, so it's stopped after 20 seconds: it
+  // throws { code: 'slow' }. They're counted from when the engine is on, because starting it isn't the photo's fault. asked: the signal of
+  // whoever wants the reading, who can stop it sooner
+  const clock = asked => {
+    const ctl = new AbortController(), halt = () => ctl.abort(); let t = 0;
+    const c = { signal: ctl.signal, late: false, end: () => { clearTimeout(t); t = -1; if (asked) asked.removeEventListener('abort', halt); } }, start = () => { if (!t) t = setTimeout(() => { c.late = true; halt(); }, RC.reader.limit); };
+    if (asked) { if (asked.aborted) halt(); else asked.addEventListener('abort', halt); }
+    if (on) start(); else starts.push(start);
+    return c;
   };
 
+  // ---- one reading. Every whole look at the plate is kept beside it, because js/label.js says what it read and not where. They go one
+  // after the other: the looks of two at once would get mixed up. One that isn't wanted any more is stopped with its signal.
+  let line = Promise.resolve(), idle = 0;
+  const next = (o, f) => { const p = line.then(() => { if (o && o.signal && o.signal.aborted) throw { code: 'cancelled' }; clearTimeout(idle); return f(); }); line = p.catch(() => {}); return p; };
+  const read = (src, box, o) => next(o, () => one(src, box, o));
+  const one = async (src, box, o) => {
+    await load();
+    const looks = [], c = clock(o && o.signal); let rep;
+    try {
+      RCLabel.hook(async (cv, how, run) => { const w = cv.width, r = await run(); if (how.startsWith(RCLabel.P.psm + '|')) looks.push({ cv, w, r }); return r; });
+      try { rep = await RCLabel.read(src, box, { ...o, signal: c.signal }); } finally { RCLabel.hook(null); }
+      rep.from = { src, box }; rep.tk = wordsOf(rep, looks); noVolts(rep); rep.spots = where(rep);
+      return !o || o.words !== 'live' ? await closer(rep, c) : rep;
+    } catch (e) { throw c.late ? { code: 'slow' } : e; } finally { c.end(); }
+  };
+  // the model and the serial are in by now, so running out of time over the RLA and LRA is no reason to lose them
+  const closer = (rep, c) => amps(rep, c.signal).catch(e => { if (!c.late) throw e; rep.spots.amps = ampsAt(rep); return rep; });
+  // The engine started ahead, while the camera is still being aimed. Nothing read in a minute and a half: let go, like after a reading
+  const wake = () => next(null, async () => {
+    await load(); if (on) return; const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 32);
+    await RCLabel._.ocr(c, '7', ''); idle = setTimeout(() => RCLabel.stop(), 90e3);
+  });
+
   // The camera reads the plate several times. What those reads agree on (got) is shown over the one it's shown from (base)
-  const over = async (base, got, signal) => { const rep = { ...base, ...got }; rep.spots = where(rep); return amps(rep, signal); };
+  const over = async (base, got, signal) => { const rep = { ...base, ...got }, c = clock(signal); rep.spots = where(rep); try { return await closer(rep, c); } finally { c.end(); } };
   // the pictures of a reading that's done with: the big ones, and the strip of each line unless it's still wanted
   const free = (rep, keep = []) => { if (rep) for (const c of [rep.view, ...['model', 'serial', 'rla', 'lra', 'refr'].flatMap(k => [rep[k], rep.near && rep.near[k]]).map(f => f && f.strip)]) if (c && !keep.includes(c)) c.width = c.height = 0; };
 
@@ -88,20 +109,34 @@
     const n = rep.log.filter(l => l.startsWith('turn ')).length, W = rep.view.width;
     return looks.filter((k, i) => k.cv === rep.view || i >= n).map(k => RCLabel._.toks({ W: k.r.W }).map(w => { const z = k.w / W; for (const f of ['x0', 'y0', 'x1', 'y1', 'h', 'cx', 'cy']) w[f] /= z; return w; }));
   };
-  const where = rep => {
-    // the spot in any look that comes nearest to what was read. None that's near: no ring, rather than a wrong one
-    const spot = (r, sort) => {
-      if (!r) return null;
-      const want = [r.read, r.cut && r.cut.read, r.v].map(clean).filter(Boolean); let best = null;
-      for (const tk of rep.tk) {
-        const F = RCLabel._.fields(tk), spots = [...(sort === 'M' ? [...F.M, ...F.NM] : F.S), ...tk.filter(w => w.a.length > 5).map(w => ({ q: w.a, box: boxOf(w), h: w.h }))];
-        for (const c of spots) { const d = Math.min(...want.map(t => far(c.q || '', t) / t.length)); if (d <= .4 && (!best || d < best.d)) best = { d, box: c.box }; }
-      }
-      return best && best.box;
-    };
-    const near = rep.near || {};
-    return { model: spot(rep.model || near.model, 'M'), serial: spot(rep.serial || near.serial, 'S'), amps: ampsAt(rep) };
+  // the spot in any look that comes nearest to what was read, and the words of that look. None that's near: no ring, rather than a wrong one
+  const spot = (rep, r, sort) => {
+    if (!r) return null;
+    const want = [r.read, r.cut && r.cut.read, r.v].map(clean).filter(Boolean); let best = null;
+    for (const tk of rep.tk) {
+      const F = RCLabel._.fields(tk), spots = [...(sort === 'M' ? [...F.M, ...F.NM] : F.S), ...tk.filter(w => w.a.length > 5).map(w => ({ q: w.a, box: boxOf(w), h: w.h }))];
+      for (const c of spots) { const d = Math.min(...want.map(t => far(c.q || '', t) / t.length)); if (d <= .4 && (!best || d < best.d)) best = { d, box: c.box, tk }; }
+    }
+    return best;
   };
+  const where = rep => { const near = rep.near || {}, box = (r, sort) => { const b = spot(rep, r, sort); return b && b.box; }; return { model: box(rep.model || near.model, 'M'), serial: box(rep.serial || near.serial, 'S'), amps: ampsAt(rep) }; };
+
+  // ---- a line with volts, phase or hertz is never a serial. On a plate with an empty serial that line is often right under it, and it has
+  // the length and the digits of one. power: is this text such a line? Its numbers with the look-alikes an engine mixes up
+  const alike = s => s.replace(/\d/g, d => ({ 0: '[0OQD]', 1: '[1IL|]', 2: '[2Z]', 5: '[5S]', 6: '[6G]', 8: '[8B]' })[d] || d), MAINS = alike('(?:100|110|115|120|127|200|208|220|230|240|265|277|346|380|400|415|440|460|480|575|600)');
+  const UNIT = '(?:VOLTAGE|VOLTS?|VAC|V|AC|PHASE|PH|HERTZ|H[Z2]|CYCLES?|CY)', COUNT = alike('(?:50|60|1|3)'), PART = new RegExp(`^${UNIT}*(?:(?:${MAINS}|${COUNT})(?:${UNIT}+|$))*$`);
+  // 208/230, also with its slash read as a 1 or a 7
+  const PAIR = new RegExp(`(?:^|[^0-9A-Z])${MAINS}V?\\s?/\\s?${MAINS}(?![0-9])|^${alike('(?:200|208)')}[17I|]?${alike('(?:230|240)')}(?:$|${UNIT}|[^0-9A-Z])`), SAYS = new RegExp(`VOLT|PHASE|HERTZ|${alike('(?:50|60)')}\\s?H(?:Z(?!\\d\\d)|2(?![0-9A-Z]))`);
+  const power = t => { const s = String(t || '').toUpperCase().trim(); return PAIR.test(s) || SAYS.test(s) || /\d/.test(s) && s.split(/[^0-9A-Z|]+/).filter(Boolean).every(p => PART.test(p)); };
+  // or does it stand behind such a word on its line? A short number can also stand right before one. Behind its own label it's the serial after all
+  const unitWord = w => new RegExp(`^${UNIT}$`).test(w.a) || power(w.t) && /[A-Z]/.test(w.a) || w.a.length > 4 && ['VOLTS', 'PHASE', 'HERTZ', 'VOLTAGE'].some(u => far(w.a, u) < 2);
+  const behindVolts = (rep, r) => {
+    const s = spot(rep, r, 'S'); if (!s) return false;
+    const { x, y, w, h } = s.box, line = s.tk.filter(k => Math.abs(k.cy - y - h / 2) < .6 * Math.max(h, k.h)).sort((a, b) => a.cx - b.cx), left = line.filter(k => k.cx < x), right = line.filter(k => k.cx > x + w);
+    const label = left.map(k => /^S(ERIAL|ER|N)(N[O0]|NUM(BER)?)?$/.test(k.a)).lastIndexOf(true);
+    return left.slice(label + 1).some(unitWord) || /^\d{1,8}$/.test(clean(r.v)) && right.length === 1 && unitWord(right[0]) && right[0].x0 - x - w < 1.5 * h;
+  };
+  const noVolts = rep => { for (const b of [rep, rep.near]) if (b && b.serial) { const f = b.serial; if (power(f.v) || power(f.read) || behindVolts(rep, f)) b.serial = null; else for (const k of ['alts', 'sug']) if (f[k]) f[k] = f[k].filter(a => !power(a.v)); } };
 
   // ---- RLA and LRA. The ring goes from the word to its number; one ring when they're on the same line
   const same = (a, b) => Math.abs(a.cy - b.cy) < .7 * Math.max(a.h, b.h);
@@ -163,7 +198,7 @@
   };
 
   RC.reader = {
-    knows, FAMILIES, load, read, over, free, amps, close, far, clean,
+    limit: 20e3, on: () => on, wake, knows, FAMILIES, load, read, over, free, amps, close, far, clean, power,
     here: () => !!window.RCLabel, open: f => RCLabel.load(f), stop: () => { if (window.RCLabel) RCLabel.stop(); }
   };
 })(window.RC = window.RC || {});

@@ -4,8 +4,8 @@
 //   one of call.photos: { id, s (which system), of (what it's of), t (its turn: the one picked last has the highest) }
 //   of: a part by its name, a reading by its check (amps, cap, capf, capb, capi), unit:out or unit:in, or a plain word
 (RC => {
-  // the bigger copy fills the iPad's picture, the small one is for rows
-  const S = RC.store, C = RC.checks, BIG = 1600, SMALL = 400, HOUR = 36e5;
+  // the bigger copy fills the iPad's picture without being stretched (the live app's size and quality), the small one is for rows
+  const S = RC.store, C = RC.checks, BIG = 2048, SMALL = 400, HOUR = 36e5;
 
   // ---- copies
   // a canvas's picture as a JPEG no larger than max on its long side: { bytes, w, h }. toDataURL and not toBlob, because Chrome lets a
@@ -20,7 +20,7 @@
   // both copies of a photo from the device, the right way up: an <img> turns it the way it was held
   const two = async file => {
     const u = URL.createObjectURL(file), im = new Image();
-    try { im.src = u; await im.decode(); const big = copy(im, BIG, .8); if (big.bytes.length < 100) throw 0; return { big, small: copy(im, SMALL, .72) }; }
+    try { im.src = u; await im.decode(); const big = copy(im, BIG, .82); if (big.bytes.length < 100) throw 0; return { big, small: copy(im, SMALL, .72) }; }
     catch (e) { throw { code: 'photo' }; } finally { im.removeAttribute('src'); URL.revokeObjectURL(u); }
   };
 

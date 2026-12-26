@@ -118,16 +118,20 @@
     const m = fresh(key); toRead(key);
     try {
       m.src = await open(); if (M !== m) return;
-      m.ar = m.src.width / m.src.height; m.url = RC.photos.url(m.src, 1600); A.draw();
+      shown(m); A.draw();
       await reading(m, [0, 0, 1, 1], had);
     } catch (e) { trouble(m, e); }
   };
+  const shown = m => { m.ar = m.src.width / m.src.height; m.url = RC.photos.url(m.src, 2048); };
+  // the camera gave up on it: straight to the box, which starts where the plate was held
+  const askBox = (key, x) => { const m = fresh(key); m.src = x.src; shown(m); m.step = 'none'; if (x.box && x.box[2] - x.box[0] > .1 && x.box[3] - x.box[1] > .05) m.box = x.box; toRead(key); };
   const trouble = (m, e) => { if (M !== m || e && e.code === 'cancelled') return; m.step = 'bad'; m.why = e && e.code || ''; A.draw(); };
   const reading = async (m, box, had) => {
     if (m.step !== 'read') { m.step = 'read'; A.draw(); }
     ctl = new AbortController(); await painted(); if (M !== m) return;
-    const rep = await RC.reader.read(m.src, box, { signal: ctl.signal, brands: brands(m.key) }); if (M !== m) return RC.reader.free(rep);
-    const near = r => r.near || {}, found = r => !!(r.model || r.serial || near(r).model || near(r).serial), model = r => !!(r.model || near(r).model);
+    // it stops by itself after about 20 seconds: that's a plate it couldn't find, and the box helps
+    const rep = await RC.reader.read(m.src, box, { signal: ctl.signal, brands: brands(m.key) }).catch(e => { if (e && e.code === 'slow') return null; throw e; }); if (M !== m) return RC.reader.free(rep);
+    const near = r => r.near || {}, model = r => !!r && !!(r.model || near(r).model), found = r => model(r) || !!r && !!(r.serial || near(r).serial);
     // the camera had the model already and this photo doesn't: what the camera read is the better one
     if (had && !model(rep)) { RC.reader.free(rep); settle(m, had); return A.hold(); }
     if (!found(rep)) { RC.reader.free(rep); m.step = 'none'; m.tried = m.asked; return A.draw(); }
@@ -169,7 +173,7 @@
       picture: `<div class="cam"><video autoplay muted playsinline disablepictureinpicture aria-label="What the camera sees"></video><div class="guide"><i></i><i></i><i></i><i></i></div></div>${cam.canLight ? U.btn('how light', { act: 'camLight' }, U.icon('light') + '<span>Light</span>', ` aria-pressed="${cam.light}"`) : ''}${cam.says ? `<p class="cam-says" role="status">${U.esc(cam.says)}</p>` : ''}`,
       words: U.kicker(k.id === 'any' ? 'Scan plate' : A.on(A.kindAt(k.s, k.id), k.n)) + U.h('Fit the plate in the box') + U.p('It reads by itself.') + type,
       foot: U.big('Take a photo', { act: 'snap:' + key, dim: !cam.on || cam.taking }),
-      after: () => { const el = document.querySelector('.cam'); RC.camera.start(el.querySelector('video'), el.querySelector('.guide'), { brands: brands(key), done: rep => { const m = fresh(key); m.src = rep.from.src; settle(m, rep); toRead(key); }, lost: e => { Object.assign(fresh(key), { step: 'bad', why: e }); toRead(key); } }); }
+      after: () => { const el = document.querySelector('.cam'); RC.camera.start(el.querySelector('video'), el.querySelector('.guide'), { brands: brands(key), done: rep => { const m = fresh(key); m.src = rep.from.src; settle(m, rep); toRead(key); }, lost: e => { Object.assign(fresh(key), { step: 'bad', why: e }); toRead(key); }, tired: x => askBox(key, x) }); }
     };
   };
   D.camAgain = () => RC.camera.again();

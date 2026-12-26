@@ -1,7 +1,7 @@
 // Scans made-up plates with a pretend camera and from a photo, at the phone's and the iPad's size: right, nearly right, not found, no
 // camera, no engine, the same unit again, and leaving in the middle. For Claude's checks only; no part of the app. Needs Playwright.
 //   node app/tests/scan.js [part of a name]      PICTURES=<folder outside the repo> keeps a picture of the pages on the way
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { serve } = require('./serve'), { open, run, PHONE, IPAD } = require('./tap'), { draw, PLATES } = require('./drawn'), { film, hand, shoot, tidy } = require('./film'), { tagged } = require('./shots');
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { serve } = require('./serve'), { open, run, PHONE, IPAD } = require('./tap'), { draw, grainy, PLATES } = require('./drawn'), { film, hand, shoot, tidy } = require('./film'), { tagged } = require('./shots');
 const KEEP = process.env.PICTURES;
 // remembers every camera picture that was asked for, to see that it's off again
 const WATCH = () => { const m = navigator.mediaDevices, ask = m && m.getUserMedia.bind(m); window.STREAMS = []; if (m) m.getUserMedia = async o => { const s = await ask(o); STREAMS.push(s); return s; }; };
@@ -47,6 +47,13 @@ const CAMERA = {
     await drag(h, [.1, .25], [.2, .4]); h.is(await inBox(h), [20, 40, 70, 35], 'the box pulled by its corner'); await drag(h, [.3, .05], [.95, .35]); h.is(await inBox(h), [30, 5, 65, 30], 'a new box'); await drag(h, [.6, .2], [.605, .2]); h.is(await inBox(h), [30, 5, 65, 30], 'the box after a tap');
     await h.big('Read it'); await h.p.waitForFunction(() => /still can’t/.test(document.querySelector('.page').innerText), null, { timeout: 40000 }); await h.has('I still can’t find the model'); await h.tap('Type it'); await h.page('#/plate/1.out'); await h.tap('Back'); await h.page('#/unit/1.out'); h.is((await h.call()).sys[0].units, {}, 'the units');
   }],
+  'a plate it can’t read stops by itself': ['wall', async (h, o) => {
+    // walking up to it doesn't count, and neither does starting the engine: 20 seconds of holding still
+    await h.tap('Condenser'); await h.tap('Scan plate'); await h.p.waitForFunction(() => RC.camera.at.on && RC.reader.on()); const t0 = Date.now(), guide = await h.p.evaluate(() => { const v = document.querySelector('video').getBoundingClientRect(), g = document.querySelector('.guide').getBoundingClientRect(); return (g.top + g.height / 2 - v.top) / v.height; });
+    await h.p.waitForSelector('.box', { timeout: 40000 }); const took = (Date.now() - t0) / 1000; if (took < 18 || took > 26) throw new Error(`it stopped after ${took} seconds`); h.is(await off(h), true, 'the camera being off');
+    await h.has('I couldn’t find the model', 'Show me where it is', 'Another photo', 'Type it'); await o.pic('stopped'); const [x, y, w, hi] = await inBox(h); h.is([x >= 0, x + w <= 100, Math.abs(y + hi / 2 - guide * 100) < 6, w > 40], [true, true, true, true], `the box, ${[x, y, w, hi]}, being where the plate was held`); h.is(await h.p.evaluate(() => { const i = document.querySelector('.whole img'); return i.naturalWidth > 600; }), true, 'the photo');
+    h.is((await h.call()).sys[0].units, {}, 'the units');
+  }],
   'Back, and out of sight, turn the camera off': ['wall', async h => {
     await h.tap('Condenser'); await h.tap('Scan plate'); await h.p.waitForFunction(() => RC.camera.at.on);
     const see = v => h.p.evaluate(v => { Object.defineProperty(document, 'hidden', { value: !v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
@@ -70,7 +77,13 @@ const NONE = {
   'there’s no camera': [[], async (h, o) => { await h.tap('Condenser'); await h.tap('Scan plate'); await h.p.waitForFunction(() => RC.camera.at.why); await h.has('There’s no camera here', 'Use a photo, or type it.', 'Type it'); await h.not('Try again'); await o.pic('no camera'); await photo(h, await o.plate('condenser')); await got(h); await h.has('Lennox ML14XC1-036'); await h.big('Use it'); await h.has('Lennox ML14XC1-036'); }],
   'the camera is turned off': [['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream=deny'], async (h, o) => { await h.tap('Condenser'); await h.tap('Scan plate'); await h.p.waitForFunction(() => RC.camera.at.why); await h.has('The camera is turned off', 'Allow it for this app in your settings', 'Try again', 'Type it'); await o.pic('turned off'); await h.tap('Try again'); await h.p.waitForTimeout(300); await h.has('The camera is turned off');
     // allowed after all
-    await h.p.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { const c = document.createElement('canvas'); c.width = 640; c.height = 480; c.getContext('2d').fillRect(0, 0, 640, 480); const s = c.captureStream(10); STREAMS.push(s); return s; }; }); await h.tap('Try again'); await h.p.waitForFunction(() => RC.camera.at.on); await h.has('Fit the plate in the box'); await h.tap('Type it'); await h.page('#/plate/1.out'); h.is(await off(h), true, 'the camera being off'); }]
+    await h.p.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { const c = document.createElement('canvas'); c.width = 640; c.height = 480; c.getContext('2d').fillRect(0, 0, 640, 480); const s = c.captureStream(10); STREAMS.push(s); return s; }; }); await h.tap('Try again'); await h.p.waitForFunction(() => RC.camera.at.on); await h.has('Fit the plate in the box'); await h.tap('Type it'); await h.page('#/plate/1.out'); h.is(await off(h), true, 'the camera being off'); }],
+  'walking up to the plate doesn’t count': [[], async h => {
+    // a pretend camera that's carried around, then held still. A short limit, so the check is quick
+    await h.p.evaluate(() => { RC.reader.limit = 2500; navigator.mediaDevices.getUserMedia = async () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 640; c.height = 480; let n = 0; window.WALK = true; setInterval(() => { if (WALK) n++; g.fillStyle = '#888'; g.fillRect(0, 0, 640, 480); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect((i * 130 + n * 61) % 700 - 60, (i * 90 + n * 37) % 480, 90, 70); }, 60); const s = c.captureStream(20); STREAMS.push(s); return s; }; });
+    await h.tap('Condenser'); await h.tap('Scan plate'); await h.p.waitForFunction(() => RC.camera.at.on && RC.reader.on(), null, { timeout: 30000 }); await h.p.waitForTimeout(7000); await h.page('#/scan/1.out', 'Fit the plate in the box'); h.is(await h.p.evaluate(() => RC.camera.at.on), true, 'the camera being on');
+    await h.p.evaluate(() => { WALK = false; }); await h.p.waitForSelector('.box', { timeout: 9000 }); await h.has('Show me where it is'); h.is(await off(h), true, 'the camera being off');
+  }]
 };
 // ---- from a photo
 const PHOTO = {
@@ -87,6 +100,13 @@ const PHOTO = {
     // the plate says it's a condensing unit, so that's picked already. One that says nothing is asked once
     await h.tap('Condenser'); await photo(h, await o.plate('unknown')); await got(h); if (await h.p.locator('.p-read .rows').count()) await h.tap('It’s right as read'); await h.has('HX4827KT', 'What is it?'); await h.p.waitForSelector('.chip.on:has-text("Condenser")'); await o.pic('not known'); await h.tap('Heat pump'); await h.big('Use it'); h.is((await unit(h, 'out')).kind, 'hp', 'its kind');
     await h.tap('Gas furnace'); await photo(h, await o.plate('silent')); await got(h); if (await h.p.locator('.p-read .rows').count()) await h.tap('It’s right as read'); await h.has('What is it?', 'Gas furnace', 'Air handler');
+  },
+  'a dark, grainy photo stops by itself': async (h, o) => {
+    // this one keeps the engine busy for minutes
+    const p = await grainy(o.b, await draw(o.b, PLATES.condenser), 0, 60); await h.tap('Condenser'); await photo(h, p); await h.p.waitForFunction(() => RC.reader.on(), null, { timeout: 30000 }); const t0 = Date.now(); await h.has('Reading the plate');
+    await h.p.waitForSelector('.box', { timeout: 40000 }); const took = (Date.now() - t0) / 1000; if (took < 19 || took > 24) throw new Error(`it stopped after ${took} seconds`); await h.has('I couldn’t find the model', 'Show me where it is', 'Another photo', 'Type it');
+    // the reader still works after that
+    await photo(h, await o.plate('condenser'), 'Another photo'); await h.p.waitForSelector('.saids', { timeout: 40000 }); await h.has('Lennox ML14XC1-036', '5819C04512');
   },
   'something that isn’t a picture': async h => { await h.tap('Condenser'); await photo(h, { name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') }); await h.p.waitForFunction(() => /couldn’t open/.test(document.body.innerText), null, { timeout: 15000 }); await h.has('I couldn’t open that picture', 'Try another one', 'Another photo'); await h.big('Type it'); await h.page('#/plate/1.out'); },
   'no signal the first time': async (h, o) => {

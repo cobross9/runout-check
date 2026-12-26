@@ -121,7 +121,7 @@ Heating limits, fault codes, manuals, parts and specs, newer models, the 3D mode
 Each one is something to try on the phone and the iPad. A button or row appears only with the step it belongs to.
 
 1. **A whole call, typed.** Every check with the keys or the keyboard's microphone, Found to options to finish, saving, no signal, putting a call back. Done, Version 1.
-2. **Plates and photos.** Built, Version 2.
+2. **Plates and photos.** Done, Version 2.
 3. **Screenshots**, the customer's and the Fieldpiece ones.
 4. **Phone to iPad.**
 
@@ -140,8 +140,9 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 ## Where it stands
 
 - Step 1 is published as Version 1 (411958e, 26 December 2026).
-- Step 2 is built on `new-app` as Version 2. Not published.
-- Steps 3 and 4 aren't started, and nothing on a page hints at them. Until step 4 brings "Open the call from my phone", the iPad's yellow button on an empty call is Scan a plate too.
+- Step 2 is published as Version 2 (b5275e5, 26 December 2026).
+- Step 3 is being built on `new-app`. Not published.
+- Step 4 isn't started, and nothing on a page hints at it. Until step 4 brings "Open the call from my phone", the iPad's yellow button on an empty call is Scan a plate too.
 
 ## How it's put together
 
@@ -172,6 +173,7 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - `node app/tests/plates.js` and `node app/tests/say.js`: model numbers and spoken readings against the live app, that the plate reader is told the same as there, and that `js/models.js` holds model numbers and nothing else.
 - `node app/tests/calls.js`: whole calls tapped through at both sizes. `node app/tests/typing.js`: every field, letter by letter.
 - `node app/tests/scan.js`: made-up plates with a pretend camera and from a photo: right, nearly right, not found, no camera, no signal the first time. `node app/tests/photos.js`: photos, lessons (opened with the laptop's own tool) and a device that runs out of room. Both take part of a name (`'phone, '`, `'near miss'`), and `PICTURES=<folder outside the repo>` keeps pictures of the pages on the way.
+- `node app/tests/volts.js`: a line with volts is never read as a serial, and a serial beside one still is.
 - `node app/tests/pages.js phone ipad`: opens close to 600 pages at each size and says what's cut off, covered, squeezed or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. `PICTURES=` works here too, and `JUST='photo|plate'` opens only the pages with that in their name.
 - `node app/tests/saving.js`: tries to lose a call. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later, and a first download that breaks off. `node app/tests/monkey.js 3000 1`: taps at random, with a pretend camera and made-up photos.
 - `node app/tests/ask.js cool suction=118 head=332 outdoor=85`: asks the rules one thing.
@@ -198,11 +200,17 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **The unit that's in already.** The same model again keeps what this plate didn't give. A model that was changed by hand asks once: Same unit, corrected, or A different unit.
 - **Photos on a phone.** Android's picker only has the photos that are there already, so the buttons with a camera on them open the camera, and Choose a photo and From my photos open the photos. An iPad's own menu offers both.
 - **The Photos page** has a row for every problem that needs a photo, then Take photos and From my photos. New ones are asked what they're of, one after the other.
-- **Sizes.** 1600 across for the big copy, 400 for the small one.
+- **Sizes.** 2048 across for the big copy, like the live app, and 400 for the small one. (Version 2 kept 1600, and those got stretched on the iPad.)
 - **Your reading** beside the customer's part is always the technician's own photo. The design's clamp meter stood in for it and has a number painted on it, so it isn't in the app.
 - **Finishing a call** waits for a photo that's still going in, and says so.
 - **Delete** of the lessons takes a second tap.
 - **Practice scan** stays in the live app only.
+
+## Settled while building step 3
+
+- **A plate that isn't read** stops by itself after about 20 seconds and shows the page with the box to drag, from a photo and with the camera. Starting the reader's engine doesn't count. With the camera only the time it's held still or reading counts, so walking up to the unit doesn't use it up, and the box starts where the plate was held. (`RC.reader.limit`)
+- **A line with volts, phase or hertz** is never a serial. The serial stays empty then. (`RC.reader.power`)
+- **The switch** between Your reading and A new one stands at the bottom of the picture, because a meter has its number at the top.
 
 ## Know this before testing on a device
 

@@ -26,17 +26,17 @@ const STORIES = {
   async 'photos on the call page'(h, o) {
     await house(h, { units: UNITS }); await h.has('Photos', 'None yet'); await h.tap('Photos'); await h.page('#/photos', 'Photos'); await h.has('Take photos', 'From my photos'); await o.pic('none');
     // one that was held sideways, with where and when in it, and three more
-    const how = await pick(h, [file(tagged(await o.shot('topred'), { turn: 6 })), file(await o.shot('unit')), file(await o.shot('attic')), file(await o.shot('worn'))], () => h.tap('From my photos')); h.is(how, { way: null, many: true }, 'how it asks for them');
+    const how = await pick(h, [file(tagged(await o.shot('topred', { w: 2800, h: 2100 }), { turn: 6 })), file(await o.shot('unit')), file(await o.shot('attic')), file(await o.shot('worn'))], () => h.tap('From my photos')); h.is(how, { way: null, many: true }, 'how it asks for them');
     h.is((await h.call()).photos.length, 4, 'the photos on the call'); await h.has('Photo 1 of 4', 'What is it of?', 'Condenser', 'Gas furnace', 'Evaporator coil', 'Filter', 'Ducts', 'Attic', 'Something else', 'Take it out'); await o.pic('what is it');
     await h.tap('Something else'); await h.big('Keep it'); await h.has('Photo 2 of 4'); await h.tap('Condenser'); await h.big('Keep it'); await h.has('Photo 3 of 4'); await h.tap('Attic'); await h.big('Keep it'); await h.has('Photo 4 of 4'); await h.tap('Take it out'); await h.page('#/photos');
     const list = (await h.call()).photos; h.is(list.map(p => p.of), ['Something else', 'unit:out', 'Attic'], 'what they’re of'); h.is(Object.keys(list[0]).sort(), ['id', 'of', 's', 't'], 'what the call knows about one'); await h.p.waitForFunction(async () => (await RC.store.photos.names()).length === 6); await o.pic('some');
     // what's kept: smaller copies, the right way up, with no notes of a camera in them
     const all = await disk(h); h.is(Object.keys(all).sort(), list.flatMap(p => [p.id, p.id + '.s']).sort(), 'what’s on the device');
     for (const [k, r] of Object.entries(all)) {
-      const b = Buffer.from(r.bytes, 'base64'), t = b.toString('latin1'); h.is(Math.max(r.w, r.h), k.endsWith('.s') ? 400 : 1600, 'the long side of ' + k); if (/Exif|GPS|2026:07:04|http:\/\/ns\.adobe/.test(t)) throw new Error(`${k} still says where or when it was taken`);
+      const b = Buffer.from(r.bytes, 'base64'), t = b.toString('latin1'); h.is(Math.max(r.w, r.h), k.endsWith('.s') ? 400 : k === list[0].id ? 2048 : 1600, 'the long side of ' + k); if (/Exif|GPS|2026:07:04|http:\/\/ns\.adobe/.test(t)) throw new Error(`${k} still says where or when it was taken`);
       for (let i = 2; i < b.length && b[i] === 0xff && b[i + 1] !== 0xda; i += 2 + b.readUInt16BE(i + 2)) if ((b[i + 1] >= 0xe1 && b[i + 1] <= 0xef || b[i + 1] === 0xfe) && !b.subarray(i + 4, i + 16).equals(Buffer.from('ICC_PROFILE\0'))) throw new Error(`${k} has a camera’s note in it`);
     }
-    const turned = all[list[0].id]; h.is([turned.w, turned.h], [1200, 1600], 'the size of the one held sideways');
+    const turned = all[list[0].id]; h.is([turned.w, turned.h], [1536, 2048], 'the size of the one held sideways'); // a small one isn't made larger
     const red = await h.p.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/jpeg;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const at = (a, b) => { const d = x.getImageData(a * im.width, b * im.height, 1, 1).data; return d[0] > 150 && d[1] < 90; }; return { right: at(.97, .5), left: at(.03, .5), top: at(.5, .03) }; }, turned.bytes); h.is(red, { right: true, left: false, top: false }, 'the way it was turned');
     // looking at one again, and back on the call
     await h.p.locator('.shot-small').nth(1).tap(); await h.p.waitForFunction(() => location.hash.startsWith('#/photo/')); await h.has('Photo 2 of 3'); await shown(h, list[1].id); await h.tap('Back'); await h.page('#/photos'); await h.big('Looks right'); await h.has('3 photos');
@@ -55,7 +55,10 @@ const STORIES = {
   },
   async 'your reading, for the customer'(h, o) {
     await house(h, HURT); await go(h, '#/about/1.compressor'); h.is(await h.p.evaluate(() => RC.app.list().length), 2, 'the problems'); await pick(h, [file(await o.shot('meter'))], () => h.tap('Use my photo')); const [m] = await named(h); h.is((await h.call()).photos[0].of, 'amps', 'what it’s of'); await shown(h, m);
-    await go(h, '#/show/1.compressor'); await h.has('It pulled 104 amps to start.', 'Your reading'); await shown(h, m); await o.pic('reading'); await h.p.locator('.faces button').nth(1).tap(); await h.not('It pulled 104 amps to start.'); await h.p.locator('.faces button').first().tap(); await h.has('It pulled 104 amps to start.');
+    await go(h, '#/show/1.compressor'); await h.has('It pulled 104 amps to start.', 'Your reading'); await shown(h, m); await o.pic('reading');
+    // the switch stands at the bottom, clear of the number a meter has at its top, and in the same place on both
+    const low = () => h.p.evaluate(() => { const a = document.querySelector('.faces').getBoundingClientRect(), p = document.querySelector('.picture').getBoundingClientRect(); return [a.top > p.top + p.height * .7, Math.round(p.bottom - a.bottom)]; }), at = await low(); h.is(at[0], true, 'the switch being at the bottom');
+    await h.p.locator('.faces button').nth(1).tap(); h.is(await low(), at, 'the place of the switch'); await h.not('It pulled 104 amps to start.'); await h.p.locator('.faces button').first().tap(); await h.has('It pulled 104 amps to start.');
   },
   async 'my own photo of a new part, every time'(h, o) {
     const line = () => h.p.evaluate(() => { const o = RC.app.call.os[1]; return `#/line/${o.id}/${o.it.findIndex(l => l.n === 'New capacitor')}`; }); await house(h, HURT); await go(h, await line()); await h.tap('Use my own photo'); await h.has('Your photos', 'Your reading', 'Theirs', 'The new one', 'Only on this call', 'Used every time you offer it'); await o.pic('window');
@@ -147,7 +150,7 @@ const STORIES = {
 
 (async () => {
   const s = await serve(), b = await chromium.launch(), made = {}; let plate = null; if (KEEP) fs.mkdirSync(KEEP, { recursive: true });
-  const o = (h, name, n) => ({ n, url: s.url, shot: x => made[x] = made[x] || shot(b, x), plate: () => plate = plate || draw(b, PLATES.condenser), pic: async t => { if (!KEEP) return; await h.p.waitForTimeout(900); await h.p.screenshot({ path: path.join(KEEP, `${n}-${name}-${t}`.replace(/[^a-zA-Z0-9]+/g, '-') + '.png') }); } });
+  const o = (h, name, n) => ({ n, url: s.url, shot: (x, how) => { const k = x + JSON.stringify(how || ''); return made[k] = made[k] || shot(b, x, how); }, plate: () => plate = plate || draw(b, PLATES.condenser), pic: async t => { if (!KEEP) return; await h.p.waitForTimeout(900); await h.p.screenshot({ path: path.join(KEEP, `${n}-${name}-${t}`.replace(/[^a-zA-Z0-9]+/g, '-') + '.png') }); } });
   // how many MB the browser gives the app, from its very first save on
   const origin = new URL(s.url).origin, make = async (size, name) => { let c = null; const limit = mb => c.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: mb * MB }), h = await open(b, s.url, size, { wait: 8000, more: { deviceScaleFactor: KEEP ? 2 : 1, acceptDownloads: true }, first: name === 'no room left' && (async p => { c = await p.context().newCDPSession(p); await limit(10); }) }); return Object.assign(h, { limit }); };
   const bad = await run(Object.fromEntries(Object.entries(STORIES).map(([name, f]) => [name, (h, size) => f(h, o(h, name, size === PHONE ? 'phone' : 'iPad'))])), make, { only: process.argv[2], many: 3 });
