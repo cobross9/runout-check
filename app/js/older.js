@@ -4,6 +4,12 @@
 (RC => {
   const C = RC.checks, has = C.has, key = (...k) => JSON.stringify(k), RISE = ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'], METER = ['gasInput', 'gasDial', 'gasSeconds'], AIR = { returnAir: 'gasReturn', supplyAir: 'gasSupply' };
 
+  const num = (s, f) => has(s.v[f]) ? Number(s.v[f]) : undefined, some = (s, list) => list.some(f => has(s.v[f]));
+  // which of the two led the answer of Gas input then, and how each one stood: { gas, rise, first }
+  const both = s => {
+    const back = num(s, 'gasReturn'), up = num(s, 'gasSupply'), gas = RC.rules.gas({ nameplate: C.val(s, 'gasInput'), dial: num(s, 'gasDial') || 1, seconds: num(s, 'gasSeconds') }).level, rise = RC.rules.rise({ rise: back === undefined || up === undefined ? null : Math.round((up - back) * 10) / 10, from: num(s, 'riseFrom'), to: num(s, 'riseTo') }).level;
+    return { gas, rise, first: gas === 'fault' ? 'gas' : rise === 'fault' ? 'rise' : gas === 'check' ? 'gas' : rise === 'check' || !some(s, METER) ? 'rise' : 'gas' };
+  };
   // log and asked (which questions were open over there) come beside the call when it's from a file (js/parcel.js)
   const older = (call, log = call.log, asked = {}) => {
     if (call.v >= 2) return call;
@@ -11,13 +17,12 @@
     const same = (from, to) => { if (at[from]) at[to] = at[from].slice(); now[from] = to; }, out = k => { delete at[k]; };
     const leave = (s, i, id, was) => { if (s.left[id]) return; s.left[id] = 1; const d = at[key('did', i, was)]; if (d) at[key('left', i, id)] = d.slice(); };
     call.sys.forEach((s, i) => {
-      const some = list => list.some(f => has(s.v[f])), num = f => has(s.v[f]) ? Number(s.v[f]) : undefined, skipped = (f, from, to) => { if (s.skip[from + '.' + f]) { if (to) { s.skip[to + '.' + f] = 1; same(key('skip', i, from + '.' + f), key('skip', i, to + '.' + f)); } delete s.skip[from + '.' + f]; } out(key('skip', i, from + '.' + f)); };
+      const skipped = (f, from, to) => { if (s.skip[from + '.' + f]) { if (to) { s.skip[to + '.' + f] = 1; same(key('skip', i, from + '.' + f), key('skip', i, to + '.' + f)); } delete s.skip[from + '.' + f]; } out(key('skip', i, from + '.' + f)); };
       if (s.did.gas) {
-        const rise = some(RISE), meter = some(METER);
+        const rise = some(s, RISE), meter = some(s, METER);
         if (rise) {
           // what was changed about the answer belongs to the one that led it then
-          const back = num('gasReturn'), up = num('gasSupply'), g = RC.rules.gas({ nameplate: C.val(s, 'gasInput'), dial: num('gasDial') || 1, seconds: num('gasSeconds') }).level, r = RC.rules.rise({ rise: back === undefined || up === undefined ? null : Math.round((up - back) * 10) / 10, from: num('riseFrom'), to: num('riseTo') }).level;
-          const led = g === 'fault' ? 'gas' : r === 'fault' ? 'rise' : g === 'check' ? 'gas' : r === 'check' || !meter ? 'rise' : 'gas', was = i + 1 + '.gas', is = i + 1 + '.rise';
+          const { gas: g, rise: r, first: led } = both(s), was = i + 1 + '.gas', is = i + 1 + '.rise';
           s.did.rise = 1; same(key('did', i, 'gas'), key('did', i, 'rise')); tests[i] = RISE;
           if (s.left.gas && led === 'rise') { s.left.rise = 1; same(key('left', i, 'gas'), key('left', i, 'rise')); }
           // The other one was only a line to look at behind it, and no problem of its own. So it's left out here, and a tap on Found brings it back
@@ -32,9 +37,9 @@
         for (const f of RISE) skipped(f, 'gas', rise ? 'rise' : '');
         if (!meter) { delete s.did.gas; out(key('did', i, 'gas')); if (s.left.gas) delete s.left.gas; out(key('left', i, 'gas')); for (const f of METER) skipped(f, 'gas', ''); }
       }
-      const back = num('returnAir'), up = num('supplyAir'), hot = C.isHP(s) && s.did.split && back !== undefined && up !== undefined && (RC.rules.split({ returnAir: back, supplyAir: up }).level === 'reversed' || s.run === 'heat' && up > back);
+      const back = num(s, 'returnAir'), up = num(s, 'supplyAir'), hot = C.isHP(s) && s.did.split && back !== undefined && up !== undefined && (RC.rules.split({ returnAir: back, supplyAir: up }).level === 'reversed' || s.run === 'heat' && up > back);
       // the rise in Gas input has numbers of its own: this one stays a split, and what that would say about the cooling is left out
-      if (hot && some(['gasReturn', 'gasSupply'])) leave(s, i, 'split', 'split');
+      if (hot && some(s, ['gasReturn', 'gasSupply'])) leave(s, i, 'split', 'split');
       else if (hot) {
         const had = Object.keys(s.skip).filter(k => k.startsWith('split.')), old = { returnAir: s.v.returnAir, supplyAir: s.v.supplyAir };
         C.takeOut(s, 'split'); s.did.rise = 1; same(key('did', i, 'split'), key('did', i, 'rise')); tests[i] = [...(tests[i] || []), 'gasReturn', 'gasSupply'];
@@ -53,8 +58,10 @@
     for (const k of Object.keys(asked)) if (now[k] && now[k] !== k) { asked[now[k]] = asked[k]; delete asked[k]; }
     call.v = 2; return call;
   };
+  // One that's saved on this device. When something in it is broken it stays just as it was: the app says so, and puts it aside (js/start.js)
+  older.saved = call => { if (!call || call.v >= 2) return call; try { return older(JSON.parse(JSON.stringify(call))); } catch (e) { return call; } };
   // where the app was left, when that was at something that's part of the rise now
   older.at = (at, call) => String(at || '').replace(/^(#\/(?:ask|fix|missing)\/\d\.)gas(?=\/(?:gasReturn|gasSupply|riseFrom|riseTo)$)/, '$1rise')
-    .replace(/^(#\/(?:about|show)\/)(\d)\.(gas|split)(?=[/?]|$)/, (m, a, n, id) => { const did = (call.sys[n - 1] || {}).did || {}; return a + n + '.' + (!did[id] && did.rise ? 'rise' : id); });
+    .replace(/^(#\/(?:about|show)\/)(\d)\.(gas|split)(?=[/?]|$)/, (m, a, n, id) => { const s = call.sys[n - 1], did = (s || {}).did || {}; return a + n + '.' + (did.rise && (!did[id] || id === 'gas' && both(s).first === 'rise') ? 'rise' : id); });
   RC.older = older;
 })(window.RC = window.RC || {});

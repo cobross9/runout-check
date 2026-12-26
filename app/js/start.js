@@ -93,7 +93,7 @@
     go();
   };
   const take = x => {
-    if (!x || !x.call) return ''; const old = !(x.call.v >= 2), now = { ...A.blank(), ...(x.now || {}) }, at = to => RC.older.at(to, A.call), key = k => at('#/about/' + k).slice(8); A.call = RC.older(x.call); A.now = now; if (!old) return x.place || '';
+    if (!x || !x.call) return ''; const old = !(x.call.v >= 2), now = { ...A.blank(), ...(x.now || {}) }, at = to => RC.older.at(to, A.call), key = k => at('#/about/' + k).slice(8); A.call = RC.older.saved(x.call); A.now = now; if (!old) return x.place || '';
     // saved by an older version: what was being typed goes on where it is now
     if (now.num) now.num.at = at(now.num.at); if (now.words) now.words.id = key(now.words.id); if (now.own) now.own.k = key(now.own.k);
     return at(x.place);

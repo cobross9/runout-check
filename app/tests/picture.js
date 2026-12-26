@@ -16,16 +16,18 @@ const DRAW = {
 const UNITS = {
   gas: { out: { kind: 'ac', brand: 'Goodman', model: 'GSX140361', serial: '', amps: null }, in: { kind: 'furnace', brand: 'Goodman', model: 'GMVC960803BN', serial: '', amps: null } },
   plate: { out: { kind: 'ac', brand: 'Trane', model: '4TTR4036L1000A', serial: '', amps: null } },
+  ah: { out: { kind: 'ac', brand: 'Goodman', model: 'GSX140361', serial: '', amps: null }, in: { kind: 'ah', brand: 'Goodman', model: 'ASPT36C14', serial: '', amps: null } },
   hp: { out: { kind: 'hp', brand: 'Goodman', model: 'GSZ140361', serial: '', amps: null }, in: { kind: 'ah', brand: 'Goodman', model: 'ASPT36C14', serial: '', amps: null } }
 };
 
 // ---- helpers
-// a call with these units and readings in it, opened at that page
-const at = async (h, to, { units, v = {}, two } = {}) => {
-  await h.p.evaluate(([to, units, v, two]) => {
-    const A = RC.app, c = A.call = RC.call.fresh(), s = c.sys[0]; A.now = A.blank(); c.name = 'Test Customer'; Object.assign(s.units, units); if (two) c.sys.push({ ...JSON.parse(JSON.stringify(s)), units: {} });
+const WARM = 'The supply is warmer than the return, so the heat is on.', COLD = 'The supply is colder than the return, so the cooling is on.';
+// a call with these units and readings in it, opened at that page. side: where the switch on What are you checking? is
+const at = async (h, to, { units, v = {}, two, side = 'cool' } = {}) => {
+  await h.p.evaluate(([to, units, v, two, side]) => {
+    const A = RC.app, c = A.call = RC.call.fresh(), s = c.sys[0]; A.now = A.blank(); c.name = 'Test Customer'; c.side = side; Object.assign(s.units, units); if (two) c.sys.push({ ...JSON.parse(JSON.stringify(s)), units: {} });
     for (const id in v) for (const f in v[id]) RC.checks.put(s, id, f, v[id][f]); A.change(() => {}); RC.nav.swap('#/call'); if (to.startsWith('#/ask')) RC.nav.go('#/check/' + to[6]); if (to.startsWith('#/fix')) RC.nav.go(`#/about/${to.split('/')[2]}/numbers`); RC.nav.go(to);
-  }, [to, units && UNITS[units], v, two]); await h.p.waitForFunction(to => location.hash === to && !RC.nav.moving(), to);
+  }, [to, units && UNITS[units], v, two, side]); await h.p.waitForFunction(to => location.hash === to && !RC.nav.moving(), to);
 };
 const done = h => h.p.waitForFunction(() => !document.querySelector('.sweep') && document.querySelector('[data-act=usePicture], [data-act=noPicture], .beside'), null, { timeout: 60000 });
 const pick = async (h, o, ...names) => {
@@ -96,23 +98,31 @@ const STORIES = {
     await at(h, '#/ask/1.cap/capRated', { units: 'gas' }); await pick(h, o, 'cap', 'fan'); await h.has('Compressor capacitor', '1 of 2'); await use(h); await done(h); await h.has('Which motor is it for?', '2 of 2'); await h.tap('Condenser fan'); await use(h); await h.p.waitForFunction(() => RC.app.call.photos.length === 2); const now = await v(h); h.is([now.capMeasured, now.capfMeasured], ['38.2', '4.9'], 'the call');
   },
   async 'a heat pump'(h, o) {
-    await at(h, '#/check/1', { units: 'hp' }); await pick(h, o, 'frost'); await h.has('Is it cooling or heating?', 'Cooling', 'Heating'); h.is(await h.p.locator('[data-act=usePicture]').count(), 0, 'Use it, before that is said'); await o.pic('cooling or heating'); await h.tap('Heating'); h.is([await h.title(), (await cells(h)).slice(0, 2)], ['Heating pressures', [['88', 'Suction pressure'], ['318', 'Head pressure']]], 'heating'); h.is(await h.p.locator('.cutout .ring').count(), 2, 'the rings');
+    // the switch on What are you checking? says which way it runs, so nothing is asked
+    const pressures = [['88', 'Suction pressure'], ['318', 'Head pressure']], none = () => h.not('Is it cooling or heating?');
+    await at(h, '#/check/1', { units: 'hp', side: 'heat' }); await pick(h, o, 'frost'); await none(); h.is([await h.title(), (await cells(h)).slice(0, 2)], ['Heating pressures', pressures], 'on Heating'); h.is(await h.p.locator('.cutout .ring').count(), 2, 'the rings'); await o.pic('heating');
     await use(h); await h.page('#/ask/1.heat/heatOutdoor'); await h.has('Heating pressures are in. Still missing:'); const now = await v(h); h.is([now.heatSuction, now.heatHead, now.suction, now.suctionLine], ['88', '318', undefined, undefined], 'the call');
-    // it's asked once, and never when it started from one of those checks
-    await h.p.evaluate(() => RC.nav.go('#/check/1')); await pick(h, o, 'later'); await h.not('Is it cooling or heating?'); h.is(await h.title(), 'Heating pressures', 'the second one'); await h.tap('Don’t use it');
-    await at(h, '#/ask/1.cool/suction', { units: 'hp' }); await pick(h, o, 'cool'); await h.not('Is it cooling or heating?'); h.is(await h.title(), 'Pressures', 'from a pressure'); await h.p.locator('.back').tap();
-    await at(h, '#/ask/1.heat/heatHead', { units: 'hp' }); await pick(h, o, 'frost'); await h.not('Is it cooling or heating?'); h.is(await h.title(), 'Heating pressures', 'from a heating pressure'); await use(h); await h.page('#/ask/1.heat/heatOutdoor');
-    // warm supply air on a heat pump: the two temperatures and the rise, numbers only. The return air of the heating pressures comes from it
-    await at(h, '#/check/1', { units: 'hp' }); await pick(h, o, 'warm'); await h.page('#/picture/1/1', 'Temperature rise'); await h.has('The supply is warmer than the return, so the heat is on.'); await use(h); await h.page('#/about/1.split', 'Temperature rise'); await h.has('Numbers only. It doesn’t judge heat yet.', '68.2', '117.4', '49 °F', 'Check something else'); await h.not('Read it again', 'wet bulb', 'cooling running', 'split'); h.is(await h.p.evaluate(() => RC.app.gaps().length), 0, 'what is missing'); await o.pic('a heat pump’s rise'); h.is((await v(h)).returnAir, '68.2', 'the return air'); h.is(await h.p.evaluate(() => RC.checks.get(RC.app.call.sys[0], 'heatReturn')), '68.2', 'the return air of the heating pressures');
+    await at(h, '#/check/1', { units: 'hp' }); await pick(h, o, 'cool'); await none(); h.is(await h.title(), 'Pressures', 'on Cooling'); await h.tap('Don’t use it');
+    // started from a number, that says it
+    await at(h, '#/ask/1.cool/suction', { units: 'hp', side: 'heat' }); await pick(h, o, 'cool'); await none(); h.is(await h.title(), 'Pressures', 'from a pressure'); await h.p.locator('.back').tap();
+    await at(h, '#/ask/1.heat/heatHead', { units: 'hp' }); await pick(h, o, 'frost'); await none(); h.is(await h.title(), 'Heating pressures', 'from a heating pressure'); await use(h); await h.page('#/ask/1.heat/heatOutdoor');
+    // warm supply air: the two temperatures and the rise, numbers only. The return air of the heating pressures comes from it
+    await at(h, '#/check/1', { units: 'hp' }); await pick(h, o, 'warm'); await h.page('#/picture/1/1', 'Temperature rise'); await h.has(WARM); await use(h); await h.page('#/about/1.rise', 'Temperature rise'); await h.has('Numbers only. It doesn’t judge heat yet.', '68.2', '117.4', '49 °F', 'Check something else'); await h.not('Read it again', 'wet bulb', 'cooling running', 'split'); h.is(await h.p.evaluate(() => RC.app.gaps().length), 0, 'what is missing'); await o.pic('a heat pump’s rise'); h.is((await v(h)).gasReturn, '68.2', 'the return air'); h.is(await h.p.evaluate(() => RC.checks.get(RC.app.call.sys[0], 'heatReturn')), '68.2', 'the return air of the heating pressures');
   },
   async 'the heat is on'(h, o) {
-    await at(h, '#/check/1', { units: 'gas' }); await pick(h, o, 'warm'); await h.page('#/picture/1/1', 'Temperature rise'); await h.has('The supply is warmer than the return, so the heat is on.'); h.is(await cells(h), [['68.2', 'Return air temp'], ['117.4', 'Supply air temp']], 'what it says'); await o.pic('the heat is on'); await use(h);
-    await h.page('#/ask/1.gas/riseFrom'); await h.has('Temperature rise is in. Still missing:'); const now = await v(h); h.is([now.gasReturn, now.gasSupply, now.returnAir, now.supplyAir], ['68.2', '117.4', undefined, undefined], 'the call'); h.is(await h.p.evaluate(() => RC.app.gaps().map(g => g.field)), ['riseFrom', 'riseTo'], 'what is missing');
+    await at(h, '#/check/1', { units: 'gas' }); await pick(h, o, 'warm'); await h.page('#/picture/1/1', 'Temperature rise'); await h.has(WARM); h.is(await cells(h), [['68.2', 'Return air temp'], ['117.4', 'Supply air temp']], 'what it says'); await o.pic('the heat is on'); await use(h);
+    await h.page('#/ask/1.rise/riseFrom'); await h.has('Temperature rise is in. Still missing:'); const now = await v(h); h.is([now.gasReturn, now.gasSupply, now.returnAir, now.supplyAir], ['68.2', '117.4', undefined, undefined], 'the call'); h.is(await h.p.evaluate(() => RC.app.gaps().map(g => g.field)), ['riseFrom', 'riseTo'], 'what is missing');
     await type(h, '35'); await type(h, '65'); await h.has('Temperature rise is right');
     // from the split's own number, it goes on with the rise too
-    await at(h, '#/ask/1.split/returnAir', { units: 'gas' }); await pick(h, o, 'warm'); await h.has('Temperature rise'); await use(h); await h.page('#/ask/1.gas/riseFrom');
-    // from the furnace's number, with the cooling on: the split goes in, and that number is still missing
-    await at(h, '#/ask/1.gas/gasReturn', { units: 'gas', v: { gas: { gasDial: '1', gasSeconds: '40' } } }); await pick(h, o, 'air'); await h.has('Temperature split', 'The supply is colder than the return, so the cooling is on.'); await use(h); await h.page('#/ask/1.gas/gasReturn'); await h.has('Temperature split is in. Still missing:'); h.is([(await v(h)).supplyAir, (await v(h)).gasSupply], ['57.3', undefined], 'the call');
+    await at(h, '#/ask/1.split/returnAir', { units: 'gas' }); await pick(h, o, 'warm'); await h.has('Temperature rise', WARM); await use(h); await h.page('#/ask/1.rise/riseFrom');
+    // on an air handler it's the rise as well, and there's no range to ask for
+    await at(h, '#/check/1', { units: 'ah' }); await pick(h, o, 'warm'); await h.has('Temperature rise', WARM); await use(h); await h.page('#/about/1.rise', 'Temperature rise'); await h.has('49 °F');
+    // on Heating it's no news that the heat is on. That the cooling is on is news there, and the split goes in
+    await at(h, '#/check/1', { units: 'gas', side: 'heat' }); await pick(h, o, 'warm'); await h.page('#/picture/1/1', 'Temperature rise'); await h.not('so the heat is on'); await h.tap('Don’t use it'); await pick(h, o, 'air'); await h.page('#/picture/1/1', 'Temperature split'); await h.has(COLD); await o.pic('the cooling is on'); await h.tap('Don’t use it');
+    // from the rise's own number, with the cooling on: the split goes in, and that number is still missing
+    await at(h, '#/ask/1.rise/gasReturn', { units: 'gas', v: { rise: { riseFrom: '35', riseTo: '65' } } }); await pick(h, o, 'air'); await h.has('Temperature split', COLD); await use(h); await h.page('#/ask/1.rise/gasReturn'); await h.has('Temperature split is in. Still missing:'); h.is([(await v(h)).supplyAir, (await v(h)).gasSupply], ['57.3', undefined], 'the call');
+    // one of the two is missing: it goes where the switch says
+    await at(h, '#/check/1', { units: 'gas', side: 'heat' }); await pick(h, o, 'back'); await h.page('#/picture/1/1', 'Temperature rise'); await h.tap('Don’t use it'); await at(h, '#/check/1', { units: 'gas' }); await pick(h, o, 'back'); await h.page('#/picture/1/1', 'Temperature split');
   },
   async 'several at once'(h, o) {
     await at(h, '#/check/1', { units: 'gas' }); await pick(h, o, 'meter', 'cap', 'cool', 'air'); await h.has('1 of 4'); await done(h); const seen = [];
@@ -129,7 +139,7 @@ const STORIES = {
     await at(h, '#/ask/1.split/supplyAir', { units: 'gas', v: { split: { returnAir: '75' } } }); await pick(h, o, 'job'); await h.page('#/ask/1.split/supplyAir'); await h.has('I can’t read this one yet. Type what it says.'); await h.not('Your picture stays with it.'); await type(h, '57'); await h.page('#/ask/1.split/supplyWet'); h.is(await h.p.locator('.beside img').count(), 1, 'the picture at the next number'); await h.big('Skip this one'); h.is([await photos(h), await h.p.locator('.beside, [src^="blob:"]').count()], [[], 0], 'what is left of it');
   },
   async 'one from the list it can’t read'(h, o) {
-    await at(h, '#/check/1', { units: 'gas' }); await pick(h, o, 'job'); await h.page('#/picture/1/1', 'What does it show?'); await h.has('I can’t read this one yet', 'Capacitor', 'Pressures', 'Gas input'); await o.pic('what does it show'); await h.tap('Capacitor'); await h.page('#/check/1/cap'); h.is(await h.p.locator('.beside img').count(), 1, 'the picture beside it'); await h.tap('Inducer'); await h.page('#/ask/1.capi/capiRated'); h.is(await h.p.locator('.beside img').count(), 1, 'the picture beside it');
+    await at(h, '#/check/1', { units: 'gas' }); await pick(h, o, 'job'); await h.page('#/picture/1/1', 'What does it show?'); await h.has('I can’t read this one yet', 'Capacitor', 'Pressures', 'More tests'); await h.not('Gas input', 'PT chart'); await o.pic('what does it show'); await h.tap('More tests'); await h.has('Gas input', 'Flame sensor', 'Igniter', 'Gas pressure', 'Temperature rise'); await h.not('Pressures', 'Capacitor'); await o.pic('more tests'); await h.tap('More tests'); await h.not('Gas input'); await h.tap('Capacitor'); await h.page('#/check/1/cap'); h.is(await h.p.locator('.beside img').count(), 1, 'the picture beside it'); await h.tap('Inducer'); await h.page('#/ask/1.capi/capiRated'); h.is(await h.p.locator('.beside img').count(), 1, 'the picture beside it');
     await type(h, '4'); await h.p.waitForFunction(() => RC.app.call.photos.length === 1); await type(h, '3.9'); await h.p.waitForFunction(() => location.hash.startsWith('#/about/')); h.is(await photos(h), [{ s: 0, of: 'capi', fit: 1 }], 'the picture that stays');
     await at(h, '#/check/1', { units: 'gas' }); await pick(h, o, 'job'); await h.big('Don’t use it'); await h.page('#/check/1');
   },

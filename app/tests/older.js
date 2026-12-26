@@ -68,17 +68,18 @@ const rise = ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'];
     }
   }
   // ---- two devices with Version 4, each with changes of its own, and questions that were still open when this version came
-  let asked = 0; for (let i = 0; i < many / 4; i++) {
+  let asked = 0, late = 0; for (let i = 0; i < many / 4; i++) {
     const M = H.learned(), N = H.learned(), a = H.call(M, r.between(4, 30)); V4.merge.stamp(a, ME); const b = V4.merge.first(await V4.parcel.open((await send(V4, a, M, ME, 'phone')).file), PAD, N);
     for (const s of a.sys) if (r.chance(.6) && (s.units.in || {}).kind !== 'ah') for (const c of [a, b]) { const t = c.sys[a.sys.indexOf(s)]; if (!t) continue; for (const f of ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo']) if (r.chance(.7)) V4.checks.put(t, 'gas', f, String(r.between(...{ gasReturn: [65, 72], gasSupply: [90, 150], riseFrom: [30, 40], riseTo: [60, 70] }[f]))); }
     for (let n = r.between(1, 6); n > 0; n--) H.clash(a, b, M, N); for (const [c, m, d] of [[a, M, ME], [b, N, PAD]]) { V4.call.settle(c, m); V4.merge.stamp(c, d); }
     const { call: old } = V4.merge.join(b, await V4.parcel.open((await send(V4, a, M, ME, 'phone')).file), PAD, N), open = V4.merge.open(old), here = RC.older(copy(old)), now = RC.merge.open(here); asked += open.length;
     if (open.length !== now.length) wrong(i, 'open questions:', open.length, open.map(q => q.k), 'and now', now.length, now.map(q => q.k), here.asks && here.asks.map(q => q.k));
     // the phone, with this version too, sends its own once more: nothing is asked twice, and nothing is new that wasn't. (With a number still
-    // open between them, one of the two can say the rise was led by something else, so what was skipped or left out of it may differ)
-    const file = await RC.parcel.open((await send(RC, RC.older(copy(a)), M, ME, 'phone')).file), again = RC.merge.join(here, file, PAD, N), came = again.came.filter(x => !(open.length && /^\["(skip|left)",\d,"(rise|gas|split)/.test(x.k))); if (came.length || again.asks.length) wrong(i, 'after both have this version, the same call again', came.map(x => [x.k, x.was, x.now]), again.asks.map(q => q.k));
+    // open between them, one of the two can say the rise was led by something else, so what was skipped, left out or picked for it may stand under the other one. And a
+    // price or changed words that Version 4 lost on the way, because their line wasn't on the other device, come in now)
+    const file = await RC.parcel.open((await send(RC, RC.older(copy(a)), M, ME, 'phone')).file), again = RC.merge.join(here, file, PAD, N), had = V4.merge.things(a), got = V4.merge.things(old), lost = x => /^\["(price|is|does)"/.test(x.k) && had.has(x.k) && !got.has(x.k) && plain(had.get(x.k)) === plain(x.now), came = again.came.filter(x => !(open.length && /^\["(skip|left|fix)",\d,"(rise|gas|split)/.test(x.k)) && !(lost(x) && ++late)); if (came.length || again.asks.length) wrong(i, 'after both have this version, the same call again', came.map(x => [x.k, x.was, x.now]), again.asks.map(q => q.k));
   }
-  console.log(`${asked} questions that were still open on two devices are still the same ones.`);
+  console.log(`${asked} questions that were still open on two devices are still the same ones. ${late} prices or words that Version 4 lost on the way came in.`);
   console.log(`${many} calls from Version 4: ${rises} with a rise in Gas input (${led} led by it, ${both} with both too far off), ${pumps} heat pumps with their heat on, ${files} files both ways.`);
   console.log(bad ? `${bad} WRONG` : 'All as it should be.'); process.exit(bad ? 1 : 0);
 })();

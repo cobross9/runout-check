@@ -75,7 +75,7 @@
   const all = async () => {
     const list = await run('done', 'readonly', s => s.getAll()), now = Date.now(), old = list.filter(x => stale(x, now));
     if (old.length) await run('done', 'readwrite', s => { old.forEach(x => s.delete(x.id)); });
-    return list.filter(x => !old.includes(x)).map(x => ({ ...x, call: RC.older(x.call) })).sort((a, b) => b.at - a.at);
+    return list.filter(x => !old.includes(x)).map(x => ({ ...x, call: RC.older.saved(x.call) })).sort((a, b) => b.at - a.at);
   };
   RC.store = {
     me, save, load, device, phone, hold, WEEK, DAY,

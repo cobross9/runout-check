@@ -7,7 +7,7 @@
   // K, what was picked: n (which system), key, id, how and f (the number it was picked from; without one it was the list of checks), list,
   // i (the one that's up), put (the checks something went into), gave (that number was on one of them).
   // One of list: step (read, got or bad), r (what js/shot.js read), refr (the refrigerant, null while it's still being looked for), motor
-  // (picked, because the picture can't say it), keep (a capacitor's part of the screen, for the customer).
+  // (picked, because the picture can't say it), more (More tests was tapped), keep (a capacitor's part of the screen, for the customer).
   // H, the one beside the number that's being typed: { n, ids (the checks it's for), m (the picture), kept }
   let K = null, H = null, ctl = null, count = 0;
   const drop = () => { if (ctl) ctl.abort(); ctl = null; if (K) for (const m of K.list) if (m.url) URL.revokeObjectURL(m.url); K = H = null; };
@@ -20,7 +20,7 @@
     // only the refrigerant takes the reader's engine. It starts while the picture is being picked
     if (!C.CAPS[id] && id !== 'comp') RC.reader.wake().catch(() => {});
     A.pick({ many: true }, files => {
-      drop(); const k = K = { n: Number(key[0]), key, id, how: how || '', f: f || '', i: 0, put: [], gave: false, list: files.map(file => ({ id: ++count, file, step: 'read', why: '', url: '', w: 4, h: 3, r: null, refr: '', motor: '', keep: null })) };
+      drop(); const k = K = { n: Number(key[0]), key, id, how: how || '', f: f || '', i: 0, put: [], gave: false, list: files.map(file => ({ id: ++count, file, step: 'read', why: '', url: '', w: 4, h: 3, r: null, refr: '', motor: '', more: false, keep: null })) };
       RC.nav.go(address(k)); all(k);
     });
   };
@@ -107,7 +107,9 @@
   };
 
   // ---- the page: reading one, looking over what it says, or one it can't read
-  const motors = s => C.motors(s, side()), tests = s => { const { list, more } = C.tests(s, side()); return [...list, ...more].filter(id => id !== 'pt'); };
+  const motors = s => C.motors(s, side());
+  // the tests of the side that the switch is on, and the rest of them behind More tests: { list, more }
+  const tests = s => { const on = side(), a = C.tests(s, on), b = C.tests(s, on === 'heat' ? 'cool' : 'heat'), typed = l => l.filter(id => id !== 'pt'), list = typed(a.list); return { list, more: typed([...new Set([...a.more, ...b.list, ...b.more])]).filter(id => !list.includes(id)) }; };
   P.picture = (i, key, how, f) => {
     // opened again in the middle of it: the pictures are gone
     const k = K; if (!k || k.key !== key || k.f !== (f || '')) return { to: key ? home(key, how, f) : '#/call' };
@@ -117,7 +119,7 @@
     if (m.step === 'read') return { ...base, picture: m.url ? U.whole(m.url, m.w / m.h, 'Your picture', '<i class="sweep"></i>') : '', words: U.kicker(many > 1 ? `Picture ${k.i + 1} of ${many}` : 'One moment') + U.h('Reading your picture'), foot: U.big('Reading it', { dim: true }) };
     if (m.why === 'photo') return { ...base, picture: U.one('outdoor-unit'), words: U.kicker('Your picture' + of) + U.h('I couldn’t open it') + U.p('Try another one, or type it.'), foot: U.big(!last ? 'Next picture' : k.f && !k.gave ? 'Type it' : 'Go back', { act: 'noPicture' }) };
     if (m.step === 'bad') return {
-      ...base, picture: beside(m), after: placed, words: U.kicker(sys('I can’t read this one yet' + of)) + U.h('What does it show?') + U.p('Pick it, then type what it says.', 'hint') + U.rows(tests(s).map(id => ({ t: id === 'cap' ? 'Capacitor' : C.name(id), act: 'itShows:' + id })), true),
+      ...base, picture: beside(m), after: placed, words: U.kicker(sys('I can’t read this one yet' + of)) + U.h('What does it show?') + U.p('Pick it, then type what it says.', 'hint') + U.rows([...tests(s)[m.more ? 'more' : 'list'].map(id => ({ t: id === 'cap' ? 'Capacitor' : C.name(id), act: 'itShows:' + id })), ...(tests(s).more.length ? [{ t: 'More tests', act: 'showMore', quiet: true }] : [])], true),
       foot: U.big('Don’t use it', { act: 'noPicture', dim: true })
     };
     const p = plan(k, m), pick = p.ask && !p.id, px = r => [r[0] * m.w, r[1] * m.h, r[2] * m.w, r[3] * m.h], size = id => { const g = s.did[id] && RC.answers.get(s, id).gauge; return g ? `Now ${g.value} of ${g.of}` : ''; };
@@ -130,6 +132,7 @@
       foot: pick ? U.big('Don’t use it', { act: 'noPicture', dim: true }) : p.wait ? U.big('Reading it', { dim: true }) : U.big('Use it', { act: 'usePicture' })
     };
   };
+  D.showMore = () => { const m = K.list[K.i]; m.more = !m.more; A.draw(); };
   D.forMotor = id => { K.list[K.i].motor = id; A.draw(); };
   D.noPicture = () => next(K);
   D.usePicture = () => {

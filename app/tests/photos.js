@@ -124,7 +124,7 @@ const STORIES = {
     await go(h, '#/about/' + first[0]); h.is(await h.p.evaluate(() => [...document.querySelectorAll('.picture img')].map(i => i.getAttribute('src'))), ['pictures/filter-new.webp'], 'its picture'); await o.pic('airflow');
     // all of them, with a furnace and with an air handler
     const all = kind => h.p.evaluate(kind => { const s = { units: { in: { kind } }, did: {}, v: {}, marks: {} }; return Object.fromEntries(Object.entries(RC.answers.FIRST).map(([id, f]) => [id, RC.pics.part(f.part, s)])); }, kind), want = Object.fromEntries(Object.entries({
-      'refrigerant': 'lowcharge highsh lowsc highsc charge mixed cooling', 'evaporator-coil': 'restriction', 'compressor': 'compressor amps', 'filter-new': 'airflow lowsh filter', 'duct-joint-sealed': 'static weaksupply bypass zonepanel', 'gas-furnace': 'speed gaslow gashigh lowrise' }).flatMap(([pic, ids]) => ids.split(' ').map(id => [id, pic])));
+      'refrigerant': 'lowcharge highsh lowsc highsc charge mixed cooling', 'evaporator-coil': 'restriction', 'compressor': 'compressor amps', 'filter-new': 'airflow lowsh filter', 'duct-joint-sealed': 'static weaksupply bypass zonepanel', 'gas-furnace': 'speed', 'gas-valve': 'gaslow gashigh lowrise', 'flame-sensor': 'flamelow', 'igniter': 'ignoff', 'heat-strips': 'kit' }).flatMap(([pic, ids]) => ids.split(' ').map(id => [id, pic])));
     const sorted = x => Object.entries(x).sort(); h.is(sorted(await all('furnace')), sorted(want), 'the pictures with a furnace'); h.is(sorted(await all('ah')), sorted({ ...want, speed: 'air-handler' }), 'the pictures with an air handler');
   },
   async 'a lesson, out to the laptop and deleted'(h, o) {

@@ -14,7 +14,13 @@ const open = async (b, url, size, o = {}) => {
   const h = {
     p, errors, at: () => p.evaluate(() => location.hash), call: () => p.evaluate(() => JSON.parse(JSON.stringify(RC.app.call))), text: async () => plain(await p.locator(await layer()).innerText()),
     // the thing with exactly these words on it, or starting with them
-    tap: async (t, i = 0) => { await settle(); const l = await layer(), all = p.locator(`${l}button`), n = await all.count(); let at = -1, k = 0; for (const exact of [true, false]) { for (let j = 0; j < n && at < 0; j++) { const s = plain(await all.nth(j).innerText()), a = await all.nth(j).getAttribute('aria-label') || ''; if ((exact ? s === t || a === t : s.startsWith(t)) && k++ === i) at = j; } if (at >= 0) break; k = 0; } if (at < 0) throw new Error(`there's no "${t}" on ${await h.at()}: ${await h.text()}`); await all.nth(at).tap(); await settle(); },
+    find: async (t, i = 0) => { const l = await layer(), all = p.locator(`${l}button`), n = await all.count(); for (const exact of [true, false]) { let k = 0; for (let j = 0; j < n; j++) { const s = plain(await all.nth(j).innerText()), a = await all.nth(j).getAttribute('aria-label') || ''; if ((exact ? s === t || a === t : s.startsWith(t)) && k++ === i) return all.nth(j); } } return null; },
+    // What are you checking? opens on Heating or Cooling by the month: what isn't on that side is on the other one
+    tap: async (t, i = 0) => {
+      await settle(); let b = await h.find(t, i);
+      if (!b && /^#\/check\/\d+$/.test(await h.at()) && await layer() === '.page ') { await p.locator('.page .which').last().locator('[aria-pressed="false"]').tap(); await settle(); b = await h.find(t, i); }
+      if (!b) throw new Error(`there's no "${t}" on ${await h.at()}: ${await h.text()}`); await b.tap(); await settle();
+    },
     big: async want => { await settle(); const b = p.locator(await layer() === '.card ' ? '.card .big' : '.page .foot > .big'); if (want) h.is((await b.innerText()).trim(), want, 'the big button'); await b.tap(); await settle(); },
     keys: async t => { const l = await layer(); for (const k of String(t)) await p.locator(`${l}.key:text-is("${k}")`).tap(); }, type: async (label, t) => p.locator(`${await layer()}.field[data-in="${label}"]`).fill(t),
     title: async () => plain(await p.locator('.page .h').first().innerText()), page: async (hash, title) => { h.is(await h.at(), hash, 'the page'); if (title) h.is(await h.title(), title, 'its title'); },

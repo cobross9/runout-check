@@ -90,11 +90,11 @@
       words: (two() ? U.kicker('System ' + n) : '') + U.h(x ? x.name : hand ? hand.name : RC.call.words(s, a.name) + (left ? ', left out' : '')) + (shot ? U.p('Tap the number your picture shows.', 'strong') : U.p('Tap a number to change it.')) + values(s, n, ids, a.rows)
         + ([...end, ...a.notes].length ? `<div class="notes">${[...end, ...a.notes].map(t => U.p(t)).join('')}</div>` : '')
         + (fault ? U.p(RC.call.words(s, fault)) + (a.look.length ? U.p('What to look at', 'strong') + U.lines(a.look.map(t => RC.call.words(s, t))) : '') : '')
-        + U.link('Take this reading out', { act: 'takeOut' }, 'quiet'),
+        + U.link('Take this reading out', { act: 'readingOut' }, 'quiet'),
       foot: U.big('Done', { act: 'back' }) };
   };
   // Its numbers, its answer and its picture go off the call. It goes back to a page that isn't about them, and there it can be put back
-  D.takeOut = () => {
+  D.readingOut = () => {
     const [, , key, part] = RC.nav.here().split('/'), { s, si, n, id } = A.part(key), ids = part === 'both' ? ['cap', 'capf'] : [id];
     A.takeOff(c => { for (const i of ids) { C.takeOut(s, i); const of = C.CAPS[i] ? i : i === 'comp' ? 'amps' : ''; if (of) c.photos = c.photos.filter(p => p.s !== si || p.of !== of); } },
       RC.nav.last('#/check/' + n, `#/check/${n}/cap`, `#/check/${n}/more`, '#/readings/' + n, '#/found', '#/call') || '#/call');
