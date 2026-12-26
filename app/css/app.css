@@ -44,7 +44,7 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .more { -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
 
 /* ---- words */
-.h { margin: 0; font-weight: 600; font-size: 30px; line-height: 1.14; letter-spacing: -.018em; text-wrap: balance; outline: 0; }
+.h { margin: 0; font-weight: 600; font-size: 30px; line-height: 1.14; letter-spacing: -.018em; text-wrap: balance; overflow-wrap: break-word; outline: 0; }
 .h2 { margin: 14px 0 0; font-weight: 600; font-size: 19px; line-height: 1.2; }
 .kicker { margin: 0; font-weight: 500; font-size: 16px; line-height: 1.3; color: var(--soft); }
 .p { margin: 0; font-size: 18px; line-height: 1.42; color: var(--soft); }
@@ -599,8 +599,10 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 
   .ways > button { min-height: 62px; gap: 3px; padding: 0 2px; font-size: 15px; }
   .holds { margin-top: 3px; }
-  .holds > div { min-height: 49px; }
-  .holds span { flex-basis: 76px; font-size: 15px; }
+  .holds > div { min-height: 49px; gap: 6px; }
+  /* a lot in a call leaves a low picture: then only what each one is */
+  @container (max-height: 160px) { .p-open .thing-name { display: none; } }
+  .holds span { flex-basis: 82px; font-size: 15px; }
   .holds b { font-size: 16.5px; }
   .todo > li { padding: 7px 0; font-size: 16.5px; line-height: 1.28; }
   .my-photo { right: 8px; top: 8px; bottom: auto; width: 46px; padding: 0; justify-content: center; }

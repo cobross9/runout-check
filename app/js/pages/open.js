@@ -2,7 +2,10 @@
 // for each. Nothing goes in before Use it, and until then the file is only in memory.
 (RC => {
   const A = RC.app, U = RC.ui, C = RC.checks, K = RC.call, G = RC.merge, F = RC.parcel, S = RC.store, T = RC.photos, W = RC.words, P = RC.pages, D = RC.acts;
-  const first = t => t.replace(/^./, c => c.toUpperCase()), many = (n, one) => n === 1 ? '1 ' + one : `${n} ${one}s`, few = (list, one, most = 3) => { const l = K.uniq(list); return l.length > most ? many(l.length, one) : l.map((t, i) => i ? t.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()) : first(t)).join(', '); };
+  const first = t => t.replace(/^./, c => c.toUpperCase()), many = (n, one) => n === 1 ? '1 ' + one : `${n} ${one}s`;
+  // A few things in one line go on in small letters. What the technician named (own) stays as it was typed, because it can start with a brand
+  const NAMES = new Set([...Object.keys(W.LINES), ...W.ADDS, ...Object.values(W.PROBLEMS).map(p => p.name)]), small = (t, own) => own && !NAMES.has(t.replace(/ left out$/, '')) ? t : t.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
+  const line = (list, own) => list.map((t, i) => i ? small(t, own) : first(t)).join(', '), few = (list, one, most = 3, own) => { const l = K.uniq(list); return l.length > most ? many(l.length, one) : line(l, own); };
   // the two devices, in words. by: which kind of device a file is from
   const here = () => 'this ' + S.device(), there = by => (by === S.device() || by === 'device' ? 'your other ' : 'your ') + by;
   const label = c => c.name || c.addr;
@@ -33,15 +36,15 @@
     const put = (l, v) => { if (v) out.push([l, v]); }, sys = x => c.sys[x.at[1]] || c.sys[0], WHO = { name: 'Name', addr: 'Address', why: 'What the call is' };
     put('Customer', few(on('call').filter(x => WHO[x.at[1]]).map(x => WHO[x.at[1]]), 'change'));
     const part = [...on('unit'), ...off.filter(x => x.at[0] === 'unit' && x.at[3] && sys(x).units[x.at[2]])]; // also a serial that was taken off
-    put('Plates', few(part.map(x => onSys(c, A.kindAt(sys(x), x.at[2]), x.at[1])), 'plate'));
+    const at = [...new Set(part.map(x => x.at[1]))]; put('Plates', at.length > 1 ? many(new Set(part.map(x => x.at[1] + x.at[2])).size, 'plate') : part.length && onSys(c, few(part.map(x => A.kindAt(sys(x), x.at[2])), 'plate'), at[0]));
     const read = checksOf(c, on('v').map(x => [x.at[1], x.at[2]])), name = r => K.words(c.sys[r.i], C.name(c.sys[r.i], r.id));
     put('Readings', read.length === 1 ? `${onSys(c, name(read[0]), read[0].i)}, ${many(read[0].n, 'number')}` : few(read.map(name), 'reading'));
     put('Marked', few(on('marks').map(x => A.short(x.at[2], sys(x))), 'part'));
-    put('Found', few([...[...on('fix'), ...off.filter(x => /^(fix|left)$/.test(x.at[0]))].map(x => problem(c, x.at[1], x.at[2])), ...on('left').map(x => problem(c, x.at[1], x.at[2]) + ' left out')], 'problem', 2));
+    put('Found', few([...[...on('fix'), ...off.filter(x => /^(fix|left)$/.test(x.at[0]))].map(x => problem(c, x.at[1], x.at[2])), ...on('left').map(x => problem(c, x.at[1], x.at[2]) + ' left out')], 'problem', 2, true));
     put('Photos', on('photo').length && many(on('photo').length, 'photo'));
     const prices = on('price').length, lines = K.uniq([...on('line'), ...on('is'), ...on('does')].map(x => x.at[0] === 'line' ? x.at[3] : x.at[2]));
-    const options = [prices && many(prices, 'price'), few(lines, 'line', 2), on('call').some(x => x.at[1] === 'rec') && 'which one is our pick'].filter(Boolean);
-    put('Options', options.length ? first(options.join(', ')) : on('option').length || on('cut').length || off.some(x => ['option', 'cut', 'line', 'price', 'is', 'does'].includes(x.at[0])) ? 'Changed by hand' : '');
+    const options = [prices && many(prices, 'price'), ...(lines.length > 2 ? [many(lines.length, 'line')] : lines), on('call').some(x => x.at[1] === 'rec') && 'which one is our pick'].filter(Boolean);
+    put('Options', options.length ? line(options, true) : on('option').length || on('cut').length || off.some(x => ['option', 'cut', 'line', 'price', 'is', 'does'].includes(x.at[0])) ? 'Changed by hand' : '');
     const gone = { call: x => WHO[x.at[1]], unit: x => x.at[3] ? '' : onSys(c, A.PLACES.includes(x.at[2]) ? { out: 'Outdoor unit', in: 'Indoor unit', coil: 'Evaporator coil' }[x.at[2]] : '', x.at[1]), v: x => nameV(x.at[2]), marks: x => A.short(x.at[2], sys(x)) };
     const took = off.filter(x => gone[x.at[0]]).map(x => gone[x.at[0]](x)).filter(Boolean), shots = off.filter(x => x.at[0] === 'photo').length;
     put('Taken out', few([...took, shots && many(shots, 'photo')].filter(Boolean), 'thing'));
@@ -52,8 +55,10 @@
   const READ = { cap: 'Compressor capacitor reading', capf: 'Fan capacitor reading', capb: 'Blower capacitor reading', capi: 'Inducer capacitor reading', clock: 'Gas meter reading' }, SHORT = { refr: 'Refrigerant', meter: 'Metering device', stages: 'Compressor speed', gasDial: 'Dial', zoneExtra: 'Place for the extra air' };
   const nameV = f => READ[f] || SHORT[f] || C.FIELDS[f].label;
 
-  // the units of a call, standing side by side. Of one system the missing ones are there too, faded, but not a coil
+  // the units of a call, standing side by side. Of one system the missing ones are there too, faded, but not a coil. A phone has no room for
+  // the units of two systems: there each system is one of its units, and with more than three it's just a picture
   const stand = c => {
+    if (S.phone() && parts(c)) return c.sys.length > 3 ? U.one('outdoor-unit') : `<div class="things">${c.sys.map((s, i) => `<div class="thing"><div class="thing-go"><span class="thing-pic">${U.img(A.picAt(s, A.PLACES.find(p => s.units[p]) || 'out'))}</span><span class="thing-kind">${U.say('System ' + (i + 1))}</span></div></div>`).join('')}</div>`;
     const L = c.sys.flatMap((s, i) => A.PLACES.filter(p => s.units[p] || !parts(c) && p !== 'coil').map((p, j) => ({ s, i, p, j, u: s.units[p] }))), n = L.length; if (!n) return U.one('outdoor-unit');
     const across = n > 3 ? Math.max(2, ...c.sys.map((s, i) => L.filter(x => x.i === i).length)) : 0, high = across ? K.uniq(L.map(x => x.i + 1)).length : 1;
     return `<div class="things${across ? ' in-rows' : n > 2 ? ' many' : ''}${high > 2 ? ' long' : ''}" style="--across:${across || n}">${L.map(x => `<div class="thing${x.u ? '' : ' none'}"${across && !x.j ? ' style="grid-column-start:1"' : ''}><div class="thing-go"><span class="thing-pic">${U.img(A.picAt(x.s, x.p))}</span><span class="thing-kind">${U.say(onSys(c, A.kindAt(x.s, x.p), x.i))}</span><b class="thing-name">${U.say(x.u ? RC.plate.line(x.u) : 'None yet')}</b></div></div>`).join('')}</div>`;
@@ -65,7 +70,7 @@
   let J = null;
   A.leave.push(() => { if (RC.nav.here() !== '#/open') J = null; });
   D.openCall = () => A.pickFile(files => read(files[0]));
-  const show = j => { if (J !== j) return; if (RC.nav.here() === '#/open') A.draw(); else RC.nav.go('#/open'); };
+  const show = j => { if (J !== j) return; if (RC.nav.here() === '#/open') return A.draw(); A.now.sheet = null; RC.nav.go('#/open'); };
   const read = async file => {
     // a small one is open in no time, so the page that says it's opening only comes for a big one
     const j = J = { step: 'read' }, slow = setTimeout(() => show(j), 350);
@@ -98,15 +103,15 @@
     if (j.step === 'bad') return { ...base, words: kicker + U.h('This file won’t open') + U.p(WHY[j.why] + ' Nothing here changed.') + U.link('Go back', { act: 'back' }, 'quiet'), foot: U.big('Pick another file', { act: 'openCall' }) };
     if (j.step === 'full') return { ...base, words: U.kicker('Not opened') + U.h(first(here()) + (j.why === 'full' ? ' is out of room' : ' isn’t saving')) + U.p(`${j.n === 1 ? 'The photo' : `The ${j.n} photos`} of this call ${j.why === 'full' ? j.n === 1 ? 'doesn’t fit' : 'don’t fit' : 'didn’t save'}. Nothing here changed.`) + U.link(j.n === 1 ? 'Use it without the photo' : 'Use it without the photos', { act: 'useFile:bare' }), foot: U.big('Try again', { act: 'useFile' }) };
     const c = j.plan ? j.plan.call : f.call, who = label(c) || 'this call', asks = j.plan ? j.plan.asks : [], big = (t, act) => U.big(j.doing || t, { act, dim: !!j.doing });
-    if (j.step === 'got') return { ...base, picture: stand(c), words: U.kicker(from) + U.h(label(c) || 'No name yet') + (c.name ? U.p(c.addr) : '') + U.holds(holds(c)) + away(j), foot: big('Use it', 'useFile') };
+    if (j.step === 'got') return { ...base, picture: stand(c), words: U.kicker(from) + (label(c) ? U.h('', label(c)) : U.h('No name yet')) + (c.name ? U.p(c.addr) : '') + U.holds(holds(c)) + away(j), foot: big('Use it', 'useFile') };
     const sent = U.kicker(`${from}, sent ${F.when(f.at)}`);
-    if (j.step === 'same') return { ...base, picture: stand(c), words: sent + U.h('Nothing new for ' + who) + U.p(j.done ? 'You finished this call here, and everything in this file is on it already.' : `Everything in this file is on ${here()} already.`) + (j.done ? away(j) : ''), foot: j.done ? big('Put it back', 'useFile') : U.big('Go back', { act: 'back', dim: true }) };
+    if (j.step === 'same') return { ...base, picture: stand(c), words: sent + U.h('Nothing new for', who) + U.p(j.done ? 'You finished this call here, and everything in this file is on it already.' : `Everything in this file is on ${here()} already.`) + (j.done ? away(j) : ''), foot: j.done ? big('Put it back', 'useFile') : U.big('Go back', { act: 'back', dim: true }) };
     const numbers = asks.every(q => JSON.parse(q.k[0])[0] === 'v'), n = asks.length;
-    return { ...base, picture: stand(c), words: sent + U.h('What’s new for ' + who) + (j.rows.length ? U.holds(j.rows) : '') + (n ? U.p(n === 1 ? `One ${numbers ? 'number' : 'thing'} doesn’t match. It asks you about that next.` : `${n} ${numbers ? 'numbers' : 'things'} don’t match. It asks you about those next.`) : '') + away(j), foot: big('Add what’s new', 'useFile') };
+    return { ...base, picture: stand(c), words: sent + U.h('What’s new for', who) + (j.rows.length ? U.holds(j.rows) : '') + (n ? U.p(n === 1 ? `One ${numbers ? 'number' : 'thing'} doesn’t match. It asks you about that next.` : `${n} ${numbers ? 'numbers' : 'things'} don’t match. It asks you about those next.`) : '') + away(j), foot: big('Add what’s new', 'useFile') };
   };
 
   // ---- Use it, Add what's new, or Put it back. The pictures are on the device before anything names them, and another call that's open is
-  // put away before this one takes its place. bare: without the photos that aren't here yet
+  // put away before this one takes its place. Back while the pictures go in means no. bare: without the photos that aren't here yet
   D.useFile = async bare => {
     const j = J, step = j && j.step; if (!j || !j.f) return;
     const f = j.f, ids = new Set((await S.photos.names().catch(() => [])).map(String)), has = id => ids.has(id) && ids.has(id + '.s');
@@ -117,18 +122,22 @@
     try {
       if (need.length) await S.hold();
       const rec = p => ({ bytes: p.bytes, type: 'image/jpeg', w: p.w, h: p.h, put: Date.now() });
-      for (const id of need) { j.doing = need.length > 3 ? `Adding photo ${put.length + 1} of ${need.length}` : 'Adding the photos'; A.draw(); const big = await f.photo(id), small = await f.photo(id + '.s'); put.push(id); await S.photos.put([[id, rec(big)], [id + '.s', rec(small)]]); }
+      for (const id of need) { if (J !== j) break; j.doing = need.length > 3 ? `Adding photo ${put.length + 1} of ${need.length}` : 'Adding the photos'; A.draw(); const big = await f.photo(id), small = await f.photo(id + '.s'); put.push(id); await S.photos.put([[id, rec(big)], [id + '.s', rec(small)]]); }
     } catch (e) {
       j.doing = ''; await T.drop(put); if (J !== j) return;
       Object.assign(j, e.code === 'read' ? { step: 'bad', why: 'read' } : { step: 'full', why: e.name === 'QuotaExceededError' ? 'full' : 'other', n: need.length }); return A.draw();
     }
+    if (J !== j) return T.drop(put);
     const old = other(j), blanks = typed(f) ? A.call : null, call = j.plan ? j.plan.call : G.first(f, A.me, A.learned, blanks), asks = G.open(call).length;
     try { if (old) await A.putAway(old); } catch (e) { j.doing = ''; await T.drop(put); return A.stuck(e); }
     if (j.own.length) { for (const n of j.own) A.learned.pics[n] = f.own[n]; A.keepLearned(); }
     if (!(call.sent || {}).own) call.sent = { at: 0, n: 0, ...call.sent, own: A.ownPhotos(call) }; // what's here already isn't new to send
     A.call = call; A.now = A.blank(); A.keep();
-    // a finished one only leaves the list once it's saved as the call on the screen
-    if (j.done && await S.waiting()) { try { await S.done.take(call.id); A.done = await S.done.all(); } catch (e) { /* it stays on the list too, which loses nothing */ } }
+    // once it's saved as the call on the screen, a finished one leaves the list, and so do the pictures that were taken out over there
+    if (j.was && await S.waiting()) {
+      if (j.done) { try { await S.done.take(call.id); A.done = await S.done.all(); } catch (e) { /* it stays on the list too, which loses nothing */ } }
+      if (!A.done.some(x => x.id === call.id)) await T.drop(j.was.photos.map(p => p.id).filter(id => !call.photos.some(p => p.id === id)));
+    }
     J = null; RC.nav.restart(asks ? '#/differ/1' : '#/call');
   };
 
@@ -157,7 +166,7 @@
       return { t: 'What did you find?', pic, at: i, says: c => same(c)[0], more: c => same(c)[1] };
     }
     const l = c => c.os.flatMap(o => o.it).find(y => y.s === i && y.n === x) || {}, was = K.words(s, x);
-    return kind === 'price' ? { t: `Which price for “${was}”?`, pic: RC.pics.line(x, s) || 'outdoor-unit', at: i, says: c => l(c).p ? '$' + l(c).p : 'No price' } : { t: `Which words for “${was}”?`, pic: RC.pics.line(x, s) || 'outdoor-unit', at: i, says: c => l(c)[kind] || (l(c)[kind] === '' ? 'No words' : 'The app’s own words') };
+    return kind === 'price' ? { t: `Which price for “${was}”?`, pic: RC.pics.line(x, s) || 'outdoor-unit', at: i, says: c => K.money(l(c).p) ? A.money(K.money(l(c).p)) : 'No price' } : { t: `Which words for “${was}”?`, pic: RC.pics.line(x, s) || 'outdoor-unit', at: i, says: c => l(c)[kind] || (l(c)[kind] === '' ? 'No words' : 'The app’s own words') };
   };
   P.differ = () => {
     const all = G.open(A.call), q = all[0]; if (!q) return { to: '#/call' };

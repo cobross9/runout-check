@@ -34,4 +34,4 @@ const run = async (stories, make, { only, sizes = [['phone', PHONE], ['iPad', IP
   await Promise.all(Array.from({ length: many }, async () => { while (jobs.length) await jobs.shift()(); }));
   return bad;
 };
-Object.assign(exports, { PHONE, IPAD, plain, open, run });
+Object.assign(exports, { PHONE, IPAD, APPLE, plain, open, run });

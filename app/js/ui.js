@@ -33,7 +33,8 @@
       if (n[0] !== '@') return `<img src="pictures/${n}.webp" alt="${esc(alt || '')}" draggable="false">`;
       const u = RC.photos.src(n.slice(1), small); return `<img class="photo${RC.photos.fits(n.slice(1)) ? ' fit' : ''}"${u ? ` src="${u}"` : ''} alt="${u ? esc(alt || 'Your photo') : ''}" draggable="false">`;
     },
-    h: t => `<h1 class="h" tabindex="-1">${say(t)}</h1>`,
+    // who: somebody's name or address behind it, which may break at its own hyphen
+    h: (t, who) => `<h1 class="h" tabindex="-1">${[say(t), esc(who)].filter(Boolean).join(' ')}</h1>`,
     kicker: t => `<p class="kicker">${say(t)}</p>`,
     p: (t, cls) => t ? `<p class="p${cls ? ' ' + cls : ''}">${say(t)}</p>` : '',
     link: (t, o, cls) => btn('link' + (cls ? ' ' + cls : ''), o, say(t)),

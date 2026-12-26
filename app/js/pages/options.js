@@ -1,7 +1,7 @@
 // The options side by side, changing them, one line opened up, and what the customer sees.
 (RC => {
   const A = RC.app, U = RC.ui, W = RC.words, T = RC.photos, P = RC.pages, D = RC.acts, I = RC.inputs, uniq = RC.call.uniq;
-  const money = v => '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 }), has = l => RC.call.money(l.p) > 0;
+  const money = A.money = v => '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 }), has = l => RC.call.money(l.p) > 0;
   const nameOf = o => { const same = A.call.os.filter(x => x.t === o.t); return W.TIERS[o.t] + (same.length > 1 ? ' ' + (same.indexOf(o) + 1) : ''); };
   const chosen = () => A.call.os.find(o => o.id === A.now.foc) || A.call.os[1] || A.call.os[0];
   const sysOf = l => A.call.sys[l.s] || A.call.sys[0];
