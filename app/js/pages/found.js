@@ -76,8 +76,10 @@
   };
   const numbers = (key, o) => {
     const m = marked(o), x = o.x, a = o.a || m, on = button(o), why = m ? 'You marked this one.' : x && !x.open ? a && a.why : ''; if (!a) return { to: '#/about/' + key };
-    return { name: 'numbers', title: 'See the numbers', step: A.stepOf(o), back: '#/about/' + key, cls: 'no-pic-phone', picture: U.one(pic(o)),
-      words: (two() ? U.kicker('System ' + o.n) : '') + U.titled(U.h(x ? x.name : RC.call.words(o.s, a.name)), U.link('Hide them', { act: 'back' })) + U.p(RC.call.words(o.s, why)) + values(m ? { ...o, id: 'comp', a } : o) + (a.notes.length ? `<div class="notes">${a.notes.map(t => U.p(t)).join('')}</div>` : '')
+    // a picture it couldn't read, of a check that has all its numbers: which one is it?
+    const shot = A.beside(o.n, ...(m ? ['comp'] : [o.id, ...(x ? x.checks : [])]));
+    return { name: 'numbers', title: 'See the numbers', step: A.stepOf(o), back: '#/about/' + key, cls: 'no-pic-phone', picture: shot ? shot.html : U.one(pic(o)), after: shot && shot.placed,
+      words: (two() ? U.kicker('System ' + o.n) : '') + U.titled(U.h(x ? x.name : RC.call.words(o.s, a.name)), U.link('Hide them', { act: 'back' })) + (shot ? U.p('Tap the number your picture shows.', 'strong') : U.p(RC.call.words(o.s, why))) + values(m ? { ...o, id: 'comp', a } : o) + (a.notes.length ? `<div class="notes">${a.notes.map(t => U.p(t)).join('')}</div>` : '')
         + (x && !x.open && !m && a.look.length ? U.p('What to look at', 'strong') + U.lines(a.look.map(t => RC.call.words(o.s, t))) : ''),
       foot: U.big(on.t, on) };
   };

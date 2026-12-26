@@ -65,8 +65,8 @@
   };
   const next = k => { if (k.i + 1 >= k.list.length) return done(k); k.i++; go(address(k)); if (k.list[k.i].step === 'bad') up(k); };
 
-  // ---- what goes in from one of them: { id (the check), title, ask (motor or run, when the picture can't say), list: { f, v, l, was }, says,
-  //      refr (goes in too), wait (still looking for the refrigerant) }
+  // ---- what goes in from one of them: { id (the check), title, ask (motor or run, when the picture can't say), list: { f, v, l, was }, marks
+  //      (a ring for each), says, refr (goes in too), wait (still looking for the refrigerant) }
   const CAP = { rated: 'Rated', measured: 'Measured', amps: 'Amps', volts: 'Volts' }, HEAT = { suction: 'heatSuction', head: 'heatHead' }, RISE = { returnAir: 'gasReturn', supplyAir: 'gasSupply' };
   const nameOf = (s, id) => id === 'gas' ? 'Temperature rise' : RC.call.words(s, C.LIST[id].name), minus = t => String(t).replace('-', '−');
   const plan = (k, m) => {
@@ -90,7 +90,7 @@
       p.title = nameOf(s, p.id); if (warm && p.id !== 'heat') p.says.push('The supply is warmer than the return, so the heat is on.');
       if (cold && k.id === 'gas') p.says.push('The supply is colder than the return, so the cooling is on.');
     }
-    p.list = Object.keys(v).map(f => ({ f: to(f), v: String(Number(v[f])) })).filter(x => x.f).map(x => { const old = p.id ? now(s, p.id, x.f) : ''; return { ...x, l: C.FIELDS[x.f].label.replace(' size', ''), was: C.has(old) && Number(old) !== Number(x.v) ? String(old) : '' }; });
+    p.marks = m.r.marks.filter((r, i) => to(Object.keys(v)[i])); p.list = Object.keys(v).map(f => ({ f: to(f), v: String(Number(v[f])) })).filter(x => x.f).map(x => { const old = p.id ? now(s, p.id, x.f) : ''; return { ...x, l: C.FIELDS[x.f].label.replace(' size', ''), was: C.has(old) && Number(old) !== Number(x.v) ? String(old) : '' }; });
     if (kind === 'cool') coolant(p, s, m.refr);
     // the size it had goes out when only the amps and the volts are on this one
     if (kind === 'cap' && p.id && sized(p) && !p.list.some(x => x.f === p.id + 'Measured')) { const old = now(s, p.id, p.id + 'Measured'); if (C.has(old) && s.did[p.id]) p.says.push(`Your measured size was ${old}. These take its place.`); }
@@ -116,7 +116,7 @@
     const m = k.list[k.i], s = A.call.sys[k.n - 1], many = k.list.length, of = many > 1 ? `, ${k.i + 1} of ${many}` : '', last = k.i + 1 === many, sys = t => A.on(t, k.n);
     const base = { name: 'picture', title: 'Your picture', step: how === 'missing' ? 0 : how === 'fix' ? A.stepOf(spot(k)) : A.lit(), back: home(key, how, f), k: 'pic' + m.id, on: m.step };
     if (m.step === 'read') return { ...base, picture: m.url ? U.whole(m.url, m.w / m.h, 'Your picture', '<i class="sweep"></i>') : '', words: U.kicker(many > 1 ? `Picture ${k.i + 1} of ${many}` : 'One moment') + U.h('Reading your picture'), foot: U.big('Reading it', { dim: true }) };
-    if (m.why === 'photo') return { ...base, picture: U.one('outdoor-unit'), words: U.kicker('I couldn’t open that picture' + of) + U.h('Your picture') + U.p('Try another one, or type it.'), foot: U.big(!last ? 'Next picture' : k.f && !k.gave ? 'Type it' : 'Go back', { act: 'noPicture' }) };
+    if (m.why === 'photo') return { ...base, picture: U.one('outdoor-unit'), words: U.kicker('Your picture' + of) + U.h('I couldn’t open it') + U.p('Try another one, or type it.'), foot: U.big(!last ? 'Next picture' : k.f && !k.gave ? 'Type it' : 'Go back', { act: 'noPicture' }) };
     if (m.step === 'bad') return {
       ...base, picture: beside(m), after: placed, words: U.kicker(sys('I can’t read this one yet' + of)) + U.h('What does it show?') + U.p('Pick it, then type what it says.', 'hint') + U.rows([{ t: 'Capacitor', act: 'itShows:cap' }, ...C.ORDER.filter(id => !C.CAPS[id] && C.fits(s, id)).map(id => ({ t: C.LIST[id].name, act: 'itShows:' + id }))], true),
       foot: U.big('Don’t use it', { act: 'noPicture', dim: true })
@@ -124,7 +124,7 @@
     const p = plan(k, m), pick = p.ask && !p.id, px = r => [r[0] * m.w, r[1] * m.h, r[2] * m.w, r[3] * m.h], size = id => { const g = s.did[id] && RC.answers.get(s, id).gauge; return g ? `Now ${g.value} of ${g.of}` : ''; };
     const rows = p.ask === 'motor' ? motors(s).map(id => ({ t: RC.call.words(s, C.CAPS[id]), m: size(id), on: m.motor === id, act: 'forMotor:' + id })) : p.ask ? [['cool', 'Cooling'], ['heat', 'Heating']].map(([id, t]) => ({ t, on: m.run === id, act: 'itRuns:' + id })) : [];
     return {
-      ...base, title: p.title, picture: U.cutout(m, px(m.r.part), m.r.marks.map(px), 0, 'Your picture'),
+      ...base, title: p.title, picture: U.cutout(m, px(m.r.part), p.marks.map(px), 0, 'Your picture'),
       words: U.kicker(sys((m.r.fits ? 'Read from your picture' : 'Check these against your picture') + of)) + `<div class="titled">${U.h(p.title)}${pick ? '' : U.link('Don’t use it', { act: 'noPicture' }, 'quiet')}</div>`
         + `<div class="cells">${p.list.map(x => `<div><b>${U.say(x.show || minus(x.v))}</b><span>${U.say(x.l)}</span>${x.was ? `<i>was ${U.esc(minus(x.was))}</i>` : ''}</div>`).join('')}</div>` + p.says.map(t => U.p(t, 'strong')).join('')
         + (p.ask ? U.p(p.ask === 'motor' ? 'Which motor is it for?' : 'Is it cooling or heating?', 'strong') + U.rows(rows, true) : ''),
@@ -171,7 +171,7 @@
   const beside = m => `<div class="beside" data-k="b${m.id}" style="--ar:${(m.w / m.h).toFixed(4)}"><img src="${m.url}" alt="Your picture" draggable="false"></div>`;
   // a photo starts at its middle, a screenshot at its top
   const placed = () => { const el = document.querySelector('.beside'); if (el && !el.placed) { el.placed = true; if (Number(el.style.getPropertyValue('--ar')) > .6) el.scrollTop = (el.scrollHeight - el.clientHeight) / 2; } };
-  A.beside = (n, id) => H && H.n === n && H.ids.includes(id) ? { id: 'b' + H.m.id, html: beside(H.m), placed } : null;
+  A.beside = (n, ...ids) => H && H.n === n && ids.some(id => H.ids.includes(id)) ? { id: 'b' + H.m.id, html: beside(H.m), placed } : null;
   D.itShows = id => {
     const k = K, si = k.n - 1, s = A.call.sys[si]; H = { n: k.n, ids: id === 'cap' ? motors(s) : [id], m: k.list[k.i], kept: false };
     RC.nav.swap(id === 'cap' ? `#/check/${k.n}/cap` : A.typeAll(si, id));
@@ -189,7 +189,7 @@
     if (at.startsWith('#/picture/')) { H = null; return true; } if (at === '#/full') return true; if (!H) return false;
     const [, name, key, part] = at.split('/'); if (name === 'check') return part === 'cap' && Number(key) === H.n && H.ids.length > 1;
     const x = /^\d\./.test(key || '') ? A.part(key) : null; if (!x || x.n !== H.n) return false;
-    return /^(ask|fix|missing)$/.test(name) ? H.ids.includes(x.id) : name === 'about' && part === 'numbers' && H.ids.some(id => A.keyOf(x.si, id) === key);
+    return /^(ask|fix|missing)$/.test(name) ? H.ids.includes(x.id) : name === 'about' && part === 'numbers' && H.ids.some(id => A.numbersOf(x.si, id) === at);
   };
   A.leave.push(() => { if (K && !near(RC.nav.here())) drop(); });
 })(window.RC = window.RC || {});

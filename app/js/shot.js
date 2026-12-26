@@ -174,7 +174,7 @@
     let best = null;
     for (const kind in GIVES) {
       // the measured size is enough. Without it, it's worked out from the amps and the volts
-      const keys = GIVES[kind].filter(k => at[k] && !(kind === 'cap' && (at.measured ? /amps|volts/ : /measured/).test(k))); if (!keys.length || kind === 'cap' && !at.rated) continue;
+      const keys = GIVES[kind].filter(k => at[k] && !(kind === 'cap' && (at.measured ? /amps|volts/ : /measured/).test(k))); if (!keys.length) continue;
       const s = keys.length + (GIVES[kind].includes(want) ? 9 : 0); if (!best || s > best.s) best = { s, kind, keys };
     }
     if (!best) return null;
