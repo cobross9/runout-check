@@ -3,7 +3,7 @@
 // graphics chip as one list, and pictures of one size lie in one stack: every corner of a shape says which line of the list is its own, so shapes of many surfaces are drawn in one go.
 import * as THREE from 'three';
 import { LINES } from './dots.js';
-import { nothing } from './sure.js';
+import { nothing, soon } from './sure.js';
 
 const HERE = new URL('../surfaces/', import.meta.url).href;
 
@@ -99,6 +99,7 @@ export class Surfaces {
     this.kept = {};                                   // pictures by name
     this.stacks = {};                                 // and by size, on the graphics chip: see lay
     this.cells = []; this.sheet = null;               // the pictures that belong to one thing alone, and the sheet they all lie on: see spread
+    this.waiting = [];                                // what is still to be copied to its place there: see fill
     this.none = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); this.none.needsUpdate = true;
     this.list = { value: new Float32Array(4 * LINES * MANY), version: 0 };
     this.job = new THREE.Color('#a9adae');            // the cabinet color of the job
@@ -136,7 +137,7 @@ export class Surfaces {
       if (name === 'dirt') t.anisotropy = 8; else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }      // the others only wait here for their stack
       this.kept[name] = t;
     }));
-    this.all.uDirt.value = this.kept.dirt;
+    this.all.uDirt.value = this.kept.dirt; this.copier();
   }
 
   /** Which surfaces can go together: their pictures are of one size. What has no picture goes with the small ones. */
@@ -156,12 +157,12 @@ export class Surfaces {
   lies(picture) { return this.cells.some(c => c.picture === picture); }
   look(name) { const s = SURFACES[name]; return { name, color: s.c === 'job' ? this.job : new THREE.Color(s.c), metalness: s.m }; }
 
-  /** Lays the pictures of the surfaces a world has in their stacks, those of single things on their sheet, and writes the list. own: the meshes that have one. */
+  /** Says where the pictures of the surfaces a world has lie in their stacks, and those of single things on their sheet, and writes the list. own: the meshes that have one. fill() then puts them there. */
   lay(names, own = this.own || []) {
-    const want = {}, layer = {}; this.used = new Set(names); this.own = own; this.spread();
-    for (const name of NAMES) if (this.used.has(name)) { const s = SURFACES[name], q = this.sort(name); for (const k of ['map', 'n', 'rm']) if (s[k]) { const L = want[(k === 'map' ? q.map : q.base) + '|' + k] ||= []; if (!L.includes(s[k][0])) L.push(s[k][0]); layer[name + k] = L.indexOf(s[k][0]); } }
-    for (const k of Object.keys(this.stacks)) if (!want[k] || this.stacks[k].names.join() !== want[k].join()) { this.stacks[k].target.dispose(); delete this.stacks[k]; }
-    for (const k in want) this.stacks[k] ||= this.pile(want[k], k.endsWith('|map'));
+    const want = {}, layer = {}, of = (name, k) => { const q = this.sort(name); return (k === 'map' ? q.map : q.base) + '|' + k; }; this.used = new Set(names); this.own = own; this.spread(); const here = NAMES.filter(name => this.used.has(name));
+    for (const name of here) for (const k of ['map', 'n', 'rm']) if (SURFACES[name][k]) (want[of(name, k)] ||= new Set()).add(SURFACES[name][k][0]);
+    for (const k in want) { const had = this.stacks[k]?.names || [], more = [...want[k]].filter(n => !had.includes(n)); if (more.length) { this.stacks[k]?.target.dispose(); this.stacks[k] = this.pile([...had, ...more], k.endsWith('|map')); } }      // what is there stays, for the next world that has it
+    for (const name of here) for (const k of ['map', 'n', 'rm']) if (SURFACES[name][k]) layer[name + k] = this.stacks[of(name, k)].names.indexOf(SURFACES[name][k][0]);
     const lin = c => { const q = new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); return [q.r, q.g, q.b]; }, c = new THREE.Color();
     this.names.forEach((name, i) => {
       const s = SURFACES[name], cell = this.cells[i - NAMES.length], at = k => layer[name + k] || 0, per = k => { if (!s[k]) return [1, 1]; const own = s[k][k === 'n' ? 2 : 3] ?? s.tile ?? 1, [w, h] = Array.isArray(own) ? own : [own, own]; return [(s.turn ? -1 : 1) / w, 1 / h]; }; c.set(s.c === 'job' ? this.job : s.c);
@@ -185,26 +186,32 @@ export class Surfaces {
     this.sheet?.dispose(); this.sheet = null; this.cells = L; if (!L.length) return;
     for (const c of L) { const { width: w, height: h } = c.picture.image, [a, b, d, e] = c.box; c.left = RIM * Math.ceil((RIM - a * w - .01) / RIM); c.under = RIM * Math.ceil((RIM - b * h - .01) / RIM); c.w = Math.ceil((c.left + d * w + RIM - .01) / RIM); c.h = Math.ceil((c.under + e * h + RIM - .01) / RIM); }
     const { wide, high, at } = close(L), W = RIM * wide, H = RIM * high, r = this.renderer, target = this.sheet = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8 });
-    this.copy(target, 'uniform ivec2 at; void main(){o=texelFetch(t,clamp(ivec2(gl_FragCoord.xy)-at,ivec2(0),textureSize(t,0)-1),0);}', L.map((c, i) => {
+    L.forEach((c, i) => {
       const [x, y] = at.get(c).map(k => k * RIM), { width: w, height: h } = c.picture.image; c.at = [(x + c.left) / W, (y + c.under) / H, w / W, h / H]; c.picture.generateMipmaps = false; c.picture.minFilter = THREE.LinearFilter;
-      return u => { target.texture.mipmapsAutoUpdate = i === L.length - 1; target.viewport.set(x, y, c.w * RIM, c.h * RIM); u.at.value = [x + c.left, y + c.under]; r.setRenderTarget(target); return c.picture; };
-    }), { at: { value: [0, 0] } }); target.viewport.set(0, 0, W, H);
+      this.waiting.push(u => { const last = i === L.length - 1; target.texture.mipmapsAutoUpdate = last; target.viewport.set(x, y, c.w * RIM, c.h * RIM); u.at.value = [x + c.left, y + c.under]; r.setRenderTarget(target); if (last) target.viewport.set(0, 0, W, H); return c.picture; });
+    });
   }
-  /** Copies pictures over, dot for dot. L: for each what gets its place ready and hands it over; the chip lets go of it afterwards. */
-  copy(target, how, L, more = {}) {
-    const r = this.renderer, copy = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { t: { value: null }, ...more }, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'precision highp float;precision highp int;uniform sampler2D t;out vec4 o;' + how });
-    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), copy), S = new THREE.Scene(), cam = new THREE.Camera(), was = r.getRenderTarget(), auto = r.autoClear; quad.frustumCulled = false; S.add(quad); r.autoClear = false;
-    for (const ready of L) { const t = ready(copy.uniforms); copy.uniforms.t.value = t; r.render(S, cam); t.dispose(); }
-    r.setRenderTarget(was); r.autoClear = auto; copy.dispose(); quad.geometry.dispose();
+  /** Copies the pictures over that wait for it, dot for dot; the chip lets go of each afterwards. Apart from lay(), because it takes a while: the programs that will look at them are asked for before it, and are made meanwhile. */
+  fill() {
+    const L = this.waiting.splice(0); if (!L.length) return;
+    const r = this.renderer, { copy, scene, cam } = this.copier(), was = r.getRenderTarget(), auto = r.autoClear; r.autoClear = false;
+    for (const ready of L) { copy.uniforms.at.value = [0, 0]; const t = ready(copy.uniforms); copy.uniforms.t.value = t; r.render(scene, cam); t.dispose(); }
+    r.setRenderTarget(was); r.autoClear = auto;
   }
-  /** One stack: every picture is copied over dot for dot. */
+  /** What copies them. Its program is asked for while the page still loads. */
+  copier() {
+    if (this.copies) return this.copies;
+    const r = this.renderer, copy = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { t: { value: null }, at: { value: [0, 0] } }, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'precision highp float;precision highp int;uniform sampler2D t;uniform ivec2 at;out vec4 o;void main(){o=texelFetch(t,clamp(ivec2(gl_FragCoord.xy)-at,ivec2(0),textureSize(t,0)-1),0);}' });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), copy), scene = new THREE.Scene(), cam = new THREE.Camera(); quad.frustumCulled = false; scene.add(quad); soon(r, copy); return this.copies = { copy, scene, cam };
+  }
+  /** One stack: a place for every picture. */
   pile(names, srgb) {
     const r = this.renderer, i = this.kept[names[0]].image, target = new THREE.WebGLArrayRenderTarget(i.width, i.height, names.length, { depthBuffer: false, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 });
-    this.copy(target, 'void main(){o=texelFetch(t,ivec2(gl_FragCoord.xy),0);}', names.map((n, k) => () => { target.texture.mipmapsAutoUpdate = k === names.length - 1; r.setRenderTarget(target, k); return this.kept[n]; }));      // the smaller ones once, when all are in
+    names.forEach((n, k) => this.waiting.push(() => { target.texture.mipmapsAutoUpdate = k === names.length - 1; r.setRenderTarget(target, k); return this.kept[n]; }));      // the smaller ones once, when all are in
     return { names, target };
   }
   /** After a graphics reset the stacks are empty, and so is the sheet. */
-  again() { if (!this.used) return; for (const k in this.stacks) this.stacks[k].target.dispose(); this.stacks = {}; this.sheet?.dispose(); this.sheet = null; this.lay(this.used); }
+  again() { if (!this.used) return; for (const k in this.stacks) this.stacks[k].target.dispose(); this.stacks = {}; this.sheet?.dispose(); this.sheet = null; this.waiting = []; this.lay(this.used); this.fill(); }
 
   /** What js/paint.js has to know of one surface, and of all that go with it. picture: its own, if it has one. rooms: what it mirrors inside a unit. dress: what js/live lays over it (then nothing else goes with it). */
   pair(name, { picture = null, rooms = null, dress = null } = {}) {

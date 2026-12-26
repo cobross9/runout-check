@@ -8,11 +8,10 @@ const BRIDGE = 9000;                         // corners: what lies out of view b
 const BELOW = -.5;                            // what lies wholly under that is under the boards of the deck: the wool hides nearly all of it, so it comes after the wool
 const OFF = .006, SLIP = .36;                  // the simpler shapes (js/coarse.js) are nowhere off by more than so many inches, and they are taken as long as that is no more than so much of a dot of the screen
 const PARTS = { Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 };
-const v = new THREE.Vector3();
 
-/** Reads a shape's numbers whatever way they are packed: hands back how to get number k of corner i. */
-function reader(a) {
-  const d = a.data || a, A = d.array, step = d.stride || a.itemSize, off = a.offset || 0, k = a.normalized ? 1 / PARTS[A.constructor.name] : 1; return (i, j) => A[i * step + off + j] * k;
+/** A shape's numbers whatever way they are packed: A = always the same kind of list (over many kinds a loop takes a browser three times as long); those of corner i begin at i * step; all of them times k. */
+function numbers(a, n) {
+  const d = a.data || a, step = d.stride || a.itemSize, off = a.offset || 0; return { A: new Float32Array(d.array.subarray(off, off + step * n)), step, k: a.normalized ? 1 / PARTS[d.array.constructor.name] : 1 };
 }
 
 export class Runs {
@@ -44,20 +43,22 @@ export class Runs {
     L.sort((a, b) => first.get(a.kind) - first.get(b.kind) || a.at - b.at || a.i - b.i); let n = 0, c = 0; for (const p of L) { p.from = n; p.start = c; n += p.n; c += p.count; }
     const P = new Float32Array(3 * n), N = new Int16Array(4 * n), U = new Float32Array(2 * n), T = new Uint8Array(4 * n), S = new Uint8Array(4 * n).fill(255), I = n > 65535 ? new Uint32Array(c) : new Uint16Array(c), nm = new THREE.Matrix3(), set = { P, N, U, T, S, I, n, pieces: L };
     for (const p of L) {
-      p.at = p.full = { k: 0, start: p.start, count: p.count }; const { m, from } = p, g = m.geometry, a = g.attributes, M = m.matrix, e = (m.updateMatrix(), M.elements), pos = reader(a.position), nor = reader(a.normal), q = nm.getNormalMatrix(M).elements, turned = M.determinant() < 0, box = p.box = new THREE.Box3();
-      for (let i = 0, j = 3 * from, k = 4 * from; i < p.n; i++, j += 3, k += 4) {
-        const x = pos(i, 0), y = pos(i, 1), z = pos(i, 2); P[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; box.expandByPoint(v.set(P[j], P[j + 1], P[j + 2]));
-        const a = nor(i, 0), b = nor(i, 1), c = nor(i, 2), u = q[0] * a + q[3] * b + q[6] * c, w = q[1] * a + q[4] * b + q[7] * c, s = q[2] * a + q[5] * b + q[8] * c, l = 32767 / (Math.hypot(u, w, s) || 1); N[k] = Math.round(u * l); N[k + 1] = Math.round(w * l); N[k + 2] = Math.round(s * l);
+      p.at = p.full = { k: 0, start: p.start, count: p.count }; const { m, from } = p, g = m.geometry, a = g.attributes, M = m.matrix, e = (m.updateMatrix(), M.elements), { A, step, k: ka } = numbers(a.position, p.n), { A: B, step: sb } = numbers(a.normal, p.n), q = nm.getNormalMatrix(M).elements, turned = M.determinant() < 0; let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+      for (let i = 0, o = 0, h = 0, j = 3 * from, k = 4 * from; i < p.n; i++, o += step, h += sb, j += 3, k += 4) {
+        const x = A[o] * ka, y = A[o + 1] * ka, z = A[o + 2] * ka; P[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        const X = P[j], Y = P[j + 1], Z = P[j + 2]; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z;
+        const a = B[h], b = B[h + 1], c = B[h + 2], u = q[0] * a + q[3] * b + q[6] * c, w = q[1] * a + q[4] * b + q[7] * c, s = q[2] * a + q[5] * b + q[8] * c, l = 32767 / (Math.sqrt(u * u + w * w + s * s) || 1); N[k] = Math.round(u * l); N[k + 1] = Math.round(w * l); N[k + 2] = Math.round(s * l);
       }
-      if (a.uv) { const uv = reader(a.uv); for (let i = 0, j = 2 * from; i < p.n; i++, j += 2) { U[j] = uv(i, 0); U[j + 1] = uv(i, 1); } }
-      if (a.aTint) { const tint = reader(a.aTint); for (let i = 0, j = 4 * from; i < p.n; i++) for (let k = 0; k < 4; k++, j++) T[j] = Math.round(tint(i, k) * 255); }
+      p.box = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+      if (a.uv) { const { A, step, k } = numbers(a.uv, p.n); for (let i = 0, o = 0, j = 2 * from; i < p.n; i++, o += step, j += 2) { U[j] = A[o] * k; U[j + 1] = A[o + 1] * k; } }
+      if (a.aTint) { const { A, step, k } = numbers(a.aTint, p.n), f = 255 * k; for (let i = 0, o = 0, j = 4 * from; i < p.n; i++, o += step, j += 4) { T[j] = Math.round(A[o] * f); T[j + 1] = Math.round(A[o + 1] * f); T[j + 2] = Math.round(A[o + 2] * f); T[j + 3] = Math.round(A[o + 3] * f); } }
       else { const c = new THREE.Color(m.userData.tint || '#ffffff'), s = [c.r, c.g, c.b].map(x => Math.round(Math.sqrt(x) * 255)); for (let i = 0, j = 4 * from; i < p.n; i++, j += 4) { T.set(s, j); T[j + 3] = 255; } }      // its own color, or white
       for (let i = 4 * from + 3, end = i + 4 * p.n; i < end; i += 4) { N[i] = p.d.line; S[i] = p.d.room; }
       const ix = g.index?.array; for (let i = 0; i < p.count; i++) { const j = turned && i % 3 ? i + 3 - 2 * (i % 3) : i; I[p.start + i] = from + (ix ? ix[j] : j); }
       p.set = set;
     }
     const g = set.g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(I, 1)); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(set.B = new THREE.InterleavedBuffer(N, 4), 3, 0, true)); g.setAttribute('aWhat', new THREE.InterleavedBufferAttribute(set.B, 1, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('aTint', new THREE.BufferAttribute(T, 4, true)); g.setAttribute('aSoft', new THREE.BufferAttribute(S, 4, true));
-    for (const k of more) { const size = L[0].m.geometry.attributes[k].itemSize, A = new Float32Array(size * n); for (const p of L) { const f = reader(p.m.geometry.attributes[k]); for (let i = 0, j = size * p.from; i < p.n; i++) for (let u = 0; u < size; u++) A[j++] = f(i, u); } g.setAttribute(k, new THREE.BufferAttribute(A, size)); set[k] = A; }
+    for (const k of more) { const size = L[0].m.geometry.attributes[k].itemSize, A = new Float32Array(size * n); for (const p of L) { const { A: F, step, k: f } = numbers(p.m.geometry.attributes[k], p.n); for (let i = 0, o = 0, j = size * p.from; i < p.n; i++, o += step) for (let u = 0; u < size; u++) A[j++] = F[o + u] * f; } g.setAttribute(k, new THREE.BufferAttribute(A, size)); set[k] = A; }
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.sets.push(set); this.pieces.push(...L);
   }
 

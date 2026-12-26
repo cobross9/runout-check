@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from '../../vendor/three/loaders/HDRLoader.js';
 import { Surfaces, packThing, thingNumbers } from './surfaces.js';
-import { Sure } from './sure.js';
+import { Sure, soon } from './sure.js';
 import { Runs } from './runs.js';
 import { Painter } from './paint.js';
 import { ease } from './motion.js';
@@ -43,7 +43,7 @@ export class Look {
 
   async load() {
     const [sky] = await Promise.all([new HDRLoader().loadAsync(new URL('../surfaces/attic.hdr', import.meta.url).href), this.surfaces.load()]);
-    sky.mapping = THREE.EquirectangularReflectionMapping; this.sky = sky; this.surroundings();
+    sky.mapping = THREE.EquirectangularReflectionMapping; this.sky = sky; this.surroundings(); soon(this.renderer, this.sure.first, this.sure.second);
   }
 
   /** The attic, ready for mirroring at every roughness. The work lamp is not in it: its light, its gleam and its shadows come from the lamp itself. */
@@ -98,6 +98,7 @@ export class Look {
         if (!pairs.has(d.kind)) pairs.set(d.kind, S.pair(d.surface, { picture: d.picture, rooms: within ? world.units[t.unit]?.rooms || {} : null, dress: d.dress })); d.pair = pairs.get(d.kind); d.pair.cut ||= !!d.cutout; if (d.pair.clear < 1) world.clear = true;
       }
     }
+    this.make(); S.fill();      // all programs are asked for at once, so that they are made side by side, and beside all that follows here
     this.runs.make(world); for (const p of this.runs.pieces) { const { t, d, pair } = p; p.u = coreOf(t, d) ? t.coreU : t.u; p.casts = !d.flat && pair.clear === 1 && !d.shadeless; }
     { const e = world.edge || [0, 0, 1e6, 1e6], A = this.surfaces.all; A.uEdge.value.set(...e); A.uRim.value.set(1 / e[2], 1 / e[3]); }
     ['uPan', 'uOver'].forEach((k, i) => this.surfaces.all[k].value.set(...(world.low ? world.low[i] : [0, 0, 0, 0])));
@@ -387,7 +388,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   /** Draws every state once, so that nothing has to be made at the first touch. */
   warm() {
     const W = this.world, keep = []; for (const t of W.things) for (const n of t.numbers()) keep.push([n, n.x, n.to, n.v]); for (const u of Object.values(W.units)) keep.push([u.open, u.open.x, u.open.to, u.open.v]);
-    this.make();      // all programs are asked for at once, so that they are made side by side
+    this.painter.pictures(this.pairs.values());
     for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); }
     { const t = W.things.find(t => t.kind === 'rest' && t.name); if (t) { t.warn.x = 1; this.pose(); this.draw(); t.warn.x = 0; } }      // a mark while everything stands solid: the only time the mask gets a depth step
     this.behind(false, false);      // Apple's chips build a program once more for a step without color
@@ -401,7 +402,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   thin() { if (!this.blind) this.runs.thin(); }
 
   /** After a graphics reset everything that was made on the chip has to be made again. */
-  again() { this.drop(); this.painter.again(); if (!this.sky) return; this.surfaces.again(); this.surroundings(); if (this.world) { this.make(); if (this.blind) { this.softly(); this.thin(); } this.probes(); this.above(); this.shadowKey = ''; this.lampNew = true; this.pose(); } }
+  again() { this.drop(); this.painter.again(); if (!this.sky) return; this.surfaces.again(); this.surroundings(); if (this.world) { this.make(); this.painter.pictures(this.pairs.values()); if (this.blind) { this.softly(); this.thin(); } this.probes(); this.above(); this.shadowKey = ''; this.lampNew = true; this.pose(); } }
 
   info() {
     const i = this.renderer.info; let { triangles: tris, bytes } = this.runs.weigh(); for (const t of this.world?.things || []) if (t.wool) { const w = t.wool.weigh(); tris += w.triangles; bytes += w.bytes; }

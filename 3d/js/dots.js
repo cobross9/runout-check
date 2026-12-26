@@ -163,11 +163,11 @@ const QUILT = `
 const BARE = { more: '', picture: 'col *= texture(uPicture, uList[i].d.xy + p * uList[i].d.zw).rgb;', tinted: '', bumped: '', sky: '', total: '', fall: () => 'float nl = clamp(n0, 0., 1.);', faces: 'dot(N, L) > 0.', skyward: 'N', gleams: true };
 
 /**
- * The dot part. faded, clear: a surface one sees through; behind: only where it is, once its own picture has cut it out; inside: it stands in a unit; picture: it has one of its own; fades: a label; fins, waves, foil, quilt, low: see kinds in js/surfaces.js; many = lines in the list.
+ * The dot part, for what stands solid (uFaint = 2) and for what is faded so far. clear: a surface one sees through; behind: only where it is, once its own picture has cut it out; inside: it stands in a unit; picture: it has one of its own; fades: a label; fins, waves, foil, quilt, low: see kinds in js/surfaces.js; many = lines in the list.
  * H = the dress. All names in it are the ones used here: col, rough, metal; p = where on its picture, in inches or as it lies; N0, N = which way it looks, without and with its bumps; V = to the eye; sky = how much of the sky gets there.
  */
-export function dots({ faded, clear, behind, inside, picture, fades, fins, waves, foil, quilt, low, dull, many }, dress) {
-  const H = { ...BARE, ...dress }, on = (is, text) => is ? text : '', way = { faded, inside }, of = k => typeof H[k] === 'function' ? H[k](way) : H[k];
+export function dots({ clear, behind, inside, picture, fades, fins, waves, foil, quilt, low, dull, many }, dress) {
+  const H = { ...BARE, ...dress }, on = (is, text) => is ? text : '', way = { faded: behind ? 'true' : 'faded_', inside }, of = k => typeof H[k] === 'function' ? H[k](way) : H[k];
   /* after Cook, Torrance and Smith. The second lamp hangs right beside the eye: what a surface seen flat mirrors more (fr) is always nothing there, and the way halfway between the two is all but the eye's own */
   const lamp = first => `{
     ${first ? 'vec3 light = uKey * lampHere; float n0 = dot(N, L), lv = dot(L, V), k = inversesqrt(max(1e-8, 2. + 2. * lv)), vh = clamp((1. + lv) * k, 0., 1.), fr = exp2((-5.55473 * vh - 6.98316) * vh);'
@@ -185,7 +185,7 @@ ${H.more}
 void main() {
   // which surface it is: its line in the list; which surroundings are its own
   int code = int(vPlace.w + .5), i = code >> 3, room = code & 7, has = int(uHas); vec4 a = uList[i].a, b = uList[i].b; vec2 p = vPlace.xy;
-  float rough = a.a, metal = ${dull ? '0.' : 'b.z'}, gain = ${dull ? '1.' : 'room > 0 && metal > .4 ? 2.3 : 1.'}, glow = 0., alpha = abs(uFaint), flat_ = 1.;      // inside a unit metal has a little more to mirror. flat_: how much of its bumps is left
+  float rough = a.a, metal = ${dull ? '0.' : 'b.z'}, gain = ${dull ? '1.' : 'room > 0 && metal > .4 ? 2.3 : 1.'}, glow = 0., alpha = min(1., abs(uFaint)), flat_ = 1.; bool faded_ = uFaint < 1.5;      // inside a unit metal has a little more to mirror. flat_: how much of its bumps is left
   vec3 col = a.rgb, N0 = normalize(vNormal), N = N0, toEye = uEye - vAt; float far = dot(toEye, toEye), near1 = inversesqrt(far); vec3 V = toEye * near1; far *= near1;
   vec3 ax = dFdx(vAt), ay = dFdy(vAt), nx = dFdx(N0), ny = dFdy(N0);
   // the pattern round its own color, and its tint
@@ -257,18 +257,17 @@ void main() {
   ${H.total}
   vec3 out_ = (direct + ambient + gleam + shine) * uWhite * (1. + .28 * uLit);
   // marks and touch, before the picture is toned
-  ${on(faded, 'float rim = pow(1. - min(1., abs(nv0)), 2.2);')}
+  float rim = 0.; if (faded_ || uMark.w > 0. || uTouch > 0.) rim = pow(1. - min(1., abs(nv0)), 2.2);
   if (uMark.w > 0. || uTouch > 0.) {
-    ${on(!faded, 'float rim = pow(1. - min(1., abs(nv0)), 2.2);')}
     out_ = mix(out_, uMark.rgb * (.37 + .9 * dot(out_, vec3(.2126, .7152, .0722))), min(1., uMark.w * (.7 + .2 * rim)));      // a flat film, not a shine: amber on a shiny part would pass for brass
     out_ += uTouchColor * uTouch * (.05 + .3 * rim);
   }
-  ${on(faded, `alpha = clamp(alpha * (1. + ${clear ? '.8' : '2.6'} * rim), 0., 1.);`)}
+  if (faded_) alpha = clamp(alpha * (1. + ${clear ? '.8' : '2.6'} * rim), 0., 1.);
   ${on(clear, 'vec3 bright = gleam + shine; float most = min(1., max(bright.r, max(bright.g, bright.b)) * uWhite.g); out_ = (out_ * alpha + bright * uWhite * (1. - alpha)) / max(1e-3, max(alpha, most)); alpha = max(alpha, most);')}
   // film's curve, the screen's own, and the piece of floor fades into the page
   ${film('out_')}
   vec2 e = (vAt.xz - uEdge.xy) * uRim; e *= e; float s = dot(e, e); if (s > .2998) out_ = mix(out_, uBack, smoothstep(.74, 1., sqrt(sqrt(s))));
-  dot_ = ${faded ? 'uFaint < 0. ? vec4(mix(uBack, out_, alpha), 1.) : ' : ''}vec4(out_, alpha);      // below 0: only the page lies behind it
+  dot_ = uFaint < 0. ? vec4(mix(uBack, out_, alpha), 1.) : vec4(out_, alpha);      // below 0: only the page lies behind it
 }`;
 }
 

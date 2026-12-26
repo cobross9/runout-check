@@ -2,6 +2,7 @@
 // for a dot of the screen only its own fibers are left to look up. Where it lies, how high, and what its picture shows comes from insulation.js.
 import * as THREE from 'three';
 import { HEAD, SHADOW, film } from '../dots.js';
+import { soon } from '../sure.js';
 
 const M = 24, LESS = 17, SLACK = 1.15;                         // a tile has so many squares each way, or only so many where they are enough: its points may lie so many times as far apart as asked for (a full one's a little more)
 const SIZES = [[M, M], [M, LESS], [LESS, LESS]];               // the squares across and deep of the three grids there are; the middle one is also laid turned, a quarter round
@@ -13,7 +14,7 @@ const DROP = .3, WALL = 22;                                    // a tile's rim h
 const CELLS = 4;                                               // inches: the squares of the coarse picture of how high the rough mesh over it reaches
 const HAIR = .14, WIDE = 3;                                    // so high over the wool its single fibers still show, against the boards behind them; the points of the shape on which they are looked for lie so many times as far apart
 const n = v => v.toFixed(4);
-const KINDS = ['field', 'over', 'hair'], WAYS = ['solid', 'faded', 'depth'];      // its three parts, in the order in which they are drawn: beside the boards, over them, and the single fibers along its edge
+const KINDS = ['field', 'over', 'hair'], WAYS = ['full', 'depth'];      // its three parts, in the order in which they are drawn: beside the boards, over them, and the single fibers along its edge; and their programs: as they look, solid (uFaint = 2) or so far faded, or only where they are
 const OWNS = Object.entries({ uHigh: 6, uMean: 7, uLaid: 8, uCover: 9, uLies: 10, uTops: 11, uGets: 12, uBed: 13 }), PLACES = { uDirt: 0, uSky: 5, ...Object.fromEntries(OWNS) };      // which picture lies in which of the chip's places
 /* its own numbers: what stays goes over once, and with every step how many inches a dot of the screen covers an inch away, and how strong it is */
 const OWN = `
@@ -112,12 +113,23 @@ export class Wool {
   gone(x, z, w, h) { const [a, b] = this.at.mid; return this.at.far(a < x ? x : a > x + w ? x + w : a, b < z ? z : b > z + h ? z + h : b); }
 
   /** Asks for its programs: all there will ever be. */
-  make(P) { for (const k of KINDS) for (const way of WAYS) if (way !== 'depth' || k !== 'hair') this.program(P, k, way); }
+  make(P) {
+    this.asks ||= new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...P.S.all, ...this.own }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; precision highp sampler2D; precision highp usampler2D;
+#define AT_POINTS
+uniform sampler2D uLies, uMean, uLamps; uniform vec4 uCoverAt, uMeanAt, uLamp, uSides, uCast; uniform vec2 uSideLeft, uCell; uniform mat4 uToLamp; uniform mat3 uLampAxes; out vec4 lit;
+${SHADOW}
+void main() {
+  vec2 at = gl_FragCoord.xy / vec2(textureSize(uLies, 0)); vec4 c = textureLod(uLies, at, 0.); vec3 C = vec3(uCoverAt.xy + at / uCoverAt.zw, c.r).xzy;
+  if (c.r < -4.) { c = textureLod(uMean, (C.xz - uMeanAt.xy) * uMeanAt.zw, 0.); C.y = c.r; c = vec4(c.r, -c.b, -c.a, 1.); }
+  vec3 F = normalize(vec3(c.g, 1., c.b)), u = uLampAxes * F; u.z = max(abs(u.z), .22); lit = vec4(lampShadow(uLamps, (uToLamp * vec4(C + F * .05, 1.)).xyz, clamp(u.xy / u.z, -4., 4.)));
+}` });
+    soon(P.r, this.asks); for (const k of KINDS) for (const way of WAYS) if (way !== 'depth' || k !== 'hair') this.program(P, k, way);
+  }
   program(P, k, way) { return P.program(`wool ${k} ${way}`, () => this.text(k, way) + VERT, () => this.text(k, way) + FRAG, null, PLACES); }
   text(kind, way) {
     const { BRIGHT, MIDDLE, KEEN, CLUMPS, GLARE, RELIEF, SMOOTH, LIFT, LEAN, RIM, BED } = this.how;
     const defs = { RELIEF: n(RELIEF), SOFT: n(400 * SMOOTH / BED), LEAN: n(LEAN), RIM: n(RIM), BED: n(BED), CELLS: n(CELLS), CLUMPS: n(CLUMPS), B0: n(BRIGHT[0]), B1: n(BRIGHT[1]), M0: n(MIDDLE[0]), M1: n(MIDDLE[1]), K0: n(KEEN[0]), K1: n(KEEN[1]), G0: n(GLARE[0]), G1: n(GLARE[1]), DROP: n(DROP), WALL: n(WALL), EDGE: n(.2),
-      ...(kind !== 'field' && { OVER: 1 }), ...(kind === 'hair' && { HAIR: n(HAIR) }), CUT: way === 'solid' ? '.1' : '.5', ...(way !== 'solid' && { FADED: 1 }), ...(way === 'depth' && { DEPTH: 1 }) };
+      ...(kind !== 'field' && { OVER: 1 }), ...(kind === 'hair' && { HAIR: n(HAIR) }), CUT: way === 'depth' ? '.5' : '(uFaint > 1.5 ? .1 : .5)', ...(way === 'depth' && { DEPTH: 1 }) };
     return HEAD + '\n' + Object.entries(defs).map(([k, v]) => `#define ${k} ${v}`).join('\n') + OWN;
   }
 
@@ -135,15 +147,6 @@ export class Wool {
   light(look) {
     const o = this.own;
     this.lit ||= new THREE.WebGLRenderTarget(...this.size, { format: THREE.RedFormat, depthBuffer: false, generateMipmaps: false }); o.uGets.value = this.lit.texture;
-    this.asks ||= new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...look.surfaces.all, ...o }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; precision highp sampler2D; precision highp usampler2D;
-#define AT_POINTS
-uniform sampler2D uLies, uMean, uLamps; uniform vec4 uCoverAt, uMeanAt, uLamp, uSides, uCast; uniform vec2 uSideLeft, uCell; uniform mat4 uToLamp; uniform mat3 uLampAxes; out vec4 lit;
-${SHADOW}
-void main() {
-  vec2 at = gl_FragCoord.xy / vec2(textureSize(uLies, 0)); vec4 c = textureLod(uLies, at, 0.); vec3 C = vec3(uCoverAt.xy + at / uCoverAt.zw, c.r).xzy;
-  if (c.r < -4.) { c = textureLod(uMean, (C.xz - uMeanAt.xy) * uMeanAt.zw, 0.); C.y = c.r; c = vec4(c.r, -c.b, -c.a, 1.); }
-  vec3 F = normalize(vec3(c.g, 1., c.b)), u = uLampAxes * F; u.z = max(abs(u.z), .22); lit = vec4(lampShadow(uLamps, (uToLamp * vec4(C + F * .05, 1.)).xyz, clamp(u.xy / u.z, -4., 4.)));
-}` });
     look.pass(this.asks, this.lit);
   }
 
@@ -153,9 +156,9 @@ void main() {
   /** Draws it. way: 'solid' or 'faded', as it is; 'depth' = only where it is: faded, that is laid first, so that only what is nearest shows. */
   draw(P, way = this.way) {
     if (this.v < .004) return; const { gl } = P, was = P.start(); if (way !== 'faded') P.plainly(this.slit, 'place');
-    const now = this.now ||= new Float32Array(16); now.set(this.u.uThing.value); now[12] = this.dot; now[15] = this.v; let first = true;
+    const now = this.now ||= new Float32Array(16); now.set(this.u.uThing.value); now[12] = this.dot; now[15] = way === 'solid' ? 2 : this.v; let first = true;
     for (const k of KINDS) {
-      const s = this.sets[k]; if (!s.some(l => l.n) || way === 'depth' && k === 'hair') continue; const q = this.program(P, k, way); if (!P.use(q, way === 'solid' && k !== 'field' ? k === 'hair' ? 'solidHair' : 'solidCut' : way)) break;
+      const s = this.sets[k]; if (!s.some(l => l.n) || way === 'depth' && k === 'hair') continue; const q = this.program(P, k, way === 'depth' ? way : 'full'); if (!P.use(q, way === 'solid' && k !== 'field' ? k === 'hair' ? 'solidHair' : 'solidCut' : way)) break;
       if (first) { first = false; const { all } = P.S; P.hang([[0, gl.TEXTURE_2D, all.uDirt.value], [5, gl.TEXTURE_CUBE_MAP, all.uSky.value], ...OWNS.map(([n, i]) => [i, gl.TEXTURE_2D, this.own[n].value])]); }
       if (q.numbers !== this) { q.numbers = this; gl.uniform4fv(gl.getUniformLocation(q.made, 'uOwn'), this.fixed); } P.thing(q, now); s.forEach((l, i) => { if (l.n) P.tiles(this.grids[i], this.tiles, l.from, l.n); });
     }
@@ -204,7 +207,7 @@ void main() {
   }
   /** How much there is to draw, and how much it takes to keep. */
   weigh() { let triangles = 0, bytes = this.tiles.t.byteLength; this.grids.forEach(({ P, I }, i) => { bytes += P.byteLength + I.byteLength; for (const k in this.sets) triangles += this.sets[k][i].n * I.length / 3; }); return { triangles, bytes }; }
-  dispose() { this.above?.dispose(); this.lit?.dispose(); this.asks?.dispose(); this.own.uTops.value.dispose(); }
+  dispose() { for (const x of [this.above, this.lit, this.asks, this.own.uTops.value, this.own.uMean.value, this.own.uLaid.value]) x?.dispose(); }
   /** What of it lies on the chip: the painter lets go of it. */
   get rows() { return [...this.grids, this.slit, this.tiles]; }
 }
@@ -355,14 +358,10 @@ void main() {
 #else
   if (vOver.x < 0. && vWood.x > 0.) discard; float cut = 1.; if (vOver.z > 0.) cut = smoothstep(.05, .95, smoothstep(0., .05, vOver.x - vOver.w - .15 * clamp(1.3 - c.g * vOver.y, 0., 1.)));
   bool gap = cut < 1. && vWood.y > 0. && vWood.z < 0.;      // looked out past thin wool and over the boards' edge, no wool shows either: there lies a narrow dark gap
-#ifdef FADED
-  if (cut < CUT
 #ifdef DEPTH
-    && !gap
-#endif
-    ) discard;
+  if (cut < CUT && !gap) discard;
 #else
-  if (gap) { dark = 1. - cut; cut = 1.; } else if (cut < CUT) discard;
+  if (gap && uFaint > 1.5) { dark = 1. - cut; cut = 1.; } else if (cut < CUT) discard;
 #endif
 #endif
 #endif
@@ -371,9 +370,9 @@ void main() {
 #else
   vec2 f = pow(c, vec2(K0, K1)); vec3 color = uTip * (vec3(1., 1.068, 1.095) * (uKey * (vLight.x * f.x) + uBrow * (vLight.y * f.y)) + vec3(1.02, 1.05, .93) * (vLight.z * f.y));
   color = (color + vGloss) * uWhite; ${film('color')}
-  dot_ = vec4(mix(color, uBack, max(vLight.w, dark)), uFaint);
-#if defined(OVER) && !defined(FADED)
-  dot_.a *= cut;
+  dot_ = vec4(mix(color, uBack, max(vLight.w, dark)), min(1., uFaint));
+#ifdef OVER
+  if (uFaint > 1.5) dot_.a *= cut;
 #endif
 #endif
 }

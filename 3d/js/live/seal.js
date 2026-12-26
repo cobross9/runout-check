@@ -108,8 +108,8 @@ const DRY = {
   float left = vRim.x - dry - (pass.g - .5) * .05, hair = texture(uBrush, vec2(q.x * .2 + .13, q.y)).r + pass.g - .5;
   if (vRim.y < 4.) left = min(left, vRim.y - ${SIZE.mp_end} * smoothstep(.2, .85, hair));
   float w = .5 * fwidth(left) + .015, there = smoothstep(-w, w, left);
-  float body = smoothstep(0., uDry.w, left + (two.g - .5) * .12 + (pass.r - .5) * .3), solid = ${faded ? '1.' : 'there * mix(.52, 1., body)'};
-  if (${faded ? 'left < 0.' : 'there < .02'}) discard;
+  float body = smoothstep(0., uDry.w, left + (two.g - .5) * .12 + (pass.r - .5) * .3), solid = ${faded} ? 1. : there * mix(.52, 1., body);
+  if (${faded} ? left < 0. : there < .02) discard;
   col *= mix(vec3(.86, .864, .868), vec3(.98 + .04 * two.r), body);
   float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))) + uTurn) - .5;
   if (solid < .995) alpha *= clamp(solid + grain * .22, 0., 1.);

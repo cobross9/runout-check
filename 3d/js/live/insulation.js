@@ -68,7 +68,7 @@ const PATCH = Array.from({ length: 16 }, (_, n) => {
  */
 const WOOL = {
   name: 'wool', gleams: false, faces: 'true', skyward: 'N0 + vec3(0., 3., 0.)',      // light goes through a tuft
-  picture: ({ faded }) => `float light_, attic_, all_ = 0.; { vec2 q = p / vec2(${ATLAS.map(n)}); vec4 c = texture(uPicture, q, q.y > 1. ? 1.2 : 0.); light_ = q.x > 1. ? c.b : c.r; attic_ = c.g; c.a = smoothstep(.05, .95, c.a); ${faded ? 'if (c.a < .5) discard;' : 'if (c.a < .1) discard; alpha *= c.a;'} }`,
+  picture: ({ faded }) => `float light_, attic_, all_ = 0.; { vec2 q = p / vec2(${ATLAS.map(n)}); vec4 c = texture(uPicture, q, q.y > 1. ? 1.2 : 0.); light_ = q.x > 1. ? c.b : c.r; attic_ = c.g; c.a = smoothstep(.05, .95, c.a); if (c.a < (${faded} ? .5 : .1)) discard; if (!${faded}) alpha *= c.a; }`,
   fall: first => { const i = first ? 0 : 1; return `float nl = max(0., (.62 * dot(N0, ${first ? 'L' : 'L2'}) + .19) / .81) * ${n(BRIGHT[i])}; all_ += nl * dot(light, vec3(.3183 * .2126, .3183 * .7152, .3183 * .0722)); nl *= pow(${first ? 'light_' : 'attic_'} / ${n(MIDDLE[i])}, ${n(KEEN[i])});`; },
   // a tuft beside the bed is not shaded by it: that is only the mesh the bed is drawn on
   sky: 'sky = mix(1., min(uState.z > 0. ? mix(baked, pow(max(baked, 1e-3), .55), uState.z) : baked, max(soft, .6)), .6);',

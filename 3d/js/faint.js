@@ -29,7 +29,7 @@ void main() {
 }`;
 
 export function faintDots({ inside, picture, fades, waves, foil, low, dull, many }, dress) {
-  const H = { more: '', tinted: '', sky: '', total: '', ...dress }, on = (is, text) => is ? text : '', of = k => typeof H[k] === 'function' ? H[k]({ faded: true, inside }) : H[k];
+  const H = { more: '', tinted: '', sky: '', total: '', ...dress }, on = (is, text) => is ? text : '', of = k => typeof H[k] === 'function' ? H[k]({ faded: 'true', inside }) : H[k];
   return `${HEAD}
 ${list(many)}
 uniform sampler2D uDirt, uShine, uLamps; uniform samplerCube uSky; uniform sampler2DArray uBumps; ${picture ? 'uniform sampler2D uPicture;' : 'uniform sampler2DArray uColors;'}

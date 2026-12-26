@@ -33,6 +33,12 @@ layout(location = 0) out uvec4 one_; layout(location = 1) out uvec4 two_; unifor
 ` + fragment });
 const target = () => new THREE.WebGLRenderTarget(ACROSS, ACROSS, { count: 2, format: THREE.RGBAIntegerFormat, type: THREE.UnsignedShortType, internalFormat: 'RGBA16UI', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
 
+/** Asks for the programs of full screen steps before they are needed: the chip's driver makes them on the side. Later they would wait in line behind all the big ones. */
+export function soon(r, ...materials) {
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), scene = new THREE.Scene(), cam = new THREE.Camera(), was = r.getRenderTarget(), to = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  scene.add(quad); r.setRenderTarget(to); for (const m of materials) { quad.material = m; r.compile(scene, cam); } r.setRenderTarget(was); to.dispose(); quad.geometry.dispose();
+}
+
 export class Sure {
   constructor() {
     this.each = target(); this.round = target(); const own = this.own = { t: { value: null }, u: { value: null }, lamp: { value: new THREE.Vector4() }, sides: { value: new THREE.Vector4() }, left: { value: new THREE.Vector2() } };
