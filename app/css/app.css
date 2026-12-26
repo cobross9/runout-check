@@ -78,6 +78,9 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .row.on::before { content: ''; flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); }
 .row.on > svg { display: none; }
 
+.row.add { gap: 13px; width: 100%; min-height: 66px; color: var(--link); }
+.row.add > svg { color: inherit; }
+
 /* ---- fields and chips */
 .label { display: block; font-weight: 500; font-size: 15px; line-height: 1.3; color: var(--soft); margin: 0; }
 .field { display: block; width: 100%; border: 1px solid var(--edge); border-radius: var(--r); background: #fff; color: var(--ink); font-weight: 500; font-size: 18px; line-height: 1.4; padding: 12px 14px; resize: none; -webkit-appearance: none; appearance: none; }
@@ -171,6 +174,9 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .pasted { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(84cqw, 560px); max-height: 92cqh; overflow: hidden; padding: 22px 24px; border-radius: 12px; background: #fff; box-shadow: 0 10px 34px rgba(20, 30, 40, .2); animation: show .35s ease-out both; }
 .pasted > p { margin: 0; padding: 7px 9px; font-weight: 500; font-size: 20px; line-height: 1.3; color: var(--soft); overflow-wrap: anywhere; }
 .pasted > .used { margin: 9px 0; border-radius: 7px; box-shadow: 0 0 0 3px var(--dot); color: var(--ink); }
+/* a picture it couldn't read, beside what's typed: all of it, or as wide as a phone and it scrolls */
+.beside { position: absolute; inset: 0; display: flex; overflow: auto; scrollbar-width: none; animation: show .35s ease-out both; }
+.beside > img { flex: none; margin: auto; width: max(min(92cqw, 94cqh * var(--ar)), min(92cqw, 340px)); aspect-ratio: var(--ar); border-radius: 12px; box-shadow: 0 10px 34px rgba(20, 30, 40, .2); }
 [data-box] { touch-action: none; cursor: crosshair; }
 .box { position: absolute; border: 3px solid #e9aa3e; box-shadow: 0 0 0 4000px rgba(7, 9, 13, .55); }
 .box > i { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: #e9aa3e; box-shadow: 0 0 0 5px rgba(7, 9, 13, .35); }
@@ -201,6 +207,16 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .key { height: 56px; border-radius: var(--r); background: var(--chip); font-weight: 600; font-size: 24px; line-height: 1; text-align: center; }
 .way { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 46px; font-weight: 600; font-size: 16px; line-height: 1.2; color: var(--link); white-space: nowrap; }
+.way-in { display: flex; gap: 6px; }
+.way-in > .way { flex: 1; width: auto; padding: 0 4px; }
+/* what a picture says: a number, what it is, and what it takes the place of */
+.cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 14px 20px; }
+.cells + .p { margin-top: 10px; }
+.cells > div { min-width: 0; }
+.cells b { display: block; font-weight: 700; font-size: 32px; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cells span, .cells i { display: block; font-style: normal; font-size: 15px; line-height: 1.35; color: var(--soft); }
+.cells i { color: var(--link); }
+.p-picture .titled { min-height: 44px; }
 .talk { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 
 /* ---- found */
@@ -323,6 +339,11 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .slider.panes > img { clip-path: none; }
 .slider.panes > img:first-child { left: var(--at); right: auto; width: calc(100% - var(--at)); }
 .slider.panes > img + img { width: var(--at); }
+/* a screenshot, or the part of one: all of it shows, on a card */
+:is(.one, .still, .slot-pic) img.photo.fit { inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: auto; height: auto; max-width: 92%; max-height: 92%; object-fit: contain; border-radius: 12px; box-shadow: 0 10px 34px rgba(20, 30, 40, .2); }
+.slot-pic img.photo.fit { position: absolute; }
+:is(.thing-pic, .shot-small, .strip, .recommend, .item) img.photo.fit { object-fit: contain; border-radius: 0; }
+.still:has(~ .faces) > img.photo.fit { top: calc(50% - 34px); max-height: calc(100% - 100px); }
 .my-photo { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 16px; border-radius: 12px; background: rgba(255, 255, 255, .92); font-weight: 500; font-size: 16px; line-height: 1; }
 .needs { display: flex; flex-direction: column; }
 .need { display: flex; align-items: center; gap: 14px; }
@@ -342,7 +363,7 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .slots { display: flex; flex-wrap: wrap; gap: 20px; }
 .slot { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .slot b { font-size: 19px; }
-.slot-pic { width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; background: var(--pit); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.slot-pic { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; background: var(--pit); overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .slot-pic.full { background: var(--table); }
 .slot-pic img { width: 100%; height: 100%; object-fit: contain; padding: 5%; }
 .slot-pick { min-height: 54px; padding: 0 20px; border-radius: var(--r); background: var(--chip); font-weight: 600; font-size: 18px; }
@@ -492,6 +513,10 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
   .keys { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
   .key { height: 46px; font-size: 21px; }
   .way { min-height: 44px; font-size: 15px; }
+  .beside > img { width: 100cqw; border-radius: 0; box-shadow: none; }
+  .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 14px; }
+  .cells + .p { margin-top: 3px; }
+  .cells b { font-size: 27px; }
 
   .fine { flex-direction: row; flex-wrap: wrap; gap: 0 16px; }
   .fine > button { min-height: 44px; font-size: 15px; }

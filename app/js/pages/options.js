@@ -123,7 +123,7 @@
   A.leave.push(() => { clearTimeout(timer); A.now.film = -1; A.now.pct = undefined; A.now.face = ''; });
   // tap a picture to look closer, tap again to move back out
   D.closer = () => {
-    const el = A.event.target.closest('.still'), img = el.querySelector('img'), r = el.getBoundingClientRect(), e = A.event, out = img.style.transform;
+    const el = A.event.target.closest('.still'), img = el.querySelector('img'), r = img.getBoundingClientRect(), e = A.event, out = img.style.transform;
     img.style.transition = 'transform .45s cubic-bezier(.2,.8,.2,1)';
     img.style.transformOrigin = out ? img.style.transformOrigin : `${((e.clientX - r.left) / r.width * 100).toFixed(0)}% ${((e.clientY - r.top) / r.height * 100).toFixed(0)}%`;
     img.style.transform = out ? '' : 'scale(1.9)';

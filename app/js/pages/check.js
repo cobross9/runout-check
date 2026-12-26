@@ -7,14 +7,15 @@
   P.check = (n, motors) => {
     const s = A.call.sys[n - 1]; if (!s) return null;
     if (motors === 'cap') {
-      const list = Object.keys(C.CAPS).filter(id => C.fits(s, id));
-      return { name: 'check', title: 'Which motor?', step: A.lit(), back: '#/check/' + n, picture: U.one('capacitor-new'), words: U.kicker(A.on('Capacitor', n)) + U.h('Which motor?') + U.p('Each motor has its own capacitor.') + U.rows(list.map(id => ({ t: RC.call.words(s, C.CAPS[id]), go: s.did[id] ? A.open(n - 1, id) : A.start(n - 1, id) }))), foot: U.big('Go back', { act: 'back', dim: true }) };
+      // a picture it couldn't read stays here too, until its numbers are typed
+      const list = Object.keys(C.CAPS).filter(id => C.fits(s, id)), shot = A.beside(Number(n), 'cap');
+      return { name: 'check', title: 'Which motor?', step: A.lit(), back: '#/check/' + n, picture: shot ? shot.html : U.one('capacitor-new'), after: shot && shot.placed, words: U.kicker(A.on('Capacitor', n)) + U.h('Which motor?') + U.p('Each motor has its own capacitor.') + U.rows(list.map(id => ({ t: RC.call.words(s, C.CAPS[id]), go: shot ? A.typeAll(n - 1, id) : s.did[id] ? A.open(n - 1, id) : A.start(n - 1, id) }))), foot: U.big('Go back', { act: 'back', dim: true }) };
     }
     const list = [{ t: 'Capacitor', go: `#/check/${n}/cap` }, ...C.ORDER.filter(id => !C.CAPS[id] && !s.did[id] && C.fits(s, id)).map(id => ({ t: C.LIST[id].name, go: A.start(n - 1, id) })), { t: 'PT chart', act: 'pt:' + n }];
     const some = anything(), on = A.onward(Math.max(0, A.now.far));
     return {
       name: 'check', title: 'What are you checking?', step: A.lit(), back: some ? '#/found' : '#/call', cls: 'no-pic-phone', picture: U.one('outdoor-unit'),
-      words: A.which('check') + U.h('What are you checking?') + U.rows(list, true) + '<h2 class="h2">Or mark a part</h2>' + U.rows(Object.keys(W.GROUPS).map(g => ({ t: A.group(g, s), go: `#/parts/${n}.${g}` })), true),
+      words: A.which('check') + U.h('What are you checking?') + U.btn('row add', { act: 'addPicture:' + n }, U.icon('camera') + '<span>Add a screenshot or photo</span>') + U.rows(list, true) + '<h2 class="h2">Or mark a part</h2>' + U.rows(Object.keys(W.GROUPS).map(g => ({ t: A.group(g, s), go: `#/parts/${n}.${g}` })), true),
       foot: some ? U.big(on.t, on) : U.big('Go back', { act: 'toCall', dim: true })
     };
   };
@@ -23,15 +24,17 @@
   //      ask (taking the reading), missing (from the call), fix (from See the numbers)
   const spot = () => { const at = RC.nav.here(), [, how, key, f] = at.split('/'), k = A.part(key); return { at, how, key, f, ...k }; };
   // back to the numbers it was opened from. A marked compressor shows its amps too.
-  const numbersOf = (si, id) => { const own = `#/about/${A.keyOf(si, id)}/numbers`; return id === 'comp' && RC.nav.last(own, `#/about/${si + 1}.compressor/numbers`) || own; };
+  const numbersOf = A.numbersOf = (si, id) => { const own = `#/about/${A.keyOf(si, id)}/numbers`; return id === 'comp' && RC.nav.last(own, `#/about/${si + 1}.compressor/numbers`) || own; };
   // what's typed stays beside the call until Next puts it in
   const typed = (at, s, f) => A.now.num && A.now.num.at === at ? A.now.num.v : s.v[f] === undefined ? '' : String(s.v[f]);
   const question = (how, key, f) => {
     const k = A.part(key); if (!k || !C.LIST[k.id] || !C.FIELDS[f] || !C.fits(k.s, k.id)) return null;
     const { s, n, id } = k, F = C.FIELDS[f], miss = how === 'missing' ? A.gaps() : null, cap = C.CAPS[id];
     if (miss && !miss.length) return { to: '#/found' };
-    const kicker = miss ? (miss.length > 1 ? miss.length + ' numbers are missing' : 'One number is missing') + (A.call.sys.length > 1 ? ', System ' + n : '') : A.on(RC.call.words(s, C.LIST[id].name), n);
-    const base = { name: 'ask', k: 'ask' + C.pic(id, f), title: F.label, step: how === 'missing' ? 0 : how === 'fix' ? A.stepOf(k) : A.lit(), picture: U.one(C.pic(id, f)), back: how === 'missing' ? '#/call' : how === 'fix' ? numbersOf(k.si, id) : A.lastAsked(key) || (cap ? `#/check/${n}/cap` : '#/check/' + n) };
+    // right after a picture: what's in, or that it couldn't be read. That picture, or the one that stayed with the reading, takes the drawing's place
+    const note = A.now.note && A.now.note.at === `#/${how}/${key}/${f}` ? A.now.note : {}, shot = A.beside(n, id), kept = cap ? RC.photos.find(k.si, id) : f === 'startAmps' ? RC.photos.find(k.si, 'amps') : null, pic = kept ? '@' + kept.id : C.pic(id, f);
+    const kicker = note.kicker || (miss ? (miss.length > 1 ? miss.length + ' numbers are missing' : 'One number is missing') + (A.call.sys.length > 1 ? ', System ' + n : '') : A.on(RC.call.words(s, C.LIST[id].name), n));
+    const base = { name: 'ask', k: 'ask' + (shot ? shot.id : pic), title: F.label, step: how === 'missing' ? 0 : how === 'fix' ? A.stepOf(k) : A.lit(), picture: shot ? shot.html : U.one(pic), after: shot && shot.placed, back: how === 'missing' ? '#/call' : how === 'fix' ? numbersOf(k.si, id) : A.lastAsked(key) || (cap ? `#/check/${n}/cap` : '#/check/' + n) };
     if (F.choices) {
       const now = String(C.get(s, f)), on = F.choices.some(c => c[0] === now);
       return { ...base, words: U.kicker(kicker) + U.h(F.label) + U.p(C.hint(id, f)) + U.rows(F.choices.map(c => ({ t: c[1], on: now === c[0], act: 'pick:' + c[0] }))), foot: U.big(on ? 'Next' : 'Skip this one', { act: 'answered', dim: !on }) };
@@ -39,9 +42,9 @@
     const v = typed(`#/${how}/${key}/${f}`, s, f), on = C.has(v), many = how === 'ask' && RC.hear.can(id);
     return {
       ...base,
-      words: U.kicker(kicker) + U.h(F.label) + U.p(C.hint(id, f), 'hint') + `<p class="number" aria-live="polite">${U.esc(v.replace('-', '−') || '—')}${v ? `<i>${F.unit}</i>` : ''}</p>`
+      words: U.kicker(kicker) + U.h(F.label) + (note.say ? U.p(note.say, 'strong') : U.p(C.hint(id, f), 'hint')) + `<p class="number" aria-live="polite">${U.esc(v.replace('-', '−') || '—')}${v ? `<i>${F.unit}</i>` : ''}</p>`
         + (A.now.talk ? `<div class="talk"><input type="text" class="field" data-in="said" aria-label="${U.esc(F.label)}" value="${U.esc(A.now.said)}" placeholder="Say the number" autocomplete="off" enterkeyhint="next" data-focus>${U.p('Tap the microphone on your keyboard and talk.')}${U.link('Type it instead', { act: 'talk' })}</div>`
-          : `<div class="pad">${U.keys(F.minus)}${U.btn('way', { act: many ? 'sayAll' : 'talk' }, U.icon('mic') + `<span>${many ? 'Say them' : 'Say it'}</span>`)}</div>`),
+          : `<div class="pad">${U.keys(F.minus)}<div class="way-in">${C.shown(f) ? U.btn('way', { act: `addPicture:${key}:${how}:${f}` }, U.icon('camera') + '<span>Photo or screenshot</span>') : ''}${U.btn('way', { act: many ? 'sayAll' : 'talk' }, U.icon('mic') + `<span>${many ? 'Say them' : 'Say it'}</span>`)}</div></div>`),
       foot: U.big(on ? 'Next' : 'Skip this one', { act: 'answered', dim: !on })
     };
   };
@@ -68,16 +71,18 @@
     const { at, how, key, f, s, si, n, id } = spot(), before = C.flow(s, id), all = how === 'missing' ? A.gaps() : [], v = A.now.num && A.now.num.at === at ? A.now.num.v : undefined;
     // the plate already says it and nothing else was picked: there's nothing to put in
     if (v !== undefined || C.has(s.v[f]) || !C.has(C.get(s, f))) A.change(() => C.put(s, id, f, v), true);
-    A.now.num = null;
-    if (how === 'fix') return RC.nav.back(numbersOf(si, id));
+    A.now.num = null; if (C.has(v)) A.typedFrom(si, id, f);
+    if (how === 'fix') return A.more(n, id) || RC.nav.back(numbersOf(si, id));
     const flow = C.flow(s, id), from = flow.includes(f) ? flow.indexOf(f) : before.indexOf(f);
     if (how === 'missing') {
       // what's left of this check first, then what was missing after it
       const i = all.findIndex(g => g.si === si && g.check === id && g.field === f), later = all.slice(i + 1), rest = A.gaps().filter(g => g.si === si && g.check === id ? flow.indexOf(g.field) > from : later.some(o => o.si === g.si && o.check === g.check));
+      if (!(rest.length && rest[0].si === si && rest[0].check === id) && A.more(n, id)) return;
       return RC.nav.go(rest.length ? A.gapPage(rest[0]) : '#/found');
     }
     const next = C.open(s, id).find(x => flow.indexOf(x) > from);
     if (next) return RC.nav.go(`#/ask/${key}/${next}`);
+    if (A.more(n, id)) return;
     if (!s.did[id]) return RC.nav.go(anything() ? '#/found' : '#/check/' + n);
     A.now.far = Math.max(0, A.list().findIndex(x => x.si === si && x.checks.includes(id)));
     RC.nav.go(A.open(si, id));
@@ -89,9 +94,9 @@
   D.useSaid = () => {
     const { key, text } = A.now.sheet, k = A.part(key), got = RC.hear.all(k.id, text, k.s);
     A.change(() => { for (const f in got) if (f === 'refr') k.s.v.refr = got.refr; else C.put(k.s, k.id, f, got[f]); }, true);
-    A.now.sheet = null; A.now.num = null;
+    A.now.sheet = null; A.now.num = null; if (got.startAmps) A.typedFrom(k.si, k.id, 'startAmps');
     const next = C.open(k.s, k.id)[0];
-    if (next) RC.nav.go(`#/ask/${key}/${next}`); else RC.nav.go(A.open(k.si, k.id));
+    if (next) RC.nav.go(`#/ask/${key}/${next}`); else if (!A.more(k.n, k.id)) RC.nav.go(A.open(k.si, k.id));
   };
 
   // ---- marking a part

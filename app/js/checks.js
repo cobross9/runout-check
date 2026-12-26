@@ -61,7 +61,9 @@
     refr: s => plate(s, 'out').refr || '', stages: s => plate(s, 'out').stages || '',
     meter: s => plate(s, 'coil').meter || plate(s, 'in').meter || '',
     rla: s => (unit(s, 'out') || {}).rla || '', lra: s => (unit(s, 'out') || {}).lra || '',
-    gasInput: s => { const k = plate(s, 'in').kbtu; return k && unit(s, 'in').kind === 'furnace' ? String(k * 1000) : ''; }
+    gasInput: s => { const k = plate(s, 'in').kbtu; return k && unit(s, 'in').kind === 'furnace' ? String(k * 1000) : ''; },
+    // not from a plate: with the supply warmer than the return the heat was on, so that return air is the one of the heating pressures too
+    heatReturn: s => has(s.v.returnAir) && n(s.v.supplyAir) > n(s.v.returnAir) ? s.v.returnAir : ''
   };
   const get = (s, f) => has(s.v[f]) ? s.v[f] : fromPlate[f] ? fromPlate[f](s) : '';
   const val = (s, f) => { const x = get(s, f); return has(x) ? n(x) : undefined; };
@@ -104,7 +106,7 @@
     air: s => ['supply', 'ret', 'filter', ...(has(s.v.coil) || (val(s, 'supply') + val(s, 'ret')) > 1.2 * (val(s, 'rated') || .5) ? ['coil'] : [])],
     gas: s => [asked(s, 'gasInput') && 'gasInput', 'gasDial', 'gasSeconds', 'gasReturn', 'gasSupply', ...(has(s.v.gasSupply) && has(s.v.gasReturn) || has(s.v.riseFrom) || has(s.v.riseTo) ? ['riseFrom', 'riseTo'] : [])].filter(Boolean),
     zone: s => ['zoneExtra', ...(s.v.zoneExtra === 'bypass' ? ['zoneSet', 'zoneSupply', 'zoneReturn', 'zoneAir'] : [])],
-    heat: s => [asked(s, 'refr') && 'refr', 'heatSuction', 'heatHead', 'heatOutdoor', 'heatReturn'].filter(Boolean)
+    heat: s => [asked(s, 'refr') && 'refr', 'heatSuction', 'heatHead', 'heatOutdoor', asked(s, 'heatReturn') && 'heatReturn'].filter(Boolean)
   };
   const LIST = {
     cap: { name: 'Compressor capacitor', pic: 'capacitor-new' }, capf: { name: 'Condenser fan capacitor', pic: 'capacitor-new' },
@@ -131,8 +133,11 @@
     // the checks that make sense on this system
     fits: (s, id) => id === 'gas' || id === 'capi' ? gasIn(s) : id === 'heat' ? isHP(s) : true,
     taken: s => Object.keys(LIST).filter(id => s.did[id]),
-    // the first number a check still wants, a skipped one too when it can't answer without it
-    gaps: (s, id) => { const need = open(s, id); if (RC.answers.get(s, id).kind !== 'wait') return need; return FLOW[id](s).filter(f => need.includes(f) || !has(s.v[f])); },
+    // the first number a check still wants, a skipped one too when it can't answer without it. With both air temps of a furnace in and the gas
+    // meter not timed, that's the rise on its plate
+    gaps: (s, id) => { const need = open(s, id), rise = id === 'gas' && has(s.v.gasReturn) && has(s.v.gasSupply) && !has(s.v.gasSeconds); if (RC.answers.get(s, id).kind !== 'wait') return need; return FLOW[id](s).filter(f => need.includes(f) || !has(s.v[f]) && !(rise && /^gas/.test(f))); },
+    // a number a picture can give: what's on the meter app's screens, and the starting amps on a photo of the meter
+    shown: f => /^(suction|head|suctionLine|liquidLine|returnAir|wetBulb|supplyAir|supplyWet|startAmps|heatSuction|heatHead|heatReturn|gasReturn|gasSupply|cap[fbi]?(Rated|Measured|Amps|Volts))$/.test(f),
     // the numbers still missing, over every check that was started, in order
     missing: s => Object.keys(LIST).filter(id => s.did[id]).flatMap(id => RC.checks.gaps(s, id).map(f => ({ check: id, field: f }))),
     // one answer goes in: typed, picked or left blank. A check counts as taken once something was typed for it.

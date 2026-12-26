@@ -7,13 +7,13 @@
   let left = 0, turn = Promise.resolve(), held = [], says = '';
   const now = []; // what's being put in right now, so its button can say so
   const adding = w => now.some(x => w.own ? x.own === w.own : x.s === w.s && x.of === w.of && !x.own);
-  const take = (files, what) => {
+  const take = A.addPhotos = (files, what) => {
     const call = A.call, ids = []; left += files.length; now.push(what); A.draw();
     return turn = turn.then(async () => {
       let bad = 0, worse = null;
       for (const f of files) {
         try {
-          const pair = await T.two(f);
+          const pair = f.big ? f : await T.two(f); // a part of a screenshot comes as its two copies already
           // the call it was for isn't on the screen any more
           if (A.call !== call && !what.own) { left--; continue; }
           if (held.length) held.push({ pair, what }); else try { ids.push(await T.put(pair, what)); } catch (e) { if (e.worse) worse = e; else held.push({ pair, what, e }); }

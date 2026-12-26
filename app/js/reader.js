@@ -103,8 +103,8 @@
   });
   // The engine started ahead, while the camera is still being aimed. Nothing read in a minute and a half: let go, like after a reading
   const wake = () => next(null, async () => {
-    await load(); if (on) return; const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 32);
-    await RCLabel._.ocr(c, '7', ''); idle = setTimeout(() => RCLabel.stop(), 90e3);
+    await load(); if (!on) { const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 32); await RCLabel._.ocr(c, '7', ''); }
+    idle = setTimeout(() => RCLabel.stop(), 90e3);
   });
 
   // The camera reads the plate several times. What those reads agree on (got) is shown over the one it's shown from (base)

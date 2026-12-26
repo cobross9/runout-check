@@ -63,8 +63,8 @@
 
   // ---- the picture in black and white, and every separate shape in it: { x0, y0, x1, y1, w, h }. light: white print on a dark color instead
   const look = (cv, light) => {
-    const W = cv.width, H = cv.height, px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, dark = new Uint8Array(W * H), up = [], box = [];
-    for (let i = 0, j = 0; j < px.length; i++, j += 4) dark[i] = .3 * px[j] + .59 * px[j + 1] + .11 * px[j + 2] < 165 === !light ? 1 : 0;
+    const W = cv.width, H = cv.height, px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, dark = new Uint8Array(W * H), gray = new Uint8Array(W * H), up = [], box = [];
+    for (let i = 0, j = 0; j < px.length; i++, j += 4) { const g = .3 * px[j] + .59 * px[j + 1] + .11 * px[j + 2]; gray[i] = g; dark[i] = g < 165 === !light ? 1 : 0; }
     // row by row: a run of dark dots belongs to the shape it touches in the row above. One that touches two makes them one
     const root = x => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; }; let above = [];
     for (let y = 0; y < H; y++) {
@@ -82,7 +82,7 @@
       }
       above = row;
     }
-    return { W, H, dark, shapes: box.filter((b, i) => up[i] === i && b[4] > 5).map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 })) };
+    return { W, H, dark, gray, shapes: box.filter((b, i) => up[i] === i && b[4] > 5).map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 })) };
   };
   // a part of it in N by M squares: how dark each one is
   const squares = ({ W, dark }, b, N, M) => {
@@ -143,6 +143,21 @@
     return low < .7 ? null : { t: (minus ? '-' : '') + t, low, x0: first, y0: Math.min(...D.map(c => c.y0)), x1: end, y1: base };
   };
 
+  // ---- what of the picture shows beside the numbers
+  // from a spot in a box to the box's edge, where the color changes: how far, or 0 when there's none that near
+  const edge = ({ W, H, gray }, x, y, dx, dy, most) => { x = Math.round(x); y = Math.round(y); const g = gray[y * W + x]; for (let i = 1; i < most; i++) { const p = x + dx * i, q = y + dy * i; if (p < 0 || q < 0 || p >= W || q >= H) return 0; if (Math.abs(gray[q * W + p] - g) > 5) return i; } return 0; };
+  // the boxes those numbers stand in, with a little of the screen around them: [x0, y0, x1, y1]. A photo has no clear edges, so there it's
+  // what's usual
+  const boxes = (pic, N) => {
+    let x0 = .05 * pic.W, y0 = pic.H, x1 = .95 * pic.W, y1 = 0;
+    for (const n of N) {
+      const u = n.l.u, tag = n.l.name === 'tag', low = tag ? n.y1 : n.l.y1, x = tag ? (n.x0 + n.x1) / 2 : n.l.cx, find = (y, dx, dy, most) => { const d = edge(pic, x, y, dx, dy, most * u); return d && d + 14 * u; }, over = n.y0 - 7 * u, under = low + 7 * u;
+      y0 = Math.min(y0, n.y0 - 46 * u, over - find(over, 0, -1, 90)); y1 = Math.max(y1, low + (tag ? 38 : 26) * u, under + find(under, 0, 1, 90));
+      x0 = Math.min(x0, x - find(under, -1, 0, 600)); x1 = Math.max(x1, x + find(under, 1, 0, 600));
+    }
+    const side = Math.max(0, Math.min(x0, pic.W - x1)); return [side, Math.max(0, y0), pic.W - side, Math.min(pic.H, y1)]; // as much on the left as on the right
+  };
+
   // ---- what's on the picture, at the size it has here. want: the number that was asked for, so its screen goes first.
   // Hands back { kind, v: the numbers as text, own: the ones the screen worked out by itself, fits: do they fit together, part and marks:
   // where to look, in shares of the picture }, or null
@@ -169,8 +184,8 @@
       cap: () => near(v('measured'), 2652 * v('amps') / v('volts'), .02 * v('measured') + .1) && near(v('variation'), (v('measured') / v('rated') - 1) * 100, .06 / v('rated') * 100 + .1),
       cool: () => near(v('superheat'), v('suctionLine') - v('vapor'), .16) && near(v('subcooling'), v('liquid') - v('liquidLine'), .16), split: () => near(v('delta'), v('returnAir') - v('supplyAir'), .16)
     };
-    const N = best.keys.map(k => at[k]), y0 = Math.max(0, Math.min(...N.map(n => n.y0)) - 46), y1 = Math.min(H, Math.max(...N.map(n => n.l.name === 'tag' ? n.y1 + 38 : n.l.y1 + 26))), text = keys => Object.fromEntries(keys.map(k => [k, at[k].t]));
-    return { kind: best.kind, v: text(best.keys), own: text(['vapor', 'liquid', 'superheat', 'subcooling', 'delta', 'variation'].filter(k => at[k])), fits: FITS[best.kind](), low: Math.min(...N.map(n => n.low)), part: [.05, y0 / H, .9, (y1 - y0) / H], marks: N.map(n => [(n.x0 - 11) / W, (n.y0 - 14) / H, (n.x1 - n.x0 + 22) / W, (n.y1 - n.y0 + 28) / H]) };
+    const N = best.keys.map(k => at[k]), [x0, y0, x1, y1] = boxes(pic, N), text = keys => Object.fromEntries(keys.map(k => [k, at[k].t]));
+    return { kind: best.kind, v: text(best.keys), own: text(['vapor', 'liquid', 'superheat', 'subcooling', 'delta', 'variation'].filter(k => at[k])), fits: FITS[best.kind](), low: Math.min(...N.map(n => n.low)), part: [x0 / W, y0 / H, (x1 - x0) / W, (y1 - y0) / H], marks: N.map(n => [(n.x0 - 11) / W, (n.y0 - 14) / H, (n.x1 - n.x0 + 22) / W, (n.y1 - n.y0 + 28) / H]) };
   };
   // the same at a few sizes, because a screenshot isn't always as wide as the ones the shapes were measured on: a phone's as it is, one that
   // was made smaller when it was sent, and an iPad's. The page gets a moment in between

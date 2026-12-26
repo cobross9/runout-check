@@ -1,7 +1,8 @@
 // Photos. Each one is drawn again, smaller, on a canvas: the copies hold the picture and nothing about where or when it was taken.
 // A call names its photos (call.photos) and the pictures are in rc2-photos. A photo of theirs or of a meter belongs to its call and goes
 // away with it. The technician's own photo of a new part is named by what the app learned (learned.pics), and it's used every time.
-//   one of call.photos: { id, s (which system), of (what it's of), t (its turn: the one picked last has the highest) }
+//   one of call.photos: { id, s (which system), of (what it's of), t (its turn: the one picked last has the highest), fit (all of it has to
+//   show: a screenshot, or the part of one with a capacitor's numbers) }
 //   of: a part by its name, a reading by its check (amps, cap, capf, capb, capi), unit:out or unit:in, or a plain word
 (RC => {
   // the bigger copy fills the iPad's picture without being stretched (the live app's size and quality), the small one is for rows
@@ -42,6 +43,7 @@
   const metered = (x, s) => x.checks.includes('comp') || x.mark === 'Compressor' && !!C.val(s, 'startAmps');
   const key = (x, s) => metered(x, s) ? 'amps' : x.part;
   const of = (x, s) => find(x.si, key(x, s)) || find(x.si, x.part);
+  const fits = id => list(RC.app.call).some(p => p.id === id && p.fit);
   const own = name => { const id = RC.app.learned.pics[name]; return id && !gone.has(id) ? id : ''; };
   // which reading goes with a line on an option: the one behind its problem, else by what the line is. One with a photo leads
   const PROOF = { 'Hard start kit': ['amps'], 'New capacitor': ['cap', 'capf'], 'New blower capacitor': ['capb'], 'New inducer capacitor': ['capi'] };
@@ -68,7 +70,7 @@
     await S.photos.put([[id, rec(pair.big)], [id + '.s', rec(pair.small)]]);
     show(id, pair.big.bytes); show(id + '.s', pair.small.bytes);
     const was = what.own ? A.learned.pics[what.own] : what.swap, before = list(call).slice();
-    const name = () => { if (what.own) A.learned.pics[what.own] = id; else A.change(() => { call.photos = [...before.filter(p => p.id !== was), { id, s: what.s, of: what.of || '', t: turn(call) }]; }, true); };
+    const name = () => { if (what.own) A.learned.pics[what.own] = id; else A.change(() => { call.photos = [...before.filter(p => p.id !== was), { id, s: what.s, of: what.of || '', t: turn(call), ...(pair.fit || pair.big.w < .52 * pair.big.h ? { fit: 1 } : {}) }]; }, true); };
     const back = () => { if (what.own) { if (was) A.learned.pics[what.own] = was; else delete A.learned.pics[what.own]; } else A.change(() => { call.photos = before; }, true); };
     A.adding = true;
     try {
@@ -91,5 +93,5 @@
     } catch (e) { /* the next start does it */ }
   };
 
-  RC.photos = { copy, url, two, put, drop, tidy, src, list, turn, find, key, of, own, proof, says };
+  RC.photos = { copy, url, two, put, drop, tidy, src, list, turn, find, fits, key, of, own, proof, says };
 })(window.RC = window.RC || {});

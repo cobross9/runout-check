@@ -49,6 +49,7 @@ const FILES = [
   'js/pages/customer.js',
   'js/pages/plate.js',
   'js/pages/photos.js',
+  'js/pages/picture.js',
   'js/pages/check.js',
   'js/pages/found.js',
   'js/pages/options.js',
