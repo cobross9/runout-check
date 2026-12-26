@@ -16,10 +16,10 @@ const SOFT = 160;                                              // how many direc
 const LAMP_SIZE = .085, LAMP_DOTS = 4096;                       // its half width by its distance: how fast its shadows go soft; so many points across is its shadow picture
 const LAMP_D = 66, BEAM = [.3, .4];                             // how far off it hangs, in inches; how much of its light is left beside its beam, and of the light that comes back from the floor far from its spot
 const SKY = 2.8;                                               // how strong the attic's light is
-/* The sharp picture at rest is the middle of these. Each lies a little beside a dot's own middle (the first two numbers, in dots): with the four samples the chip takes of every dot they are 32,
-   spread evenly, and two and two lie opposite each other, so that the picture does not move while it gets sharp. And each looks past the edges of the lamp in other directions (the last two: where
+/* The sharp picture at rest is the middle of these. Each lies a little beside a dot's own middle (the first two numbers, in dots): with the four samples the chip takes of every dot they are 32.
+   Build 1 added up 32 pictures; these eight places come closest to that, for straight rims in every direction and for print, and in this order the picture hardly moves while it gets sharp. And each looks past the edges of the lamp in other directions (the last two: where
    in its ring a look lies, and how far all are turned), chosen so that every one looks where the others leave a gap: else a fine pattern would stay in the soft shadows. More would only cost warmth */
-const SHIFTS = [[-.1836, -.0556, .0625, 0], [.1914, .0556, .8125, .7831], [-.0586, .3889, .4375, .3274], [.0664, -.3889, .6875, .1211], [-.3086, -.2778, .3125, .4713], [.3164, .2778, .9375, .2043], [-.4648, .1667, .5625, .6519], [.4414, -.1667, .1875, .9106]], PICTURES = SHIFTS.length;
+const SHIFTS = [[.0117, -.1641, .0625, 0], [.0195, .3789, .8125, .7831], [-.293, -.3398, .4375, .3274], [.2461, .2109, .6875, .1211], [.1836, -.4414, .3125, .4713], [-.4453, .3047, .9375, .2043], [.4336, -.0664, .5625, .6519], [-.3047, -.0195, .1875, .9106]], PICTURES = SHIFTS.length;
 const TIMES = 4;                                               // so often each of them is added, so much weaker: the sum is kept in rough numbers, and rounds at every step. So it rounds as one of thirty-two pictures: with eight steps the pale page came out a shade cooler
 const ROOMS = 7;                                               // so many parts inside a unit mirror surroundings of their own: a program can hold sixteen pictures, and it has nine others
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = Math.floor(i / b); } return x; };
@@ -390,7 +390,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   warm() {
     const W = this.world, keep = []; for (const t of W.things) for (const n of t.numbers()) keep.push([n, n.x, n.to, n.v]); for (const u of Object.values(W.units)) keep.push([u.open, u.open.x, u.open.to, u.open.v]);
     this.painter.pictures(this.pairs.values());
-    for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); }
+    for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); if (v) this.draw(SHIFTS[0]); }
     { const t = W.things.find(t => t.kind === 'rest' && t.name); if (t) { t.warn.x = 1; this.pose(); this.draw(); t.warn.x = 0; } }      // a mark while everything stands solid: the only time the mask gets a depth step
     this.behind(false, false);      // Apple's chips build a program once more for a step without color
     for (const k of [1, 2, 4]) this.renderer.initRenderTarget(this.masked(k));
