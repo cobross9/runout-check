@@ -5,8 +5,9 @@
 //   and nothing is asked when only one side changed it.
 // For Claude's checks only; no part of the app.   node app/tests/merge.js [how many calls] [seed] [only this one of them]
 // ONEWAY=1: files only go from the phone to the iPad, the way it's used most, and at the end everything that's on the phone is on the iPad
+// OPTIONS=1: mostly prices, lines, recommendations and marks get changed. What goes wrong there is rare, and comes up far more often this way
 const T = require('./load'), { FILES, house } = require('./house');
-const many = Number(process.argv[2]) || 300, seed = Number(process.argv[3]) || 5, only = Number(process.argv[4]) || 0, ONEWAY = process.env.ONEWAY === '1', RC = T.app(...FILES, 'js/merge.js', 'js/older.js', 'js/pdf.js', 'js/parcel.js'), G = RC.merge, copy = v => JSON.parse(JSON.stringify(v));
+const many = Number(process.argv[2]) || 300, seed = Number(process.argv[3]) || 5, only = Number(process.argv[4]) || 0, ONEWAY = process.env.ONEWAY === '1', MOSTLY = process.env.OPTIONS === '1' && ['fix', 'fix', 'fix', 'price', 'price', 'price', 'cutLine', 'cutLine', 'addLine', 'lineWords', 'anotherOption', 'cutOption', 'mark', 'mark', 'leave', 'reading'], RC = T.app(...FILES, 'js/merge.js', 'js/older.js', 'js/pdf.js', 'js/parcel.js'), G = RC.merge, copy = v => JSON.parse(JSON.stringify(v));
 const plain = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x);
 let bad = 0, joins = 0, came = 0, asked = 0, answered = 0; const kinds = {}, said = {};
 const parts = k => JSON.parse(k), kind = k => parts(k)[0], texts = c => { const m = {}; for (const [k, v] of G.things(c)) m[k] = G.text(k, v); return m; };
@@ -107,7 +108,7 @@ const play = game => {
     const d = r.pick([D.phone, D.iPad]), o = d === D.phone ? D.iPad : D.phone, x = r();
     if (d.call && o.call && r.chance(.2)) { H.clash(d.call, o.call, d.M, o.M); look(d); look(o); } // both change the same thing
     else if (d.call && x < .55) {
-      const was = texts(d.call), t = d.call.touched; H.change(d.call, d.M); look(d); const now = texts(d.call);
+      const was = texts(d.call), t = d.call.touched; H.change(d.call, d.M, MOSTLY ? r.pick(MOSTLY) : undefined); look(d); const now = texts(d.call);
       if ([...new Set([...Object.keys(was), ...Object.keys(now)])].some(k => was[k] !== now[k] && !/^(skip|did)$/.test(kind(k)) && k !== SIDE && (!ON.test(kind(k)) || t && d.call.touched && !gone(d.call, k)))) news(d, true);
     }
     else if (d.call && x < .8 && !(ONEWAY && d === D.iPad)) { const f = send(d); files.push([o, f]); if (r.chance(.8)) take(o, copy(f)); }

@@ -179,17 +179,19 @@
       }
       K.settle(call, M);
       // A price or words that were typed over there bring their line along when it isn't on any option here. When they had been here before,
-      // and went away with their line, only for a problem that the two recommend something else for: a line that was taken off here stays off
+      // and went away with their line, only for a problem that the two recommend something else for: a line that was taken off here stays off.
+      // One that never had a place here (waited, see below) still comes on, once it's recommended here too
       const typed = at(...TYPED).map(k => [k, ...JSON.parse(k)]), on = (s, n) => lines(call).some(named(s, n)); let there = null;
       for (const [k, , s, n] of typed) if (!on(s, n) && B.has(k) && (fresh(k) || !a.at[k])) {
+        const never = !late && (waited || {})[key('line', s, n)];
         for (const y of theirs.os) {
           const x = two(y.id), l = x && y.it.find(named(s, n)), off = a.at[key('line', y.id, s, n)]; if (!l) continue;
           const p = l.k && K.problems(call, M).find(p => p.key === l.k), byHand = p && (call.sys[p.si].fixes[p.k] || {}).rec !== undefined;
-          if (!fresh(k) && (!l.k || p && p.rec === n || off && !off[0])) continue;
+          if (!fresh(k) && (!l.k || p && p.rec === n && (!never || x.cut.includes(l.k)) || off && !off[0])) continue;
           // over there it's for another cause. Its price is remembered (call.from), for when that cause is picked
           if (p && p.rec !== n && p.id !== (there = there || K.problems(theirs, M)).find(q => q.key === l.k).id) continue;
           if (!l.k) x.it.push(copy(l));
-          else if (p && p.rec === n) x.cut = x.cut.filter(c => c !== l.k);
+          else if (p && p.rec === n) { x.cut = x.cut.filter(c => c !== l.k); x.it.push(copy(l)); }
           // what the two recommend for it only differs by what each one learned: the one with something typed for it counts, or both do
           else if (p && !byHand && TYPED.some(w => A.has(key(w, p.si, p.rec)))) x.it.push({ ...copy(l), k: '' });
           else if (p && !byHand) call.from = mix(call.from, { rec: { [p.learnKey]: n } });
@@ -213,9 +215,17 @@
     for (const dev in b.seen) a.seen[dev] = Math.max(a.seen[dev] || 0, b.seen[dev]);
     if (b.seen[me]) call.sent = { at: 0, ...call.sent, n: Math.max((call.sent || {}).n || 0, b.seen[me]) };
     finish(call, M, l => !before.some(named(l.s, l.n)));
-    // A price or words that were typed over there for a line that isn't on here, because the problem has another cause here or isn't marked:
-    // they wait (call.typed), and go in when that line comes (K.settle)
-    const wait = Object.entries(late ? waited || {} : Object.fromEntries(at(...TYPED).filter(k => B.has(k)).map(k => [k, B.get(k)]))).filter(([k]) => gone(call, k)); if (wait.length) call.typed = Object.fromEntries(wait);
+    // A price or words that were typed over there for a line that isn't on here, because the problem has another cause here, isn't marked, or
+    // what's recommended for it is still asked: they wait (call.typed), and go in when that line comes (K.settle). For a line that never was
+    // here it also says where it stands over there, as [option, problem], so it can go on there by itself
+    let wait = waited || {};
+    if (!late) {
+      wait = {}; for (const k of at(...TYPED)) if (B.has(k)) {
+        const [, s, n] = JSON.parse(k), l = key('line', s, n), spots = theirs.os.flatMap(o => o.it.filter(x => x.k && named(s, n)(x)).map(x => [o.id, x.k]));
+        wait[k] = B.get(k); if (spots.length && (later.has(k) || (waited || {})[l])) wait[l] = spots;
+      }
+    }
+    wait = Object.entries(wait).filter(([k]) => { const [, s, n] = JSON.parse(k); return !lines(call).some(named(s, n)); }); if (wait.length) call.typed = Object.fromEntries(wait);
     // what the call doesn't show any more is as the other one has it, so the same file again changes nothing
     from(mix(call.from, file.call.from, K.shows(call, M)));
     // what's the same on both now, because the app made it so on both, wasn't changed here. Unless it's back to what it was over there before
@@ -246,10 +256,12 @@
   const answer = (call, q, theirs, me, M) => {
     call.asks = call.asks.filter(x => x !== q);
     if (theirs) {
-      for (const k of q.k) put(call, k, q.b[k] === null ? undefined : q.b[k]);
+      const had = [...things(call)].filter(([k]) => TYPED.includes(JSON.parse(k)[0])); for (const k of q.k) put(call, k, q.b[k] === null ? undefined : q.b[k]);
       const [, i] = JSON.parse(q.k[0]), p = q.pic && call.photos.find(x => x.id === q.pic); for (const id of q.did || []) call.sys[i].did[id] = 1; tidy(call);
       if (p) p.t = 1 + Math.max(...call.photos.map(x => x.t));
       K.settle(call, M);
+      // what was typed for a line that goes with this waits too: the next answer can bring that line back
+      const went = had.filter(([k]) => gone(call, k)); if (went.length) call.typed = { ...Object.fromEntries(went), ...call.typed };
     }
     stamp(call, me); const T = things(call), n = next(call.log, me); for (const k of q.k) call.log.at[k] = [text(k, T.get(k)), me, n];
     return call;

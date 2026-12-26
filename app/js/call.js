@@ -110,11 +110,16 @@
     const M = know(call, learned), L = problems(call, M);
     call.os = call.touched ? merge(call, L, M) : offer(L, M);
     call.keys = L.filter(x => x.rec).map(x => x.key);
-    // a line that comes on here gets the price and the words that were typed for it on the other device (js/merge.js)
-    for (const k in call.touched ? call.typed : {}) {
-      const [w, s, n] = JSON.parse(k), same = call.os.flatMap(o => o.it).filter(l => l.s === s && l.n === n); if (!same.length) continue;
-      if (!same.some(l => w === 'price' ? l.typed : l[w] !== undefined)) for (const l of same) { l[w === 'price' ? 'p' : w] = call.typed[k]; if (w === 'price') l.typed = 1; }
-      delete call.typed[k]; if (!Object.keys(call.typed).length) delete call.typed;
+    // What was typed on the other device for a line that isn't on here (js/merge.js). When what it's for gets recommended here too, the line goes
+    // where it stands over there, but not on an option it was taken off. And a line that comes on gets the price and the words
+    const wait = call.touched && call.typed || {}, named = k => { const [, s, n] = JSON.parse(k); return call.os.flatMap(o => o.it).filter(l => l.s === s && l.n === n); };
+    for (const k in wait) if (k.startsWith('["line"') && !named(k).length) for (const [id, p] of wait[k]) {
+      const o = call.os.find(o => o.id === id), x = L.find(x => x.key === p && x.rec === JSON.parse(k)[2]); if (o && x && !o.cut.includes(p)) o.it.push(line(M, x.rec, x));
+    }
+    for (const k in wait) {
+      const [w] = JSON.parse(k), same = named(k); if (!same.length) continue;
+      if (w !== 'line' && !same.some(l => w === 'price' ? l.typed : l[w] !== undefined)) for (const l of same) { l[w === 'price' ? 'p' : w] = wait[k]; if (w === 'price') l.typed = 1; }
+      delete wait[k]; if (!Object.keys(wait).length) delete call.typed;
     }
     if (!call.os.some(o => o.id === call.rec)) call.rec = (call.os.find(o => o.t === 'mid') || call.os[0]).id;
     return call;
