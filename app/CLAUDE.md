@@ -4,7 +4,7 @@ Everything for the new app is in this one folder, `app/`, beside the live app. T
 
 ## Who it's for
 
-- An HVAC technician's own tool, used on service calls: an Android phone (Chrome, 384 x 638) and an iPad (Safari, on its side, 1376 x 893), opened from the home screen, outside in the sun, often with no signal.
+- An HVAC technician's own tool, used on service calls: an Android phone (Chrome, 384 x 745 the way the owner opens it, without Chrome's bars, and 384 x 638 with them) and an iPad (Safari, on its side, 1376 x 893), opened from the home screen, outside in the sun, often with no signal.
 - On the phone the owner mostly gathers plates, readings and photos. On the iPad they finish the call and show the customer.
 - Other techs may use it one day, so it's built clean from the start.
 - The owner is a technician, not a programmer. Write to them in plain, everyday words and say what changes for them. Don't ask them to walk you through how they run a call.
@@ -14,6 +14,7 @@ Everything for the new app is in this one folder, `app/`, beside the live app. T
 
 - The design is the owner's `runout-check-daylight.zip` (its `READ ME.txt`, a mockup to tap through, pictures of every page at both sizes, and `words.json`). It isn't in the repo. Unzip it outside the repo.
 - Match it: the same pages, words, look and order. Don't copy the mockup's code. Its limits, prices and test call are made up.
+- Step 5 came with its own pages, words and limits, in the owner's `runout-check-step-5.zip`. That one isn't in the repo either, only its four part pictures are.
 - The "checklist layout" rule in the live app's `CLAUDE.md` is for the live app. In here the design leads.
 - A page is a real page with its own address, not a pop-up. Small windows are only where the design has them.
 
@@ -35,7 +36,7 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 - The screenshot of a call: `src/call`, picked or pasted.
 - Sending and opening a call, and Add what's new: `src/job` is where the idea is from. The file is this app's own (see Phone to iPad).
 - Photos: `src/photos`.
-- New, not in the live app: dew point and enthalpy, and reading Fieldpiece screenshots (`readShot` in the mockup's `logic.js` already reads them).
+- New, not in the live app: dew point and enthalpy, reading Fieldpiece screenshots (`readShot` in the mockup's `logic.js` already reads them), and the flame sensor, igniter, gas pressure and heat strips. The owner gave the limits for those four.
 
 ## Fault, check, normal
 
@@ -56,6 +57,66 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 - Prices start empty. They get typed, and they stay on the device.
 - If the device runs out of room, the app says so plainly and never loses the call over it.
 - It has its own version number, starting at 1, shown small on the empty call page, and an icon that can be told apart from the live app's.
+
+## Heating and cooling
+
+- What are you checking? has a Heating | Cooling switch under the title, the same kind as System 1 | System 2. One tap shows the other side, and the switch never moves on the page.
+- The app picks the side from what the call is about. No heat opens on Heating, No cooling on Cooling. A reason in the technician's own words counts when it clearly means one of them. Anything else goes by the month: November through March opens on Heating.
+- Once it's tapped it stays that way for the call, on the iPad too.
+- Only tests that fit the units on the call, in this order:
+  - Gas furnace, Heating: Flame sensor, Igniter, Gas pressure, Temperature rise, Gas input, Capacitor, Airflow.
+  - Air handler, Heating: Heat strips, Temperature rise, Capacitor, Airflow.
+  - Heat pump, Heating: Heating pressures, Temperature rise, Heat strips, Capacitor, Compressor amps, Airflow, PT chart.
+  - Cooling: Pressures, Temperature split, Capacitor, Compressor amps, Airflow, PT chart.
+- No indoor unit yet counts as a gas furnace.
+- Never more than seven on a side. When more fit, like a heat pump with a gas furnace, the rest are behind a quiet More tests.
+- A test that was taken stays on the page: a green check when it's fine, an amber dot when it found something or still needs a number, a gray check when it only shows numbers. A tap opens its numbers.
+- Or mark a part follows the side. Heating: the gas furnace or air handler, Ducts, Return, and the heat pump when there is one. Cooling: the condenser or heat pump, the evaporator coil, the gas furnace or air handler, Ducts, Return.
+- Which motor? puts that side's motors first.
+- Zones is inside Airflow, as a quiet This house has zones on its first page.
+- On a heat pump the switch answers cooling or heating, so that isn't asked. When a picture's own numbers say otherwise, the page says so. Heat pumps in heat stay numbers only.
+- On the iPad the picture follows the switch.
+- What are you checking? fits on the owner's phone (384 x 745) without scrolling.
+
+## The five tests of step 5
+
+They use the pages that are there: one question at a time, then the answer. No new kinds of pages. The limits are the owner's list of 26 December 2026. Each one's document and page is in `js/rules/furnace.js` and `js/rules/strips.js`, and `app/tests/limits.js` has the list by itself to hold the app to it. Don't change a limit, a name or what the customer reads without asking.
+
+- **Flame sensor** (gas furnace): the flame signal, in µA. Too low is a fault. Between too low and normal is check first.
+
+  | | normal from | too low under |
+  |---|---|---|
+  | Lennox | 1.5 | 0.5 |
+  | Carrier, Bryant, Payne | 4 | 0.5 |
+  | Goodman, Amana, Daikin | 1 | 1 |
+  | Trane, American Standard | 0.75 | 0.75 |
+  | Any other brand, or not known | 1.5 | 0.5 |
+
+- **Igniter** (gas furnace): its ohms, or It reads OL, which is a fault. Lennox 39 to 70. Goodman, Amana, Daikin 37 to 68. Carrier, Bryant, Payne 40 to 90. Any other brand, or not known, 37 to 90. Outside of that is check first.
+- **Gas pressure** (gas furnace): natural gas or propane, once for each system, then the manifold and the inlet, in inches. The manifold is 3.5 on natural gas and 10 on propane, and 0.3 off is fine. The furnace's own plate leads over those two: See the numbers has Manifold on the plate, and it's never asked. The inlet:
+
+  | | natural gas | propane |
+  |---|---|---|
+  | Goodman, Amana, Daikin | 4.5 to 10 | 11 to 13 |
+  | Lennox | 4.5 to 13 | 11 to 13 |
+  | Trane, American Standard | 5 to 13.8 | 11 to 13.8 |
+  | Any other brand, or not known | 4.5 to 10 | 11 to 13 |
+
+  An inlet that's off leads over the manifold. With one of the two skipped it judges the one it has, and says so.
+- **Heat strips** (air handler, and a heat pump without a gas furnace): the kit's size in kW, volts and amps. It should pull kW x 1000 x volts / 240 / 240. 85 % of that or more is right, less is a fault, under 10 % they aren't heating, and over 115 % the numbers don't agree yet. The answer says how much they're making: volts x amps, of the kit's size.
+- **Temperature rise** (any heat): the return and the supply air. On a gas furnace also the lowest and highest rise on its plate, with the answers it had as a part of Gas input. On electric heat numbers only, and with the heat strips' numbers in, See the numbers also shows the air it moves. On a heat pump as it was. **Gas input** only asks for the meter now.
+
+## Changing what was put in
+
+- See the numbers: every number that was put in has the small arrow, Tap a number to change it. stands under the title, and the yellow button is Done, back to where the technician came from.
+- Take this reading out, at the bottom there, takes that test's numbers, answer and picture off the call. A number another test uses stays.
+- Take it off this call is on a unit's page.
+- After either of those, the page it goes back to offers Put it back until something else is done.
+- The numbers don't agree yet: the yellow button is Change the numbers, and What did you find? is the small link.
+- When the condensing temperature comes out at or under the outdoor temp, it says which two clash, with the call's own numbers: With 269 psi of head, it can't be 89 °F outside. One of those two is off.
+- On the Readings page a tap opens the numbers, not the answer.
+- The scan page has From a photo beside Type it.
+- Anything that can be changed has to look like it. When something else turns up that doesn't, tell the owner. Don't change it on your own.
 
 ## Plates and photos
 
@@ -84,8 +145,8 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 - The refrigerant is read off the second screen as well. When the call has none, it's used. When the call has a different one, the page says so.
 - It shows what a number replaces, like "was 118". Nothing goes in until Use it. After that, only what's still missing is asked.
 - A capacitor asks which motor when it can't tell.
-- Supply air warmer than the return means the heat is on. With a gas furnace those two go in as the temperature rise, not the temperature split.
-- With a heat pump on the call it asks once whether it's cooling or heating before the pressures go in, unless it was started from one of those checks.
+- Supply air warmer than the return means the heat is on. Those two go in as the temperature rise, not the temperature split, on every system.
+- On a heat pump the Heating | Cooling switch says whether it's cooling or heating, unless it was started from one of those tests. When the picture's own numbers say otherwise, the page says so.
 - The capacitor's picture stays with the reading, for the customer. The other screenshots aren't kept.
 - When it can't read a picture, it says so plainly, and the number gets typed with the picture still showing. For a capacitor or the starting amps that picture stays too.
 - All of it works with no signal.
@@ -130,12 +191,12 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 
 ## Not now
 
-Heating limits, fault codes, manuals, parts and specs, newer models, the 3D model, the other duct tools, logins, wiring diagrams, a load calculator. Don't build them and don't leave empty buttons for them. A unit's own page is where codes, manuals and specs will go.
+Limits for a heat pump in heat, fault codes, manuals, parts and specs, newer models, the 3D model, the other duct tools, logins, wiring diagrams, a load calculator. Don't build them and don't leave empty buttons for them. A unit's own page is where codes, manuals and specs will go. (The limits of a gas furnace and of heat strips came in with step 5.)
 
 ## What the owner decided
 
 1. **More than one system.** One call holds up to 6 systems, with a small System 1 / System 2 switch only when there's a second. The options cover the whole house, and each line says which system.
-2. **Heat pump in heat.** Numbers only, no answer, until the limits are fixed.
+2. **Heat pump in heat.** Numbers only, no answer, until the limits are fixed. Its heat strips are electric heat, and those are judged.
 3. **The icon on the phone.** For now the phone uses a Chrome tab. The icon is still made, because the iPad uses it. The phone's icon gets settled later.
 4. **Job files from the live app** get turned away with a plain message.
 5. **TXV or piston** is asked once per system, only when the model number doesn't say. Skipped counts as TXV.
@@ -144,9 +205,9 @@ Heating limits, fault codes, manuals, parts and specs, newer models, the 3D mode
 7. **Amps with no pressures.** Over 100 % of RLA is check first. Low amps just show the number.
 8. **The split by itself** is check first outside the live app's target: 3 °F either way, or 14 to 20 °F with no wet bulb.
 9. **Dew point, enthalpy and cooling delivered** are numbers only, not judged, at 350 CFM per ton.
-10. **Zones** ask the live app's questions: where the extra air goes, the bypass setpoint, and static and supply temp with one zone calling.
+10. **Zones** ask the live app's questions: where the extra air goes, the bypass setpoint, and static and supply temp with one zone calling. Since step 5 they're behind Airflow.
 11. **One duct** is left out for now.
-12. **Gas input** has the dial size and the temperature rise with the plate's range.
+12. **Gas input** has the dial size. The temperature rise with the plate's range was a part of it, and is a test of its own since step 5.
 13. **Airflow.** Total static under 0.20 with fair supply pressure is check first. A filter drop over 0.20 is check first. Static past 70 % of the rating is a plain green check with no sentence about it.
 14. **Coil pressure drop** is asked only when static is too high. No discharge temp, no blower-table CFM.
 15. **The names** of every answer are in `js/answers.js`, as approved.
@@ -154,7 +215,7 @@ Heating limits, fault codes, manuals, parts and specs, newer models, the 3D mode
 17. **Putting a call back.** On the phone: every call from the last 7 days, and one that was never sent stays until it's sent or deleted. On the iPad a finished call goes after 7 days even if it was never sent.
 18. **"Or pick one"** on a unit's page is the last models used in this app, hidden until there are some.
 19. **The extra pages** are built as they were drawn, except the one for a duct.
-20. **Small things.** Spoken and pasted numbers keep their tenths. With no plate to say, pressures wait until a refrigerant is picked. The question about superheat at the evaporator coil is a line to look at. For a Fault, the live app's lines go at the bottom of See the numbers. A capacitor that reads high leads with the warning that it's usually the clamp on the wrong wire. The measured size question covers both ways, while it runs, or with the power off and discharged. Supply air warmer than the return says to read it again with the cooling on, but not on a heat pump: there it's the temperature rise, numbers only. Every tap area is 44 or bigger. Gas input shows a furnace even when none is in. Practice scan stays in the live app only.
+20. **Small things.** Spoken and pasted numbers keep their tenths. With no plate to say, pressures wait until a refrigerant is picked. The question about superheat at the evaporator coil is a line to look at. For a Fault, the live app's lines go at the bottom of See the numbers. A capacitor that reads high leads with the warning that it's usually the clamp on the wrong wire. The measured size question covers both ways, while it runs, or with the power off and discharged. Supply air warmer than the return is the temperature rise, on every system (until step 5 it was that on a heat pump only). Every tap area is 44 or bigger. Gas input shows a furnace even when none is in. Practice scan stays in the live app only.
 
 ## The steps
 
@@ -164,6 +225,7 @@ Each one is something to try on the phone and the iPad. A button or row appears 
 2. **Plates and photos.** Done, Version 2.
 3. **Screenshots**, the customer's and the Fieldpiece ones. Done, Version 3.
 4. **Phone to iPad.** Done, Version 4.
+5. **Heating and cooling tests, and changing what was put in.** Done, Version 5.
 
 After each step: push `new-app`, stop, and give a short report in plain words: what works, what doesn't yet, pictures at both sizes, and what to try on each device.
 
@@ -171,7 +233,9 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 
 - Random readings on all five refrigerants give the same answers as v205, with none different that the owner didn't approve.
 - The owner's own reading (suction 101.6, head 326.5, suction line 34.4, liquid line 85, outdoor 85) comes up as Check the airflow, with Too much refrigerant as one of the choices.
-- Every page matches the design's picture at both sizes: nothing covered, cut off or bunched up, and tap targets 44 or bigger.
+- Every page matches the design's picture at both sizes: nothing covered, cut off or bunched up, and tap targets 44 or bigger. What are you checking? also fits on 384 x 745 without scrolling.
+- Every limit is tried right at it, just under and just over, for each brand and with no brand known.
+- Calls saved by every published version still open. A file that an older version sent opens here, and an older version turns a new file away with its message.
 - It opens and keeps the call with no signal, also with the live app already opened on the same device.
 - `git diff` against the point where `new-app` last took in the live branch (`git merge-base HEAD origin/pwa-split`) lists only files in `app/`.
 - Nothing in `app/` has a logo, a brand's own wording, or a table from an ACCA or ASHRAE book.
@@ -183,22 +247,26 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 - Step 2 is published as Version 2 (b5275e5, 26 December 2026).
 - Step 3 is published as Version 3 (14b0b3c, 26 December 2026).
 - Step 4 is published as Version 4 (5fa17a8, 26 December 2026).
-- Step 5 is being built on `new-app`. Not published.
+- Step 5 is built as Version 5 on `new-app`. Not published yet.
 
 ## How it's put together
 
 Plain files, loaded in order by `index.html`. Every script starts `(RC => {` and ends `})(window.RC = window.RC || {});`, so everything hangs off `RC`.
 
-- `js/rules/`: the live app's rules without their page parts, each with a note of where its numbers came from. `cooling.js` keeps the live app's own names and lines word for word, so the check can compare them. No page shows them raw except as lines to look at.
+- `js/rules/`: the live app's rules without their page parts, each with a note of where its numbers came from. `cooling.js` keeps the live app's own names and lines word for word, so the check can compare them. No page shows them raw except as lines to look at. `furnace.js` (flame sensor, igniter, gas pressure) and `strips.js` (heat strips, and the air they warm) aren't from the live app: they're the owner's limits from step 5.
 - `js/answers.js`: what this app calls each answer, what to look at, what to pick. `js/words.js`: parts, problems, what the customer reads, the lines on an option.
-- `js/checks.js`: the checks and their questions, in order, and which ones are asked only when they'd change the answer.
+- `js/checks.js`: the checks and their questions, in order, and which ones are asked only when they'd change the answer. On the pages a check is called a test. `tests` and `motors` say which ones fit the units on each side, `mark` how each one stands, `HAS` which numbers belong to it, `takeOut` takes one off, and `toRise` makes a split with warmer supply air into the temperature rise.
+- `js/older.js`: a call that Versions 1 to 4 saved or sent, made into one of today's (`v: 2` on a call says it is one). The temperature rise was a part of Gas input then. When both were too far off, the one that wasn't leading comes back as left out, so a finished call never gets a problem it didn't have.
+- `RC.call.side` in `js/call.js` says Heating or Cooling: what was tapped (`call.side`), else the reason (`side` in `js/rules/job.js`), else the month.
+- `A.takeOff` in `js/app.js` is behind Take this reading out and Take it off this call, and `A.undo` is the call from before, for Put it back. It's only in memory, and any other change drops it.
+- Taps share one list of names (`RC.acts`), over every file. A new one must not have a name that's there already.
 - `js/plate.js`: what a model number says (uses the live `js/nomen.js`). `js/hear.js`: numbers said or pasted.
 - `js/reader.js`: the live app's `js/label.js`, not changed. This file tells it which models there are, starts its engine from this app's own copies, and works out where the lines are that it read, for the rings. `js/models.js`: the model numbers from the live `js/specs.js` and nothing else of it. `js/camera.js`: the live scan, with the live app's own limits. `js/pages/plate.js`: the unit's page, scanning, what it read, fixing it, typing it. What was read is in `A.now.plate` until Use it. The photo of the plate is only in memory.
 - `js/rules/job.js`: what a screenshot of a call says, the live app's rules for it (`src/call`). `js/pages/customer.js`: The customer, typed, from a screenshot (`#/screenshot`) or pasted. What was read is in `A.now.shot` until Use it, and only what's in the boxes is saved: never the picture or the rest of its words. It learns only where a line stands (`A.learned.places`), never what it said.
 - `js/shot.js`: reads the three meter screens by the shapes of their names and digits, without the reader's engine. Only the refrigerant's name takes the engine (`RC.shot.which`). `js/pages/picture.js`: the pictures that were picked (`#/picture/…`), what goes in from each, and the one that stays beside a number while it's typed. They're in memory only.
 - `js/photos.js`: the smaller copies, where they're kept, and which photo goes with what. `js/pages/photos.js`: their pages. `js/lessons.js`: what was fixed on a plate. `js/send.js`: a file out of the app, through the share menu or to Downloads.
-- `js/parcel.js`: one call in one file, what goes in and how it's read back, checked byte for byte and then field by field. `js/pdf.js`: the PDF around it, with its one page. **`FORM` in `js/parcel.js` goes up by one whenever a call gets something new in it.** An older app leaves out what it doesn't know, so it has to turn such a file away and not take a part of it.
-- `js/merge.js`: a call as a list of single things, who changed each one last (`call.log`, kept with every change), and two devices' changes put together. The questions that are still open are in `call.asks`. `js/pages/send.js`: Send, its window, and what's new to send (`call.sent`). `js/pages/open.js`: a file that was picked (`#/open`) and the questions (`#/differ/1`). That file is only in memory until Use it.
+- `js/parcel.js`: one call in one file, what goes in and how it's read back, checked byte for byte and then field by field. `js/pdf.js`: the PDF around it, with its one page. **`FORM` in `js/parcel.js` goes up by one whenever a call gets something new in it** (1 in Version 4, 2 since Version 5). An older app leaves out what it doesn't know, so it has to turn such a file away and not take a part of it. A file from an older version goes through `js/older.js`.
+- `js/merge.js`: a call as a list of single things, who changed each one last and how often (`call.log`, kept with every change), what this device has seen of the other one, and two devices' changes put together. Which side the switch is on goes along like the rest, but it's never asked, and by itself it's nothing new to send. The questions that are still open are in `call.asks`. A price or words that were typed on the other device, for a line that has no place here yet, wait in `call.typed` with where that line stands over there, and go in when what it's for gets recommended here too (`settle` in `js/call.js`). So do those of a line that went away with an answer. `js/pages/send.js`: Send, its window, and what's new to send (`call.sent`). `js/pages/open.js`: a file that was picked (`#/open`) and the questions (`#/differ/1`). That file is only in memory until Use it.
 - Each device has a name of its own for the log, made up at random (`me` in `rc2-app`). It says nothing about the device or its owner. What the other device's memory showed on a call comes along as `call.from` and counts on that call only.
 - `js/call.js`: a call, its problems, its options, and what's learned when it's finished. `js/store.js`: saving. `js/nav.js`: addresses and Back. `js/ui.js`: drawing. `js/pics.js`: which picture. `js/app.js`: what every page shares. `js/start.js`: opening, taps, typing, the offline copy.
 - `js/pages/`: a page is a function in `RC.pages`, named by the first part of its address (`#/about/1.cap` is `RC.pages.about('1.cap')`). A tap is `data-go` (an address) or `data-act` (a function in `RC.acts`), typing is `data-in` (`RC.inputs`), a small window is in `RC.windows`.
@@ -206,7 +274,7 @@ Plain files, loaded in order by `index.html`. Every script starts `(RC => {` and
 - Saved: the database `rc2-app` (`now` holds the call on the screen, what was learned, the last models used, this device's name, and `aside`, a call that couldn't be shown; `done` holds finished calls), and `rc2-trail` for a reload.
 - Photos and lessons are in a database of their own, `rc2-photos`, so nothing that goes wrong with a photo can reach the call. A picture is on the device before the call names it. If the call can't be saved after that, the picture goes back out and the call is saved without it. Pictures nobody names go after an hour, at the next start.
 - **Room for the call.** A browser never says how much room is really left. So before the first photo or lesson, 8 MB is taken up in `rc2-photos` (`spare`). When the call can't be saved because the device is full, that's let go first. Chrome can also get stuck counting what it just refused, and only a change in that same database gets it going again, so every new try starts by emptying `spare`. Don't take any of this out: without it a full device refused about one call in three.
-- The offline copy is the cache `rc2-app-<version>` (under 2 MB). The reader's engine, about 6 MB, has its own, `rc2-reader-1`, so a new version doesn't fetch it again. Raise that number when a file in `vendor/tesseract/` changes. A first download that broke off goes on by itself once there's signal. The live app's files are kept under names of this app's own (`_live/…`), because the live app's worker looks through every cache on the device.
+- The offline copy is the cache `rc2-app-<version>` (about 2.5 MB, and 1.7 MB of that is the pictures). The reader's engine, about 6 MB, has its own, `rc2-reader-1`, so a new version doesn't fetch it again. Raise that number when a file in `vendor/tesseract/` changes. A first download that broke off goes on by itself once there's signal. The live app's files are kept under names of this app's own (`_live/…`), because the live app's worker looks through every cache on the device.
 
 **When a file in `app/` changes, or the live `js/nomen.js` or `js/label.js` does:** raise the version in two places, `VERSION` in `sw.js` and `<meta name="version">` in `index.html`. A new file also goes in `FILES` in `sw.js`. `app/tests/files.js` says when one was forgotten.
 
@@ -217,17 +285,20 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - `node app/tests/files.js`: version, offline list, saved names, no outside address, nothing that must not be in here, nothing changed outside `app/`.
 - `node app/tests/same-answers.js 6000 11`: random readings on all five refrigerants, capacitors, gas and static against v205's own code. Use another last number each time.
 - `node app/tests/plates.js` and `node app/tests/say.js`: model numbers and spoken readings against the live app, that the plate reader is told the same as there, and that `js/models.js` holds model numbers and nothing else.
+- `node app/tests/limits.js`: every limit of the five tests, right at it, just under and just over, for each brand and with none known, with the words and what's recommended. Also which tests each side has with every pair of units, and which side a call opens on.
+- `node app/tests/heating.js`: the switch and the five tests, tapped through at both sizes. `node app/tests/change.js`: changing a number, taking a reading or a unit off, and Put it back, the same way. Both take part of a name.
+- `node app/tests/older.js 1000 1`: calls that Version 4's own code makes at random (`was()` in `load.js` gets it out of its commit), opened here: saved ones, sent ones, and two devices with one of each. Nothing goes missing and nothing looks new. Use another last number each time.
 - `node app/tests/calls.js`: whole calls tapped through at both sizes. `node app/tests/typing.js`: every field, letter by letter.
 - `node app/tests/scan.js`: made-up plates with a pretend camera and from a photo: right, nearly right, not found, no camera, no signal the first time. `node app/tests/photos.js`: photos, lessons (opened with the laptop's own tool) and a device that runs out of room. Both take part of a name (`'phone, '`, `'near miss'`; all of `scan.js` takes 2 minutes, so run its two sizes side by side), and `PICTURES=<folder outside the repo>` keeps pictures of the pages on the way.
 - `node app/tests/volts.js`: a line with volts is never read as a serial, and a serial beside one still is.
 - `node app/tests/job.js`: what a screenshot of a call says, against v205's own code. `node app/tests/customer.js`: From a screenshot and Paste it, tapped through at both sizes.
 - `node app/tests/meter.js 5 1`: made-up meter screens with random numbers, at 1080 and 1440 across and made smaller, with empty boxes and with math that doesn't fit. Use another last number each time. `node app/tests/refrigerant.js`: the refrigerant's name in eight styles and several places. `node app/tests/picture.js`: readings from pictures, tapped through at both sizes. It takes part of a name, and `PICTURES=`.
-- `node app/tests/parcel.js 60 1`: made-up calls into a file and back, the same to the last byte, and files that were cut off, changed, or made by something else. `OUT=<folder outside the repo>` keeps them, to open with other PDF programs. `node app/tests/merge.js 60 1`: random changes on two devices, to and fro: nothing lost, nothing double, nothing asked without a reason. Use another last number each time for both. The rare ones only show in a big run (after a change in `js/merge.js`, 20,000 calls or more, a few numbers side by side), and `ONEWAY=1` only sends from the phone to the iPad.
+- `node app/tests/parcel.js 60 1`: made-up calls into a file and back, the same to the last byte, and files that were cut off, changed, or made by something else. `OUT=<folder outside the repo>` keeps them, to open with other PDF programs. `node app/tests/merge.js 60 1`: random changes on two devices, to and fro: nothing lost, nothing double, nothing asked without a reason. Use another last number each time for both. The rare ones only show in a big run (after a change in `js/merge.js`, 20,000 calls or more, a few numbers side by side), `ONEWAY=1` only sends from the phone to the iPad, and `OPTIONS=1` mostly changes prices, lines and what's recommended.
 - `node app/tests/send.js`: phone to iPad through the pages, on two devices with storage of their own and a pretend share menu: what's in it, what's new, what doesn't match, another call that's open, files it can't use, a full device, what each one learned. It takes part of a name, `PICTURES=`, and `SEED=` for its random ones.
-- `node app/tests/pages.js phone ipad`: opens about 900 pages at each size and says what's cut off, covered, squeezed or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. One size takes over a minute, so run three at a time. `PICTURES=` works here too, `JUST='photo|plate'` opens only the pages with that in their name, and `SLOW=1` says which ones take long.
+- `node app/tests/pages.js phone ipad`: opens about 1,250 pages at each size and says what's cut off, covered, squeezed or under 44. `phonefull` is the owner's phone without Chrome's bars, and there What are you checking? may not scroll. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. One size takes over a minute, so run three at a time, or a size in two halves with `PART=1/2` and `PART=2/2`. `PICTURES=` works here too, `JUST='photo|plate'` opens only the pages with that in their name, and `SLOW=1` says which ones take long.
 - `node app/tests/saving.js`: tries to lose a call, opens what every published version saved, and sends that from the phone to an iPad. After a publish, add that version and its commit there. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later, and a first download that breaks off. It reads a plate and both kinds of screenshot that way too, and a call goes from the phone to the iPad. It takes part of a name. `node app/tests/monkey.js 3000 1 phone`: taps at random, with a pretend camera, made-up photos and screenshots, and a made-up other device that sends files.
 - `node app/tests/ask.js cool suction=118 head=332 outdoor=85`: asks the rules one thing.
-- Made-up plates are drawn by `drawn.js`, screenshots by `screens.js`, photos by `shots.js`, what the pretend camera sees by `film.js`, and random calls by `house.js`. `tap.js` and `serve.js` are shared by the rest. The iPad sizes pretend to be an iPad (`APPLE` in `tap.js`).
+- Made-up plates are drawn by `drawn.js`, screenshots by `screens.js`, photos by `shots.js`, what the pretend camera sees by `film.js`, and random calls by `house.js`. `tap.js` and `serve.js` are shared by the rest. The iPad sizes pretend to be an iPad (`APPLE` in `tap.js`). What are you checking? opens by the month, so `tap` turns the switch by itself when a test is on the other side.
 - There's no Safari here. Everything was checked in Chrome's engine at the iPad's size, so what's special to an iPad needs a look on the real one: its keyboard, the microphone, the camera, its photo menu, the Paste button it shows at the finger, picking a file, the PDF that opens by itself, the home-screen icon, and no signal. There's no real share menu and no Quick Share here either.
 
 ## Settled while building step 1
@@ -266,8 +337,7 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **Paste it** takes a picture or words. What the browser asks first is its own: a Paste button at the finger on the iPad, a question once on Android. When nothing came, the page says what to do.
 - **One capacitor, one motor.** Picked from a motor's own number it's that motor's. Without that, or for a second one in the same go, it asks. A new reading takes out the old measured size, amps and volts together, so they never get mixed.
 - **The measured size** beside CALC is enough by itself. When it isn't on the picture, the amps and the volts go in and the size is worked out from them.
-- **A heat pump** is asked once for each system, and after that it's how it ran last (`run` of a system). From the heating check only the return air of the air screen goes in. With its heat on, the air screen shows the two temperatures and the rise, numbers only, like Heating pressures, from a picture and typed (changed in step 4). The wet bulbs aren't asked then.
-- **The temperature rise from a picture** doesn't make the app ask for the gas meter's numbers.
+- **A heat pump** was asked once for each system. Since step 5 the Heating | Cooling switch says it. From the heating pressures only the return air of the air screen goes in. With its heat on, the air screen is the temperature rise, numbers only, like Heating pressures, from a picture and typed. The wet bulbs aren't asked then.
 - **The refrigerant** is looked for up to 6 seconds, and Use it waits for it that long. A different one is only said, and the call keeps its own until it's changed in See the numbers. One without a chart in the app is said by its name.
 - **The rings** stand only around numbers that go in.
 - **Not sure of a digit** means no number: it's left out and asked, never guessed.
@@ -290,6 +360,21 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **Photos that don't fit:** the page says so, with Try again and Use it without the photos. The same file brings them later.
 - **A device that's out of room** offers Send this call on that page. Sending needs no room, so that's the way to save the call.
 - **What the other one learned** counts on that call only. This device learns it when the call is finished here, and only where it has nothing of its own yet.
+
+## Settled while building step 5
+
+- **A reason that means both** ("no heat or cooling"), or neither, goes by the month.
+- **Condenser and air handler** is electric heat. With a heat pump and no indoor unit yet, both the heat strips and the gas furnace's tests can be found: the strips on the page, the furnace's behind More tests.
+- **A test never moves on the page** because it was taken. What was taken on a unit that's off the call now is still on Readings, and can be changed or taken out there.
+- **A capacitor's mark** on What are you checking? is the worst one of its motors, and Airflow's goes by its zones too.
+- **What a skipped question did.** The kind of gas counts as natural gas and the meter's dial as 1 foot when they're skipped. See the numbers says so. Gas input goes by natural gas's heat, also with Propane picked for the gas pressure.
+- **Nothing was found for a brand:** the answer says it goes by what's normal on any furnace. The same when the furnace's brand isn't on the call.
+- **A split with warmer supply air,** typed or said, turns into the temperature rise, and the app goes on with the range on the plate. A rise with colder supply air says Air was read in cooling, and to read it again with the heat on.
+- **What does it show?** lists the tests of the side the switch is on, and the rest of them behind More tests.
+- **Put it back** brings the whole call back as it was, its photo too. It's gone after anything else: another page, another change, or closing the app. Taking something off and putting it back is nothing new to send.
+- **Both sides of a capacitor** from See the numbers can be changed on one page. Take this reading out takes one side at a time.
+- **Names added while building** (ask before changing any approved name): Air was read in cooling, Need the flame signal, Need its ohms, Need the gas pressure, Need its size, volts and amps. And the short notes on the answers in `js/answers.js`, like "The inlet pressure isn't in, so this is only the manifold."
+- **The makers' documents** couldn't be opened where this was built. What a web search shows of them says the same as the owner's list. Two were never seen: Lennox's inlet pressures, and Goodman's RS6612022R1 itself, only a sister guide of it.
 
 ## Know this before testing on a device
 
