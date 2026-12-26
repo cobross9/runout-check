@@ -1,6 +1,7 @@
 // Taps and types at random, thousands of times, and watches for anything that breaks: an error, a page with no big button, a page wider
 // than the screen, a call that doesn't come back the same after closing the app, a photo that's gone, a camera that stays on, or a Back
-// arrow that never gets to the call page. The camera sees a made-up plate, and what's read off it is made up right here, so it's quick.
+// arrow that never gets to the call page. The camera sees a made-up plate, and what's read off it, off a call's screenshot and off a meter's
+// is made up right here, so it's quick.
 // For Claude's checks only; no part of the app. Needs Playwright.
 //   node app/tests/monkey.js [taps on each] [first seed] [phone or ipad]
 const { chromium } = require('playwright'), { serve } = require('./serve'), { film, shoot, tidy } = require('./film'), { PLATES } = require('./drawn');
@@ -8,7 +9,8 @@ const SIZES = { phone: { viewport: { width: 384, height: 638 }, screen: { width:
 const TAPS = Number(process.argv[2]) || 1500, FIRST = Number(process.argv[3]) || 1, ONLY = process.argv[4];
 
 // runs in the page once it's open: photos to pick, and a reader that answers in no time with something right, something odd, nothing, or
-// an error. What the real reader does is in scan.js, and what's kept of a photo in photos.js. The camera and the rest are the app's own
+// an error. What the real reader does is in scan.js, customer.js and picture.js, and what's kept of a photo in photos.js. The camera and the
+// rest are the app's own
 const pretend = async ([seed, make]) => {
   const r = (0, eval)('(' + make + ')')(seed), A = RC.app, R = RC.reader, one = L => L[Math.floor(r() * L.length)], wait = () => new Promise(ok => setTimeout(ok, r() * 40)), JOBS = window.JOBS = new Set();
   const draw = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#e8eaec'; x.fillRect(0, 0, w, h); x.fillStyle = '#111'; x.font = '30px Lexend'; x.fillText('MADE UP', 10, h / 2); return c; };
@@ -20,6 +22,14 @@ const pretend = async ([seed, make]) => {
   let now = one(SEEN);
   R.read = async (src, box, o) => { await wait(); if (o && o.signal && o.signal.aborted) throw { code: 'cancelled' }; if (r() < .04) throw { code: one(['load', 'other']) }; if (r() < .3) now = one(SEEN); return { near: {}, words: { hits: {} }, log: [], tk: [], spots: { amps: [] }, view: draw(300, 200), from: { src, box }, ...(r() < .15 ? {} : now()) }; };
   R.over = async (base, got) => ({ ...base, ...got }); R.close = () => r() < .1 ? null : { canvas: draw(300, 220), ar: 1.36, need: [.1, .2, .8, .5], rings: [[.1, .2, .5, .1], [.1, .4, .5, .1]] };
+  // a call's screenshot: one it knows, a message without labels, or nothing. Picked or pasted, as a picture or as words
+  const CALL = [['LOCATION / BILL TO', 'Sample, Jordan', 'Ask Atlas', 'SCHEDULED', 'Type: Service', 'Job summary: Outdoor unit makes a loud noise', 'Issue: Noise', 'Special Instruc: Gate code on file', 'Address', '4567 N Test Loop', 'Sampleville, TX 75001', 'TAX ZONE'], ['LOCATION / BILL TO', 'Test Customer', 'Job summary: No cooling', 'Address', '123 Sample St', 'Sampletown, TX 75000', 'TAX ZONE'], ['New job', 'Pat Example', '9 Sample Rd', 'No heat'], []];
+  R.wake = async () => {}; R.lines = async (f, o) => { await wait(); await wait(); if (o && o.signal && o.signal.aborted) throw { code: 'cancelled' }; if (r() < .08) throw { code: one(['load', 'slow', 'other']) }; return one(CALL).map((t, i) => ({ t, x0: 40, x1: 40 + t.length * 12, y0: 30 + i * 30, y1: 50 + i * 30 })); };
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: async () => { await wait(); if (r() < .15) throw new DOMException('no', 'NotAllowedError'); const picture = r() < .6, words = one(CALL).join('\n'); return r() < .15 ? [] : [{ types: [picture ? 'image/png' : 'text/plain'], getType: async t => picture ? one(files) : new Blob([words], { type: t }) }]; } } });
+  // the meter's three screens with random numbers, some of them missing, or one it can't read
+  const n = (a, b) => (a + r() * (b - a)).toFixed(1), KIND = { cap: () => ({ rated: one(['5.0', '45.0', '80.0']), ...(r() < .7 ? { measured: n(4, 60) } : { amps: n(1, 9), volts: n(300, 460) }) }), cool: () => ({ suction: n(60, 180), head: n(200, 500), suctionLine: n(30, 80), liquidLine: n(70, 120) }), split: () => ({ returnAir: n(60, 85), supplyAir: n(45, 130), wetBulb: n(50, 70), supplyWet: n(45, 68) }) };
+  RC.shot.scan = async () => { await wait(); if (r() < .25) return null; const kind = one(Object.keys(KIND)), v = KIND[kind](); for (const k of Object.keys(v)) if (r() < .12 && Object.keys(v).length > 1) delete v[k]; return { kind, v, own: {}, fits: r() < .8, low: .9, part: [.05, .2, .9, .4], marks: Object.keys(v).map((k, i) => [.1 + .45 * (i % 2), .25 + .15 * (i >> 1), .2, .06]), size: 1189 }; };
+  RC.shot.which = async () => { await wait(); await wait(); if (r() < .05) throw { code: 'load' }; return one(['', '410', '410', '22', '454', 'R-404A']); };
   const m = navigator.mediaDevices, ask = m.getUserMedia.bind(m); window.STREAMS = []; m.getUserMedia = async o => { const s = await ask(o); STREAMS.push(s); return s; };
 };
 
@@ -38,14 +48,16 @@ const play = async ([n, seed, make]) => {
     };
     await RC.photos.drop(RC.photos.list(A.call).map(p => p.id)); A.now = A.blank(); A.call = Object.assign(RC.call.fresh(), { name: 'Test Customer', addr: '123 Sample St', why: 'No cooling', sys: r() < .3 ? [system(), system()] : [system()] }); A.change(() => {}, true); RC.nav.go(one(['#/found', '#/found', '#/photos', '#/unit/1.out', '#/unit/1.in', '#/options']));
   }
-  const PHOTO = /^(fromPhoto|takePhotos|fromPhotos|needPhoto|usePhoto|yourPhotos|slotPhoto|snap|useRead|fixIt|mean|also)/;
+  const PHOTO = /^(fromPhoto|takePhotos|fromPhotos|needPhoto|usePhoto|yourPhotos|slotPhoto|snap|useRead|fixIt|mean|also|fromScreen|pasteIt|shot|useShot|addPicture|usePicture|noPicture|itShows|forMotor|itRuns)/;
   for (let i = 0; i < n; i++) {
     A.guard = 0;
     const root = document.querySelector('.card') || document.querySelector('.page'), taps = [...root.querySelectorAll('[data-go],[data-act]')].filter(b => !(b.dataset.act === 'newHouse' && r() < .6) && !(b.dataset.act === 'forgetAll' && r() < .7) && !(b.dataset.act === 'outLessons' && r() < .95)), fields = [...root.querySelectorAll('input,textarea')];
     if (!taps.length) return fail('nothing to tap on ' + RC.nav.here());
-    if (fields.length && r() < .6) { const f = fields[Math.floor(r() * fields.length)]; f.focus(); f.value = f.type === 'range' ? String(20 + Math.floor(r() * 500)) : SAY[Math.floor(r() * SAY.length)]; trail.push('type ' + f.dataset.in + ' ' + f.value.slice(0, 20)); f.dispatchEvent(new Event('input', { bubbles: true })); if (r() < .3) f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }
+    const pics = /^#\/(customer|check|ask|picture|screenshot)/.test(RC.nav.here()); if (fields.length && r() < (pics ? .3 : .6)) { const f = fields[Math.floor(r() * fields.length)]; f.focus(); f.value = f.type === 'range' ? String(20 + Math.floor(r() * 500)) : SAY[Math.floor(r() * SAY.length)]; trail.push('type ' + f.dataset.in + ' ' + f.value.slice(0, 20)); f.dispatchEvent(new Event('input', { bubbles: true })); if (r() < .3) f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }
+    // now and then straight to where pictures and screenshots are picked, or it would hardly ever get there
+    else if (r() < .05 && !A.now.sheet && !/^#\/(full|next|back|picture|screenshot)/.test(RC.nav.here())) { const L = ['#/check/1', '#/check/1', '#/customer', '#/ask/1.cool/suction', '#/ask/1.cap/capMeasured', '#/ask/1.split/supplyAir', '#/ask/1.comp/startAmps'], to = L[Math.floor(r() * L.length)]; trail.push('go ' + to); RC.nav.go(to); }
     else if (r() < .06 && history.state && history.state.rc2 > 0) { trail.push('device back'); await new Promise(ok => { addEventListener('popstate', ok, { once: true }); setTimeout(ok, 4000); history.back(); }); }
-    else { const big = root.querySelector('.foot > .big, .card .big'), new2 = taps.filter(b => PHOTO.test(b.dataset.act || '')), from = new2.length && r() < .3 ? new2 : taps, b = big && r() < .35 ? big : from[Math.floor(r() * from.length)]; trail.push((b.dataset.go || b.dataset.act) + ' @' + RC.nav.here()); b.click(); }
+    else { const big = root.querySelector('.foot > .big, .card .big'), new2 = taps.filter(b => PHOTO.test(b.dataset.act || '')), from = new2.length && r() < (pics ? .7 : .3) ? new2 : taps, b = big && r() < (pics ? .2 : .35) ? big : from[Math.floor(r() * from.length)]; trail.push((b.dataset.go || b.dataset.act) + ' @' + RC.nav.here()); b.click(); }
     await rest(); for (const t = performance.now(); (A.busy || RC.nav.moving()) && performance.now() - t < 8000;) await new Promise(ok => setTimeout(ok, 2));
     if (errs.length) return fail(errs.join(' | '));
     const at = RC.nav.here(), pg = document.querySelector('.page'); seen[at.split('/')[1]] = (seen[at.split('/')[1]] || 0) + 1;
@@ -61,12 +73,14 @@ const play = async ([n, seed, make]) => {
     if (A.call.os.length > 6 || A.call.sys.length > 6) return fail('more than six');
   }
   // what's still under way comes to its end
-  for (const t = performance.now(); performance.now() - t < 9000 && (JOBS.size || /Adding |Reading the plate/.test(document.querySelector('.page').innerText));) await new Promise(ok => setTimeout(ok, 20));
+  for (const t = performance.now(); performance.now() - t < 9000 && (JOBS.size || /Adding |Reading the plate|Reading your picture|Reading it/.test(document.querySelector('.page').innerText));) await new Promise(ok => setTimeout(ok, 20));
   if (JOBS.size) return fail('a photo never got in'); if (errs.length) return fail(errs.join(' | '));
   await RC.store.waiting(); const here = RC.nav.here(), live = STREAMS.filter(s => s.getTracks().some(t => t.readyState === 'live')).length; if (live > (here.startsWith('#/scan/') ? 1 : 0)) return fail(live + ' cameras are on, and it’s on ' + here);
   // every photo that a call or the technician's own parts name is there, both copies of it
   const named = [...[A.call, ...A.done.map(x => x.call)].flatMap(c => (c.photos || []).map(p => p.id)), ...Object.values(A.learned.pics)], kept = (await RC.store.photos.names()).map(String), gone = named.filter(id => !kept.includes(id) || !kept.includes(id + '.s')); if (gone.length) return fail('photos that are gone: ' + gone.join(', ')); if (kept.length / 2 > new Set(named).size) return fail(kept.length / 2 - new Set(named).size + ' photos nobody names');
-  return { seen, call: JSON.stringify(A.call), here, text: document.querySelector('.page').innerText, photos: named.length, lessons: await RC.store.lessons.count(), got: !!(A.now.plate && A.now.plate.got) };
+  // only in memory, so it's not there any more after opening the app again: what the last picture or the last paste left to say, and a picture beside a number
+  const text = document.querySelector('.page').innerText, loose = !!A.now.note || !!document.querySelector('.beside') || /nothing to paste yet|Nothing was pasted|Pasting is turned off/.test(text);
+  return { seen, loose, call: JSON.stringify(A.call), here, text: document.querySelector('.page').innerText, photos: named.length, lessons: await RC.store.lessons.count(), got: !!(A.now.plate && A.now.plate.got) };
 };
 
 (async () => {
@@ -85,8 +99,8 @@ const play = async ([n, seed, make]) => {
         const now = await p.evaluate(() => ({ call: JSON.stringify(RC.app.call), here: RC.nav.here(), text: document.querySelector('.page').innerText }));
         if (now.call !== got.call) throw new Error('the call isn’t the same after opening it again'); 
         // a photo of a plate is only in memory: with nothing read off it yet, that page goes back to where it was started from
-        const photo = got.here.startsWith('#/read/') && !got.got, home = photo && [got.here.replace('/read/', '/unit/'), '#/call'].includes(now.here); if (now.here !== got.here && got.here !== '#/full' && !home) throw new Error(`it was left on ${got.here} and opened on ${now.here}`);
-        if (now.here === got.here && !now.here.startsWith('#/scan/') && now.text !== got.text) throw new Error(`${now.here} said "${got.text}", and now "${now.text}"`);
+        const photo = got.here.startsWith('#/read/') && !got.got, [, name, , key, how, f] = got.here.split('/'), home = photo && [got.here.replace('/read/', '/unit/'), '#/call'].includes(now.here) || got.here === '#/screenshot' && now.here === '#/customer' || name === 'picture' && now.here === (f ? `#/${how}/${key}/${f}` : '#/check/' + key); if (now.here !== got.here && got.here !== '#/full' && !home) throw new Error(`it was left on ${got.here} and opened on ${now.here}`);
+        if (now.here === got.here && !now.here.startsWith('#/scan/') && !got.loose && now.text !== got.text) throw new Error(`${now.here} said "${got.text}", and now "${now.text}"`);
         // the app's own Back arrow gets to the call page, however deep it was
         const deep = await p.evaluate(async () => { for (let i = 0; i < 60; i++) { if (RC.app.now.sheet) RC.acts.shut(); if (RC.nav.here() === '#/call') return 0; const k = document.querySelector('.back'); if (k) k.click(); else document.querySelector('.foot > .big').click(); await new Promise(ok => setTimeout(ok, 8)); } return RC.nav.here(); }); if (deep) throw new Error('Back never got to the call page, but to ' + deep);
       }

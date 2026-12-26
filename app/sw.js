@@ -7,7 +7,7 @@
    - reads only its own caches, by name, never caches.match() across all of them
    - never touches a cache whose name doesn't start with rc2-
    - keeps the live app's files it uses under names of its own (LIVE and ENGINE below), so the live app can never be handed an old copy */
-const VERSION = 2;
+const VERSION = 3;
 const CACHE = 'rc2-app-' + VERSION;
 const FILES = [
   './',

@@ -144,7 +144,7 @@
   D.shotWas = () => { const m = J, f = m.sel; m.src[f] = null; m.fresh = true; A.now.shot[f] = m.was[f]; if (f === 'why') A.now.shot.own = !W.REASONS.includes(m.was.why); A.hold(); };
   I.shot = (v, f) => { J.src[f] = null; A.now.shot[f] = v; A.hold(); };
   // the keyboard went away: the box is a box again. After the tap that closed it is done, or that tap would land on something that moved
-  document.addEventListener('focusout', e => { const f = e.target; if (f.dataset && /^shot:/.test(f.dataset.in || '')) setTimeout(() => { if (J && J.typing && document.activeElement !== f) { J.typing = false; J.fresh = true; A.draw(); } }, 0); });
+  document.addEventListener('focusout', e => { const f = e.target, m = J; if (m && f.dataset && /^shot:/.test(f.dataset.in || '')) setTimeout(() => { if (J === m && m.typing && document.activeElement !== f) { m.typing = false; m.fresh = true; A.draw(); } }, 0); });
   D.useShot = () => {
     const m = J, v = A.now.shot; if (!m || !v || !filled(v)) return;
     const places = R.learn(A.learned.places, m.L, m.src); put(v); if (places) { A.learned.places = places; A.keepLearned(); }

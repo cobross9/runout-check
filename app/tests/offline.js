@@ -1,9 +1,9 @@
-// Proves the new app opens, reads a plate and keeps its call with no signal on a device where the live app was opened first, that the live
+// Proves the new app opens, reads a plate and two screenshots, and keeps its call with no signal on a device where the live app was opened first, that the live
 // app still works with no signal too, that neither one touches what the other one saved, and that a first download that broke off goes on
 // by itself. For Claude's checks only; no part of the app.
 // Needs Playwright.
 //   node app/tests/offline.js
-const { chromium } = require('playwright'), { serve } = require('./serve'), { draw, PLATES } = require('./drawn');
+const { chromium } = require('playwright'), { serve } = require('./serve'), { draw, PLATES } = require('./drawn'), { JOBS, job, tool } = require('./screens');
 const PHONE = { viewport: { width: 384, height: 638 }, screen: { width: 384, height: 854 }, isMobile: true, hasTouch: true }, IPAD = { viewport: { width: 1376, height: 893 }, screen: { width: 1376, height: 1032 }, hasTouch: true };
 const must = (yes, what) => { if (!yes) throw new Error(what); }, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const NAME = 'Test Customer', PLATE = { kind: 'ac', model: 'EL16XC1-048-230A04', serial: '', rla: '20', lra: '110' };
@@ -29,6 +29,13 @@ const start = async p => { await p.evaluate(u => { RC.app.guard = 0; RC.app.chan
 // a made-up plate, read by the app's own reader
 let plate = '';
 const reads = p => p.evaluate(async t => { const r = await RC.reader.read(await RC.reader.open(new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))], { type: 'image/jpeg' })), [0, 0, 1, 1], {}); return [r.model && r.model.v, r.serial && r.serial.v, r.rla && r.rla.v, r.lra && r.lra.v, !!RC.reader.close(r)].join(' '); }, plate);
+// a call's screenshot, then the meter app's with another refrigerant on it than the call has, through the pages
+const SHOTS = {}, screens = async p => {
+  const pick = async (at, act, buffer, look) => { await go(p, at); const [c] = await Promise.all([p.waitForEvent('filechooser'), p.locator(`[data-act^="${act}"]`).first().click()]); await c.setFiles({ name: 'made-up.png', mimeType: 'image/png', buffer }); await p.locator(look).waitFor({ timeout: 40000 }); await p.evaluate(() => { RC.app.guard = 0; }); }, words = () => p.evaluate(() => document.querySelector('.page').innerText.replace(/\u2060/g, '').replace(/\s+/g, ' '));
+  await pick('#/customer', 'fromScreen', SHOTS.job, '[data-act=useShot]'); await p.locator('[data-act=useShot]').click(); await p.waitForFunction(() => location.hash === '#/call'); const c = await call(p); must(c.name === 'Sample, Jordan' && c.addr === '4567 N Test Loop, Sampleville, TX 75001' && c.why === 'Outdoor unit makes a loud noise when it shuts off · Noise', 'the screenshot of the call read: ' + [c.name, c.addr, c.why].join(' | '));
+  await pick('#/check/1', 'addPicture', SHOTS.tool, '[data-act=usePicture]'); const t = await words(); must(/Pressures/.test(t) && /72 Suction pressure/.test(t) && /226.5 Head pressure/.test(t), 'the pressures’ screenshot read: ' + t); must(/Your picture says R-22\. This call has R-410A\./.test(t), 'the refrigerant wasn’t read: ' + t); await p.locator('[data-act=usePicture]').click();
+  await p.waitForFunction(() => RC.app.call.sys[0].v.suction === '72'); const v = (await call(p)).sys[0].v; must([v.head, v.suctionLine, v.liquidLine].join(' ') === '226.5 54.4 96.8', 'the numbers that went in: ' + JSON.stringify(v));
+};
 // the same call to its end, with no signal
 const finish = async (p, end) => {
   const got = await reads(p); must(got === 'ML14XC1-036-230A02 5819C04512 16.7 79 true', 'the plate reader read: ' + got);
@@ -36,7 +43,7 @@ const finish = async (p, end) => {
   await keys(p, '.5'); await p.locator('.big').click(); must(await p.locator('.h').innerText() === 'Compressor capacitor is weak', 'the answer is ' + await p.locator('.h').innerText());
   const all = await p.evaluate(() => Object.keys(RC.words.PARTS).map(x => `#/part/1.${RC.words.PARTS[x].in}/${RC.call.partSlug(x)}`));
   for (const a of ['#/call', '#/unit/1.out', '#/unit/1.in', '#/unit/1.coil', '#/check/1', '#/found', '#/about/1.cap', '#/show/1.cap', '#/options', '#/line/o3/0', '#/line/o3/1', '#/line/o3/2', ...all]) { await go(p, a); const gone = await pictures(p); must(!gone.length, `${a} is missing ${gone.join(', ')}`); }
-  if (end) { await go(p, '#/options'); await p.evaluate(() => RC.acts.finish()); await p.locator('.card .big').click(); await p.waitForFunction(() => location.hash === '#/next'); }
+  await screens(p); if (end) { await go(p, '#/options'); await p.evaluate(() => RC.acts.finish()); await p.locator('.card .big').click(); await p.waitForFunction(() => location.hash === '#/next'); }
   must(!p.errors.length, p.errors.join(' '));
 };
 
@@ -105,6 +112,7 @@ const TESTS = {
 
 (async () => {
   const only = process.argv[2], b = await chromium.launch(); let bad = 0; plate = (await draw(b, PLATES.condenser)).toString('base64');
+  SHOTS.job = await job(b, JOBS.noise); SHOTS.tool = await tool(b, 'cool', { refr: 'R-22', suction: 72, head: 226.5, suctionLine: 54.4, liquidLine: 96.8, vapor: 42.3, liquid: 110.1 });
   await Promise.all([['phone', PHONE], ['iPad', IPAD]].flatMap(([n, size]) => Object.entries(TESTS).filter(([t]) => !only || t.includes(only)).map(async ([name, t]) => { try { const more = await t(b, size); console.log(`ok      ${n}, ${name}${more ? ': ' + more : ''}`); } catch (e) { bad++; console.log(`FAILED  ${n}, ${name}: ${String(e.message).split('\n').slice(0, 3).join(' ')}`); } })));
   await b.close(); process.exitCode = bad ? 1 : 0;
 })();

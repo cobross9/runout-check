@@ -1,5 +1,5 @@
 // Tries to lose a call: closing the app in the middle of typing, a dead battery, the app open twice, no room left, storage that won't
-// open, a newer version, what Version 1 saved, and finished calls after 7 days. For Claude's checks only; no part of the app. Needs
+// open, a newer version, what Versions 1 and 2 saved, and finished calls after 7 days. For Claude's checks only; no part of the app. Needs
 // Playwright.
 //   node app/tests/saving.js [part of a name]
 const { chromium } = require('playwright'), { execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), { serve } = require('./serve');
@@ -33,6 +33,9 @@ const TESTS = {
     await go(p, '#/options'); await p.locator('.cell .link').first().click(); await keys(p, '28');
     await again('#/options', async () => await p.locator('.money').innerText() === '$28');
     await keys(p, '5'); await p.locator('.card .big').click(); must((await call(p)).os.every(o => o.it[0].p === '285'), 'the price isn’t on every option');
+    // a box read off a screenshot, or here off pasted words, that's being typed over: it opens on The customer with what was in the boxes
+    await go(p, '#/customer'); await p.evaluate(() => { const e = new ClipboardEvent('paste', { clipboardData: new DataTransfer(), bubbles: true }); e.clipboardData.setData('text/plain', 'New job for you\n9 Sample Rd, Sampletown\nNo heat'); document.body.dispatchEvent(e); }); await p.locator('.link:text-is("Type it")').click(); await p.locator('.field').fill('9 Sample');
+    await again('#/customer', async () => (await p.locator('.field').first().inputValue()) + ', ' + await p.locator('.field').nth(1).inputValue() === NAME + ', 9 Sample'); must((await call(p)).addr === '', 'the address went in without Use it'); await p.locator('.big').click(); must((await call(p)).addr === '9 Sample', 'the address off the screenshot didn’t go in');
     // the device's own Back still leads through the pages, and never out of the app before the call page
     await p.evaluate(() => { location.hash; }); for (let i = 0; i < 40 && await at(p) !== '#/call'; i++) { await p.goBack(); await wait(20); } must(await at(p) === '#/call', 'Back didn’t lead to the call page');
     must(!p.errors.length, p.errors.join(' ')); await c.close();
@@ -125,35 +128,9 @@ const TESTS = {
     await plate(p); await go(p, '#/options'); await p.evaluate(() => RC.acts.finish()); await p.locator('.card .big').click(); await p.waitForFunction(() => location.hash === '#/next'); must((await saved(p, 'done')).length === 5, 'the finished call isn’t on the list'); must((await call(p)).sys[0].units.out === undefined, 'the new call isn’t empty');
     await p.locator('.big').click(); await go(p, '#/back'); await p.locator('.old', { hasText: 'very old' }).click(); await wait(150); must((await call(p)).name === 'very old', 'it didn’t come back'); must((await saved(p, 'done')).length === 4, 'it’s still on the list too'); must(!p.errors.length, p.errors.join(' ')); await c.close();
   },
-  // what the published Version 1 saved opens in this one as it is: the call on every page it can be left on, the finished ones, and what
-  // was learned. V1 is the commit that was published
-  async 'what Version 1 saved'(b) {
-    const V1 = '411958e', ROOT = path.join(__dirname, '../..'), was = {}, git = f => { try { return execFileSync('git', ['-C', ROOT, 'show', V1 + ':' + f], { maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return null; } }; must(git('app/index.html'), 'Version 1 isn’t in this copy of the repo: git fetch --unshallow');
-    let old = true; const s = await serve((f, body) => { if (!old || !f.startsWith('app/')) return body; if (!(f in was)) was[f] = git(f); if (!was[f]) throw 0; return was[f]; }, 0);
-    try {
-      const plain = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v), all = async p => { await p.evaluate(() => RC.store.waiting()); return p.evaluate(() => ({ call: RC.app.call, learned: RC.app.learned, recent: RC.app.recent, done: RC.app.done })); };
-      // what this version adds to a call and to what it learned, empty, is all that may be new
-      const same = (a, z, when) => { const strip = x => { const y = JSON.parse(JSON.stringify(x)); for (const c of [y.call, ...y.done.map(d => d.call)]) { delete c.changed; if (c.photos && !c.photos.length) delete c.photos; } if (y.learned.pics && !Object.keys(y.learned.pics).length) delete y.learned.pics; return plain(y); }; if (strip(a) !== strip(z)) throw new Error(`${when} it isn’t the same: ${strip(a).slice(0, 300)} ... ${strip(z).slice(0, 300)}`); };
-      for (const size of [PHONE, IPAD]) {
-        old = true; const c = await b.newContext({ ...size, serviceWorkers: 'block' }); let p = await open(c, s.url); must(await p.evaluate(() => RC.app.version) === '1', 'it isn’t Version 1');
-        // a finished call with its own words, prices and lines, then a new one with everything in it, a second system too
-        await plate(p); await p.evaluate(() => { const A = RC.app, s = A.call.sys[0]; Object.assign(s.did, { cap: 1, cool: 1 }); Object.assign(s.v, { capRated: '45', capMeasured: '41.5', suction: '118', head: '332', suctionLine: '51', liquidLine: '92', outdoor: '85', meter: 'txv' }); s.marks.Contactor = 'Needs attention'; A.change(c => { c.name = 'Test Customer'; c.addr = '123 Sample St'; c.why = 'No cooling'; }); });
-        await go(p, '#/about/1.cap/words'); await p.locator('.field').first().fill('Capacitor is tired'); await p.locator('.big').click(); await go(p, '#/options'); await p.locator('.cell .link').first().click(); await keys(p, '285'); await p.locator('.card .big').click();
-        await p.evaluate(() => RC.acts.finish()); await p.locator('.card .big').click(); await p.waitForFunction(() => location.hash === '#/next' && !RC.nav.moving()); await p.evaluate(() => { RC.app.guard = 0; }); await p.locator('.page .foot .big').click(); await p.waitForFunction(() => location.hash === '#/call' && !RC.nav.moving());
-        for (const [at, model] of [['1.out', PLATE.model], ['1.in', 'ML180UH090P48C']]) { await go(p, '#/plate/' + at); await p.locator('.field').first().fill(model); await p.locator('.page .foot .big').click(); await p.waitForFunction(() => location.hash === '#/call' && !RC.nav.moving()); }
-        await p.evaluate(() => { const A = RC.app; A.change(c => { c.name = 'Sample House'; c.sys.push(RC.call.system()); const s = c.sys[0], t = c.sys[1]; s.did.cap = 1; Object.assign(s.v, { capRated: '45', capMeasured: '38' }); s.marks.Contactor = 'Needs attention'; t.units.out = { kind: 'hp', model: '4TWR4036G1000A', serial: '', rla: '', lra: '' }; t.did.comp = 1; Object.assign(t.v, { amps: '16', startAmps: '104' }); }); });
-        const want = await all(p); must(want.done.length === 1 && Object.keys(want.learned.words).length === 1 && Object.keys(want.learned.price).length === 1 && want.recent.length === 2, 'Version 1 didn’t save what this check needs: ' + plain(want).slice(0, 400));
-        const L = await p.evaluate(() => RC.app.call.os[1].id), places = ['#/call', '#/customer', '#/unit/1.out', '#/plate/1.out', '#/check/1', '#/ask/2.comp/amps', '#/found', '#/about/1.cap', '#/about/1.cap/change', '#/about/1.cap/words', '#/numbers/1.cap', '#/options', '#/options/edit', `#/line/${L}/0`, '#/show/1.cap'];
-        for (const at0 of places) {
-          old = true; await p.close(); p = await open(c, s.url); await go(p, at0); await p.evaluate(() => RC.store.waiting()); const there = await at(p), title = () => p.evaluate(() => (document.querySelector('.h, .q') || { textContent: '' }).textContent.replace(/\u2060/g, '')), t = await title(); await p.close();
-          old = false; p = await open(c, s.url); must(await p.evaluate(() => RC.app.version) !== '1', 'it’s still Version 1'); must(await at(p) === there, `left on ${there}, it opened on ${await at(p)}`); must(await title() === t, `${there} said "${t}", and now "${await title()}"`); same(want, await all(p), 'opened on ' + there); must(!p.errors.length, there + ': ' + p.errors.join(' '));
-        }
-        // the finished one comes back whole, and a photo goes in like in any other
-        await p.evaluate(() => { RC.app.change(c => { Object.assign(c, RC.call.fresh()); }); RC.nav.swap('#/call'); }); await go(p, '#/back'); await p.locator('.old').first().click(); await p.waitForFunction(() => location.hash === '#/call' && RC.app.call.name === 'Test Customer'); same({ ...want, call: want.done[0].call, done: [] }, await all(p), 'put back');
-        must(await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 30; const x = RC.photos.copy(c, 40, .7); await RC.photos.put({ big: x, small: x }, { s: 0, of: 'Attic' }); return RC.app.call.photos.length; }) === 1, 'a photo didn’t go in'); must(!p.errors.length, p.errors.join(' ')); await c.close();
-      }
-    } finally { await s.stop(); }
-  },
+  // what a published version saved opens in this one as it is: the call on every page it can be left on, the finished ones, what was learned,
+  // the photos and the lessons. The commits are the ones that were published
+  'what Version 1 saved': b => older(b, '1', '411958e'), 'what Version 2 saved': b => older(b, '2', 'b5275e5'),
   // a newer version comes in by itself, the call stays, and the old copy goes
   async 'a newer version'(b) {
     let v = 1; const s = await serve((f, body) => f === 'app/sw.js' ? String(body).replace(/const VERSION = \d+/, 'const VERSION = ' + v) : f === 'app/index.html' ? String(body).replace(/(name="version" content=")\d+/, '$1' + v) : body);
@@ -163,6 +140,39 @@ const TESTS = {
       p = await open(c, s.url); must(await p.evaluate(() => RC.app.version) === '2', 'the newer one didn’t come'); must((await call(p)).sys[0].units.out, 'the call is gone after it'); const names = (await p.evaluate(() => caches.keys())).sort().join(', '); must(names === 'rc2-app-2, rc2-reader-1, runout-v205', 'kept copies: ' + names); must(!p.errors.length, p.errors.join(' ')); await c.close();
     } finally { await s.stop(); }
   }
+};
+// what an older version saved, opened in this one. commit: where that version was published
+const older = async (b, version, commit) => {
+  const ROOT = path.join(__dirname, '../..'), was = {}, git = f => { try { return execFileSync('git', ['-C', ROOT, 'show', commit + ':' + f], { maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return null; } }; must(git('app/index.html'), `Version ${version} isn’t in this copy of the repo: git fetch --unshallow`);
+  let old = true; const s = await serve((f, body) => { if (!old || !f.startsWith('app/')) return body; if (!(f in was)) was[f] = git(f); if (!was[f]) throw 0; return was[f]; }, 0);
+  try {
+    const plain = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v), all = async p => { await p.evaluate(() => RC.store.waiting()); return p.evaluate(() => ({ call: RC.app.call, learned: RC.app.learned, recent: RC.app.recent, done: RC.app.done })); };
+    // what this version adds to a call and to what it learned, empty, is all that may be new
+    const same = (a, z, when) => { const strip = x => { const y = JSON.parse(JSON.stringify(x)); for (const c of [y.call, ...y.done.map(d => d.call)]) { delete c.changed; if (c.photos && !c.photos.length) delete c.photos; } for (const k of ['pics', 'places']) if (y.learned[k] && !Object.keys(y.learned[k]).length) delete y.learned[k]; return plain(y); }; if (strip(a) !== strip(z)) throw new Error(`${when} it isn’t the same: ${strip(a).slice(0, 300)} ... ${strip(z).slice(0, 300)}`); };
+    for (const size of [PHONE, IPAD]) {
+      old = true; const c = await b.newContext({ ...size, serviceWorkers: 'block' }); let p = await open(c, s.url); must(await p.evaluate(() => RC.app.version) === version, 'it isn’t Version ' + version);
+      // a finished call with its own words, prices and lines, then a new one with everything in it, a second system too
+      await plate(p); await p.evaluate(() => { const A = RC.app, s = A.call.sys[0]; Object.assign(s.did, { cap: 1, cool: 1 }); Object.assign(s.v, { capRated: '45', capMeasured: '41.5', suction: '118', head: '332', suctionLine: '51', liquidLine: '92', outdoor: '85', meter: 'txv' }); s.marks.Contactor = 'Needs attention'; A.change(c => { c.name = 'Test Customer'; c.addr = '123 Sample St'; c.why = 'No cooling'; }); });
+      await go(p, '#/about/1.cap/words'); await p.locator('.field').first().fill('Capacitor is tired'); await p.locator('.big').click(); await go(p, '#/options'); await p.locator('.cell .link').first().click(); await keys(p, '285'); await p.locator('.card .big').click();
+      await p.evaluate(() => RC.acts.finish()); await p.locator('.card .big').click(); await p.waitForFunction(() => location.hash === '#/next' && !RC.nav.moving()); await p.evaluate(() => { RC.app.guard = 0; }); await p.locator('.page .foot .big').click(); await p.waitForFunction(() => location.hash === '#/call' && !RC.nav.moving());
+      for (const [at, model] of [['1.out', PLATE.model], ['1.in', 'ML180UH090P48C']]) { await go(p, '#/plate/' + at); await p.locator('.field').first().fill(model); await p.locator('.page .foot .big').click(); await p.waitForFunction(() => location.hash === '#/call' && !RC.nav.moving()); }
+      await p.evaluate(() => { const A = RC.app; A.change(c => { c.name = 'Sample House'; c.sys.push(RC.call.system()); const s = c.sys[0], t = c.sys[1]; s.did.cap = 1; Object.assign(s.v, { capRated: '45', capMeasured: '38' }); s.marks.Contactor = 'Needs attention'; t.units.out = { kind: 'hp', model: '4TWR4036G1000A', serial: '', rla: '', lra: '' }; t.did.comp = 1; Object.assign(t.v, { amps: '16', startAmps: '104' }); }); });
+      // from Version 2 on: photos on the call, the technician's own one of a new part, and lessons
+      const snap = (what, w, h) => p.evaluate(async ([what, w, h]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#89a'; x.fillRect(0, 0, w, h); return RC.photos.put({ big: RC.photos.copy(c, 1600, .7), small: RC.photos.copy(c, 400, .7) }, what); }, [what, w, h]);
+      if (version > 1) { await snap({ s: 0, of: 'Run capacitor' }, 1600, 1200); await snap({ s: 0, of: 'cap' }, 1200, 1600); await snap({ s: 1, of: 'Attic' }, 1600, 1200); await snap({ own: 'New capacitor' }, 1600, 1200); await p.evaluate(() => RC.lessons.keep([{ id: 'ls-1', at: Date.now(), field: 'model', text: 'ML180UH090P48C', read: 'ML18OUH090P48C', saw: 'ML18OUH090P48C', changed: true, practice: false, line: 'AAAA', strip: 'AAAA' }])); }
+      const kept = () => p.evaluate(async () => { const A = RC.app, ids = [...A.call.photos.map(q => q.id), ...Object.values(A.learned.pics)], names = (await RC.store.photos.names()).map(String); return { lessons: await RC.store.lessons.count(), gone: ids.filter(i => !names.includes(i) || !names.includes(i + '.s')), photos: ids.length, shown: (await Promise.all(ids.map(async i => { const im = new Image(); im.src = RC.photos.src(i) || await new Promise(ok => { const t = setInterval(() => { const u = RC.photos.src(i); if (u) { clearInterval(t); ok(u); } }, 20); }); await im.decode(); return im.naturalWidth > 0; }))).filter(Boolean).length }; });
+      const want = await all(p); must(want.done.length === 1 && Object.keys(want.learned.words).length === 1 && Object.keys(want.learned.price).length === 1 && want.recent.length === 2, `Version ${version} didn’t save what this check needs: ` + plain(want).slice(0, 400));
+      const L = await p.evaluate(() => RC.app.call.os[1].id), places = ['#/call', '#/customer', '#/unit/1.out', '#/plate/1.out', '#/check/1', '#/ask/2.comp/amps', '#/found', '#/about/1.cap', '#/about/1.cap/change', '#/about/1.cap/words', '#/numbers/1.cap', '#/options', '#/options/edit', `#/line/${L}/0`, '#/show/1.cap'];
+      for (const at0 of places) {
+        old = true; await p.close(); p = await open(c, s.url); await go(p, at0); await p.evaluate(() => RC.store.waiting()); const there = await at(p), title = () => p.evaluate(() => (document.querySelector('.h, .q') || { textContent: '' }).textContent.replace(/\u2060/g, '')), t = await title(); await p.close();
+        old = false; p = await open(c, s.url); must(await p.evaluate(() => RC.app.version) !== version, 'it’s still Version ' + version); must(await at(p) === there, `left on ${there}, it opened on ${await at(p)}`); must(await title() === t, `${there} said "${t}", and now "${await title()}"`); same(want, await all(p), 'opened on ' + there); must(!p.errors.length, there + ': ' + p.errors.join(' '));
+      }
+      if (version > 1) { const k = await kept(); must(k.photos === 4 && k.shown === 4 && !k.gone.length && k.lessons === 1, 'the photos and the lessons: ' + JSON.stringify(k)); }
+      // the finished one comes back whole, and a photo goes in like in any other
+      await p.evaluate(() => { RC.app.change(c => { Object.assign(c, RC.call.fresh()); }); RC.nav.swap('#/call'); }); await go(p, '#/back'); await p.locator('.old').first().click(); await p.waitForFunction(() => location.hash === '#/call' && RC.app.call.name === 'Test Customer'); same({ ...want, call: want.done[0].call, done: [] }, await all(p), 'put back');
+      must(await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 30; const x = RC.photos.copy(c, 40, .7); await RC.photos.put({ big: x, small: x }, { s: 0, of: 'Attic' }); return RC.app.call.photos.length; }) === 1, 'a photo didn’t go in'); must(!p.errors.length, p.errors.join(' ')); await c.close();
+    }
+  } finally { await s.stop(); }
 };
 
 (async () => {
