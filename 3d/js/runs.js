@@ -2,6 +2,7 @@
 // shapes of the world lie in one long row, those of the same surface beside each other, and what looks the same just now goes over as one run. The meshes of the
 // things themselves are never drawn: a finger, a name and a box go by them. js/light.js says what is drawn and how, js/paint.js draws it.
 import * as THREE from 'three';
+import { ALL, needs } from './surfaces.js';
 
 const BRIDGE = 9000;                         // corners: what lies out of view between two pieces of a run is drawn along when it is no more than that: cheaper than a run of its own
 const BELOW = -.5;                            // what lies wholly under that is under the boards of the deck: the wool hides nearly all of it, so it comes after the wool
@@ -82,17 +83,17 @@ export class Runs {
   }
   stop() { this.worker?.terminate(); this.worker = null; }
 
-  /** Which pieces the eye can see at all from there. null: all of them. fine: the dots of the screen an inch takes one inch before the eye, for the still picture none: then every shape is drawn in full, else what is far off in its simpler one. */
+  /** Which pieces the eye can see at all from there. null: all of them. dots: how many of the screen an inch takes one inch before the eye; for the still picture none: then all is drawn in full, else what is far off in its simpler shape and without what is too small to be seen from there. */
   look(cam, dots = 0) {
-    for (const p of this.pieces) p.at = p.full; if (!cam) { for (const p of this.pieces) p.out = false; return; }
+    for (const p of this.pieces) { p.at = p.full; p.needs = ALL; } if (!cam) { for (const p of this.pieces) p.out = false; return; }
     const F = (this.F ||= new THREE.Frustum()).setFromProjectionMatrix((this.M ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), b = this.b ||= new THREE.Box3();
-    for (const p of this.pieces) { const at = p.t.group.position; const box = at.x || at.y || at.z ? b.copy(p.box).translate(at) : p.box; p.out = !F.intersectsBox(box); if (dots && p.few && !p.out && box.distanceToPoint(cam.position) * SLIP > OFF * dots) p.at = p.few; }
+    for (const p of this.pieces) { const at = p.t.group.position; const box = at.x || at.y || at.z ? b.copy(p.box).translate(at) : p.box; p.out = !F.intersectsBox(box); if (!dots || p.out) continue; const near = dots / box.distanceToPoint(cam.position); p.needs = p.d.cutout ? ALL : needs(p.d.surface, near); if (p.few && near * OFF < SLIP) p.at = p.few; }
   }
 
   /**
    * What the next step draws, in as few runs as it takes. want(piece): is it drawn?  like(a, b): can b go on in the run of a? By itself a run ends where the kind of surface changes;
    * with whole = true it does not (for a depth or a shadow all are the same).  all: also what the eye does not see, and every shape in full (for the lamp).  Every run says its first piece (p), its row (set),
-   * which of the row's two lists (k) and where in it it starts and ends; they come in the order in which they have to be drawn.
+   * which of the row's two lists (k), where in it it starts and ends, and what its surfaces need (see needs in js/surfaces.js); they come in the order in which they have to be drawn.
    */
   list(want, like, { whole = false, all = false } = {}) {
     const out = [[], [], [], []];
@@ -101,8 +102,8 @@ export class Runs {
       for (const p of set.pieces) {
         const moved = p.t.group, at = all ? p.full : p.at; if (p.out && !all) { if (!still(moved)) run = null; continue; }      // nobody sees it: it neither ends a run nor begins one; but a door that is off would be drawn where it belongs
         if (!want(p)) { run = null; continue; }
-        if (run && run.k === at.k && (whole || p.kind === run.p.kind) && at.start - run.end <= BRIDGE && (moved === run.p.t.group || still(moved) && still(run.p.t.group)) && like(run.p, p)) { run.end = at.start + at.count; continue; }
-        out[p.order].push(run = { p, set, k: at.k, start: at.start, end: at.start + at.count, order: p.order });
+        if (run && run.k === at.k && (whole || p.kind === run.p.kind) && at.start - run.end <= BRIDGE && (moved === run.p.t.group || still(moved) && still(run.p.t.group)) && like(run.p, p)) { run.end = at.start + at.count; run.needs |= p.needs; continue; }
+        out[p.order].push(run = { p, set, k: at.k, start: at.start, end: at.start + at.count, needs: all ? ALL : p.needs, order: p.order });
       }
     }
     return out.flat();

@@ -238,8 +238,8 @@ const USED = {
   // flat_: no bumps on the broken edge: there they would look like the teeth of a zipper
   tinted: `float top_ = step(.6, N0.y) * step(-.3, vAt.y), grit_ = texture(uDirt, vAt.xz * .13 + .21).g; vec4 used_ = texture(uUsed, (vAt.xz - uDeck.xy) * uDeck.zw) * top_; vec2 a_ = dFdx(uvM), b_ = dFdy(uvM);
   if (top_ > 0.) {
-    // deeper and redder bands, single fibers near the eye
-    float near_ = 1. - smoothstep(24., 120., far), band_ = clamp(dot(tone, vec3(.25, .5, .25)), .4, 1.25); vec4 fiber_ = .62 * textureGrad(uFiber, uvM * 12., a_ * 12., b_ * 12.) + .38 * textureGrad(uFiber, uvM * 8.7 + .37, a_ * 8.7, b_ * 8.7);
+    // deeper and redder bands, single fibers near the eye (uHas 16: see needs in js/surfaces.js)
+    float near_ = 1. - smoothstep(24., 120., far), band_ = clamp(dot(tone, vec3(.25, .5, .25)), .4, 1.25); vec4 fiber_ = vec4(.5); if ((int(uHas) & 16) > 0) fiber_ = .62 * textureGrad(uFiber, uvM * 12., a_ * 12., b_ * 12.) + .38 * textureGrad(uFiber, uvM * 8.7 + .37, a_ * 8.7, b_ * 8.7);
     flat_ = smoothstep(.9, .995, N0.y); col *= exp2(log2(band_) * vec3(.75, 1.35, 1.9)) * ((1. + .8 * near_ * (fiber_.r - .5)) * (1. + .55 * (.35 + .65 * near_) * (fiber_.g - .5)));
     // gray with age, dark where feet and knees rubbed dirt in, and dust over all of it
     float lum_ = dot(col, vec3(.2126, .7152, .0722)); col = mix(col, lum_ * vec3(1.03, 1., .93), .24 + .40 * used_.a) * ((1. - .42 * used_.a) * vec3(.75, .72, .72)) * (1. - used_.g * vec3(.68, .70, .70));

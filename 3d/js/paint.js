@@ -105,12 +105,12 @@ export class Painter {
    */
   draw(runs, way, strong = null, color = null) {
     if (!runs.length) return; const { gl, r, now } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), dressed = way === 'solid' || way === 'faded' || way === 'behind'; let row = null, pair = null, mode = null, first = true; const quick = way === 'faded' && this.S.all.uFew.value > 0;
-    for (const { p, set, k: list, start, end } of runs) {
+    for (const { p, set, k: list, start, end, needs } of runs) {
       const full = dressed || way === 'place' && p.d.cutout, cut = p.d.cutout && (way === 'solid' || way === 'place'), k = strong ? strong(p) : 1, q = full ? this.of(p.pair, way === 'faded' || way === 'behind' ? quick && k <= FAINT && canBeFaint(p.pair.text, p.pair.dress) ? 'faint' : 'faded' : 'solid') : this.plain(way === 'place' ? 'depth' : way === 'casts' && k < 1 ? 'grains' : way);
       if (!q.ready) { this.open(q); if (!q.ready) return; } r.state.useProgram(q.made); const m = HOW[cut ? way + 'Cut' : way]; if (m !== mode) { r.state.setMaterial(m, false); mode = m; }
       if (full) { if (first) { this.shared(); first = false; } if (p.pair !== pair) { this.own(p.pair); if (this.loose) { this.shared(); this.own(p.pair); } pair = p.pair; } if (p.d.dress?.numbers && q.numbers !== p.d.dress) { q.numbers = p.d.dress; for (const [n, v] of Object.entries(q.numbers.numbers)) gl.uniform4fv(gl.getUniformLocation(q.made, n), v); } }
       const v = this.row(set, list); if (v !== row) { gl.bindVertexArray(v.vao); row = v; }
-      now.set(p.u.uThing.value); now[10] = full ? p.pair.has : 0; const at = p.t.group.position; now[12] = at.x; now[13] = at.y; now[14] = at.z; now[15] = k; if (color) { now[4] = color.r; now[5] = color.g; now[6] = color.b; }
+      now.set(p.u.uThing.value); now[10] = full ? p.pair.has & needs : 0; const at = p.t.group.position; now[12] = at.x; now[13] = at.y; now[14] = at.z; now[15] = k; if (color) { now[4] = color.r; now[5] = color.g; now[6] = color.b; }
       let news = false; const { sent } = q; for (let i = 0; i < 16; i++) if (sent[i] !== now[i]) { sent[i] = now[i]; news = true; } if (news && q.thing) gl.uniform4fv(q.thing, now);
       gl.drawElements(gl.TRIANGLES, end - start, v.type, start * v.each); r.info.update(end - start, gl.TRIANGLES, 1);
     }

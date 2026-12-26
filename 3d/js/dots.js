@@ -137,10 +137,12 @@ const BARE = { more: '', picture: 'col *= texture(uPicture, p).rgb;', tinted: ''
  */
 export function dots({ faded, clear, inside, picture, fades, fins, waves, foil, quilt, low, dull, many }, dress) {
   const H = { ...BARE, ...dress }, on = (is, text) => is ? text : '', way = { faded, inside }, of = k => typeof H[k] === 'function' ? H[k](way) : H[k];
-  const lamp = first => { const [L, light] = first ? ['L', 'uKey * lampHere'] : ['L2', 'uBrow * mix(.3, 1., smoothstep(.90, .995, dot(V, uAxis)))']; return `{      // after Cook, Torrance and Smith
-    vec3 light = ${light}; float n0 = dot(N, ${L}), lv = dot(${L}, V), k = inversesqrt(max(1e-8, 2. + 2. * lv)), vh = clamp((1. + lv) * k, 0., 1.), fr = exp2((-5.55473 * vh - 6.98316) * vh); ${H.fall(first)}
-    light *= nl; direct += light * (.96 - .96 * fr);${on(H.gleams, ` float nh = clamp((n0 + nv0) * k, 0., 1.), d = nh * nh * (a2 - 1.) + 1.; gleam += light * ((f0 * (1. - fr) + fr) * (a2 / (6.2831853 * d * d * max(nl * gv + nv * sqrt(a2 + (1. - a2) * nl * nl), 1e-6))));`)}
-  }`; };
+  /* after Cook, Torrance and Smith. The second lamp hangs right beside the eye: what a surface seen flat mirrors more (fr) is always nothing there, and the way halfway between the two is all but the eye's own */
+  const lamp = first => `{
+    ${first ? 'vec3 light = uKey * lampHere; float n0 = dot(N, L), lv = dot(L, V), k = inversesqrt(max(1e-8, 2. + 2. * lv)), vh = clamp((1. + lv) * k, 0., 1.), fr = exp2((-5.55473 * vh - 6.98316) * vh);'
+    : 'vec3 light = uBrow * mix(.3, 1., smoothstep(.90, .995, dot(V, uAxis))); float n0 = dot(N, L2), aside = 1. - dot(L2, V), k = .5 + aside * (.125 + aside * (.046875 + .0195 * aside));'} ${H.fall(first)}
+    light *= nl; direct += light * ${first ? '(.96 - .96 * fr)' : '.96'};${on(H.gleams, ` float nh = clamp((n0 + nv0) * k, 0., 1.), d = nh * nh * (a2 - 1.) + 1.; gleam += light * (${first ? '(f0 * (1. - fr) + fr)' : 'f0'} * (a2 / (6.2831853 * d * d * max(nl * gv + nv * sqrt(a2 + (1. - a2) * nl * nl), 1e-6))));`)}
+  }`;
   return `${HEAD}
 ${list(many)}      // the list of all surfaces. uEnd: a block that holds one long list and nothing else becomes a picture on a Windows laptop, the seventeenth there, and that ends Chrome's graphics
 uniform sampler2D uDirt, uShine, uLamps; uniform samplerCube uSky; ${picture ? 'uniform sampler2D uPicture;' : 'uniform sampler2DArray uColors;'} uniform sampler2DArray uBumps, uShines;      // uDirt: r large uneven shine, g fine dust, b scratches and specks; uShine: three's table of how much a rough surface gives back; the stacks
@@ -177,7 +179,7 @@ void main() {
   ${of('sky')}
   // dust on what looks up, and uneven shine: the dirt picture laid on from above, from the left and from the front, each as much as the surface looks that way. A flat face takes it from one side alone, a round one from two
   vec3 q = N * N, k3 = q * q * abs(N); k3 = max(k3 - .01 * (k3.x + k3.y + k3.z), 0.); k3 *= 1. / (k3.x + k3.y + k3.z); vec3 big = vec3(0.); float near = 0., up = smoothstep(.45, .97, N.y), fine = .5; ${on(foil, 'float onTop = smoothstep(.75, .95, N.y);')}
-  if (k3.y > 0.) { big += k3.y * textureGrad(uDirt, vAt.xz * .031, ax.xz * .031, ay.xz * .031).rgb; near += k3.y * textureGrad(uDirt, vAt.xz * .071 + .13, ax.xz * .071, ay.xz * .071).r; if (up * b.x > 0.) fine = textureGrad(uDirt, vAt.xz * .19 + .37, ax.xz * .19, ay.xz * .19).g; }
+  if (k3.y > 0.) { big += k3.y * textureGrad(uDirt, vAt.xz * .031, ax.xz * .031, ay.xz * .031).rgb; near += k3.y * textureGrad(uDirt, vAt.xz * .071 + .13, ax.xz * .071, ay.xz * .071).r; if ((has & 16) > 0 && up * b.x > 0.) fine = textureGrad(uDirt, vAt.xz * .19 + .37, ax.xz * .19, ay.xz * .19).g; }
   if (k3.x > 0.) { big += k3.x * textureGrad(uDirt, vAt.zy * .031, ax.zy * .031, ay.zy * .031).rgb; near += k3.x * textureGrad(uDirt, vAt.zy * .071 + .13, ax.zy * .071, ay.zy * .071).r; }
   if (k3.z > 0.) { big += k3.z * textureGrad(uDirt, vAt.xy * .031, ax.xy * .031, ay.xy * .031).rgb; near += k3.z * textureGrad(uDirt, vAt.xy * .071 + .13, ax.xy * .071, ay.xy * .071).r; }
   ${on(waves, `{      // thin foil never lies flat: slow waves, so that one face runs from bright to dark
