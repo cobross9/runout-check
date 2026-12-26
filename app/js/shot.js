@@ -1,10 +1,11 @@
-// Reads a screenshot of the technician's meter app, right on the device and without the reader's engine. It knows three of its screens:
+// Reads a screenshot of the technician's meter app, right on the device. The numbers don't need the reader's engine. It knows three screens:
 //   cap    a capacitor under load: the start winding's amps, the volts across it, the rated size, the variation, and the measured size
 //   cool   the refrigerant side: suction on the left, liquid on the right. Pressure, temperature, saturation, superheat and subcooling
 //   split  the air: return on the left, supply on the right. Dry bulb and wet bulb, with Delta T
 // How: every name on those screens has a shape. Where one of the shapes turns up, the number that belongs to it is read by the shapes of
 // its digits. The shapes were measured on the owner's own screenshots, 1189 across, and are the design's (readShot in its mockup).
 // A box with dashes, LINK TOOL or SELECT has no digits in it, so nothing comes from it.
+// The refrigerant's name can stand anywhere and in any type, so that one is read by the engine, from the print that's no part of a reading.
 (RC => {
   // a name's shape: [how wide it is on a screen 1189 across, how wide for its height, how dark each little square of it is: 8 rows, a hex digit each]
   const WORDS = {
@@ -60,10 +61,10 @@
     return p / Math.sqrt(q * r || 1);
   };
 
-  // ---- the picture in black and white, and every separate shape in it: { x0, y0, x1, y1, w, h }
-  const look = cv => {
+  // ---- the picture in black and white, and every separate shape in it: { x0, y0, x1, y1, w, h }. light: white print on a dark color instead
+  const look = (cv, light) => {
     const W = cv.width, H = cv.height, px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, dark = new Uint8Array(W * H), up = [], box = [];
-    for (let i = 0, j = 0; j < px.length; i++, j += 4) dark[i] = .3 * px[j] + .59 * px[j + 1] + .11 * px[j + 2] < 165 ? 1 : 0;
+    for (let i = 0, j = 0; j < px.length; i++, j += 4) dark[i] = .3 * px[j] + .59 * px[j + 1] + .11 * px[j + 2] < 165 === !light ? 1 : 0;
     // row by row: a run of dark dots belongs to the shape it touches in the row above. One that touches two makes them one
     const root = x => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; }; let above = [];
     for (let y = 0; y < H; y++) {
@@ -94,15 +95,19 @@
     return g;
   };
 
-  // ---- the names: letters that stand in a row, when together they have the shape of one of them.
-  // Each one gets u, how large it is here against the size it was measured at, and cx, its middle
-  const names = pic => {
-    const letters = pic.shapes.filter(c => c.h <= 44 && c.w <= 64).sort((a, b) => a.x0 - b.x0), rows = [], out = []; if (letters.length > 6000) return out; // a photo of something, not a screen
+  // ---- print: letters that stand in a row, each row with n, how many shapes it has
+  const rows = pic => {
+    const letters = pic.shapes.filter(c => c.h <= 44 && c.w <= 64).sort((a, b) => a.x0 - b.x0), out = []; if (letters.length > 6000) return out; // a photo of something, not a screen
     for (const c of letters) {
-      const l = rows.find(l => c.x0 - l.x1 <= 17 && c.y0 < l.y1 + 2 && c.y1 > l.y0 - 2);
-      if (l) { l.x0 = Math.min(l.x0, c.x0); l.y0 = Math.min(l.y0, c.y0); l.x1 = Math.max(l.x1, c.x1); l.y1 = Math.max(l.y1, c.y1); } else rows.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 });
+      const l = out.find(l => c.x0 - l.x1 <= 17 && c.y0 < l.y1 + 2 && c.y1 > l.y0 - 2);
+      if (l) { l.x0 = Math.min(l.x0, c.x0); l.y0 = Math.min(l.y0, c.y0); l.x1 = Math.max(l.x1, c.x1); l.y1 = Math.max(l.y1, c.y1); l.n++; } else out.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, n: 1 });
     }
-    for (const l of rows) {
+    return out;
+  };
+  // the names: a row that has the shape of one of them. Each one gets u, how large it is here against the size it was measured at, and cx, its middle
+  const names = pic => {
+    const out = [];
+    for (const l of rows(pic)) {
       const w = l.x1 - l.x0, ratio = w / (l.y1 - l.y0); let best = null; if (w < 60 || ratio < 3) continue;
       for (const n of NAMES) if (Math.abs(ratio / n.ratio - 1) <= .09) { const s = alike(squares(pic, l, n.dots.length / 8, 8), n.dots); if (s > .8 && (!best || s > best.s)) best = { s, n }; }
       if (best) out.push({ ...l, name: best.n.name, u: w / best.n.wide, cx: (l.x0 + l.x1) / 2 });
@@ -169,15 +174,65 @@
   };
   // the same at a few sizes, because a screenshot isn't always as wide as the ones the shapes were measured on: a phone's as it is, one that
   // was made smaller when it was sent, and an iPad's. The page gets a moment in between
+  const sized = (cv, w) => {
+    const h = Math.max(1, Math.round(cv.height * w / cv.width)), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    c.width = w; c.height = Math.min(4200, h); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(cv, 0, 0, w, h); return c;
+  };
   const scan = async (cv, want) => {
     const W = cv.width, H = cv.height, sizes = [1189, 860, 620, 1500]; if (W > 1600) sizes.push(Math.min(W, 2752));
     for (const w of sizes) {
       await new Promise(ok => setTimeout(ok, 0));
-      const c = document.createElement('canvas'); c.width = w; c.height = Math.min(4200, Math.max(1, Math.round(H * w / W))); const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(cv, 0, 0, w, Math.round(H * w / W));
-      const r = read(c, want), cut = c.height / Math.max(1, Math.round(H * w / W)); c.width = c.height = 0;
-      if (r) { r.part = [r.part[0], r.part[1] * cut, r.part[2], r.part[3] * cut]; r.marks = r.marks.map(m => [m[0], m[1] * cut, m[2], m[3] * cut]); return r; }
+      const c = sized(cv, w), r = read(c, want), cut = c.height / Math.max(1, Math.round(H * w / W)); c.width = c.height = 0;
+      if (r) { r.part = [r.part[0], r.part[1] * cut, r.part[2], r.part[3] * cut]; r.marks = r.marks.map(m => [m[0], m[1] * cut, m[2], m[3] * cut]); return { ...r, size: w }; }
     }
     return null;
   };
-  RC.shot = { GIVES, read, scan };
+
+  // ---- the refrigerant. All the print on the screen that isn't the name of a reading, dark and light, one piece under the other on white and
+  // brought to one size: that's little for the engine to read, and it stands clear of the buttons and lines around it
+  const prints = (cv, size) => {
+    const c = sized(cv, size), out = [], k = cv.width / size;
+    for (const light of [false, true]) {
+      const pic = look(c, light), known = light ? [] : names(pic), { W, H, dark } = pic;
+      // what's right around it is of the other color, or it's a hole in a letter or a piece of a drawing
+      const alone = l => { let on = 0, all = 0; for (let y = l.y0 - 4; y < l.y1 + 4; y++) for (let x = l.x0 - 4; x < l.x1 + 4; x++) { if (y >= l.y0 - 1 && y <= l.y1 && x >= l.x0 - 1 && x <= l.x1 || x < 0 || y < 0 || x >= W || y >= H) continue; all++; on += dark[y * W + x]; } return on < .12 * all; };
+      for (const l of rows(pic)) if (l.n > 2 && l.n < 40 && l.y1 - l.y0 > 11 && l.x1 - l.x0 > 1.5 * (l.y1 - l.y0) && alone(l) && !known.some(n => n.x0 === l.x0 && n.y0 === l.y0)) out.push({ ...l, light });
+    }
+    c.width = c.height = 0; const list = out.sort((a, b) => a.y0 - b.y0).slice(0, 40).map(l => ({ l, z: Math.min(4, 44 / (l.y1 - l.y0)) })); if (!list.length) return null;
+    const strip = document.createElement('canvas'), x = strip.getContext('2d', { willReadFrequently: true }); let y = 26; strip.width = Math.ceil(Math.max(...list.map(({ l, z }) => (l.x1 - l.x0) * z))) + 60; strip.height = list.reduce((h, { l, z }) => h + (l.y1 - l.y0) * z + 34, 40);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, strip.width, strip.height); x.imageSmoothingQuality = 'high';
+    for (const { l, z } of list) {
+      const w = l.x1 - l.x0 + 6, h = l.y1 - l.y0 + 6, at = [(l.x0 - 3) * k, (l.y0 - 3) * k, w * k, h * k, 26, y, w * z, h * z];
+      // white print is turned around: over white, "difference" makes dark out of light
+      x.globalCompositeOperation = l.light ? 'difference' : 'source-over'; x.drawImage(cv, ...at); x.globalCompositeOperation = 'source-over'; plain(x, 26, Math.floor(y), Math.ceil(w * z), Math.ceil(h * z)); y += (l.y1 - l.y0) * z + 34;
+    }
+    return strip;
+  };
+  // black on white, whatever the two colors were: the one there's most of on the bright side becomes white, the darkest one black
+  const plain = (x, left, top, w, h) => {
+    const im = x.getImageData(left, top, w, h), px = im.data, many = new Uint32Array(256), g = new Uint8Array(w * h); let lo = 0, seen = 0, back = 255;
+    for (let i = 0, j = 0; i < g.length; i++, j += 4) { g[i] = .3 * px[j] + .59 * px[j + 1] + .11 * px[j + 2]; many[g[i]]++; }
+    while (lo < 255 && (seen += many[lo]) < .02 * g.length) lo++;
+    for (let v = 255; v > lo + 20; v--) if (many[v] > many[back] || back === 255 && !many[255]) back = v;
+    for (let i = 0, j = 0; i < g.length; i++, j += 4) px[j] = px[j + 1] = px[j + 2] = Math.max(0, Math.min(255, 255 * (g[i] - lo) / Math.max(20, back - lo - 12)));
+    x.putImageData(im, left, top);
+  };
+  // the name of a refrigerant in a line of print, as it's written: R-410A, R410A, 410A. A digit the engine took for a letter counts as the digit.
+  // Without the R in front, it takes the letter behind it
+  const DIGIT = { O: 0, Q: 0, D: 0, I: 1, L: 1, Z: 2, S: 5, B: 8, G: 6 }, REFR = /(^|[^A-Z0-9])(R\s?[-–—.]?\s?)?([0-9OQDILZSBG]{2,3}?)\s?(A|C|[8B]{1,2})?(?![A-Z0-9])/g;
+  const refrigerant = lines => {
+    const got = new Set();
+    for (const t of lines) for (const m of String(t).toUpperCase().matchAll(REFR)) {
+      const n = m[3].replace(/\D/g, c => DIGIT[c]), end = (m[4] || '').replace(/^[8B]+$/, 'B'); if (!m[2] && !end || !/\d/.test(m[3])) continue;
+      const name = `R-${n}${end}`, k = RC.pt.ORDER.find(r => RC.pt.name(r) === name); if (k) got.add(k); else if (m[2] && n.length === 3 && /^[1-5]/.test(n)) got.add(name);
+    }
+    return got.size === 1 ? [...got][0] : ''; // two of them: a list to pick from, so it doesn't say which
+  };
+  // which one a picture has: a key of the app's own chart (410), the name of another one (R-404A), or ''. size: the one it was read at. The whole
+  // screen only when that print doesn't have it
+  const which = async (cv, size, file, o) => {
+    const strip = prints(cv, size), got = strip ? refrigerant(await RC.reader.print(strip, o)) : ''; if (strip) strip.width = strip.height = 0;
+    return got || refrigerant((await RC.reader.lines(file, o)).map(l => l.t));
+  };
+  RC.shot = { GIVES, read, scan, prints, refrigerant, which };
 })(window.RC = window.RC || {});

@@ -95,6 +95,12 @@
     await load(); const c = clock(o && o.signal);
     try { return (await RCLabel.lines(file, { signal: c.signal })).lines; } catch (e) { throw c.late ? { code: 'slow' } : e; } finally { c.end(); idle = setTimeout(() => RCLabel.stop(), 90e3); }
   });
+  // a few lines of print on a canvas, one under the other: their words, line by line
+  const print = (cv, o) => next(o, async () => {
+    await load(); const c = clock(o && o.signal);
+    try { const r = await RCLabel._.ocr(cv, '6', '', c.signal), out = []; for (const w of RCLabel._.toks(r).sort((a, b) => a.cy - b.cy)) { const l = out.find(l => Math.abs(l.cy - w.cy) < 16); if (l) l.ws.push(w); else out.push({ cy: w.cy, ws: [w] }); } return out.map(l => l.ws.sort((a, b) => a.x0 - b.x0).map(w => w.t).join(' ')); }
+    catch (e) { throw c.late ? { code: 'slow' } : e; } finally { c.end(); idle = setTimeout(() => RCLabel.stop(), 90e3); }
+  });
   // The engine started ahead, while the camera is still being aimed. Nothing read in a minute and a half: let go, like after a reading
   const wake = () => next(null, async () => {
     await load(); if (on) return; const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 32);
@@ -205,7 +211,7 @@
   };
 
   RC.reader = {
-    limit: 20e3, on: () => on, wake, knows, FAMILIES, load, read, lines, over, free, amps, close, far, clean, power,
+    limit: 20e3, on: () => on, wake, knows, FAMILIES, load, read, lines, print, over, free, amps, close, far, clean, power,
     here: () => !!window.RCLabel, open: f => RCLabel.load(f), stop: () => { if (window.RCLabel) RCLabel.stop(); }
   };
 })(window.RC = window.RC || {});
