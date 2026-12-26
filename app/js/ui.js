@@ -3,7 +3,7 @@
 (RC => {
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // a model number stays in one piece, unless it has to break to fit
-  const say = t => esc(t).replace(/(\w)-(?=\w)/g, '$1\u2060-\u2060');
+  const say = t => esc(t).replace(/(\w)-(?=\w)/g, '$1\u2060-\u2060').replace(/System (?=\d)/g, 'System\u00a0');
   const svg = (box, w, h, stroke, d) => `<svg width="${w}" height="${h}" viewBox="0 0 ${box}" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICONS = {
     back: svg('12 20', 12, 20, 2.6, '<path d="M10 2 2 10 10 18"/>'),

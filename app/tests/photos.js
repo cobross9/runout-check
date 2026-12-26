@@ -100,6 +100,12 @@ const STORIES = {
     // refused a few times and then not any more: nothing is said, and both are in
     await h.p.evaluate(() => { window.no = 3; window.shut = v => !!v.call && window.no-- > 0; }); await pick(h, [file(await o.shot('unit'))], () => h.tap('Change the photo')); await h.page('#/about/1.cap'); h.is([(await named(h)).length, await h.p.evaluate(() => window.no < 0)], [1, true], 'the photo, and whether its save was refused'); h.is(await h.p.evaluate(async () => (await RC.store.load('call')).call.photos.map(p => p.id)), await named(h), 'the photo on the disk');
   },
+  async 'a call finished while a photo is still going in'(h, o) {
+    // a slow device: each photo takes a second. The call is finished right behind picking two
+    await house(h, HURT); await go(h, '#/photos'); await h.p.evaluate(() => { const two = RC.photos.two; RC.photos.two = async f => { await new Promise(ok => setTimeout(ok, 1000)); return two(f); }; }); const files = [file(await o.shot('unit')), file(await o.shot('worn'))];
+    const w = h.p.waitForEvent('filechooser'); w.catch(() => {}); await h.tap('From my photos'); await (await w).setFiles(files); await h.has('Adding 2 photos'); await go(h, '#/options'); await h.p.evaluate(() => RC.acts.finish()); await h.has('Finish this call', 'Adding 2 photos'); await h.p.locator('.card .big').tap();
+    await h.p.waitForFunction(() => location.hash === '#/next'); const done = await h.p.evaluate(async () => (await RC.store.done.all()).map(x => x.call.photos.map(p => p.id))); h.is([done.length, done[0].length], [1, 2], 'the finished call and its photos'); h.is(await names(h), done[0].sort(), 'what’s on the device'); h.is(await named(h), [], 'photos on the next call');
+  },
   async 'something that isn’t a picture'(h, o) {
     await house(h, HURT); await go(h, '#/photos'); await pick(h, [file(Buffer.from('not a picture'), 'notes.jpg'), file(await o.shot('unit'))], () => h.tap('From my photos')); await h.page('#/full', 'Try another one'); await h.has('I couldn’t open 1 of the 2 pictures'); await o.pic('can’t open'); await h.big('Go back'); await h.page('#/photos'); h.is((await named(h)).length, 1, 'the one that could be opened');
     await go(h, '#/about/1.cap'); await pick(h, [file(Buffer.from('not a picture'), 'notes.jpg')], () => h.tap('Use my photo')); await h.has('I couldn’t open that picture'); await h.big('Go back'); await h.page('#/about/1.cap'); await mine(h, 'Use my photo');
@@ -134,8 +140,8 @@ const STORIES = {
     // with a share menu it goes there: as a .txt on Android, as it is on an iPad, and closing the menu says nothing
     await h.p.evaluate(() => { window.SHARED = []; navigator.canShare = () => true; navigator.share = async o => { if (window.NO) throw new DOMException('no', 'AbortError'); SHARED.push([o.files[0].name.replace(/\d{4}-\d\d-\d\d/, 'DAY'), o.files[0].type, JSON.parse(await o.files[0].text()).kind]); }; }); await h.tap('Export'); await h.p.waitForFunction(() => SHARED.length === 1); h.is(await h.p.evaluate(() => SHARED[0]), ['runout-lessons-DAY-2.txt', 'text/plain', 'runout-lessons'], 'what went to the share menu on Android'); await h.has('Exported as runout-lessons-');
     await h.p.evaluate(() => { Object.defineProperty(navigator, 'userAgentData', { value: undefined }); }); await h.tap('Export'); await h.p.waitForFunction(() => SHARED.length === 2); h.is(await h.p.evaluate(() => SHARED[1]), ['runout-lessons-DAY-2.json', 'application/json', 'runout-lessons'], 'what went to the share menu on an iPad'); await h.p.evaluate(() => { window.NO = 1; }); await h.tap('Export'); await h.p.waitForTimeout(100); await h.not('Exported as', 'Saved to');
-    // Delete takes a second tap, and then the row is gone
-    await h.tap('Delete'); await h.has('Tap again to delete'); h.is(await h.p.evaluate(() => RC.store.lessons.count()), 2, 'the lessons after one tap'); await h.tap('Tap again to delete'); await h.p.waitForFunction(() => RC.lessons.at.n === 0); await h.not('Plates you fixed', 'Export'); h.is(await h.p.evaluate(() => RC.store.lessons.count()), 0, 'the lessons');
+    // Delete takes a second tap, and then the row is gone. A finger that tapped twice doesn't count as two
+    await h.p.evaluate(() => { for (let i = 0; i < 2; i++) document.querySelector('.card [data-act="cutLessons"]').click(); }); await h.has('Tap again to delete'); h.is(await h.p.evaluate(() => RC.store.lessons.count()), 2, 'the lessons after one tap'); await h.p.waitForTimeout(420); await h.tap('Tap again to delete'); await h.p.waitForFunction(() => RC.lessons.at.n === 0); await h.not('Plates you fixed', 'Export'); h.is(await h.p.evaluate(() => RC.store.lessons.count()), 0, 'the lessons');
   }
 };
 

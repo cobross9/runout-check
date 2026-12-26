@@ -4,9 +4,9 @@
 
   // ---- finish
   D.finish = () => { A.now.sheet = { kind: 'finish' }; A.hold(); };
-  V.finish = () => ({ title: 'Finish this call', wide: 460, words: U.big('Start a new house', { act: 'newHouse' }) + U.p(S.phone() ? 'You can put this one back until you delete it.' : 'You can put this one back for 7 days.') + U.link('Cancel', { act: 'shut' }, 'quiet') });
+  V.finish = () => ({ title: 'Finish this call', wide: 460, words: U.big(A.adds() || 'Start a new house', { act: 'newHouse', dim: !!A.adds() }) + U.p(S.phone() ? 'You can put this one back until you delete it.' : 'You can put this one back for 7 days.') + U.link('Cancel', { act: 'shut' }, 'quiet') });
   D.newHouse = async () => {
-    const call = A.call;
+    const call = A.call; await A.photosIn(); if (A.trouble || A.call !== call) return;
     if (!RC.call.empty(call)) {
       // the finished call is on the disk before a new one takes its place
       try { await S.done.put({ id: call.id, at: Date.now(), call, sent: false }); A.done = await S.done.all(); } catch (e) { A.now.sheet = null; return A.stuck(e); }
@@ -26,7 +26,7 @@
   D.startNext = async () => { RC.nav.back('#/call'); if (A.newer) { A.keep(); await S.waiting(); location.reload(); } };
 
   // ---- what it learned
-  D.learned = () => { sure = false; L.at.says = ''; A.now.sheet = { kind: 'learned' }; A.hold(); };
+  D.learned = () => { sure = 0; L.at.says = ''; A.now.sheet = { kind: 'learned' }; A.hold(); };
   V.learned = () => {
     const M = A.learned, app = f => f.startsWith('first:') ? RC.answers.FIRST[f.slice(6)].name : RC.call.spec(f).name, nm = f => (M.words[f] || {}).name || app(f);
     const got = [
@@ -38,17 +38,19 @@
       ...Object.keys(M.pics).map(n => [n, 'Your own photo', 'pics', n])
     ], n = L.at.n;
     return { title: 'What it learned from you', wide: 560, words: (got.length ? `<div>${got.map(([a, b, box, k]) => `<div class="memory"><div><b>${U.say(a)}</b><span>${U.say(b)}</span></div>${U.link('Forget', { act: `forget:${box}:${k}` }, 'quiet')}</div>`).join('')}</div>` : n ? '' : U.p('Nothing yet. It learns when you finish a call.')) + (got.length > 1 ? U.link('Forget all of it', { act: 'forgetAll' }, 'quiet') : '')
-      + (n ? `<div class="memory"><div><b>Plates you fixed</b><span>${n === 1 ? 'One lesson' : n + ' lessons'} for the plate reader</span></div>${U.link('Export', { act: 'outLessons' })}${U.link(sure ? 'Tap again to delete' : 'Delete', { act: 'cutLessons' }, 'quiet')}</div>` : '') + U.p(L.at.says) + U.link('Done', { act: 'shut' }, 'quiet') };
+      + (n ? `<div class="memory"><div><b>Plates you fixed</b><span>${n === 1 ? 'One lesson' : n + ' lessons'} for the plate reader</span></div>${sure ? '' : U.link('Export', { act: 'outLessons' })}${U.link(sure ? 'Tap again to delete' : 'Delete', { act: 'cutLessons' }, 'quiet')}</div>` : '') + U.p(L.at.says) + U.link('Done', { act: 'shut' }, 'quiet') };
   };
-  // the lessons for the plate reader. Delete takes a second tap, as in the live app: they can't be had back
-  let sure = false, calm = 0;
+  // the lessons for the plate reader. Delete takes a second tap, as in the live app: they can't be had back. Not one that comes right
+  // behind the first: that's a finger that tapped twice
+  let sure = 0, calm = 0;
   D.outLessons = async () => {
     try { const o = await L.out(); L.at.says = !o || o.how === 'cancelled' ? '' : o.how === 'shared' ? `Exported as ${o.name}` : `Saved to this device’s Downloads as ${o.name}`; } catch (e) { L.at.says = 'The export didn’t finish. Nothing is lost.'; }
     A.draw();
   };
   D.cutLessons = async () => {
-    clearTimeout(calm); if (!sure) { sure = true; calm = setTimeout(() => { sure = false; A.draw(); }, 4000); return A.draw(); }
-    sure = false; try { await L.clear(); L.at.says = ''; } catch (e) { L.at.says = 'They couldn’t be deleted. Try again.'; } A.draw();
+    if (sure && Date.now() - sure < 400) return;
+    clearTimeout(calm); if (!sure) { sure = Date.now(); calm = setTimeout(() => { sure = 0; A.draw(); }, 4000); return A.draw(); }
+    sure = 0; try { await L.clear(); L.at.says = ''; } catch (e) { L.at.says = 'They couldn’t be deleted. Try again.'; } A.draw();
   };
   const unpic = ids => RC.photos.drop(ids); // their pictures go with them
   D.forget = (box, ...rest) => { const k = rest.join(':'), M = A.learned; if (box === 'pics') unpic([M.pics[k]]); if (box === 'own') { const i = k.indexOf('|'), f = k.slice(0, i), t = k.slice(i + 1); M.own[f] = M.own[f].filter(x => x !== t); if (!M.own[f].length) delete M.own[f]; } else delete M[box][k]; A.keepLearned(); A.draw(); };
@@ -73,7 +75,7 @@
   D.delOn = () => { del = !del; A.draw(); };
   D.delCall = async id => { const x = A.done.find(y => y.id === id); try { await S.done.take(id); A.done = await S.done.all(); } catch (e) { return A.stuck(e); } if (x) RC.photos.drop(RC.photos.list(x.call).map(p => p.id)); if (!A.done.length) del = false; A.draw(); };
   D.putBack = async id => {
-    const x = A.done.find(y => y.id === id); if (!x) return;
+    const x = A.done.find(y => y.id === id); await A.photosIn(); if (!x || A.trouble || !RC.call.empty(A.call)) return;
     A.call = JSON.parse(JSON.stringify(x.call)); A.now = A.blank();
     A.keep();
     // it only leaves the list once it's saved as the call on the screen

@@ -1,10 +1,27 @@
 // Taps and types at random, thousands of times, and watches for anything that breaks: an error, a page with no big button, a page wider
-// than the screen, a call that doesn't come back the same after closing the app, or a Back arrow that never gets to the call page.
+// than the screen, a call that doesn't come back the same after closing the app, a photo that's gone, a camera that stays on, or a Back
+// arrow that never gets to the call page. The camera sees a made-up plate, and what's read off it is made up right here, so it's quick.
 // For Claude's checks only; no part of the app. Needs Playwright.
 //   node app/tests/monkey.js [taps on each] [first seed] [phone or ipad]
-const { chromium } = require('playwright'), { serve } = require('./serve'), { random } = require('./load');
+const { chromium } = require('playwright'), { serve } = require('./serve'), { film, shoot, tidy } = require('./film'), { PLATES } = require('./drawn');
 const SIZES = { phone: { viewport: { width: 384, height: 638 }, screen: { width: 384, height: 854 }, isMobile: true, hasTouch: true }, ipad: { viewport: { width: 1376, height: 893 }, screen: { width: 1376, height: 1032 }, hasTouch: true } };
 const TAPS = Number(process.argv[2]) || 1500, FIRST = Number(process.argv[3]) || 1, ONLY = process.argv[4];
+
+// runs in the page once it's open: photos to pick, and a reader that answers in no time with something right, something odd, nothing, or
+// an error. What the real reader does is in scan.js, and what's kept of a photo in photos.js. The camera and the rest are the app's own
+const pretend = async ([seed, make]) => {
+  const r = (0, eval)('(' + make + ')')(seed), A = RC.app, R = RC.reader, one = L => L[Math.floor(r() * L.length)], wait = () => new Promise(ok => setTimeout(ok, r() * 40)), JOBS = window.JOBS = new Set();
+  const draw = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#e8eaec'; x.fillRect(0, 0, w, h); x.fillStyle = '#111'; x.font = '30px Lexend'; x.fillText('MADE UP', 10, h / 2); return c; };
+  const file = c => new Promise(ok => c.toBlob(b => ok(new File([b], 'photo.jpg', { type: 'image/jpeg' })), 'image/jpeg', .5)), files = [await file(draw(640, 480)), await file(draw(480, 640))];
+  // the technician picks some, or goes back without one, or one of them isn't a picture
+  A.pick = (o, then) => { if (r() < .15) return; const list = Array.from({ length: o.many ? 1 + Math.floor(r() * 3) : 1 }, () => r() < .06 ? new File(['not a picture'], 'notes.jpg', { type: 'image/jpeg' }) : one(files)), job = wait().then(() => then(list)); JOBS.add(job); job.finally(() => JOBS.delete(job)); };
+  const saw = (v, o) => ({ v, read: v, known: !o, alts: [], sug: [], strip: draw(200, 40), cut: { a: 30, b: 170, read: v }, ...o }), odd = (v, ...other) => saw(v, { known: false, sug: other.map(x => ({ v: x })), alts: other.slice(1).map(x => ({ v: x })) });
+  const SEEN = [() => ({ model: saw('ML14XC1-036-230A02'), serial: saw('5819C04512'), rla: { v: 16.7 }, lra: { v: 79 }, refr: { v: 'R-410A' } }), () => ({ model: saw('ML180UH090P48C'), serial: saw('5918E0/7733') }), () => ({ model: saw('CX35-36B') }), () => ({ model: saw('CBA25UHV-036') }), () => ({ serial: saw('5819C04512') }), () => ({ near: { model: odd('4ATB5O36A1OOOAA', '4A7B5036A1000AA', '4ATB5036A1000AA') }, serial: saw('5919C12345') }), () => ({ near: { model: odd('HX4827KT'), serial: odd('58I9CO45I2', '5819C04512') } }), () => ({ near: { serial: odd('58I9CO45I2', '5819C04512') } })];
+  let now = one(SEEN);
+  R.read = async (src, box, o) => { await wait(); if (o && o.signal && o.signal.aborted) throw { code: 'cancelled' }; if (r() < .04) throw { code: one(['load', 'other']) }; if (r() < .3) now = one(SEEN); return { near: {}, words: { hits: {} }, log: [], tk: [], spots: { amps: [] }, view: draw(300, 200), from: { src, box }, ...(r() < .15 ? {} : now()) }; };
+  R.over = async (base, got) => ({ ...base, ...got }); R.close = () => r() < .1 ? null : { canvas: draw(300, 220), ar: 1.36, need: [.1, .2, .8, .5], rings: [[.1, .2, .5, .1], [.1, .4, .5, .1]] };
+  const m = navigator.mediaDevices, ask = m.getUserMedia.bind(m); window.STREAMS = []; m.getUserMedia = async o => { const s = await ask(o); STREAMS.push(s); return s; };
+};
 
 // runs in the page: n random taps, each followed by a look. Hands back where it got to, or what broke.
 const play = async ([n, seed, make]) => {
@@ -19,15 +36,16 @@ const play = async ([n, seed, make]) => {
       for (const c in all) if (r() < .55) { s.did[c] = 1; Object.assign(s.v, all[c]); }
       for (const p of Object.keys(RC.words.PARTS)) if (r() < .08) s.marks[p] = one(['Needs attention', 'Missing', 'Good']); return s;
     };
-    A.now = A.blank(); A.call = Object.assign(RC.call.fresh(), { name: 'Test Customer', addr: '123 Sample St', why: 'No cooling', sys: r() < .3 ? [system(), system()] : [system()] }); A.change(() => {}, true); RC.nav.go('#/found');
+    await RC.photos.drop(RC.photos.list(A.call).map(p => p.id)); A.now = A.blank(); A.call = Object.assign(RC.call.fresh(), { name: 'Test Customer', addr: '123 Sample St', why: 'No cooling', sys: r() < .3 ? [system(), system()] : [system()] }); A.change(() => {}, true); RC.nav.go(one(['#/found', '#/found', '#/photos', '#/unit/1.out', '#/unit/1.in', '#/options']));
   }
+  const PHOTO = /^(fromPhoto|takePhotos|fromPhotos|needPhoto|usePhoto|yourPhotos|slotPhoto|snap|useRead|fixIt|mean|also)/;
   for (let i = 0; i < n; i++) {
     A.guard = 0;
-    const root = document.querySelector('.card') || document.querySelector('.page'), taps = [...root.querySelectorAll('[data-go],[data-act]')].filter(b => !(b.dataset.act === 'newHouse' && r() < .6) && !(b.dataset.act === 'forgetAll' && r() < .7)), fields = [...root.querySelectorAll('input,textarea')];
+    const root = document.querySelector('.card') || document.querySelector('.page'), taps = [...root.querySelectorAll('[data-go],[data-act]')].filter(b => !(b.dataset.act === 'newHouse' && r() < .6) && !(b.dataset.act === 'forgetAll' && r() < .7) && !(b.dataset.act === 'outLessons' && r() < .95)), fields = [...root.querySelectorAll('input,textarea')];
     if (!taps.length) return fail('nothing to tap on ' + RC.nav.here());
     if (fields.length && r() < .6) { const f = fields[Math.floor(r() * fields.length)]; f.focus(); f.value = f.type === 'range' ? String(20 + Math.floor(r() * 500)) : SAY[Math.floor(r() * SAY.length)]; trail.push('type ' + f.dataset.in + ' ' + f.value.slice(0, 20)); f.dispatchEvent(new Event('input', { bubbles: true })); if (r() < .3) f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }
     else if (r() < .06 && history.state && history.state.rc2 > 0) { trail.push('device back'); await new Promise(ok => { addEventListener('popstate', ok, { once: true }); setTimeout(ok, 4000); history.back(); }); }
-    else { const big = root.querySelector('.foot > .big, .card .big'), b = big && r() < .35 ? big : taps[Math.floor(r() * taps.length)]; trail.push((b.dataset.go || b.dataset.act) + ' @' + RC.nav.here()); b.click(); }
+    else { const big = root.querySelector('.foot > .big, .card .big'), new2 = taps.filter(b => PHOTO.test(b.dataset.act || '')), from = new2.length && r() < .3 ? new2 : taps, b = big && r() < .35 ? big : from[Math.floor(r() * from.length)]; trail.push((b.dataset.go || b.dataset.act) + ' @' + RC.nav.here()); b.click(); }
     await rest(); for (const t = performance.now(); (A.busy || RC.nav.moving()) && performance.now() - t < 8000;) await new Promise(ok => setTimeout(ok, 2));
     if (errs.length) return fail(errs.join(' | '));
     const at = RC.nav.here(), pg = document.querySelector('.page'); seen[at.split('/')[1]] = (seen[at.split('/')[1]] || 0) + 1;
@@ -36,32 +54,45 @@ const play = async ([n, seed, make]) => {
     const q = big.getBoundingClientRect(); if (q.bottom > innerHeight + 1 || q.width < 100) return fail('the big button is off the screen on ' + at);
     if (document.documentElement.scrollWidth > innerWidth + 1) return fail('wider than the screen on ' + at);
     if (/undefined|NaN|\[object|null\b/.test(pg.innerText.replace(/x{20,}/g, ''))) return fail(`"${pg.innerText.match(/.{0,30}(undefined|NaN|\[object|null\b).{0,20}/)[0]}" on ` + at);
-    if (A.trouble) return fail('it stopped saving');
+    if (A.trouble && A.trouble !== 'picture') return fail('it stopped saving: ' + A.trouble);
+    if (!at.startsWith('#/scan/') && RC.camera.at.on) return fail('the camera is on, and it’s on ' + at);
+    // now and then the technician looks at it for a moment, so what's under way gets its time
+    if (JOBS.size && r() < .6) await Promise.all([...JOBS]); else if (r() < .06) await new Promise(ok => setTimeout(ok, r() * 260)); else if (at.startsWith('#/scan/') && r() < .4) for (const t = performance.now(); RC.nav.here() === at && RC.camera.at.on !== !!RC.camera.at.why && performance.now() - t < 2500;) await new Promise(ok => setTimeout(ok, 20));
     if (A.call.os.length > 6 || A.call.sys.length > 6) return fail('more than six');
   }
-  return { seen, call: JSON.stringify(A.call), here: RC.nav.here(), text: document.querySelector('.page').innerText };
+  // what's still under way comes to its end
+  for (const t = performance.now(); performance.now() - t < 9000 && (JOBS.size || /Adding |Reading the plate/.test(document.querySelector('.page').innerText));) await new Promise(ok => setTimeout(ok, 20));
+  if (JOBS.size) return fail('a photo never got in'); if (errs.length) return fail(errs.join(' | '));
+  await RC.store.waiting(); const here = RC.nav.here(), live = STREAMS.filter(s => s.getTracks().some(t => t.readyState === 'live')).length; if (live > (here.startsWith('#/scan/') ? 1 : 0)) return fail(live + ' cameras are on, and it’s on ' + here);
+  // every photo that a call or the technician's own parts name is there, both copies of it
+  const named = [...[A.call, ...A.done.map(x => x.call)].flatMap(c => (c.photos || []).map(p => p.id)), ...Object.values(A.learned.pics)], kept = (await RC.store.photos.names()).map(String), gone = named.filter(id => !kept.includes(id) || !kept.includes(id + '.s')); if (gone.length) return fail('photos that are gone: ' + gone.join(', ')); if (kept.length / 2 > new Set(named).size) return fail(kept.length / 2 - new Set(named).size + ' photos nobody names');
+  return { seen, call: JSON.stringify(A.call), here, text: document.querySelector('.page').innerText, photos: named.length, lessons: await RC.store.lessons.count(), got: !!(A.now.plate && A.now.plate.got) };
 };
 
 (async () => {
-  const s = await serve(), b = await chromium.launch(), make = `seed => { let s = seed >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }`; let bad = 0; const went = {};
+  const maker = await chromium.launch(), reel = await film(maker, [[PLATES.condenser, 20]], { w: 480, h: 640 }); await maker.close();
+  const s = await serve(), b = await shoot(reel), make = `seed => { let s = seed >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }`; let bad = 0; const went = {};
   await Promise.all(Object.keys(SIZES).filter(z => !ONLY || z === ONLY).flatMap(z => [0, 1].map(async k => {
     const seed = FIRST + k, c = await b.newContext({ ...SIZES[z], serviceWorkers: 'block', reducedMotion: 'reduce' }); await c.addInitScript(() => { window.__errs = []; addEventListener('error', e => window.__errs.push(String(e.message))); addEventListener('unhandledrejection', e => window.__errs.push(String(e.reason))); });
-    let p = await c.newPage(); await p.goto(s.url + 'app/'); await p.waitForSelector('.page');
+    const start = async n => { const p = await c.newPage(); await p.goto(s.url + 'app/'); await p.waitForSelector('.page'); await p.evaluate(pretend, [seed * 77 + n, make]); return p; }; let p = await start(0), last = null;
     try {
       const PART = 250;
       for (let n = 0; n < TAPS; n += PART) {
         const got = await p.evaluate(play, [PART, seed * 1000 + n, make]); if (got.why) throw new Error(`${got.why}\n    after ${got.trail.join('  >  ')}\n    ${got.call}`);
         for (const x in got.seen) went[x] = (went[x] || 0) + got.seen[x];
         // close the app and open it again: the same call, the same page, the same words
-        await p.evaluate(() => RC.store.waiting()); await p.close(); p = await c.newPage(); await p.goto(s.url + 'app/'); await p.waitForSelector('.page');
+        await p.evaluate(() => RC.store.waiting()); await p.close(); p = await start(n + 1); last = got;
         const now = await p.evaluate(() => ({ call: JSON.stringify(RC.app.call), here: RC.nav.here(), text: document.querySelector('.page').innerText }));
-        if (now.call !== got.call) throw new Error('the call isn’t the same after opening it again'); if (now.here !== got.here && got.here !== '#/full') throw new Error(`it was left on ${got.here} and opened on ${now.here}`);
+        if (now.call !== got.call) throw new Error('the call isn’t the same after opening it again'); 
+        // a photo of a plate is only in memory: with nothing read off it yet, that page goes back to where it was started from
+        const photo = got.here.startsWith('#/read/') && !got.got, home = photo && [got.here.replace('/read/', '/unit/'), '#/call'].includes(now.here); if (now.here !== got.here && got.here !== '#/full' && !home) throw new Error(`it was left on ${got.here} and opened on ${now.here}`);
+        if (now.here === got.here && !now.here.startsWith('#/scan/') && now.text !== got.text) throw new Error(`${now.here} said "${got.text}", and now "${now.text}"`);
         // the app's own Back arrow gets to the call page, however deep it was
         const deep = await p.evaluate(async () => { for (let i = 0; i < 60; i++) { if (RC.app.now.sheet) RC.acts.shut(); if (RC.nav.here() === '#/call') return 0; const k = document.querySelector('.back'); if (k) k.click(); else document.querySelector('.foot > .big').click(); await new Promise(ok => setTimeout(ok, 8)); } return RC.nav.here(); }); if (deep) throw new Error('Back never got to the call page, but to ' + deep);
       }
-      console.log(`ok      ${z}, seed ${seed}: ${TAPS} taps`);
+      console.log(`ok      ${z}, seed ${seed}: ${TAPS} taps. ${last.photos} photos and ${last.lessons} lessons at the end`);
     } catch (e) { bad++; console.log(`FAILED  ${z}, seed ${seed}: ${String(e.message).slice(0, 2600)}`); }
     await c.close();
   })));
-  console.log('Pages it saw: ' + Object.entries(went).sort((x, y) => y[1] - x[1]).map(([k, n]) => k + ' ' + n).join(', ')); await b.close(); await s.stop(); process.exitCode = bad ? 1 : 0;
+  console.log('Pages it saw: ' + Object.entries(went).sort((x, y) => y[1] - x[1]).map(([k, n]) => k + ' ' + n).join(', ')); await b.close(); await s.stop(); tidy(reel); process.exitCode = bad ? 1 : 0;
 })();

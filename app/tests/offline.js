@@ -1,5 +1,6 @@
-// Proves the new app opens and keeps its call with no signal on a device where the live app was opened first, that the live app still
-// works with no signal too, and that neither one touches what the other one saved. For Claude's checks only; no part of the app.
+// Proves the new app opens, reads a plate and keeps its call with no signal on a device where the live app was opened first, that the live
+// app still works with no signal too, that neither one touches what the other one saved, and that a first download that broke off goes on
+// by itself. For Claude's checks only; no part of the app.
 // Needs Playwright.
 //   node app/tests/offline.js
 const { chromium } = require('playwright'), { serve } = require('./serve'), { draw, PLATES } = require('./drawn');
@@ -87,6 +88,18 @@ const TESTS = {
   async 'new app alone'(b, size) {
     const s = await serve(), url = s.url, c = await b.newContext(size); let up = true;
     try { let p = await app(c, url); await ready(p); await start(p); await p.close(); const asked = s.asked.length; p = await app(c, url); await wait(300); const again = s.asked.slice(asked).filter(x => !x.endsWith('/sw.js')); must(!again.length, 'it asked the server for ' + again.join(', ')); await p.close(); await s.stop(); up = false; await c.setOffline(true); p = await app(c, url); await finish(p); } finally { await c.close(); if (up) await s.stop(); }
+  },
+  // the signal goes in the middle of the very first download, and it comes back while the app is still open
+  async 'the first download breaks off'(b, size) {
+    let good = false; const s = await serve((f, body) => { if (!good && /tesseract-core.*\.wasm$/.test(f)) throw new Error('no signal'); return body; }), url = s.url, c = await b.newContext(size); let up = true; const times = f => s.asked.filter(x => x.endsWith(f)).length;
+    try {
+      let p = await app(c, url); for (let i = 0; i < 200 && !s.asked.some(x => x.endsWith('.wasm')); i++) await wait(50);
+      await p.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !r || !r.installing && !r.waiting && !r.active; });
+      must(!await p.evaluate(() => RC.app.ready) && !/no signal/.test(await p.locator('.version').innerText()), 'it says it’s ready, and it isn’t');
+      await p.locator('.big').waitFor(); await c.setOffline(true); await wait(200); good = true; await c.setOffline(false);
+      await ready(p); must(/no signal/.test(await p.locator('.version').innerText()), 'it doesn’t say it’s ready'); must(times('worker.min.js') === 1 && times('.wasm') === 2, `it fetched again what it had: ${times('worker.min.js')} and ${times('.wasm')}`);
+      await start(p); await p.close(); await s.stop(); up = false; await c.setOffline(true); p = await app(c, url); await finish(p);
+    } finally { await c.close(); if (up) await s.stop(); }
   }
 };
 

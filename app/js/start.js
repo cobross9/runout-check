@@ -58,19 +58,35 @@
   if (view) { view.addEventListener('resize', fit); view.addEventListener('scroll', fit); }
 
   // ---- open
-  const keepUp = async () => {
+  const keepUp = () => {
     if (!('serviceWorker' in navigator)) return;
-    const ok = () => { if (!A.ready) { A.ready = true; A.draw(); } };
-    try {
-      const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), had = !!reg.active;
-      // a newer version waits here until this page is done loading, then takes over for the next time it's opened
-      const watch = w => { if (!w) return; const look = () => { if (w.state === 'installed' && reg.active) w.postMessage('take over'); if (w.state === 'activated') { ok(); if (had) A.newer = true; } }; look(); w.addEventListener('statechange', look); };
-      if (reg.active) ok();
-      watch(reg.waiting); watch(reg.installing);
-      reg.addEventListener('updatefound', () => watch(reg.installing));
-      let last = Date.now();
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 36e5) { last = Date.now(); reg.update().catch(() => {}); } });
-    } catch (e) { /* no signal the first time, or the browser won't: the version line keeps saying just the version */ }
+    let reg = null, last = Date.now(), going = false, timer = 0, pause = 15e3;
+    const ok = () => { clearTimeout(timer); if (!A.ready) { A.ready = true; A.draw(); } };
+    // a download that broke off goes on when there's signal again, when the app comes back to the front, or after a while
+    const later = () => { last = 0; clearTimeout(timer); if (!A.ready) { timer = setTimeout(go, pause); pause = Math.min(pause * 2, 3e5); } };
+    const watch = (w, had) => {
+      if (!w) return;
+      const look = () => {
+        // a newer version waits until this page is done loading, then takes over for the next time it's opened
+        if (w.state === 'installed' && reg.active) w.postMessage('take over');
+        if (w.state === 'activated') { ok(); if (had) A.newer = true; }
+        if (w.state === 'redundant') later();
+      };
+      look(); w.addEventListener('statechange', look);
+    };
+    const go = async () => {
+      if (going || A.ready) return; going = true;
+      try {
+        const was = reg; reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); const had = !!reg.active;
+        if (had) ok();
+        watch(reg.waiting, had); watch(reg.installing, had);
+        if (reg !== was) reg.addEventListener('updatefound', () => watch(reg.installing, had || A.ready));
+      } catch (e) { later(); /* no signal, or the browser won't: the version line keeps saying just the version */ }
+      going = false;
+    };
+    const back = () => { if (document.hidden) return; if (!A.ready) go(); else if (Date.now() - last > 36e5) { last = Date.now(); reg.update().catch(() => {}); } };
+    addEventListener('online', back); document.addEventListener('visibilitychange', back);
+    go();
   };
   const take = x => { if (!x || !x.call) return ''; A.call = x.call; A.now = { ...A.blank(), ...(x.now || {}) }; return x.place || ''; };
   const open = async () => {

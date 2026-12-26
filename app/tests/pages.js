@@ -2,17 +2,40 @@
 // screen, squeezed to a sliver, too small to tap (44 by 44), or a tap that leads nowhere. For Claude's checks only; no part of the app. Needs Playwright.
 //   node app/tests/pages.js [phone|ipad|ipadtouch|small|tall|sideways|standing|half|typing|ipadtyping]     the sizes to look at; none = phone and iPad
 //   PICTURES=<folder outside the repo> node app/tests/pages.js   also keeps a picture of every page
+//   JUST='photo|plate' node app/tests/pages.js   only the pages with that in their name, to look at a few again quickly
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), { serve } = require('./serve');
 const SIZES = { phone: [384, 638, true], ipad: [1376, 893], ipadtouch: [1376, 893, true], small: [360, 560, true], tall: [430, 780, true], sideways: [832, 304, true], standing: [1032, 1237], half: [688, 893],
   // with the on-screen keyboard up. Android makes the page itself shorter; on an iPad the app does (js/start.js, fit).
   typing: [384, 338, true], ipadtyping: [1376, 893] }, TYPING = { typing: 338, ipadtyping: 470 };
-const KEEP = process.env.PICTURES;
+const KEEP = process.env.PICTURES, JUST = process.env.JUST ? new RegExp(process.env.JUST) : null;
 
 // ---- made-up calls. Each page is an address, with what's on the screen while it's open.
 const AC = { kind: 'ac', model: 'EL16XC1-048-230A04', serial: '5818C01234', rla: '20', lra: '110' }, HP = { kind: 'hp', model: 'EL16XP1-048-230A04', serial: '', rla: '20', lra: '110' }, FU = { kind: 'furnace', model: 'ML180UH090P48C', serial: '' }, AH = { kind: 'ah', model: 'CBA25UHV-048', serial: '' }, COIL = { kind: 'coil', model: 'CX35-48C-6F', serial: '' };
 const FULL = { units: { out: AC, in: FU, coil: COIL }, did: { cap: 1, cool: 1, comp: 1, split: 1, air: 1 }, v: { capRated: '45', capMeasured: '41.5', suction: '118', head: '332', suctionLine: '51', liquidLine: '92', outdoor: '85', meter: 'txv', amps: '16', startAmps: '104', returnAir: '77', wetBulb: '65', supplyAir: '58', supplyWet: '55', supply: '.38', ret: '.42', filter: '.15' } };
 const marks = (...list) => Object.fromEntries(list.map(p => [p, 'Needs attention']));
 const LONG = { name: 'Alexandria Montgomery-Featherstonehaugh', addr: '12345 North Sampleville Boulevard, Building 4, Unit 210', why: 'Upstairs never gets cool after 3 pm and the fan is loud' };
+
+// runs once inside the page: made-up photos and made-up readings of a plate, so every page about them can be opened without a camera and
+// without reading anything. What the reader and the camera really do is in scan.js, and what's kept of a photo in photos.js
+const pretend = () => {
+  const A = RC.app, T = RC.photos, R = RC.reader, draw = (w, h, text) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#7d868c'; x.fillRect(0, 0, w, h); x.fillStyle = '#e9ecee'; x.fillRect(w * .1, h * .2, w * .8, h * .6); x.fillStyle = '#111'; x.font = '600 ' + Math.round(h / 12) + 'px Lexend'; (text || ['MADE UP']).forEach((t, i) => x.fillText(t, w * .16, h * (.36 + i * .14))); return c; };
+  const pair = (w = 1600, h = 1200) => { const c = draw(w, h); return { big: T.copy(c, 1600, .6), small: T.copy(c, 400, .6) }; }, saw = (v, o) => ({ v, known: true, alts: [], sug: [], ...o });
+  // a photo on the call, of something; the technician's own one of a new part
+  const put = async (...a) => { const id = await T.put(...a); A.draw(); return id; };
+  window.snap = (of, s = 0, w, h) => put(pair(w, h), { s, of }); window.mine = name => put(pair(), { own: name });
+  // a photo of a plate, held upright or on its side, and what comes of it: a reading, 'never' (still reading), 'none', or what went wrong
+  const read = R.read, open = R.open, close = R.close, pick = A.pick;
+  window.plate = async (key, rep, tall) => {
+    const src = draw(tall ? 1200 : 1600, tall ? 1600 : 1200, ['MODEL NO.  ML14XC1-036-230A02', 'SERIAL NO.  5819C04512', 'RLA 16.7   LRA 79']); A.pick = (o, then) => then(['photo']); R.open = async () => { if (rep === 'photo') throw { code: 'photo' }; return src; };
+    R.read = async () => { if (rep === 'never') return new Promise(() => {}); if (rep === 'load' || rep === 'broken') throw { code: rep }; if (rep === 'none') return { near: {}, words: {}, from: { src } }; return { near: {}, words: { hits: {} }, from: { src }, ...rep }; };
+    R.close = () => ({ canvas: draw(1200, 1000, ['MODEL NO.  ML14XC1-036', 'SERIAL NO.  5819C04512']), ar: 1.2, need: [.1, .2, .8, .6], rings: [[.1, .25, .7, .12], [.1, .39, .7, .12]] });
+    RC.acts.fromPhoto(key); for (let i = 0; i < 200; i++) { await new Promise(ok => setTimeout(ok, 5)); const s = document.querySelector(rep === 'never' ? '.sweep' : '.saids, .p-read .rows, .box, .p-read .foot [data-act^=typeIt]'); if (s) break; } Object.assign(R, { read, open, close }); A.pick = pick;
+  };
+  window.saw = saw; window.RIGHT = { model: saw('ML14XC1-036-230A02'), serial: saw('5819C04512'), rla: saw('16.7'), lra: saw('79'), refr: saw('R-410A') };
+  // the camera without a camera: only what its page shows
+  RC.camera.start = () => {};
+  window.cam = o => { Object.assign(RC.camera.at, { on: false, why: '', says: '', canLight: false, light: false, taking: false }, o); A.draw(); };
+};
 
 // runs inside the page: hands back what's wrong with what's on the screen
 const look = () => {
@@ -49,7 +72,8 @@ const look = () => {
       const b = { left: 0, right: W, top: 0, bottom: H }; for (let e = el; (e = e.parentElement.closest('.words, .card-in, .wide-table, .compare, .things, .foot, .top, .picture')); ) { const q = e.getBoundingClientRect(); b.left = Math.max(b.left, q.left); b.right = Math.min(b.right, q.right); b.top = Math.max(b.top, q.top); b.bottom = Math.min(b.bottom, q.bottom); }
       if (!el.closest('.wide-table') && (r.left < b.left - 1 || r.right > b.right + 1)) { if (!el.closest('.fact')) bad.push(`"${n.nodeValue.trim().slice(0, 40)}" runs past its edge`); }
       if (r.top < b.top - 1 || r.bottom > b.bottom + 1) continue; // scrolled away for now
-      seen.push({ n, r, t: n.nodeValue.trim().slice(0, 30) });
+      const own = /hidden|clip/.test(st.overflowX) ? el.getBoundingClientRect().right : W; // shortened with …, so it ends where its box does
+      seen.push({ n, r: { left: r.left, right: Math.min(r.right, own), top: r.top, bottom: r.bottom }, t: n.nodeValue.trim().slice(0, 30) });
     }
     if (/hidden|clip/.test(st.overflowX) && el.scrollWidth > el.clientWidth + 1 && !el.closest('.fact')) bad.push(`"${n.nodeValue.trim().slice(0, 40)}" is cut off`);
   }
@@ -85,16 +109,18 @@ const type = high => {
     const [width, height, isMobile] = SIZES[size], log = [], long = []; let pages = 0;
     const c = await b.newContext({ viewport: { width, height }, screen: isMobile && width > height ? { width: height + 60, height: width } : { width, height: height + 60 }, isMobile: !!isMobile, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage(), errors = [];
     p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await p.goto(s.url + 'app/'); await p.waitForSelector('.page'); await p.evaluate(() => document.fonts.ready); await p.evaluate(`window.look = ${look}; window.typeIn = ${type}`);
+    await p.goto(s.url + 'app/'); await p.waitForSelector('.page'); await p.evaluate(() => document.fonts.ready); await p.evaluate(`window.look = ${look}; window.typeIn = ${type}; (${pretend})()`);
     // puts a call on the screen and opens an address, then maybe does one more thing (then runs in the page)
     const page = async (name, sys, go, o = {}, then = '') => {
+      if (JUST && !JUST.test(name)) return;
       const got = await p.evaluate(async ([sys, go, o, then, high]) => {
         const A = RC.app; A.now = A.blank(); A.trouble = '';
         if (sys) { A.call = Object.assign(RC.call.fresh(), { name: 'Test Customer', addr: '123 Sample St', why: 'No cooling', sys: sys.map(x => Object.assign(RC.call.system(), JSON.parse(JSON.stringify(x)))) }, o); if (!sys.length) A.call.sys = [RC.call.system()]; A.change(() => {}, true); }
         if (o.trouble) A.trouble = o.trouble;
-        if (RC.nav.here() !== go) RC.nav.swap(go); else A.draw();
+        // always from another page, so nothing of the time before is left on it
+        if (RC.nav.here() === go) RC.nav.swap(go === '#/call' ? '#/customer' : '#/call'); RC.nav.swap(go);
         if (then) { await (0, eval)(`(async () => { const A = RC.app, D = RC.acts; ${then} })()`); }
-        await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        await Promise.all([...document.images].map(i => i.decode().catch(() => {}))); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
         if (high) { const t = typeIn(high); return { bad: t.bad, fields: t.fields, scrolls: 0, at: RC.nav.here() }; }
         return { ...look(), at: RC.nav.here() };
       }, [sys, go, o, then, TYPING[size]]);
@@ -122,6 +148,26 @@ const type = high => {
     }
     await page('plate, not known', [{ units: { out: { kind: 'ac', model: 'ZZ9948A1', serial: '', rla: '', lra: '' } } }], '#/plate/1.out');
     await page('readings', [FULL], '#/readings/1'); await page('marked', [FULL], '#/marked/1');
+    // ---- scanning a plate, what it read, and what can go wrong
+    const NEAR = `{ near: { model: saw('4ATB5O36A1OOOAA', { known: false, sug: ['4A7B5O36A1OOOAA', '4ATB5036A1000AA'].map(v => ({ v })), alts: [{ v: '4AT85O36A1OOOAA' }] }) }, serial: saw('5919C12345') }`, FIX = `{ ...RIGHT, model: saw('ML180UH090P48C', { alts: [{ v: 'ML180UH09OP48C' }, { v: 'ML18OUH090P48C' }] }), serial: saw('5918E0/7733') }`, ODD = `{ near: { model: saw('HX4827KT', { known: false }) }, serial: saw('2105123456'), rla: saw('17.9'), lra: saw('96') }`;
+    for (const [k, u] of [['out', {}], ['in', {}], ['any', {}]]) await page('scan ' + k, [{ units: u }], '#/scan/1.' + k, {}, `cam({ on: true });`); await page('scan, starting', [{ units: {} }], '#/scan/1.out', {}, `cam({});`);
+    await page('scan, light and a hint', [FULL, { units: {} }], '#/scan/2.coil', {}, `cam({ on: true, canLight: true, says: 'Reading the photo' });`); for (const why of ['denied', 'nocam', 'none', 'busy']) await page('scan, ' + why, [{ units: {} }], '#/scan/1.out', {}, `cam({ why: '${why}' });`); await p.evaluate(() => cam({}));
+    for (const tall of [0, 1]) { const t = tall ? ', upright' : ''; await page('reading a plate' + t, [{ units: {} }], '#/unit/1.out', {}, `await plate('1.out', 'never', ${tall});`); await page('no plate, the box' + t, [{ units: {} }], '#/unit/1.out', {}, `await plate('1.out', 'none', ${tall});`); await page('the box, once more' + t, [{ units: {} }], '#/unit/1.out', {}, `await plate('1.out', 'none', ${tall}); const was = RC.reader.read; RC.reader.read = async () => ({ near: {} }); D.readBox(); await new Promise(ok => setTimeout(ok, 120)); RC.reader.read = was;`); }
+    for (const bad of ['photo', 'load', 'broken']) await page('reading, ' + bad, [{ units: {} }], '#/unit/1.out', {}, `await plate('1.out', '${bad}');`);
+    await page('what it read', [{ units: {} }], '#/unit/1.out', {}, `await plate('1.out', RIGHT);`); await page('what it read, a furnace', [{ units: { in: AH } }, { units: {} }], '#/unit/1.in', {}, `await plate('1.in', { model: saw('ML180UH090P48C'), serial: saw('5918E07733') });`); await page('what it read, not known', [{ units: {} }], '#/unit/1.out', {}, `await plate('1.out', ${ODD}); D.right('model');`); await page('what it read, from the call', [{ units: {} }], '#/call', {}, `await plate('1.any', ${ODD}); D.right('model');`);
+    await page('what it read, a coil for an air handler', [{ units: { in: AH } }], '#/unit/1.in', {}, `await plate('1.in', { model: saw('CX35-36B'), serial: saw('6019D05678') });`); await page('what it read, no model', [{ units: {} }], '#/unit/1.out', {}, `await plate('1.out', { serial: saw('5819C04512') });`);
+    await page('a near miss', [{ units: {} }], '#/unit/1.in', {}, `await plate('1.in', ${NEAR});`); await page('a near miss, the serial', [{ units: {} }], '#/unit/1.out', {}, `await plate('1.out', { model: RIGHT.model, near: { serial: saw('58I9CO45I2', { sug: [{ v: '5819C04512' }], alts: [{ v: '5819CO4512' }] }) } });`);
+    await page('fix what it read', [{ units: {} }], '#/unit/1.out', {}, `await plate('1.out', RIGHT); D.fixIt('model');`); await page('fix it, with the other ways', [{ units: {} }], '#/unit/1.in', {}, `await plate('1.in', ${FIX}); D.fixIt('serial');`); await page('fix it, not known, from the call', [{ units: {} }], '#/call', {}, `await plate('1.any', ${ODD}); D.right('model'); D.fixIt('');`);
+    for (const [k, u, rep] of [['out', AC, 'RIGHT'], ['in', FU, `{ model: saw('ML196UH110XE60C'), serial: saw('5918E07733') }`]]) await page('the same unit, ' + k, [{ units: { [k]: u } }], '#/unit/1.' + k, {}, `await plate('1.${k}', ${rep}); D.fixIt('model'); RC.inputs.plate('${k === 'out' ? 'ML14XC1-047-230A02' : 'ML196UH110XE48C'}', 'model'); D.useRead();`);
+    // ---- photos
+    await page('photos, none', [{ units: { out: AC } }], '#/photos'); await page('photos, problems', [{ ...FULL, marks: marks('Compressor') }], '#/photos'); await page('photos, problems on two systems', [{ ...FULL, marks: marks('Compressor', 'Contactor', 'Filter') }, { ...FULL, marks: marks('Igniter') }], '#/photos', {}, `await snap('Run capacitor'); await snap('Igniter', 1);`);
+    await page('photos, five', [{ units: { out: AC } }], '#/photos', {}, `for (const of of ['unit:out', 'Attic', 'Filter', '', 'Something else']) await snap(of);`); await page('photos, twenty, two systems', [{ units: { out: AC }, marks: marks('Contactor') }, { units: { out: AC } }], '#/photos', {}, `for (let i = 0; i < 20; i++) await snap('Attic', i % 2, i % 3 ? 1600 : 1200, i % 3 ? 1200 : 1600);`); await page('photos, on the call', [FULL], '#/call', {}, `for (let i = 0; i < 12; i++) await snap('Attic');`);
+    await page('one photo', [{ units: { out: AC } }], '#/photos', {}, `const id = await snap(''); await snap('Attic'); RC.nav.go('#/photo/' + id);`); await page('one photo, a lot to pick, two systems', [FULL, { ...FULL, marks: marks('Compressor', 'Contactor', 'Filter', 'Igniter', 'Drain') }], '#/photos', {}, `const id = await snap('Igniter', 1, 1200, 1600); RC.nav.go('#/photo/' + id);`);
+    await page('a problem with its photo', [FULL], '#/about/1.cap', {}, `await snap('Run capacitor');`); await page('a problem with an upright photo', [FULL], '#/about/1.cap', {}, `await snap('Run capacitor', 0, 1200, 1600);`); await page('a compressor with a photo of the meter', [{ ...FULL, marks: { Compressor: 'It struggles to start' } }], '#/about/1.compressor', {}, `await snap('amps');`); await page('found, with photos', [{ ...FULL, marks: marks('Contactor') }], '#/found', {}, `await snap('Run capacitor'); await snap('Contactor', 0, 1200, 1600);`);
+    await page('the customer, theirs and a new one', [FULL], '#/show/1.cap', {}, `await snap('Run capacitor');`); await page('the customer, your reading', [{ ...FULL, marks: { Compressor: 'It struggles to start' } }], '#/show/1.compressor', {}, `await snap('amps');`); await page('the customer, a capacitor reading', [FULL], '#/show/1.cap', {}, `await snap('cap', 0, 1200, 1600); await snap('Run capacitor'); ${`for (const o of A.call.os) for (const l of o.it) l.p = '1285'; A.draw();`}`); await page('the customer, the new one after the reading', [FULL], '#/show/1.cap', {}, `await snap('cap'); await snap('Run capacitor'); D.face('new');`);
+    const line = n => `const o = A.call.os.find(x => x.it.some(l => l.n === '${n}')), i = o.it.findIndex(l => l.n === '${n}');`; await page('a line with your photos', [FULL], '#/options', {}, `await snap('Run capacitor'); await mine('New capacitor'); ${line('New capacitor')} RC.nav.go('#/line/' + o.id + '/' + i);`); await page('options with your own photo', [FULL], '#/options', {}, `await mine('New capacitor');`);
+    for (const [t, first] of [['none yet', ''], ['all three', `await snap('cap'); await snap('Run capacitor', 0, 1200, 1600); await mine('New capacitor');`]]) await page('window, your photos, ' + t, [FULL], '#/options', {}, `${first} ${line('New capacitor')} D.yourPhotos(o.id, i);`); await page('window, your photos, a line of its own', [FULL], '#/options/edit', {}, `D.add(); const add = document.querySelector('.adds button[data-act^="addLine"][data-act$="Surge protector"]'); D.addLine(...add.dataset.act.split(':').slice(1)); ${line('Surge protector')} D.yourPhotos(o.id, i);`);
+    await p.evaluate(() => { RC.app.learned.pics = {}; });
     // ---- checking
     await page('what are you checking', [{ units: { out: HP } }], '#/check/1'); await page('what are you checking, six systems', [FULL, FULL, FULL, FULL, FULL, FULL], '#/check/2'); await page('which motor', [FULL], '#/check/1/cap');
     const asks = await p.evaluate(() => Object.keys(RC.checks.LIST).flatMap(id => { const s = { ...RC.call.system(), units: { out: { kind: 'hp', model: '' } } }, all = Object.keys(RC.checks.FIELDS); const f = new Set(); for (let i = 0; i < 40; i++) { s.v = {}; for (const k of all) if (Math.random() < .5) s.v[k] = RC.checks.FIELDS[k].choices ? RC.checks.FIELDS[k].choices[0][0] : '60'; RC.checks.flow(s, id).forEach(x => f.add(x)); } return [...f].map(x => [id, x, RC.checks.isHP(s) ? 1 : 0]); }));
@@ -165,7 +211,10 @@ const type = high => {
     await page('window, pressure chart', [FULL], '#/check/1', {}, `D.pt(1); D.ptRef('454');`); await page('window, say them', [FULL], '#/ask/1.cool/suction', {}, `D.sayAll(); RC.inputs.sayAll('suction 120 head 335 outdoor 90 suction line 52 liquid line 93 return 78 wet bulb 66');`); await page('window, say them, empty', [FULL], '#/ask/1.air/supply', {}, 'D.sayAll();');
     await page('the next house', [], '#/next', none, 'A.now.learnt = 3; A.learned.price["New capacitor"] = "285"; A.draw();');
     await page('window, what it learned', [], '#/next', none, `Object.assign(A.learned, { words: { weakcap: { name: 'Capacitor is tired', reads: 'x' } }, rec: { weakcap: 'New capacitor' }, last: { 'first:airflow': { id: 'dirtycoil' } }, own: { weakcap: ['A new capacitor and a new contactor'] }, price: { 'New capacitor': '285' } }); D.learned();`);
-    await page('out of room', [FULL], '#/full', { trouble: 'full' });
+    await page('window, what it learned, with lessons and a photo', [], '#/next', none, `await mine('New capacitor'); RC.lessons.at.n = 12; D.learned(); D.cutLessons();`); await page('window, what it learned, delete the lessons', [], '#/next', none, `A.learned.pics = {}; RC.lessons.at.n = 12; D.learned(); D.cutLessons(); document.querySelector('.card-in').scrollTop = 1e4;`); await page('window, what it learned, one lesson', [], '#/next', none, `A.learned.pics = {}; for (const k of ['words', 'rec', 'last', 'own', 'price']) A.learned[k] = {}; RC.lessons.at.n = 1; D.learned(); RC.lessons.at.says = 'Saved to this device’s Downloads as runout-lessons-2026-07-04-1.json'; A.draw();`); await p.evaluate(() => { RC.lessons.at.n = 0; });
+    await page('out of room', [FULL], '#/full', { trouble: 'full' }); const refuse = n => `const put = RC.photos.put; RC.photos.put = async () => { throw Object.assign(new Error('x'), { name: 'QuotaExceededError' }); }; const two = RC.photos.two; RC.photos.two = async f => { if (f === 'bad') throw { code: 'photo' }; return {}; }; const pick = A.pick; A.pick = (o, then) => then(${n}); D.fromPhotos(); await new Promise(ok => setTimeout(ok, 60)); Object.assign(RC.photos, { put, two }); A.pick = pick;`;
+    await page('out of room, a photo', [FULL], '#/photos', {}, refuse(`['a']`)); await page('out of room, photos', [FULL], '#/photos', {}, refuse(`['a', 'b', 'c']`)); await page('a picture that won’t open', [FULL], '#/photos', {}, refuse(`['bad']`)); await page('some pictures that won’t open', [FULL], '#/photos', {}, refuse(`['bad', 'a', 'bad']`)); await page('no picture that opens', [FULL], '#/photos', {}, refuse(`['bad', 'bad', 'bad']`));
+    await page('adding photos', [FULL], '#/photos', {}, `const two = RC.photos.two; RC.photos.two = () => new Promise(() => {}); const pick = A.pick; A.pick = (o, then) => then(['a', 'b', 'c']); D.fromPhotos(); D.needPhoto(0); await new Promise(ok => setTimeout(ok, 40)); RC.photos.two = two; A.pick = pick;`);
     if (errors.length) { failed++; log.push('  errors: ' + [...new Set(errors)].slice(0, 5).join(' | ')); }
     await c.close();
     console.log(`${size}, ${width} by ${height}: ${pages} pages, ${log.length ? log.length + ' with something wrong' : 'nothing wrong'}`); if (log.length) console.log(log.join('\n'));

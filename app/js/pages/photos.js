@@ -24,11 +24,13 @@
       if (worse || held.length || bad) A.now.sheet = null;
       if (worse) A.stuck(worse);
       else if (held.length) stop('photo-' + (held[0].e.name === 'QuotaExceededError' ? 'full' : 'other'));
-      else if (bad) { says = files.length === 1 ? 'I couldn’t open that picture' : `I couldn’t open ${bad} of the ${files.length} pictures`; stop('picture'); }
+      else if (bad) { says = files.length === 1 ? 'I couldn’t open that picture' : bad === files.length ? 'I couldn’t open those pictures' : `I couldn’t open ${bad} of the ${files.length} pictures`; stop('picture'); }
       else A.draw();
       return bad || held.length || worse ? [] : ids;
     });
   };
+  // a call isn't put away, and another one isn't put in its place, before its photos are in. adds: what to say meanwhile
+  A.photosIn = () => turn; A.adds = () => !left ? '' : left === 1 ? 'Adding your photo' : `Adding ${left} photos`;
   const stop = why => { A.trouble = why; if (RC.nav.here() === '#/full') A.draw(); else RC.nav.go('#/full'); };
   A.unsaved = {
     count: () => held.length, says: () => says,
@@ -56,7 +58,7 @@
     const way = (t, icon, act) => U.btn('', { act }, U.icon(icon) + `<span>${t}</span>`);
     return {
       name: 'photos', title: 'Photos', step: 0, back: '#/call', picture: U.one(big ? '@' + big.id : 'outdoor-unit'),
-      words: (left ? U.kicker(left === 1 ? 'Adding your photo' : `Adding ${left} photos`) : '') + U.h('Photos') + (rows.length ? `<div class="needs">${rows.map(row).join('')}</div>` : '')
+      words: (left ? U.kicker(A.adds()) : '') + U.h('Photos') + (rows.length ? `<div class="needs">${rows.map(row).join('')}</div>` : '')
         + `<div class="ways">${way('Take photos', 'camera', 'takePhotos')}${way('From my photos', 'picture', 'fromPhotos')}</div>` + (rest.length ? `<div class="shots">${rest.map(thumb).join('')}</div>` : ''),
       foot: U.big('Looks right', { act: 'toCall' })
     };
