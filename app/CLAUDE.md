@@ -71,6 +71,25 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 - A check first shows the picture of the part it's about.
 - The owner's real plates and photos are never in the repo or in a test. The tests draw made-up ones.
 
+## Screenshots
+
+- **The customer.** From a screenshot, with Paste it beside it (on the iPad: take the screenshot, tap Copy, paste it). The live app's own reader and rules (`src/call`) read the name, the address and what the call is about.
+- What the call is about picks one of the quick choices when it clearly fits. If not, it's Something else, in the screen's own words. When a line is wrong or missing, another line gets picked or it's typed.
+- Nothing goes in until Use it, and that picture is never kept.
+- **Readings.** Add a screenshot or photo is on What are you checking?, and Photo or screenshot on the numbers a picture can give. On the phone these open the pictures, not the camera, because the screenshot is already there. Several can be picked at once, and they come up one after the other.
+- It reads three Fieldpiece screens: Capacitor Under Load (the start winding's amps, the volts across it, the rated size, the variation, and the measured size beside CALC), Refrigerant Side with suction on the left and liquid on the right (pressure, temperature, saturation, superheat, subcooling), and the air with return on the left and supply on the right (dry bulb, wet bulb, Delta T).
+- A box with dashes, LINK TOOL or SELECT has no number. Leave it out.
+- The screen does its own math (superheat, subcooling, Delta T, variation). When its numbers don't fit together, the page says Check these against your picture.
+- The refrigerant is read off the second screen as well. When the call has none, it's used. When the call has a different one, the page says so.
+- It shows what a number replaces, like "was 118". Nothing goes in until Use it. After that, only what's still missing is asked.
+- A capacitor asks which motor when it can't tell.
+- Supply air warmer than the return means the heat is on. With a gas furnace those two go in as the temperature rise, not the temperature split.
+- With a heat pump on the call it asks once whether it's cooling or heating before the pressures go in, unless it was started from one of those checks.
+- The capacitor's picture stays with the reading, for the customer. The other screenshots aren't kept.
+- When it can't read a picture, it says so plainly, and the number gets typed with the picture still showing. For a capacitor or the starting amps that picture stays too.
+- All of it works with no signal.
+- The owner's real screenshots are never in the repo or in a test. The tests draw made-up ones with the same layout, other numbers and no logo.
+
 ## Rules that don't change
 
 - The repo is public. Manuals and PDFs, customer details, photos, serials, lessons and secrets never go in it. Made-up data only in tests and pictures.
@@ -122,7 +141,7 @@ Each one is something to try on the phone and the iPad. A button or row appears 
 
 1. **A whole call, typed.** Every check with the keys or the keyboard's microphone, Found to options to finish, saving, no signal, putting a call back. Done, Version 1.
 2. **Plates and photos.** Done, Version 2.
-3. **Screenshots**, the customer's and the Fieldpiece ones.
+3. **Screenshots**, the customer's and the Fieldpiece ones. Done, Version 3.
 4. **Phone to iPad.**
 
 After each step: push `new-app`, stop, and give a short report in plain words: what works, what doesn't yet, pictures at both sizes, and what to try on each device.
@@ -141,7 +160,7 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 
 - Step 1 is published as Version 1 (411958e, 26 December 2026).
 - Step 2 is published as Version 2 (b5275e5, 26 December 2026).
-- Step 3 is being built on `new-app`. Not published.
+- Step 3 is built as Version 3 on `new-app`. Not published. The owner's real screenshots get tried first.
 - Step 4 isn't started, and nothing on a page hints at it. Until step 4 brings "Open the call from my phone", the iPad's yellow button on an empty call is Scan a plate too.
 
 ## How it's put together
@@ -153,6 +172,8 @@ Plain files, loaded in order by `index.html`. Every script starts `(RC => {` and
 - `js/checks.js`: the checks and their questions, in order, and which ones are asked only when they'd change the answer.
 - `js/plate.js`: what a model number says (uses the live `js/nomen.js`). `js/hear.js`: numbers said or pasted.
 - `js/reader.js`: the live app's `js/label.js`, not changed. This file tells it which models there are, starts its engine from this app's own copies, and works out where the lines are that it read, for the rings. `js/models.js`: the model numbers from the live `js/specs.js` and nothing else of it. `js/camera.js`: the live scan, with the live app's own limits. `js/pages/plate.js`: the unit's page, scanning, what it read, fixing it, typing it. What was read is in `A.now.plate` until Use it. The photo of the plate is only in memory.
+- `js/rules/job.js`: what a screenshot of a call says, the live app's rules for it (`src/call`). `js/pages/customer.js`: The customer, typed, from a screenshot (`#/screenshot`) or pasted. What was read is in `A.now.shot` until Use it, and only what's in the boxes is saved: never the picture or the rest of its words. It learns only where a line stands (`A.learned.places`), never what it said.
+- `js/shot.js`: reads the three meter screens by the shapes of their names and digits, without the reader's engine. Only the refrigerant's name takes the engine (`RC.shot.which`). `js/pages/picture.js`: the pictures that were picked (`#/picture/…`), what goes in from each, and the one that stays beside a number while it's typed. They're in memory only.
 - `js/photos.js`: the smaller copies, where they're kept, and which photo goes with what. `js/pages/photos.js`: their pages. `js/lessons.js`: what was fixed on a plate. `js/send.js`: a file out of the app, through the share menu or to Downloads.
 - `js/call.js`: a call, its problems, its options, and what's learned when it's finished. `js/store.js`: saving. `js/nav.js`: addresses and Back. `js/ui.js`: drawing. `js/pics.js`: which picture. `js/app.js`: what every page shares. `js/start.js`: opening, taps, typing, the offline copy.
 - `js/pages/`: a page is a function in `RC.pages`, named by the first part of its address (`#/about/1.cap` is `RC.pages.about('1.cap')`). A tap is `data-go` (an address) or `data-act` (a function in `RC.acts`), typing is `data-in` (`RC.inputs`), a small window is in `RC.windows`.
@@ -166,19 +187,21 @@ Plain files, loaded in order by `index.html`. Every script starts `(RC => {` and
 
 ## The checks
 
-They need Node and Playwright, which Claude's cloud computer has and the owner's laptop doesn't. They're no part of the app. Run each from the repo's folder; most take under half a minute, and several can run at the same time.
+They need Node and Playwright, which Claude's cloud computer has and the owner's laptop doesn't. They're no part of the app. Run each from the repo's folder; most take under a minute, and several can run at the same time.
 
 - `node app/tests/files.js`: version, offline list, saved names, no outside address, nothing that must not be in here, nothing changed outside `app/`.
 - `node app/tests/same-answers.js 6000 11`: random readings on all five refrigerants, capacitors, gas and static against v205's own code. Use another last number each time.
 - `node app/tests/plates.js` and `node app/tests/say.js`: model numbers and spoken readings against the live app, that the plate reader is told the same as there, and that `js/models.js` holds model numbers and nothing else.
 - `node app/tests/calls.js`: whole calls tapped through at both sizes. `node app/tests/typing.js`: every field, letter by letter.
-- `node app/tests/scan.js`: made-up plates with a pretend camera and from a photo: right, nearly right, not found, no camera, no signal the first time. `node app/tests/photos.js`: photos, lessons (opened with the laptop's own tool) and a device that runs out of room. Both take part of a name (`'phone, '`, `'near miss'`), and `PICTURES=<folder outside the repo>` keeps pictures of the pages on the way.
+- `node app/tests/scan.js`: made-up plates with a pretend camera and from a photo: right, nearly right, not found, no camera, no signal the first time. `node app/tests/photos.js`: photos, lessons (opened with the laptop's own tool) and a device that runs out of room. Both take part of a name (`'phone, '`, `'near miss'`; all of `scan.js` takes 2 minutes, so run its two sizes side by side), and `PICTURES=<folder outside the repo>` keeps pictures of the pages on the way.
 - `node app/tests/volts.js`: a line with volts is never read as a serial, and a serial beside one still is.
-- `node app/tests/pages.js phone ipad`: opens close to 600 pages at each size and says what's cut off, covered, squeezed or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. `PICTURES=` works here too, and `JUST='photo|plate'` opens only the pages with that in their name.
-- `node app/tests/saving.js`: tries to lose a call. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later, and a first download that breaks off. `node app/tests/monkey.js 3000 1`: taps at random, with a pretend camera and made-up photos.
+- `node app/tests/job.js`: what a screenshot of a call says, against v205's own code. `node app/tests/customer.js`: From a screenshot and Paste it, tapped through at both sizes.
+- `node app/tests/meter.js 5 1`: made-up meter screens with random numbers, at 1080 and 1440 across and made smaller, with empty boxes and with math that doesn't fit. Use another last number each time. `node app/tests/refrigerant.js`: the refrigerant's name in eight styles and several places. `node app/tests/picture.js`: readings from pictures, tapped through at both sizes. It takes part of a name, and `PICTURES=`.
+- `node app/tests/pages.js phone ipad`: opens close to 750 pages at each size and says what's cut off, covered, squeezed or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. `PICTURES=` works here too, and `JUST='photo|plate'` opens only the pages with that in their name.
+- `node app/tests/saving.js`: tries to lose a call, and opens what every published version saved. After a publish, add that version and its commit there. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later, and a first download that breaks off. It reads a plate and both kinds of screenshot that way too. `node app/tests/monkey.js 3000 1`: taps at random, with a pretend camera, made-up photos and made-up screenshots.
 - `node app/tests/ask.js cool suction=118 head=332 outdoor=85`: asks the rules one thing.
-- Made-up plates are drawn by `drawn.js`, photos by `shots.js`, and what the pretend camera sees by `film.js`. `tap.js` and `serve.js` are shared by the rest.
-- There's no Safari here. Everything was checked in Chrome's engine at the iPad's size, so what's special to an iPad needs a look on the real one: its keyboard, the microphone, the camera, its photo menu, the home-screen icon, and no signal.
+- Made-up plates are drawn by `drawn.js`, screenshots by `screens.js`, photos by `shots.js`, and what the pretend camera sees by `film.js`. `tap.js` and `serve.js` are shared by the rest.
+- There's no Safari here. Everything was checked in Chrome's engine at the iPad's size, so what's special to an iPad needs a look on the real one: its keyboard, the microphone, the camera, its photo menu, the Paste button it shows at the finger, the home-screen icon, and no signal.
 
 ## Settled while building step 1
 
@@ -211,6 +234,19 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **A plate that isn't read** stops by itself after about 20 seconds and shows the page with the box to drag, from a photo and with the camera. Starting the reader's engine doesn't count. With the camera only the time it's held still or reading counts, so walking up to the unit doesn't use it up, and the box starts where the plate was held. (`RC.reader.limit`)
 - **A line with volts, phase or hertz** is never a serial. The serial stays empty then. (`RC.reader.power`)
 - **The switch** between Your reading and A new one stands at the bottom of the picture, because a meter has its number at the top.
+- **The customer from a screenshot.** Something new shows in its box with "was …" beside the label. A tap on a box brings the likely lines, with the rest behind More lines. The first line that's tapped takes the place of what's in the box, and more taps add to it. A second tap on the box brings the keyboard.
+- **A long reason** is taken whole and only once, also when it goes on in a second line. The live app loses its end, and after a few uses puts the second half in twice. That's a bug over there, and it wasn't touched. The call page shows at most 3 lines of it, The customer all of it.
+- **Paste it** takes a picture or words. What the browser asks first is its own: a Paste button at the finger on the iPad, a question once on Android. When nothing came, the page says what to do.
+- **One capacitor, one motor.** Picked from a motor's own number it's that motor's. Without that, or for a second one in the same go, it asks. A new reading takes out the old measured size, amps and volts together, so they never get mixed.
+- **The measured size** beside CALC is enough by itself. When it isn't on the picture, the amps and the volts go in and the size is worked out from them.
+- **A heat pump** is asked once for each system, and after that it's how it ran last (`run` of a system). From the heating check only the return air of the air screen goes in. With its heat on, the air screen goes in as the temperature split, and that says to read it again with the cooling running, the same as when it's typed.
+- **The temperature rise from a picture** doesn't make the app ask for the gas meter's numbers.
+- **The refrigerant** is looked for up to 6 seconds, and Use it waits for it that long. A different one is only said, and the call keeps its own until it's changed in See the numbers. One without a chart in the app is said by its name.
+- **The rings** stand only around numbers that go in.
+- **Not sure of a digit** means no number: it's left out and asked, never guessed.
+- **A capacitor's picture** is only the part of the screen with its numbers, shown whole. One that was typed from stays as it is.
+- **A photo of a meter** isn't read, only the three screens are. It stands beside the number while it's typed. When the check has all its numbers already, See the numbers opens with the picture beside them.
+- **A full device** still gets the reading in, and the page says only the picture didn't save.
 
 ## Know this before testing on a device
 
@@ -218,8 +254,12 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - On the iPad the home-screen icon has storage of its own. Open it from there once with signal, until the empty call says "Ready with no signal", before trying it without. The plate reader is part of that.
 - A new version downloads while the app is open and shows the next time it's opened.
 
-## What step 3 needs
+## What step 4 needs
 
-- The live app reads a call's screenshot with `RCLabel.lines(picture, { signal })` from the same `js/label.js`, so the engine that's here already does it (`RC.reader.load()` first, because `lines` doesn't go through `RC.reader.read`). What it makes of the lines is in `src/call/01-reading.js`. The picture is never kept.
-- The mockup's `readShot` in `logic.js` reads the Fieldpiece ones without the engine.
-- The design's pages for it: From a screenshot on The customer, Add a screenshot or photo on What are you checking?, and Read from your picture, with what it read ringed and nothing used before Use it. Your reading on Your photos says "Your meter or a screenshot" already, because a screenshot can be picked there like any photo.
+- The design's pages for it: Send at the top right on the phone once there's something to send, Open the call from my phone as the yellow button of the iPad's empty call, and what's in that call before Use it. Decision 4 and `src/job` say the rest: Add what's new, for a call that was sent before.
+- In the live app, `01-names-and-files.js` holds the file's name and what's in it, `03-open.js` reads and checks a file and changes nothing, and `05` and `06` compare three things: what's on this device, the file, and a copy of the last file that came in.
+- The new app's file needs a `kind` of its own, because the live app's `runout-job` files get turned away with a plain message.
+- `js/send.js` is the way out already, with the .txt on Android. Opening one has to take a .json and a .txt.
+- What goes along: the whole call (`js/call.js`, `fresh` and `system`; each system also has `run`), and its photos from `rc2-photos` with what they're of (`of`, listed at the top of `js/photos.js`), their turn and `fit`. What comes in gets checked as carefully as a saved call.
+- Sending has to be marked. A finished call already has `sent` for it (`js/pages/done.js`, always false until then, and `stale` in `js/store.js` looks at it), because on the phone one that was never sent stays until it's sent or deleted (decision 17).
+- Not decided, so ask: whether what was learned on one device (words, prices, own photos) goes along to the other.
