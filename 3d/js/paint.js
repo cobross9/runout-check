@@ -12,7 +12,7 @@ const PLACES = { uDirt: 0, uShine: 1, uLamps: 2, uSure: 3, uSureFar: 4, uSky: 5,
 /* how a step draws. cut: what its own picture cuts out. Partly covered points of the screen make that soft, and the canvas stays solid, or the page behind it would shine through at every rim while something moves */
 const how = o => Object.assign(new THREE.Material(), o), CUT = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const HOW = {
-  solid: how({}), solidCut: how(CUT), place: how({ colorWrite: false }), placeCut: how({ ...CUT, colorWrite: false }), faded: how({ transparent: true }), behind: how({ transparent: true, colorWrite: false }),
+  solid: how({}), solidCut: how(CUT), solidHair: how({ ...CUT, depthWrite: false }), place: how({ colorWrite: false }), placeCut: how({ ...CUT, colorWrite: false }), faded: how({ transparent: true }), behind: how({ transparent: true, colorWrite: false }),
   depth: how({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 4 }),      // straight back only: with a slope in it a label, or a staple, would show together with the sheet under it
   ink: how({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), casts: how({ side: THREE.BackSide }),
 };
@@ -89,14 +89,13 @@ export class Painter {
   thing(q, now) { if (q.thing) { q.sent.set(now); this.gl.uniform4fv(q.thing, now); } }
   /** Only where a row of corners is. */
   plainly(row, way) { const { gl } = this, q = this.plain('depth'); if (!this.use(q, way)) return; const v = this.row(row); gl.bindVertexArray(v.vao); this.thing(q, this.nought ||= new Float32Array(16)); gl.drawElements(gl.TRIANGLES, row.I.length, v.type, 0); this.r.info.update(row.I.length, gl.TRIANGLES, 1); }
-  /** A grid laid many times over, each tile where the list says: s = { t: four numbers a tile, n: how many, news: they are new }. */
-  tiles(grid, s) {
-    const { gl } = this, { P, I } = grid; let g = this.rows.get(grid), v = this.rows.get(s);
-    if (!g) { g = { buffers: [gl.createBuffer(), gl.createBuffer()] }; this.rows.set(grid, g); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, g.buffers[0]); gl.bufferData(gl.ARRAY_BUFFER, P, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.buffers[1]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); }
-    if (!v) { v = { vao: gl.createVertexArray(), buffers: [gl.createBuffer()], room: 0 }; this.rows.set(s, v); gl.bindVertexArray(v.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.buffers[1]); gl.bindBuffer(gl.ARRAY_BUFFER, g.buffers[0]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, v.buffers[0]); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(6, 1); }
-    else gl.bindVertexArray(v.vao);
-    if (s.news || v.room < s.t.length) { s.news = false; gl.bindBuffer(gl.ARRAY_BUFFER, v.buffers[0]); if (v.room < s.t.length) { v.room = s.t.length; gl.bufferData(gl.ARRAY_BUFFER, s.t, gl.DYNAMIC_DRAW); } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.t, 0, 4 * s.n); }
-    gl.drawElementsInstanced(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0, s.n); this.r.info.update(I.length, gl.TRIANGLES, s.n);
+  /** A grid laid many times over, each tile where the list says: s = { t: four numbers a tile, n: how many, news: they are new }. Here so many of them, from that one on. */
+  tiles(grid, s, from, many) {
+    const { gl } = this, { P, I } = grid; let g = this.rows.get(grid), b = this.rows.get(s); if (!b) this.rows.set(s, b = { buffers: [gl.createBuffer()], room: 0 });
+    if (!g) { g = { vao: gl.createVertexArray(), buffers: [gl.createBuffer(), gl.createBuffer()] }; this.rows.set(grid, g); gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.buffers[0]); gl.bufferData(gl.ARRAY_BUFFER, P, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.buffers[1]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); gl.enableVertexAttribArray(6); gl.vertexAttribDivisor(6, 1); }
+    else gl.bindVertexArray(g.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.buffers[0]); if (s.news || b.room < s.t.length) { s.news = false; if (b.room < s.t.length) { b.room = s.t.length; gl.bufferData(gl.ARRAY_BUFFER, s.t, gl.DYNAMIC_DRAW); } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.t, 0, 4 * s.n); }
+    gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 16 * from); gl.drawElementsInstanced(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0, many); this.r.info.update(I.length, gl.TRIANGLES, many);
   }
 
   /**

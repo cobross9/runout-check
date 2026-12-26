@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { HEAD, SHADOW, film } from '../dots.js';
 
-const M = 20;                                                  // a tile has so many squares each way
+const M = 24, LESS = 17, SLACK = 1.15;                         // a tile has so many squares each way, or only so many where they are enough: its points may lie so many times as far apart as asked for (a full one's a little more)
+const SIZES = [[M, M], [M, LESS], [LESS, LESS]];               // the squares across and deep of the three grids there are; the middle one is also laid turned, a quarter round
 const ROOT = 20, LEAF = 4, CELL = 2.5;                         // inches: the pieces it is looked through in, down to how small each gets a measure of its own, and the squares in which its slopes are known
-const FINE = 1.5, FIELD = 2, PALE = 1.6, BANK = 1;              // how far apart its points lie, by the smallest thing the height picture still shows there (three dots of the screen): over the boards, where one sees its edge, and beside them; so many times that far once it has faded
+const FINE = 1.35, FIELD = 1.8, PALE = 1.6, BANK = 1;              // how far apart its points lie, by the smallest thing the height picture still shows there (three dots of the screen): over the boards, where one sees its edge, and beside them; so many times that far once it has faded
 const SKIM = 6;                                                // inches: a line of sight that skims the wool may go into the rough mesh over it so far before it meets it
 const THIN = .16;                                              // inches: over the boards, across the wood's edge, no farther apart than that
 const DROP = .3, WALL = 9;                                     // a tile's rim hangs down so far, so that no slit shows beside a neighbor with other points; and so far at the outer rim, where all is the page's color
@@ -26,12 +27,12 @@ uniform vec4 uOwn[36]; uniform samplerCube uSky; uniform sampler2D uDirt, uHigh,
 #define uDot uThing[3].x
 `;
 
-/** A square of M x M squares with a rim that hangs down. Its points go in narrow bands: a chip remembers only the last few. */
-function grid() {
-  const P = [], I = [], at = (i, j) => j * (M + 1) + i, put = (x, z, s) => P.push(x / M * 65535, s * 65535, z / M * 65535, 0) / 4 - 1, B = 16;
-  for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) put(i, j, 0);
-  for (let b = 0; b < M; b += B) for (let j = 0; j < M; j++) for (let i = b; i < Math.min(M, b + B); i++) { const q = at(i, j), r = at(i, j + 1); I.push(q, r, q + 1, q + 1, r, r + 1); }
-  for (const f of [t => [t, M], t => [M, M - t], t => [M - t, 0], t => [0, t]]) for (let t = 0, was = 0; t <= M; t++) {
+/** A x B squares with a rim that hangs down. Its points go in narrow bands: a chip remembers only the last few. Each also says what part of the tile a square is at most. */
+function grid(A, B) {
+  const P = [], I = [], at = (i, j) => j * (A + 1) + i, put = (x, z, s) => P.push(x / A * 65535, s * 65535, z / B * 65535, 65535 / Math.min(A, B)) / 4 - 1, band = 16;
+  for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) put(i, j, 0);
+  for (let b = 0; b < A; b += band) for (let j = 0; j < B; j++) for (let i = b; i < Math.min(A, b + band); i++) { const q = at(i, j), r = at(i, j + 1); I.push(q, r, q + 1, q + 1, r, r + 1); }
+  for (const [n, f] of [[A, t => [t, B]], [B, t => [A, B - t]], [A, t => [A - t, 0]], [B, t => [0, t]]]) for (let t = 0, was = 0; t <= n; t++) {
     const [i, j] = f(t), low = put(i, j, 1), up = at(i, j); if (t) { const [a, b] = f(t - 1), up0 = at(a, b); I.push(up0, was, up, up, was, low); } was = low;
   }
   return { P: new Uint16Array(P), I: new Uint16Array(I) };
@@ -50,7 +51,7 @@ export class Wool {
     this.low = c.min.y; this.high = c.max.y + 1;
     this.own = { ...own, uCover: { value: null }, uLies: { value: null }, uGets: { value: null }, uTops: { value: this.tops(x, z, w, h) }, uCoverAt: { value: new THREE.Vector4(x, z, 1 / w, 1 / h) } };
     const a = this.fixed = new Float32Array(4 * 36), o = this.own; o.uPatch.value.forEach((p, i) => p.toArray(a, 4 * i)); [o.uMeanAt, o.uCoverAt, o.uBoards].forEach((u, i) => u.value.toArray(a, 4 * (32 + i))); a.set([...tint.map(c => c / tint[1]), c.max.y], 4 * 35);      // see OWN
-    this.size = [Math.round(w * 4), Math.round(h * 4)]; this.grid = grid(); this.slopes(); this.roots = this.lay(); this.sets = Object.fromEntries(KINDS.map(k => [k, { t: new Float32Array(4 * 2048), n: 0, news: true }])); this.slit = this.rim();
+    this.size = [Math.round(w * 4), Math.round(h * 4)]; this.grids = SIZES.map(s => grid(...s)); this.slopes(); this.roots = this.lay(); this.sets = Object.fromEntries(KINDS.map(k => [k, SIZES.map(() => ({ t: [], n: 0, from: 0 }))])); this.tiles = { t: new Float32Array(4 * 1024), news: true }; this.slit = this.rim();
   }
 
   /** How high the rough mesh reaches at most in every square and in those round it: so a line of sight can go over it in big steps. */
@@ -96,9 +97,13 @@ export class Wool {
   }
   /** One piece, with what can be known of it whatever the eye does: how far it has faded into the page (whole: nowhere all the way), and how high its lumps reach. */
   part(x, z, w, h, over = false) {
-    const { at, across, deep, hills } = this, gone = this.gone(x, z, w, h), i1 = Math.min(across - 1, Math.floor((x + w - at.x[0]) / CELL)), j1 = Math.min(deep - 1, Math.floor((z + h - at.z[0]) / CELL)); let top = -9;
+    const { at } = this, gone = this.gone(x, z, w, h);
+    return { x, z, w, h, over, top: this.top(x, z, w, h), pale: THREE.MathUtils.smoothstep(gone, .74, 1), whole: [[x, z], [x + w, z], [x, z + h], [x + w, z + h]].every(p => at.far(...p) < 1), kids: {} };
+  }
+  top(x, z, w, h) {
+    const { at, across, deep, hills } = this, i1 = Math.min(across - 1, Math.floor((x + w - at.x[0]) / CELL)), j1 = Math.min(deep - 1, Math.floor((z + h - at.z[0]) / CELL)); let top = -9;
     for (let j = Math.max(0, Math.floor((z - at.z[0]) / CELL)); j <= j1; j++) for (let i = Math.max(0, Math.floor((x - at.x[0]) / CELL)); i <= i1; i++) top = Math.max(top, hills[j * across + i]);
-    return { x, z, w, h, over, top, pale: THREE.MathUtils.smoothstep(gone, .74, 1), whole: [[x, z], [x + w, z], [x, z + h], [x + w, z + h]].every(p => at.far(...p) < 1), kids: {} };
+    return top;
   }
   /** And what it falls into, cut p and q times. */
   parts(n, p, q) { return n.kids[2 * p + q] ||= Array.from({ length: p * q }, (_, k) => [n.x + n.w / p * (k % p), n.z + n.h / q * Math.floor(k / p), n.w / p, n.h / q]).filter(k => this.shows(...k)).map(k => this.part(...k)); }
@@ -112,7 +117,7 @@ export class Wool {
   text(kind, way) {
     const { BRIGHT, MIDDLE, KEEN, CLUMPS, GLARE, RELIEF, SMOOTH, LIFT, LEAN, RIM, BED } = this.how;
     const defs = { RELIEF: n(RELIEF), SOFT: n(400 * SMOOTH / BED), LEAN: n(LEAN), RIM: n(RIM), BED: n(BED), CELLS: n(CELLS), CLUMPS: n(CLUMPS), B0: n(BRIGHT[0]), B1: n(BRIGHT[1]), M0: n(MIDDLE[0]), M1: n(MIDDLE[1]), K0: n(KEEN[0]), K1: n(KEEN[1]), G0: n(GLARE[0]), G1: n(GLARE[1]), DROP: n(DROP), WALL: n(WALL), EDGE: n(.2),
-      ...(kind !== 'field' && { OVER: 1 }), ...(kind === 'hair' && { HAIR: n(HAIR), SIDE: n(M) }), CUT: way === 'solid' ? '.1' : '.5', ...(way !== 'solid' && { FADED: 1 }), ...(way === 'depth' && { DEPTH: 1 }) };
+      ...(kind !== 'field' && { OVER: 1 }), ...(kind === 'hair' && { HAIR: n(HAIR) }), CUT: way === 'solid' ? '.1' : '.5', ...(way !== 'solid' && { FADED: 1 }), ...(way === 'depth' && { DEPTH: 1 }) };
     return HEAD + '\n' + Object.entries(defs).map(([k, v]) => `#define ${k} ${v}`).join('\n') + OWN;
   }
 
@@ -150,61 +155,63 @@ void main() {
     if (this.v < .004) return; const { gl } = P, was = P.start(); if (way !== 'faded') P.plainly(this.slit, 'place');
     const now = this.now ||= new Float32Array(16); now.set(this.u.uThing.value); now[12] = this.dot; now[15] = this.v; let first = true;
     for (const k of KINDS) {
-      const s = this.sets[k]; if (!s.n || way === 'depth' && k === 'hair') continue; const q = this.program(P, k, way); if (!P.use(q, way === 'solid' && k !== 'field' ? 'solidCut' : way)) break;
+      const s = this.sets[k]; if (!s.some(l => l.n) || way === 'depth' && k === 'hair') continue; const q = this.program(P, k, way); if (!P.use(q, way === 'solid' && k !== 'field' ? k === 'hair' ? 'solidHair' : 'solidCut' : way)) break;
       if (first) { first = false; const { all } = P.S; P.hang([[0, gl.TEXTURE_2D, all.uDirt.value], [5, gl.TEXTURE_CUBE_MAP, all.uSky.value], ...OWNS.map(([n, i]) => [i, gl.TEXTURE_2D, this.own[n].value])]); }
-      if (q.numbers !== this) { q.numbers = this; gl.uniform4fv(gl.getUniformLocation(q.made, 'uOwn'), this.fixed); } P.thing(q, now); P.tiles(this.grid, s);
+      if (q.numbers !== this) { q.numbers = this; gl.uniform4fv(gl.getUniformLocation(q.made, 'uOwn'), this.fixed); } P.thing(q, now); s.forEach((l, i) => { if (l.n) P.tiles(this.grids[i], this.tiles, l.from, l.n); });
     }
     P.end(was);
   }
 
   /** Before every picture: which tiles the eye sees, and how many it takes. lines = how many dots the picture is high. */
   aim(cam, lines) {
-    if (this.v < .004) return; const E = cam.position, dot = this.dot = 2 * Math.tan(cam.fov * Math.PI / 360) / lines, o = this.own;
-    const e = (this.P ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, now = [...cam.matrixWorld.elements, dot, cam.aspect, this.v > .3 ? 1 : 0]; if (this.was && now.every((v, i) => v === this.was[i])) return; this.was = now;
-    const F = []; for (const [i, s] of [[0, 1], [0, -1], [1, 1], [1, -1]]) F.push([e[3] + s * e[i], e[7] + s * e[4 + i], e[11] + s * e[8 + i], e[15] + s * e[12 + i] + .02 * e[15]]);
-    const { low, high, steep, across, deep, at, sets, hills } = this, { max, min, floor } = Math, pale = this.v > .3 ? 1 : PALE, X = at.x[0], Z = at.z[0];
-    const seen = (x, z, w, h) => { let all = 2; for (const [a, b, c, d] of F) { const m = a * x + b * low + c * z + d, u = a * w, v = b * (high - low), t = c * h; if (m + max(u, 0) + max(v, 0) + max(t, 0) < 0) return 0; if (m + min(u, 0) + min(v, 0) + min(t, 0) < 0) all = 1; } return all; };      // 0 = the eye does not see it, 2 = it sees all of it
-    for (const k in sets) sets[k].n = 0;
-    const put = (s, x, z, w, h) => { if (4 * s.n >= s.t.length) { const old = s.t; s.t = new Float32Array(2 * old.length); s.t.set(old); } const t = s.t, i = 4 * s.n++; t[i] = x; t[i + 1] = z; t[i + 2] = w; t[i + 3] = h; };
-    const cut = (s, { x, z, w, h, whole }, all, gx, gz) => {
-      const p = max(1, Math.ceil(w / (M * gx) - .2)), q = max(1, Math.ceil(h / (M * gz) - .2)); if (p * q === 1) return put(s, x, z, w, h); w /= p; h /= q;
-      for (let j = 0; j < q; j++) for (let i = 0; i < p; i++) if ((all || seen(x + i * w, z + j * h, w, h)) && (whole || this.shows(x + i * w, z + j * h, w, h))) put(s, x + i * w, z + j * h, w, h);
+    if (this.v < .004) return; const E = cam.position, dot = this.dot = 2 * Math.tan(cam.fov * Math.PI / 360) / lines, solid = this.v > .3;
+    const e = (this.P ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, now = [...cam.matrixWorld.elements, dot, cam.aspect, solid ? 1 : 0]; if (this.was && now.every((v, i) => v === this.was[i])) return; this.was = now;
+    const { low, high, steep, across, deep, at, sets } = this, { max, min, floor, ceil, sqrt, abs } = Math, pale = solid ? 1 : PALE, X = at.x[0], Z = at.z[0], Ex = E.x, Ey = E.y - 1, Ez = E.z, o = this.own.uBoards.value;
+    /* what the eye sees has four sides: for each how much x and z count, and the rest for the wool's highest place there and for its lowest */
+    const F = this.F ||= new Float64Array(16);
+    for (let k = 0; k < 4; k++) { const i = k >> 1, s = k & 1 ? -1 : 1, b = e[7] + s * e[4 + i], d = 1.02 * e[15] + s * e[12 + i] + b * low, up = b * (high - low); F[4 * k] = e[3] + s * e[i]; F[4 * k + 1] = e[11] + s * e[8 + i]; F[4 * k + 2] = d + max(up, 0); F[4 * k + 3] = d + min(up, 0); }
+    const seen = (x, z, w, h) => { let all = 2; for (let k = 0; k < 16; k += 4) { const m = F[k] * x + F[k + 1] * z, u = F[k] * w, t = F[k + 1] * h; if (m + F[k + 2] + (u > 0 ? u : 0) + (t > 0 ? t : 0) < 0) return 0; if (m + F[k + 3] + (u < 0 ? u : 0) + (t < 0 ? t : 0) < 0) all = 1; } return all; };      // 0 = the eye does not see it, 2 = it sees all of it
+    for (const k of KINDS) for (const l of sets[k]) l.n = 0;
+    /* which of the three grids: with few squares where those are enough */
+    const put = (s, x, z, w, h, gx, gz) => { const a = w <= LESS * SLACK * gx, b = h <= LESS * SLACK * gz, { t, n } = s[a && b ? 2 : a || b ? 1 : 0], i = 4 * n; s[a && b ? 2 : a || b ? 1 : 0].n++; t[i] = x; t[i + 1] = z; t[i + 2] = a && !b ? -w : w; t[i + 3] = h; };
+    const cut = (s, n, all, gx, gz) => {
+      const p = max(1, ceil(n.w / (M * gx) - .2)), q = max(1, ceil(n.h / (M * gz) - .2)), w = n.w / p, h = n.h / q; if (p * q === 1) return put(s, n.x, n.z, w, h, gx, gz);
+      for (let j = 0; j < q; j++) for (let i = 0; i < p; i++) { const x = n.x + i * w, z = n.z + j * h; if ((all || seen(x, z, w, h)) && (n.whole || this.shows(x, z, w, h)) && (s !== sets.hair || lands(x, z, w, h, this.top(x, z, w, h)))) put(s, x, z, w, h, gx, gz); }
     };
     /* how far apart its points lie: as far as three dots of the screen reach there, on the ground that is seen most squarely; farther where it fades into the page. room: when it is bigger than that it is cut up in any case, and nothing more is asked */
     const gap = (n, room, fine) => {
-      const { x, z, w, h } = n; let a = E.x - x - w / 2, b = E.y - 1, c = E.z - z - h / 2; const D = Math.sqrt(a * a + b * b + c * c); a /= D; b = max(0, b / D); c /= D; let m = 0;
+      const { x, z, w, h } = n; let a = Ex - x - w / 2, b = Ey, c = Ez - z - h / 2; const D = sqrt(a * a + b * b + c * c); a /= D; b = max(0, b / D); c /= D; let m = 0;
       const most = fine * max(3 * D * dot, .025) / (1 - .7 * n.pale); if (room > most / .2) return most / .2;
-      const l = min(SKIM, .6 / max(.05, b)), u = a * l, v = c * l, i0 = max(0, floor((x + min(0, u) - X) / CELL)), i1 = min(across - 1, floor((x + w + max(0, u) - X) / CELL)), j1 = min(deep - 1, floor((z + h + max(0, v) - Z) / CELL)), p = a > 0 ? 0 : 1, q = c > 0 ? 2 : 3, a_ = Math.abs(a), c_ = Math.abs(c);
+      const l = min(SKIM, .6 / max(.05, b)), u = a * l, v = c * l, i0 = max(0, floor((x + min(0, u) - X) / CELL)), i1 = min(across - 1, floor((x + w + max(0, u) - X) / CELL)), j1 = min(deep - 1, floor((z + h + max(0, v) - Z) / CELL)), p = a > 0 ? 0 : 1, q = c > 0 ? 2 : 3, a_ = abs(a), c_ = abs(c);
       for (let j = max(0, floor((z + min(0, v) - Z) / CELL)); j <= j1; j++) for (let k = 4 * (j * across + i0), end = 4 * (j * across + i1); k <= end; k += 4) { const t = steep[k + p] * a_ + steep[k + q] * c_; if (t > m) m = t; }
-      return fine * max(3 * D * dot / Math.sqrt(min(1, max(.04, b + BANK * m))), .025) / (1 - .7 * n.pale);
+      return fine * max(3 * D * dot / sqrt(min(1, max(.04, b + BANK * m))), .025) / (1 - .7 * n.pale);
     };
     const walk = (n, s, all) => {
-      const { x, z, w, h } = n; if (!all) { const k = seen(x, z, w, h); if (!k) return; all = k > 1; } if (s === sets.hair && !lands(n)) return;
-      const u = x > E.x ? x - E.x : E.x > x + w ? E.x - x - w : 0, v = z > E.z ? z - E.z : E.z > z + h ? E.z - z - h : 0, near = max(LEAF, .1 * Math.sqrt(u * u + v * v + (E.y - 1) * (E.y - 1))), wide = s === sets.hair ? WIDE : 1, room = v => v > near ? v / (M * 1.2 * wide) : 0;
-      const a = room(w), b = room(h), g = gap(n, a && b ? min(a, b) : 0, (s === sets.field ? FIELD : FINE) * pale), p = a > g ? 2 : 1, q = b > g ? 2 : 1;
-      if (p * q > 1) { for (const k of this.parts(n, p, q)) walk(k, s, all); return; }
-      const [gx, gz] = s === sets.over ? thin(x, z, w, h, g) : [g * wide, g * wide]; cut(s, n, all, gx, gz);
+      const { x, z, w, h } = n, hair = s === sets.hair; if (!all) { const k = seen(x, z, w, h); if (!k) return; all = k > 1; } if (hair && !lands(x, z, w, h, n.top)) return;
+      const u = x > Ex ? x - Ex : Ex > x + w ? Ex - x - w : 0, v = z > Ez ? z - Ez : Ez > z + h ? Ez - z - h : 0, near = max(LEAF, .1 * sqrt(u * u + v * v + Ey * Ey)), wide = hair ? WIDE : 1, a = w > near ? w / (M * 1.2 * wide) : 0, b = h > near ? h / (M * 1.2 * wide) : 0;
+      const g = gap(n, a && b ? min(a, b) : 0, (s === sets.field ? FIELD : FINE) * pale), p = a > g ? 2 : 1, q = b > g ? 2 : 1;
+      if (p * q > 1) { for (const k of this.parts(n, p, q)) walk(k, s, all); return; } if (s !== sets.over) return cut(s, n, all, g * wide, g * wide);
+      const f = min(g, THIN); if (min(x + w / 2 - o.x, o.z - x - w / 2) < min(z + h / 2 - o.y, o.w - z - h / 2)) cut(s, n, all, f, g); else cut(s, n, all, g, f);      // over the boards the wool gets thin within an inch: there they lie closer, across the wood's edge
     };
-    /* over the boards the wool gets thin within an inch: there they lie closer, across the wood's edge */
-    const thin = (x, z, w, h, g) => { const o = this.own.uBoards.value, side = min(x + w / 2 - o.x, o.z - x - w / 2) < min(z + h / 2 - o.y, o.w - z - h / 2), f = min(g, THIN); return side ? [f, g] : [g, f]; };
     /* single fibers show where a line of sight passes close over the wool and comes down on the boards: from the highest lump in this piece, seen from here, where would that be? */
-    const [a, b, c, d] = o.uBoards.value.toArray(), lands = ({ x, z, w, h, top }) => {
-      if ((top += HAIR) <= 0) return false; const t = top / max(1, E.y - top), u0 = x + (x - E.x) * t, u1 = x + w + (x + w - E.x) * t, v0 = z + (z - E.z) * t, v1 = z + h + (z + h - E.z) * t;
-      return max(x + w, u0, u1) > a && min(x, u0, u1) < c && max(z + h, v0, v1) > b && min(z, v0, v1) < d;
+    const lands = (x, z, w, h, top) => {
+      if ((top += HAIR) <= 0) return false; const t = top / max(1, E.y - top), u0 = x + (x - Ex) * t, u1 = x + w + (x + w - Ex) * t, v0 = z + (z - Ez) * t, v1 = z + h + (z + h - Ez) * t;
+      return max(x + w, u0, u1) > o.x + .01 && min(x, u0, u1) < o.z - .01 && max(z + h, v0, v1) > o.y + .01 && min(z, v0, v1) < o.w - .01;
     };
-    for (const n of this.roots) { walk(n, n.over ? sets.over : sets.field, false); if (this.v > .3) walk(n, sets.hair, false); }
-    for (const k in sets) sets[k].news = true;
+    for (const n of this.roots) { walk(n, n.over ? sets.over : sets.field, false); if (solid) walk(n, sets.hair, false); }
+    let n = 0; for (const k of KINDS) for (const l of sets[k]) { l.from = n; n += l.n; } const T = this.tiles; if (4 * n > T.t.length) T.t = new Float32Array(6 * n); T.n = n; T.news = true;
+    for (const k of KINDS) for (const { t, from, n } of sets[k]) for (let i = 0, j = 4 * from; i < 4 * n; i++, j++) T.t[j] = t[i];
   }
   /** How much there is to draw, and how much it takes to keep. */
-  weigh() { let n = 0, bytes = this.grid.P.byteLength + this.grid.I.byteLength; for (const k in this.sets) { n += this.sets[k].n; bytes += this.sets[k].t.byteLength; } return { triangles: n * this.grid.I.length / 3, bytes }; }
+  weigh() { let triangles = 0, bytes = this.tiles.t.byteLength; this.grids.forEach(({ P, I }, i) => { bytes += P.byteLength + I.byteLength; for (const k in this.sets) triangles += this.sets[k][i].n * I.length / 3; }); return { triangles, bytes }; }
   dispose() { this.above?.dispose(); this.lit?.dispose(); this.asks?.dispose(); this.own.uTops.value.dispose(); }
   /** What of it lies on the chip: the painter lets go of it. */
-  get rows() { return [this.grid, this.slit, ...Object.values(this.sets)]; }
+  get rows() { return [...this.grids, this.slit, this.tiles]; }
 }
 
 const VERT = `
 invariant gl_Position;
-in vec3 position; in vec4 tile;      // its corner, and how wide and deep it is; position = where in it, and its rim that hangs down
+in vec4 position; in vec4 tile;      // its corner, and how wide and deep it is, below 0: turned a quarter round; position = where in it, its rim that hangs down, and what part of it one square is
 out vec3 vLies, vGloss; out vec4 vDot, vLight;
 #ifdef OVER
 out vec4 vOver; out vec3 vWood;
@@ -221,7 +228,7 @@ float far(vec2 p) { vec2 e = abs(p - uEdge.xy) / uEdge.zw; e *= e; return smooth
 float bounce(float x) { return .96 * (1. - exp2((-5.55473 * x - 6.98316) * x)); }      // what the top of a fiber mirrors does not go into it
 void main() {
   // how high the wool lies there: its middling top, and on it the lumps of the bed's picture, laid another way in every patch
-  vec2 q = tile.xy + position.xz * tile.zw, at = (q - uMeanAt.xy) * uMeanAt.zw; vec4 g = textureLod(uMean, at, 0.), w = textureLod(uLaid, at, 0.);
+  vec2 q = tile.xy + (tile.z < 0. ? vec2(1. - position.z, position.x) : position.xz) * abs(tile.zw), at = (q - uMeanAt.xy) * uMeanAt.zw; vec4 g = textureLod(uMean, at, 0.), w = textureLod(uLaid, at, 0.);
   vec3 way = vec3(-g.b, 1., -g.a), N = normalize(way), P = vec3(q.x, g.r, q.y), R = vec3(uView[0].x, uView[1].x, uView[2].x), U = vec3(uView[0].y, uView[1].y, uView[2].y), B = vec3(uView[0].z, uView[1].z, uView[2].z);
   // the rough mesh over it carries its shade and the lamp's shadows, and tells how much one dot of the screen covers: C = where the line of sight first goes into that, F = how it lies there
   vec3 V = normalize(uEye - P), C = P; float side = max(length(V.xz), .05), t = min(distance(uEye, P), (uTop - P.y) / max(V.y, .01)), was = t; bool in_ = false; ivec2 most = textureSize(uTops, 0) - 1;      // was: still over it
@@ -281,7 +288,7 @@ void main() {
   // laid deeper than it is, but not under the boards, so that the wool right under it hides it: only what stands out past its outline is left
   vHair = P; { vec4 k = uBoards + .2 * vec4(step(0., V.xz), -step(0., -V.xz)); float t = max(0., P.y) / max(V.y, .01), go = 0., least = 9.; vec2 on = P.xz - V.xz * t, off = max(k.xy - on, on - k.zw);
     for (int i = 0; i < 32; i++) { float e = over(P - V * go, soft); least = min(least, e); if (e < -.5 || go >= t) break; go = min(t, go + max(.05 + .01 * float(i), .55 * e)); }      // the line of sight on its way down to the boards: how near does it come to the wool, and how far beside the boards does it come down? Only close to an outline is there anything to look for
-    vNear = vec3(least, max(off.x, off.y), .1 + .5 * max(tile.z, tile.w) / SIDE); }
+    vNear = vec3(least, max(off.x, off.y), .1 + .5 * max(abs(tile.z), tile.w) * position.w); }
   { float back = .05 + 1.3 * HAIR / max(dot(V, N), .1); if (vNear.y < 1. + 4. * vNear.z) back = min(back, .9 * max(0., P.y) / max(V.y, .01)); P -= V * back; }
 #else
   if (out_ > .985) P.y -= position.y * WALL;
@@ -310,6 +317,8 @@ float over(vec3 p) {      // how far p lies over the wool. n_ = which way its mi
 float hair(vec2 ux, vec2 uy, out vec3 at, out float gap) {
   lod_ = max(0., .25 * log2(max(1e-12, dot(ux, ux) * dot(uy, uy))) + log2(SOFT * BED)); vec3 V = normalize(uEye - vHair), last = vHair, close = last, from, to; ends_ = uBoards + .2 * vec4(step(0., V.xz), -step(0., -V.xz)); at = last; gap = 9.;
   float e, h, wide = BED * sqrt(max(dot(ux, ux), dot(uy, uy))); bool past = false, hit = false;      // wide: so many inches one dot covers here
+  // where would it come down on the boards? Nowhere near them, or there the wool stands well over it: then nothing of it shows, and the long way there is spared
+  { vec2 s = V.xz + 1e-5 * (2. * step(0., V.xz) - 1.), a = (vHair.xz - ends_.xy + .15) / s, b = (vHair.xz - ends_.zw - .15) / s, in_ = min(a, b), out_ = max(a, b); float t = max(max(in_.x, in_.y), max(0., vHair.y) / max(V.y, 1e-4)); if (t > min(out_.x, out_.y) || over(vHair - V * t) < -.35) return 0.; }
   for (int i = 0; i < 56; i++) {
     past = wood(at); if (past) break; e = over(at); if (e <= 0. && !hit) { hit = true; from = last; to = at; } if (e < -.15) break;
     if (e < gap && !hit) { gap = e; close = at; } last = at; at -= V * max(max(.03 + .01 * float(i), .6 * wide), (.5 + .015 * float(i)) * e);
