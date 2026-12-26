@@ -147,6 +147,27 @@
     return any ? next : null;
   };
 
+  // ---- New, not in the live app: a name off a picture. A capital I looks just like a small l there, so Ian came out as lan, and III as lll. No
+  // word of a name starts with a small l, so there it's an I again. The small words in a name (de la, de los) stay. Where the whole line is in
+  // small letters the l can be a true one, and then it only gets its capital
+  const LITTLE = /^(?:l[ao]s?|les?|del?|d[aiu]|v[ao]n|de[rn]|y|e|and|of|the|jr|sr)$/, OF_ITS_OWN = /^(?:l[ao]s?|les?)$/;
+  const person = t => {
+    if (/\d/.test(t)) return t;
+    const W = String(t || '').split(' '), bare = W.map(w => w.replace(/^[^A-Za-z|]+|[^A-Za-z|]+$/g, '')), tall = w => /^[A-Z]/.test(w), others = i => bare.filter((w, j) => j !== i && /^[A-Za-z]/.test(w));
+    return W.map((w, i) => {
+      const b = bare[i], put = x => w.replace(b, () => x), mixed = others(i).some(tall);
+      if (i && mixed && (/^[lIi|]{3}$/.test(b) || /^[l|][lIi|]$/.test(b))) return put('I'.repeat(b.length)); // the second, the third
+      if (b === '|') return i && mixed && (i === W.length - 1 || i === 1) ? put('I') : w; // an initial
+      if (/^[l|][A-Za-z]/.test(b)) {
+        const rest = b.slice(1), own = OF_ITS_OWN.test(b), true_l = own || /^i/.test(rest) || !mixed && !/^(?:[^aeiouyl]|ai?n$)/.test(rest);
+        if (!i) return put((true_l && b[0] === 'l' ? 'L' : 'I') + rest);
+        if (!own && others(i).every(x => tall(x) || LITTLE.test(x) || x[0] === 'l')) return put((true_l && b[0] === 'l' ? 'L' : 'I') + rest);
+      }
+      // the second half of a name: Mclntosh, Test-lbarra
+      return put(b.replace(/^(Ma?c)l(?=[^aeiouy])/, '$1I').replace(/-l(?=[^aeiouyl])/g, '-I'));
+    }).join(' ');
+  };
+
   // ---- New, not in the live app: the quick choice that the reason fits. Only when it fits one, and only that one. Anything that isn't
   // clear stays in the screen's own words. (A leak is only a water leak when water, a drain or a ceiling is named.)
   const NO = '(?:not|isn[\'’]?t|is not|won[\'’]?t|wont|will not|doesn[\'’]?t|does not|never|can[\'’]?t|cannot|stopped|quit|no longer)', TWO = '\\s+(?:[a-z]+\\s+){0,2}?';
@@ -164,5 +185,5 @@
   const choice = text => { const t = clean(text, 'why').toLowerCase(), fits = TESTS.filter(([n, re]) => re.test(n === 'No cooling' ? t.replace(NOT_HOT, ';') : t)); return fits.length === 1 ? fits[0][0] : ''; };
 
   RC.rules = RC.rules || {};
-  RC.rules.job = { FIELDS, MOST, clean, plain, lines, known, guess, said, value, pieces, place, learn, choice };
+  RC.rules.job = { FIELDS, MOST, clean, plain, lines, known, guess, said, value, person, pieces, place, learn, choice };
 })(window.RC = window.RC || {});

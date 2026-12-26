@@ -142,6 +142,8 @@
   const split = s => {
     const back = val(s, 'returnAir'), out = val(s, 'supplyAir'), wet = val(s, 'wetBulb'), wetOut = val(s, 'supplyWet'), r = RC.rules.split({ returnAir: back, wetBulb: wet, supplyAir: out });
     if (r.level === 'waiting') return wait('Need both air temps', 'The split is the return air minus the supply air.');
+    // a heat pump with its heat on: the two temperatures and the rise, numbers only
+    if (C.heatOn(s)) return { kind: 'note', id: '', name: C.name(s, 'split'), why: 'Numbers only. It doesn’t judge heat yet.', rows: [{ l: 'Temperature rise', n: '', v: n0(-r.split) + ' °F', tone: '' }], numbersOnly: true };
     if (r.level === 'reversed') return { kind: 'note', id: '', name: 'Air was read in heating', why: 'The supply air is ' + n0(-r.split) + ' °F warmer than the return.', more: 'Read it again with the cooling running.', rows: [{ l: 'Supply over return', n: 'heating', v: n0(-r.split) + ' °F', tone: '' }] };
     const good = r.level === 'good', damp = r.wetBulb != null, rows = [{ l: 'Split', n: damp ? 'target ' + n0(r.target) : '14 to 20', v: n0(r.split) + ' °F', tone: good ? 'ok' : 'off' }], notes = [];
     const a = damp ? RC.rules.air(back, r.wetBulb) : null, b = a && wetOut <= out ? RC.rules.air(out, wetOut) : null, tons = RC.call.tons(s);
@@ -230,7 +232,7 @@
   const RUN = { cap, capf: cap, capb: cap, capi: cap, comp, cool, split, air, gas, zone, heat };
   // The readings behind an answer, in order: what was typed, and what the plates say
   const TYPED = {
-    comp: () => ['rla', 'amps', 'lra', 'startAmps'], split: () => ['returnAir', 'wetBulb', 'supplyAir', 'supplyWet'], air: s => ['supply', 'ret', 'rated', 'filter', ...(C.flow(s, 'air').includes('coil') ? ['coil'] : [])],
+    comp: () => ['rla', 'amps', 'lra', 'startAmps'], split: s => C.flow(s, 'split'), air: s => ['supply', 'ret', 'rated', 'filter', ...(C.flow(s, 'air').includes('coil') ? ['coil'] : [])],
     gas: () => ['gasInput', 'gasDial', 'gasSeconds', 'gasReturn', 'gasSupply', 'riseFrom', 'riseTo'], heat: () => ['refr', 'heatSuction', 'heatHead', 'heatOutdoor', 'heatReturn'],
     cool: s => { const f = C.flow(s, 'cool'); return ['refr', 'suction', 'head', 'outdoor', 'suctionLine', 'liquidLine', ...(has(s.v.suctionLine) || has(s.v.liquidLine) ? ['meter'] : []), ...['returnAir', 'wetBulb', 'stages'].filter(x => f.includes(x) || x === 'returnAir' && has(s.v.returnAir))]; }
   };

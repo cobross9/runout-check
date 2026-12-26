@@ -51,6 +51,13 @@ const STORIES = {
     // a line without a label near it has no place to learn
     h.is(await h.p.evaluate(() => JSON.stringify(RC.app.learned.places)), '{}', 'what it learned');
   },
+  async 'a capital I'(h, o) {
+    await at(h); await pick(h, o.png('ian')); h.is((await boxes(h))[0], 'Ian Sample', 'the name'); await o.pic('a capital I'); await box(h, 'name').tap(); h.is((await on(h))[0], 'Ian Sample', 'its line'); await h.big('Use it'); h.is((await who(h))[0], 'Ian Sample', 'the name on the call');
+    // the same when the line is picked by hand
+    await h.p.evaluate(() => { const A = RC.app; A.call = RC.call.fresh(); A.now = A.blank(); A.change(() => {}); RC.nav.swap('#/call'); }); await at(h); await pick(h, o.png('third')); await h.tap('Paula Iacono'); h.is((await boxes(h))[0], 'Paula Iacono', 'the name picked by hand');
+    // words that were pasted are right as they are
+    await h.tap('Back'); await h.page('#/customer'); await clip(h, { text: 'New job\nlola sample test\n9 Test Ct' }); await h.tap('Paste it'); await h.p.waitForFunction(() => location.hash === '#/screenshot'); await done(h); await h.tap('lola sample test'); h.is((await boxes(h))[0], 'lola sample test', 'a pasted name');
+  },
   async 'what was there'(h, o) {
     await at(h); await h.type('who:name', 'Someone Else'); await h.type('who:addr', '1 Old Rd'); await h.tap('No heat'); await h.big('Use it'); await h.tap('Someone Else'); await h.page('#/customer'); await pick(h, o.png('cooling')); await h.has('was Someone Else', 'was 1 Old Rd', 'was No heat'); await o.pic('was');
     h.is(await who(h), ['Someone Else', '1 Old Rd', 'No heat'], 'the call before Use it'); await box(h, 'name').tap(); await h.p.locator('.picks .chip', { hasText: 'Someone Else' }).tap(); await h.not('was Someone Else'); await h.big('Use it'); const [n, , w] = await who(h); h.is([n, w], ['Someone Else', 'No cooling'], 'the call');

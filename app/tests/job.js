@@ -1,7 +1,7 @@
 // Does this app read a call's screenshot by the same rules as the live app?   node app/tests/job.js
 // The lines are made up here: a job screen with other names, places and words every time, moved around and misread the way a reader does it.
 // One thing is different on purpose: a line that goes on in the next ones is taken whole, and once (see goesOn() and place() in js/rules/job.js).
-// Then the quick choices: which reasons fit one, and which ones stay in the screen's own words.
+// Then the quick choices: which reasons fit one, and which ones stay in the screen's own words. And names whose capital I was read as a small l.
 const path = require('path'), T = require('./load'), rnd = T.random(29), J = T.app('js/rules/job.js').rules.job;
 const read = f => T.read(path.join(T.LIVE, f)), start = read('src/state/04-load-a-save.js').split('\n').filter(l => /^const CALL_K=|^function callClean/.test(l)).join('\n'), box = {};
 const live = new Function('S', 'localStorage', 'isObj', `${start}\n${read('src/call/01-reading.js')}\nreturn {callPrep,callGuess,callRuleOf,callTidyVal,callLineVal,callLearn,callRules,callRun,CALL_CORE,CV};`)({}, { getItem: k => box[k] || null, setItem: (k, v) => { box[k] = v; } }, o => !!o && typeof o === 'object' && !Array.isArray(o));
@@ -74,5 +74,14 @@ const FITS = {
 };
 let reasons = 0; for (const [want, list] of Object.entries(FITS)) for (const t of list) { reasons++; same(`the quick choice for "${t}"`, want, J.choice(t)); }
 console.log(`${reasons} reasons: each one the quick choice it clearly is, or the screen's own words.`);
+
+// ---- a name off a picture never starts with a small l. Each one as the reader gives it, and what it has to become. The made-up ones were read off pictures
+const PEOPLE = [['lan Sample', 'Ian Sample'], ['Sample, lan', 'Sample, Ian'], ['lan', 'Ian'], ['|an Sample', 'Ian Sample'], ['llene Example', 'Ilene Example'], ['lliana Test', 'Iliana Test'], ['lona Sample', 'Iona Sample'], ['lke Test', 'Ike Test'], ['Paula lacono', 'Paula Iacono'], ['lnterstate Sample Co', 'Interstate Sample Co'],
+  ['lAN SAMPLE', 'IAN SAMPLE'], ['lan & lris Sample', 'Ian & Iris Sample'], ['John (lan) Sample', 'John (Ian) Sample'], ['John | Sample', 'John I Sample'], ['Sample, John |', 'Sample, John I'], ['John Sample ll', 'John Sample II'], ['John Sample lI', 'John Sample II'], ['John Sample lll', 'John Sample III'], ['John Sample lil', 'John Sample III'], ['Sample lll, John', 'Sample III, John'], ['John Sample lV', 'John Sample IV'],
+  ['Pat Mclntyre', 'Pat McIntyre'], ['Pat Mcllroy', 'Pat McIlroy'], ['Test-lbarra, Al', 'Test-Ibarra, Al'], ['lan sample', 'Ian sample'], ['lris sample', 'Iris sample'],
+  // a true l, and the small words of a name
+  ['larry sample', 'Larry sample'], ['lloyd example', 'Lloyd example'], ['lisa Example', 'Lisa Example'], ['la Rosa, Test', 'La Rosa, Test'], ['lawn care plus', 'Lawn care plus'], ...['Maria de la Sample', 'Juan de los Tests', 'Johnson law office', 'Mary-lynn Test', 'Jean-luc Test', 'Pat Mclean', 'Al Little', 'Lan Test', 'Kim Il Test', 'Bruce Li', 'Larry Sample', 'Test Customer', '123 Main ln', ''].map(t => [t, t])];
+for (const [t, want] of PEOPLE) { same(`the name "${t}"`, want, J.person(t)); same(`the name "${want}", once more`, want, J.person(want)); }
+console.log(`${PEOPLE.length} names off a picture: a capital I that was read as a small l is an I again, and every other name stays as it is.`);
 if (bad.length) { console.log(`\n${bad.length} DIFFERENT (the live app's first). The first ones:`); bad.slice(0, 10).forEach(x => console.log(JSON.stringify(x).slice(0, 900))); process.exit(1); }
 console.log('Every one the same.');

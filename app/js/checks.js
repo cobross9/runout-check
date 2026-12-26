@@ -67,6 +67,9 @@
   };
   const get = (s, f) => has(s.v[f]) ? s.v[f] : fromPlate[f] ? fromPlate[f](s) : '';
   const val = (s, f) => { const x = get(s, f); return has(x) ? n(x) : undefined; };
+  // Is a heat pump's heat on? Its supply air is warmer than the return then. Cooling that does nothing can read a degree or two warmer too,
+  // so that close it only counts when it ran in heating last. back and out: the two temperatures, when they aren't in the call yet
+  const heatOn = (s, back = val(s, 'returnAir'), out = val(s, 'supplyAir')) => { if (!isHP(s)) return false; const r = RC.rules.split({ returnAir: back, supplyAir: out }); return r.level === 'reversed' || s.run === 'heat' && r.split < 0; };
 
   // The live app's own starting values stand in for what was skipped: a TXV, 78 °F return air, no wet bulb, speeds not known
   const cooling = (s, change) => {
@@ -102,7 +105,8 @@
       const worth = f => has(s.v[f]) || ready && !has(get(s, f)) && couldChange(s, f);
       return [asked(s, 'refr') && 'refr', 'suction', 'head', 'outdoor', 'suctionLine', 'liquidLine', asked(s, 'meter') && lines && 'meter', worth('returnAir') && 'returnAir', worth('wetBulb') && 'wetBulb', worth('stages') && 'stages'].filter(Boolean);
     },
-    split: () => ['returnAir', 'wetBulb', 'supplyAir', 'supplyWet'],
+    // with a heat pump's heat on it's the two temperatures and the rise, so the wet bulbs aren't asked
+    split: s => heatOn(s) ? ['returnAir', 'supplyAir'] : ['returnAir', 'wetBulb', 'supplyAir', 'supplyWet'],
     air: s => ['supply', 'ret', 'filter', ...(has(s.v.coil) || (val(s, 'supply') + val(s, 'ret')) > 1.2 * (val(s, 'rated') || .5) ? ['coil'] : [])],
     gas: s => [asked(s, 'gasInput') && 'gasInput', 'gasDial', 'gasSeconds', 'gasReturn', 'gasSupply', ...(has(s.v.gasSupply) && has(s.v.gasReturn) || has(s.v.riseFrom) || has(s.v.riseTo) ? ['riseFrom', 'riseTo'] : [])].filter(Boolean),
     zone: s => ['zoneExtra', ...(s.v.zoneExtra === 'bypass' ? ['zoneSet', 'zoneSupply', 'zoneReturn', 'zoneAir'] : [])],
@@ -124,7 +128,9 @@
   const open = (s, id) => FLOW[id](s).filter(f => !has(s.v[f]) && !s.skip[id + '.' + f]);
 
   RC.checks = {
-    LIST, FIELDS, CAPS, ORDER: Object.keys(LIST), has, get, val, plate, isHP, cooling, couldChange,
+    LIST, FIELDS, CAPS, ORDER: Object.keys(LIST), has, get, val, plate, isHP, heatOn, cooling, couldChange,
+    // what a check on this system is called
+    name: (s, id) => id === 'split' && heatOn(s) ? 'Temperature rise' : LIST[id].name,
     flow: (s, id) => FLOW[id](s),
     // what a check still wants: neither answered nor skipped
     open, next: (s, id) => open(s, id)[0] || '',

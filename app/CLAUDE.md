@@ -75,6 +75,7 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 
 - **The customer.** From a screenshot, with Paste it beside it (on the iPad: take the screenshot, tap Copy, paste it). The live app's own reader and rules (`src/call`) read the name, the address and what the call is about.
 - What the call is about picks one of the quick choices when it clearly fits. If not, it's Something else, in the screen's own words. When a line is wrong or missing, another line gets picked or it's typed.
+- A name read off a screenshot never starts with a small L. That's a capital I: Ian came out as lan. (`person` in `js/rules/job.js`)
 - Nothing goes in until Use it, and that picture is never kept.
 - **Readings.** Add a screenshot or photo is on What are you checking?, and Photo or screenshot on the numbers a picture can give. On the phone these open the pictures, not the camera, because the screenshot is already there. Several can be picked at once, and they come up one after the other.
 - It reads three Fieldpiece screens: Capacitor Under Load (the start winding's amps, the volts across it, the rated size, the variation, and the measured size beside CALC), Refrigerant Side with suction on the left and liquid on the right (pressure, temperature, saturation, superheat, subcooling), and the air with return on the left and supply on the right (dry bulb, wet bulb, Delta T).
@@ -133,7 +134,7 @@ Heating limits, fault codes, manuals, parts and specs, newer models, the 3D mode
 17. **Putting a call back.** On the phone: every call from the last 7 days, and one that was never sent stays until it's sent or deleted. On the iPad a finished call goes after 7 days even if it was never sent.
 18. **"Or pick one"** on a unit's page is the last models used in this app, hidden until there are some.
 19. **The extra pages** are built as they were drawn, except the one for a duct.
-20. **Small things.** Spoken and pasted numbers keep their tenths. With no plate to say, pressures wait until a refrigerant is picked. The question about superheat at the evaporator coil is a line to look at. For a Fault, the live app's lines go at the bottom of See the numbers. A capacitor that reads high leads with the warning that it's usually the clamp on the wrong wire. The measured size question covers both ways, while it runs, or with the power off and discharged. Supply air warmer than the return says to read it again with the cooling on. Every tap area is 44 or bigger. Gas input shows a furnace even when none is in. Practice scan stays in the live app only.
+20. **Small things.** Spoken and pasted numbers keep their tenths. With no plate to say, pressures wait until a refrigerant is picked. The question about superheat at the evaporator coil is a line to look at. For a Fault, the live app's lines go at the bottom of See the numbers. A capacitor that reads high leads with the warning that it's usually the clamp on the wrong wire. The measured size question covers both ways, while it runs, or with the power off and discharged. Supply air warmer than the return says to read it again with the cooling on, but not on a heat pump: there it's the temperature rise, numbers only. Every tap area is 44 or bigger. Gas input shows a furnace even when none is in. Practice scan stays in the live app only.
 
 ## The steps
 
@@ -160,8 +161,8 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 
 - Step 1 is published as Version 1 (411958e, 26 December 2026).
 - Step 2 is published as Version 2 (b5275e5, 26 December 2026).
-- Step 3 is built as Version 3 on `new-app`. Not published. The owner's real screenshots get tried first.
-- Step 4 isn't started, and nothing on a page hints at it. Until step 4 brings "Open the call from my phone", the iPad's yellow button on an empty call is Scan a plate too.
+- Step 3 is published as Version 3 (14b0b3c, 26 December 2026).
+- Step 4 is being built on `new-app` as Version 4. Not published.
 
 ## How it's put together
 
@@ -239,7 +240,7 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **Paste it** takes a picture or words. What the browser asks first is its own: a Paste button at the finger on the iPad, a question once on Android. When nothing came, the page says what to do.
 - **One capacitor, one motor.** Picked from a motor's own number it's that motor's. Without that, or for a second one in the same go, it asks. A new reading takes out the old measured size, amps and volts together, so they never get mixed.
 - **The measured size** beside CALC is enough by itself. When it isn't on the picture, the amps and the volts go in and the size is worked out from them.
-- **A heat pump** is asked once for each system, and after that it's how it ran last (`run` of a system). From the heating check only the return air of the air screen goes in. With its heat on, the air screen goes in as the temperature split, and that says to read it again with the cooling running, the same as when it's typed.
+- **A heat pump** is asked once for each system, and after that it's how it ran last (`run` of a system). From the heating check only the return air of the air screen goes in. With its heat on, the air screen shows the two temperatures and the rise, numbers only, like Heating pressures, from a picture and typed (changed in step 4). The wet bulbs aren't asked then.
 - **The temperature rise from a picture** doesn't make the app ask for the gas meter's numbers.
 - **The refrigerant** is looked for up to 6 seconds, and Use it waits for it that long. A different one is only said, and the call keeps its own until it's changed in See the numbers. One without a chart in the app is said by its name.
 - **The rings** stand only around numbers that go in.

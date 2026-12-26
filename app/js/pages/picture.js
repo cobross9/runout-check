@@ -68,7 +68,7 @@
   // ---- what goes in from one of them: { id (the check), title, ask (motor or run, when the picture can't say), list: { f, v, l, was }, marks
   //      (a ring for each), says, refr (goes in too), wait (still looking for the refrigerant) }
   const CAP = { rated: 'Rated', measured: 'Measured', amps: 'Amps', volts: 'Volts' }, HEAT = { suction: 'heatSuction', head: 'heatHead' }, RISE = { returnAir: 'gasReturn', supplyAir: 'gasSupply' };
-  const nameOf = (s, id) => id === 'gas' ? 'Temperature rise' : RC.call.words(s, C.LIST[id].name), minus = t => String(t).replace('-', '−');
+  const nameOf = (s, id) => id === 'gas' ? 'Temperature rise' : RC.call.words(s, C.name(s, id)), minus = t => String(t).replace('-', '−');
   const plan = (k, m) => {
     const s = A.call.sys[k.n - 1], v = m.r.v, kind = m.r.kind, p = { s, id: '', ask: '', title: '', says: [], refr: '', wait: false }; let to = f => f;
     if (kind === 'cap') {
@@ -83,11 +83,11 @@
     } else {
       // Supply warmer than return: the heat is on. With a gas furnace that's the temperature rise. No indoor unit in the call counts as one,
       // like on the list of checks, but not with a heat pump outside
-      const warm = Number(v.supplyAir) > Number(v.returnAir), cold = Number(v.supplyAir) < Number(v.returnAir), only = !v.supplyAir !== !v.returnAir, gas = C.fits(s, 'gas') && !(C.isHP(s) && !s.units.in);
+      const warm = Number(v.supplyAir) > Number(v.returnAir), cold = Number(v.supplyAir) < Number(v.returnAir), only = !v.supplyAir !== !v.returnAir, gas = C.fits(s, 'gas') && !(C.isHP(s) && !s.units.in), heat = C.heatOn(s, Number(v.returnAir), Number(v.supplyAir));
       if (k.id === 'heat' && v.returnAir && (warm || only)) { p.id = 'heat'; to = f => f === 'returnAir' ? 'heatReturn' : ''; }
       else if (warm && gas || only && k.id === 'gas') { p.id = 'gas'; to = f => RISE[f]; }
-      else p.id = 'split';
-      p.title = nameOf(s, p.id); if (warm && p.id !== 'heat') p.says.push('The supply is warmer than the return, so the heat is on.');
+      else { p.id = 'split'; if (heat) to = f => RISE[f] ? f : ''; } // a heat pump's heat: the two temperatures, and no wet bulbs
+      p.title = nameOf(s, p.id === 'split' && heat ? 'gas' : p.id); if (warm && p.id !== 'heat') p.says.push('The supply is warmer than the return, so the heat is on.');
       if (cold && k.id === 'gas') p.says.push('The supply is colder than the return, so the cooling is on.');
     }
     p.marks = m.r.marks.filter((r, i) => to(Object.keys(v)[i])); p.list = Object.keys(v).map(f => ({ f: to(f), v: String(Number(v[f])) })).filter(x => x.f).map(x => { const old = p.id ? now(s, p.id, x.f) : ''; return { ...x, l: C.FIELDS[x.f].label.replace(' size', ''), was: C.has(old) && Number(old) !== Number(x.v) ? String(old) : '' }; });

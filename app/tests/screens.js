@@ -7,7 +7,10 @@ const JOBS = {
   quiet: { name: 'Alex Sample-Test', street: '89 Example Cove Ct Apt 210', town: 'Test City, TX 75002', type: 'Service', sum: '', iss: '', spec: '' },
   other: { name: 'Pat Example', street: '10201 Example Pkwy', town: 'Sampletown, TX 75000', type: 'Maintenance', sum: 'Fall tune-up, 2 systems', iss: 'Maintenance', spec: 'Dog in the yard' },
   bare: { lines: ['New job for you', 'Test Customer', '123 Sample St, Sampletown', 'No cooling, upstairs', 'Tomorrow 8 to 10 AM'] },
-  blank: { lines: [] }
+  blank: { lines: [] },
+  // a capital I looks like a small l
+  ian: { name: 'Ian Sample', street: '12 Example Trl', town: 'Sampletown, TX 75000', type: 'No Cool', sum: 'Ice on the line outside', iss: 'No cooling', spec: '' },
+  third: { lines: ['New job for you', 'Paula Iacono', '12 Example Trl, Sampletown', 'No cooling, upstairs'] }
 };
 const SIZES = { phone: [360, 780, 3], ipad: [1376, 1032, 2] };
 const jobPage = (j, size) => {

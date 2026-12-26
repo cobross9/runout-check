@@ -130,7 +130,7 @@ const TESTS = {
   },
   // what a published version saved opens in this one as it is: the call on every page it can be left on, the finished ones, what was learned,
   // the photos and the lessons. The commits are the ones that were published
-  'what Version 1 saved': b => older(b, '1', '411958e'), 'what Version 2 saved': b => older(b, '2', 'b5275e5'),
+  'what Version 1 saved': b => older(b, '1', '411958e'), 'what Version 2 saved': b => older(b, '2', 'b5275e5'), 'what Version 3 saved': b => older(b, '3', '14b0b3c'),
   // a newer version comes in by itself, the call stays, and the old copy goes
   async 'a newer version'(b) {
     let v = 1; const s = await serve((f, body) => f === 'app/sw.js' ? String(body).replace(/const VERSION = \d+/, 'const VERSION = ' + v) : f === 'app/index.html' ? String(body).replace(/(name="version" content=")\d+/, '$1' + v) : body);

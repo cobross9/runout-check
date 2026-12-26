@@ -23,8 +23,8 @@
   // ---- one question: a number with its keys, or a short list to pick from. how says where it was asked from:
   //      ask (taking the reading), missing (from the call), fix (from See the numbers)
   const spot = () => { const at = RC.nav.here(), [, how, key, f] = at.split('/'), k = A.part(key); return { at, how, key, f, ...k }; };
-  // back to the numbers it was opened from. A marked compressor shows its amps too.
-  const numbersOf = A.numbersOf = (si, id) => { const own = `#/about/${A.keyOf(si, id)}/numbers`; return id === 'comp' && RC.nav.last(own, `#/about/${si + 1}.compressor/numbers`) || own; };
+  // back to the numbers it was opened from. A marked compressor shows its amps too. Heating is numbers only, so its own page has them
+  const numbersOf = A.numbersOf = (si, id) => { const own = `#/about/${A.keyOf(si, id)}/numbers`; if (RC.answers.get(A.call.sys[si], id).numbersOnly) return `#/about/${A.keyOf(si, id)}`; return id === 'comp' && RC.nav.last(own, `#/about/${si + 1}.compressor/numbers`) || own; };
   // what's typed stays beside the call until Next puts it in
   const typed = (at, s, f) => A.now.num && A.now.num.at === at ? A.now.num.v : s.v[f] === undefined ? '' : String(s.v[f]);
   const question = (how, key, f) => {
@@ -33,7 +33,7 @@
     if (miss && !miss.length) return { to: '#/found' };
     // right after a picture: what's in, or that it couldn't be read. That picture, or the one that stayed with the reading, takes the drawing's place
     const note = A.now.note && A.now.note.at === `#/${how}/${key}/${f}` ? A.now.note : {}, shot = A.beside(n, id), kept = cap ? RC.photos.find(k.si, id) : f === 'startAmps' ? RC.photos.find(k.si, 'amps') : null, pic = kept ? '@' + kept.id : C.pic(id, f);
-    const kicker = note.kicker || (miss ? (miss.length > 1 ? miss.length + ' numbers are missing' : 'One number is missing') + (A.call.sys.length > 1 ? ', System ' + n : '') : A.on(RC.call.words(s, C.LIST[id].name), n));
+    const kicker = note.kicker || (miss ? (miss.length > 1 ? miss.length + ' numbers are missing' : 'One number is missing') + (A.call.sys.length > 1 ? ', System ' + n : '') : A.on(RC.call.words(s, C.name(s, id)), n));
     const base = { name: 'ask', k: 'ask' + (shot ? shot.id : pic), title: F.label, step: how === 'missing' ? 0 : how === 'fix' ? A.stepOf(k) : A.lit(), picture: shot ? shot.html : U.one(pic), after: shot && shot.placed, back: how === 'missing' ? '#/call' : how === 'fix' ? numbersOf(k.si, id) : A.lastAsked(key) || (cap ? `#/check/${n}/cap` : '#/check/' + n) };
     if (F.choices) {
       const now = String(C.get(s, f)), on = F.choices.some(c => c[0] === now);

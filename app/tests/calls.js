@@ -51,6 +51,14 @@ const CALLS = {
     // Back leaves what was typed out of the call
     await h.tap('Condenser'); await h.tap('Type it'); await h.type('plate:model', 'ZZ1'); await h.tap('Back'); await h.tap('Back'); h.is((await h.call()).sys[0].units.out.model, 'EL16XC1-048-230A04', 'the model after Back');
   },
+  async 'air with the heat on'(h) {
+    // a heat pump: the two temperatures and the rise, numbers only. The wet bulbs aren't asked once it's clear the heat is on
+    const rise = async () => { await h.page('#/about/1.split', 'Temperature rise'); await h.has('Numbers only. It doesn’t judge heat yet.', 'Return air temp', 'Supply air temp', '26 °F'); await h.not('Read it again', 'cooling running', 'wet bulb'); };
+    await plate(h, 'XP16-036-230A05'); await h.has('Heat pump'); await h.big('Take the readings'); await h.tap('Temperature split'); await number(h, '68'); await h.big('Skip this one'); await number(h, '94'); await rise(); h.is(await h.p.evaluate(() => RC.app.gaps().length), 0, 'what is missing'); await h.big('Check something else'); await h.page('#/check/1'); await h.tap('Call'); await h.has('1 reading'); await h.not('missing'); await h.tap('Readings'); await h.has('Temperature rise'); await h.not('Temperature split');
+    await h.tap('Temperature rise'); await rise(); await h.tap('Supply air temp'); await h.page('#/fix/1.split/supplyAir'); await h.has('Temperature rise'); await h.keys('95'); await h.big('Next'); await h.page('#/about/1.split', 'Temperature rise'); await h.has('27 °F', 'Check something else'); await h.not('Hide them'); await h.tap('Supply air temp'); await h.keys('49'); await h.big('Next'); await h.page('#/about/1.split/numbers'); await h.has('Split', '19 °F'); await h.not('Numbers only'); h.is(await h.p.evaluate(() => RC.app.call.sys[0].v.supplyAir), '49', 'the supply air');
+    // straight cooling still asks to read it again
+    await h.p.evaluate(() => { const A = RC.app; A.change(c => { const s = c.sys[0]; s.units.out = { kind: 'ac', model: 'EL16XC1-048', serial: '', rla: '', lra: '' }; s.v.supplyAir = '94'; }); RC.nav.go('#/about/1.split'); }); await h.has('Air was read in heating', 'Read it again with the cooling running.');
+  },
   async 'talking instead of tapping'(h) {
     await plate(h); await h.big('Take the readings'); await h.tap('Capacitor'); await h.tap('Compressor'); await h.tap('Say it'); await h.type('said', 'forty five'); await h.has('45µF'); await h.big('Next'); await h.tap('Say it'); await h.type('said', '41.5 microfarads'); await h.big('Next'); await h.page('#/about/1.cap', 'Compressor capacitor is weak'); h.is([(await h.call()).sys[0].v.capRated, (await h.call()).sys[0].v.capMeasured], ['45', '41.5'], 'what was said');
     // several in one go: looked over first, and nothing goes in on Cancel

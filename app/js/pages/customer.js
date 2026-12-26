@@ -46,11 +46,13 @@
   };
   // words that were pasted are taken as they are, a line for each line
   const takeWords = t => read(fresh({ text: true }), t.split(/\r?\n/).slice(0, 400).map((s, i) => ({ t: s, x0: 0, x1: Math.max(10, s.length * 8), y0: i * 24, y1: i * 24 + 16 })));
+  // the words of a line for this box. In a name off a picture, a small l at the start was a capital I. Words that were pasted are right as they are
+  const words = (m, f, t) => f === 'name' && !m.text ? R.person(t) : t;
   // What it says goes in the boxes, and what was in one stays when the screenshot doesn't say. The reason is a quick choice when it clearly is one
   const read = (m, raw) => {
     const L = m.L = R.lines(raw), w = draft(), v = { ...w }; if (!L.length) { m.step = 'bad'; m.why = 'none'; return A.draw(); }
     m.bits = R.pieces(L); const G = R.known(L) ? R.guess(L, A.learned.places) : {}; m.was = { ...w };
-    for (const f of ['name', 'addr']) if (G[f]) { v[f] = G[f].v; m.src[f] = G[f].src; }
+    for (const f of ['name', 'addr']) if (G[f]) { m.src[f] = G[f].src; v[f] = f === 'name' ? R.value(f, G[f].src.map(i => words(m, f, R.said(L[i])))) : G[f].v; }
     if (G.why) { m.says = G.why.v; m.src.why = m.from = G.why.src; v.why = R.choice(m.says) || m.says; v.own = v.why === m.says && !W.REASONS.includes(v.why); }
     m.step = 'got'; m.sel = v.name ? v.addr ? '' : 'addr' : 'name'; A.now.shot = v; A.hold();
   };
@@ -90,7 +92,7 @@
   const ASK = { name: 'Tap the right line for the name', addr: 'Tap the right line for the address', why: 'Tap the right line for the call' };
   const has = (m, f, b) => b.src.some(i => (m.src[f] || []).includes(i));
   const choices = (m, f) => {
-    const was = m.was[f], all = m.bits.map((b, i) => ({ i, t: b.t, on: has(m, f, b), n: (has(m, f, b) ? 9 : 0) + LIKELY[f](b.t) + (f === 'why' && /^(sum|iss)$/.test(b.id) ? 3 : 0) }));
+    const was = m.was[f], all = m.bits.map((b, i) => ({ i, t: words(m, f, b.t), on: has(m, f, b), n: (has(m, f, b) ? 9 : 0) + LIKELY[f](b.t) + (f === 'why' && /^(sum|iss)$/.test(b.id) ? 3 : 0) }));
     // the likely ones, in the order they stand on the screen. The rest is one tap away
     const room = innerWidth < 700 ? 4 : 7, best = [...all].sort((a, b) => b.n - a.n), some = m.all || all.length <= room + 1 ? all : best.slice(0, Math.min(room, best.filter(q => q.n > 0).length || 3)).sort((a, b) => a.i - b.i);
     return U.titled(`<p class="label">${ASK[f]}</p>`, U.link('Type it', { act: 'shotType' }))
@@ -139,7 +141,7 @@
   D.shotLine = i => {
     const m = J, f = m.sel, b = m.bits[i]; if (!f || !b) return; if (m.fresh && !has(m, f, b)) m.src[f] = null; const src = m.src[f] || [];
     m.fresh = false; m.src[f] = has(m, f, b) ? src.filter(x => !b.src.includes(x)) : [...src, ...b.src].sort((p, q) => p - q);
-    A.now.shot[f] = R.value(f, m.bits.filter(x => has(m, f, x)).map(x => x.t)); if (f === 'why') { m.from = m.src.why; m.says = A.now.shot.why; } A.hold();
+    A.now.shot[f] = R.value(f, m.bits.filter(x => has(m, f, x)).map(x => words(m, f, x.t))); if (f === 'why') { m.from = m.src.why; m.says = A.now.shot.why; } A.hold();
   };
   D.shotWas = () => { const m = J, f = m.sel; m.src[f] = null; m.fresh = true; A.now.shot[f] = m.was[f]; if (f === 'why') A.now.shot.own = !W.REASONS.includes(m.was.why); A.hold(); };
   I.shot = (v, f) => { J.src[f] = null; A.now.shot[f] = v; A.hold(); };
