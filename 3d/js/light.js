@@ -31,7 +31,7 @@ export class Look {
     this.none = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 4, 1500);
     this.surfaces = new Surfaces(r); this.painter = new Painter(r, this.surfaces);
-    this.key = { color: new THREE.Color('#ffefd9'), intensity: 4.3, camera: new THREE.OrthographicCamera(), matrix: this.surfaces.all.uToLamp.value, shadow: new THREE.DepthTexture(LAMP_DOTS, LAMP_DOTS, THREE.UnsignedIntType) };      // the work lamp; in its shadow picture stands how far off the nearest thing is in every direction from it
+    this.key = { color: new THREE.Color('#ffefd9'), intensity: 4.3, camera: new THREE.OrthographicCamera(), matrix: this.surfaces.all.uToLamp.value, shadow: new THREE.DepthTexture(LAMP_DOTS, LAMP_DOTS, THREE.UnsignedShortType) };      // the work lamp; in its shadow picture stands how far off the nearest thing is in every direction from it, in steps of .003 inch: with finer ones it is twice the bytes to fetch, for the same shadows
     this.key.shadow.needsUpdate = true; this.surfaces.all.uLamps.value = this.key.shadow;
     this.brow = { color: new THREE.Color('#fbf8f4'), intensity: .3 };      // the small lamp on the viewer's forehead: it goes where the eye goes, so it needs no shadows
     this.world = null; this.shadowKey = ''; this.lampNew = true; this.runs = new Runs();

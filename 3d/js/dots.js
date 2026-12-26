@@ -46,38 +46,69 @@ void main() {
 
 /* The lamp is not a point: its shadows are sharp where things touch and go soft with distance. First look how far off the things in the way are,
    then blend over a width that fits. The surface's own slope is taken along, so that nothing shades itself. AT_POINTS: worked out for the points of a shape (js/live/wool.js),
-   not for every dot of the screen: more looks, always the same ones. */
-const spin = a => `mat2(${Math.cos(a)}, ${Math.sin(a)}, ${-Math.sin(a)}, ${Math.cos(a)})`;
+   not for every dot of the screen: more looks, always the same ones. PALE: for what is faded almost to nothing (js/faint.js), a few less. */
+const TURN = 2.3999632, OTHER = 1.7, spin = a => `mat2(${Math.cos(a)}, ${Math.sin(a)}, ${-Math.sin(a)}, ${Math.cos(a)})`;      // every look goes a fixed part of a turn farther round; the second ones begin at another place than the first
+/* While something moves it is always the same number of looks. Then it is known beforehand where each falls, as part of the width: across, up and straight. So a look is one line, and the chip has a third of the work */
+const places = (n, from) => Array.from({ length: n }, (_, i) => { const r = Math.sqrt((i + .5) / n), a = from + i * TURN; return [r * Math.cos(a), r * Math.sin(a), r].map(v => v.toFixed(7)); });
+const look = ([x, y]) => `at + dot(rise, vec2(${x}, ${y})) - textureLod(map, p.xy + go.xy * (${x}) + go.zw * (${y}), 0.).r * uLamp.z`;
+const away = n => places(n, 0).map(k => `      gap = ${look(k)}; if (gap > 4.55 * ${k[2]}) { way += gap; hit += 1.; }`).join('\n'), round = n => places(n, OTHER).map(k => `    s += step(${look(k)}, 0.);`).join('\n') + `\n    return s / ${n}.;`;      // 4.55: as below, .35 * .5 * 26
 export const SHADOW = `${SURE}
 #ifdef AT_POINTS
-const int AWAY_ = 24, ROUND_ = 64; const float mid_ = .5; float turn_() { return 0.; } float few_(float a, float b) { return b; }
-#elif defined(PALE)
-const int AWAY_ = 4, ROUND_ = 5; const float mid_ = .5; float turn_() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn; } float few_(float a, float b) { return b; }
+const int AWAY_ = 24, ROUND_ = 64; const float mid_ = .5; float turn_() { return 0.; }
 #else
-const int AWAY_ = 16, ROUND_ = 40;      // so many looks for the still picture; few_: while something moves
-#define mid_ (uFew > .5 ? .5 : -uFew)
-float turn_() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn; } float few_(float a, float b) { return uFew > .5 ? a : b; }
+const int AWAY_ = 16, ROUND_ = 40;      // so many looks for the still picture
+#define mid_ (-uFew)
+float turn_() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn; }
 #endif
 float lampShadow(sampler2D map, vec3 p, vec2 slope) {      // p = the place in the lamp's picture
   if (p.x < uCast.x || p.y < uCast.y || p.x > uCast.z || p.y > uCast.w || p.z > 1.) return 1.; float lean = length(slope), bias = .012 + .008 * lean;          // inches
   float sure = surely(p, slope, lean, bias); if (sure >= 0.) return sure;
-  float turn = turn_() * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0., A = few_(7., float(AWAY_)), B = few_(9., float(ROUND_)); vec2 first = vec2(cos(turn), sin(turn)), d = first; const mat2 on = ${spin(2.3999632)};      // every look goes a fixed part of a turn farther round
-  if (sure > -1.5) for (int j = 0; j < AWAY_; j++) { float i = float(j); if (i >= A) break;      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
-    float r = sqrt((i + mid_) / A) * wide; vec2 o = d * r; d = on * d;
-    float gap = (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias;
+  float turn = turn_() * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0., gap, g = 0., s = 0., least = max(.045, 1.7 / (uLamp.x * float(textureSize(map, 0).x))); vec2 first = vec2(cos(turn), sin(turn));      // least: never sharper than about two dots of the shadow picture, or they show as steps
+#ifndef AT_POINTS
+#ifndef PALE
+  if (uFew > .5)
+#endif
+  {      // while something moves. go: the width across and up in the lamp's picture; rise: how much the surface rises along them; at: how deep it lies
+    vec2 a = first * wide, b = vec2(-a.y, a.x), rise = vec2(dot(slope, a), dot(slope, b)); vec4 go = vec4(a * uLamp.xy, b * uLamp.xy); float at = p.z * uLamp.z - bias;
+    if (sure > -1.5) {
+#ifdef PALE
+${away(4)}
+#else
+${away(7)}
+#endif
+    }
+    if (hit < .5) {      // nothing: and close by, does anything touch it?
+      vec2 r = rise * (least / wide); vec4 o = go * (least / wide); g = at - textureLod(map, p.xy, 0.).r * uLamp.z;
+      g = max(max(g, at + r.x - textureLod(map, p.xy + o.xy, 0.).r * uLamp.z), at - r.x - textureLod(map, p.xy - o.xy, 0.).r * uLamp.z);
+      g = max(max(g, at + r.y - textureLod(map, p.xy + o.zw, 0.).r * uLamp.z), at - r.y - textureLod(map, p.xy - o.zw, 0.).r * uLamp.z);
+      if (g <= 0.) return 1.; way = g; hit = 1.;
+    }
+    float w = clamp(way / hit * uLamp.w, least, wide) / wide; rise *= w; go *= w;
+#ifdef PALE
+${round(5)}
+#else
+${round(9)}
+#endif
+  }
+#endif
+#ifndef PALE
+  float A = float(AWAY_), B = float(ROUND_); vec2 d = first; const mat2 on = ${spin(TURN)};
+  if (sure > -1.5) for (int j = 0; j < AWAY_; j++) {      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
+    float r = sqrt((float(j) + mid_) / A) * wide; vec2 o = d * r; d = on * d;
+    gap = (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias;
     if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
   }
-  float least = max(.045, 1.7 / (uLamp.x * float(textureSize(map, 0).x))), g = 0.;      // never sharper than about two dots of the shadow picture, or they show as steps
   if (hit < .5) {
     d = vec2(0.); for (int j = 0; j < 5; j++) { g = max(g, (p.z - textureLod(map, p.xy + d * uLamp.xy, 0.).r) * uLamp.z + dot(slope, d) - bias); d = j < 1 ? vec2(-first.y, first.x) * least : vec2(-d.y, d.x); }
     if (g <= 0.) return 1.; way = g; hit = 1.;
   }
-  float w = clamp(way / hit * uLamp.w, least, wide), s = 0.; d = ${spin(1.7)} * first;
-  for (int j = 0; j < ROUND_; j++) { float i = float(j); if (i >= B) break;
-    float r = sqrt((i + mid_) / B) * w; vec2 o = d * r; d = on * d;
+  float w = clamp(way / hit * uLamp.w, least, wide); d = ${spin(OTHER)} * first;
+  for (int j = 0; j < ROUND_; j++) {
+    float r = sqrt((float(j) + mid_) / B) * w; vec2 o = d * r; d = on * d;
     s += step((p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias, 0.);
   }
   return s / B;
+#endif
 }`;
 
 /* What it mirrors: the attic, or inside a unit the surroundings of that part. Duct board's foil and new zinc have an attic of their own */
@@ -177,11 +208,11 @@ void main() {
   float baked = vTint.a * vTint.a, sky = baked, ${inside ? 'open = min(1., uState.y + uState.z)' : 'soft = vPlace.z'}; if (uState.z > 0.) sky = mix(sky, pow(max(sky, 1e-3), .55), uState.z);
   sky = ${inside ? 'sky * mix(.16, 1., open)' : 'min(sky, soft)'};
   ${of('sky')}
-  // dust on what looks up, and uneven shine: the dirt picture laid on from above, from the left and from the front, each as much as the surface looks that way. A flat face takes it from one side alone, a round one from two
+  // dust on what looks up, and uneven shine: the dirt picture laid on from above, from the left and from the front, each as much as the surface looks that way. A flat face takes it from one side alone, a round one from two. l: in which of its smaller steps
   vec3 q = N * N, k3 = q * q * abs(N); k3 = max(k3 - .01 * (k3.x + k3.y + k3.z), 0.); k3 *= 1. / (k3.x + k3.y + k3.z); vec3 big = vec3(0.); float near = 0., up = smoothstep(.45, .97, N.y), fine = .5; ${on(foil, 'float onTop = smoothstep(.75, .95, N.y);')}
-  if (k3.y > 0.) { big += k3.y * textureGrad(uDirt, vAt.xz * .031, ax.xz * .031, ay.xz * .031).rgb; near += k3.y * textureGrad(uDirt, vAt.xz * .071 + .13, ax.xz * .071, ay.xz * .071).r; if ((has & 16) > 0 && up * b.x > 0.) fine = textureGrad(uDirt, vAt.xz * .19 + .37, ax.xz * .19, ay.xz * .19).g; }
-  if (k3.x > 0.) { big += k3.x * textureGrad(uDirt, vAt.zy * .031, ax.zy * .031, ay.zy * .031).rgb; near += k3.x * textureGrad(uDirt, vAt.zy * .071 + .13, ax.zy * .071, ay.zy * .071).r; }
-  if (k3.z > 0.) { big += k3.z * textureGrad(uDirt, vAt.xy * .031, ax.xy * .031, ay.xy * .031).rgb; near += k3.z * textureGrad(uDirt, vAt.xy * .071 + .13, ax.xy * .071, ay.xy * .071).r; }
+  if (k3.y > 0.) { float l = .5 * log2(max(dot(ax.xz, ax.xz), dot(ay.xz, ay.xz))) + 3.99; big += k3.y * textureLod(uDirt, vAt.xz * .031, l).rgb; near += k3.y * textureLod(uDirt, vAt.xz * .071 + .13, l + 1.2).r; if ((has & 16) > 0 && up * b.x > 0.) fine = textureGrad(uDirt, vAt.xz * .19 + .37, ax.xz * .19, ay.xz * .19).g; }
+  if (k3.x > 0.) { float l = .5 * log2(max(dot(ax.zy, ax.zy), dot(ay.zy, ay.zy))) + 3.99; big += k3.x * textureLod(uDirt, vAt.zy * .031, l).rgb; near += k3.x * textureLod(uDirt, vAt.zy * .071 + .13, l + 1.2).r; }
+  if (k3.z > 0.) { float l = .5 * log2(max(dot(ax.xy, ax.xy), dot(ay.xy, ay.xy))) + 3.99; big += k3.z * textureLod(uDirt, vAt.xy * .031, l).rgb; near += k3.z * textureLod(uDirt, vAt.xy * .071 + .13, l + 1.2).r; }
   ${on(waves, `{      // thin foil never lies flat: slow waves, so that one face runs from bright to dark
     vec3 a = vAt * .11, slow = sin(vec3(a.x * 2.1 + a.y * 2.7 + a.z, a.z * 2.3 - a.y * 2.2 + a.x * 1.3, a.x * 2.9 - a.z * 1.7 + a.y) + 1.6 * sin(a.yzx * 1.3 + 1.1)), wave = slow * .5 + .22 * sin(slow.zxy * 2.6 + a.zxy * 3.7);
     ${on(foil, `wave += ${quilt ? '.05' : '.09'} * sin(vAt.yzx * .83 + 2.3 * slow.zxy + 1.7 * sin(vAt.zxy * .47));`)}
