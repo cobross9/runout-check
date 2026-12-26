@@ -25,7 +25,7 @@ export class Look {
     this.canvas = canvas;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.info.autoReset = false; r.autoClear = false; r.toneMapping = THREE.ACESFilmicToneMapping;
-    this.scene = new THREE.Scene(); this.none = new THREE.Scene();      // what three.js itself draws in the picture: the bed of wool
+    this.none = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 4, 1500);
     this.surfaces = new Surfaces(r); this.painter = new Painter(r, this.surfaces);
     this.key = { color: new THREE.Color('#ffefd9'), intensity: 4.3, camera: new THREE.OrthographicCamera(), matrix: this.surfaces.all.uToLamp.value, shadow: new THREE.DepthTexture(LAMP_DOTS, LAMP_DOTS, THREE.UnsignedIntType) };      // the work lamp; in its shadow picture stands how far off the nearest thing is in every direction from it
@@ -83,12 +83,12 @@ export class Look {
   // ------------------------------------------------------------------------------------------------ getting a picture ready
   /** Says of every mesh which program draws it, lays all shapes in their row and works out the soft shadows. Call again when the world has changed. */
   use(world) {
-    for (const t of this.world?.things || []) if (t.wool) this.scene.remove(t.wool.group);
+    for (const t of this.world?.things || []) if (t.wool) this.painter.leave(t.wool.rows);
     this.world = world; world.group.updateMatrixWorld(true); if (world.job) this.surfaces.job.set(world.job);
     const S = this.surfaces; S.lay(world.things.flatMap(t => t.meshes.map(m => m.userData.surface))); this.rooms();
     this.painter.leave(this.runs.sets); const pairs = this.pairs = new Map();
     for (const t of world.things) {
-      t.u ||= thingNumbers(); t.coreU ||= { ...t.u, uFade: { value: 0 }, uThing: { value: new Float32Array(12) } }; t.shade ||= { value: 1 }; if (t.wool) { t.wool.u = t.u; t.wool.wear(this); this.scene.add(t.wool.group); }
+      t.u ||= thingNumbers(); t.coreU ||= { ...t.u, uFade: { value: 0 }, uThing: { value: new Float32Array(12) } }; t.shade ||= { value: 1 }; if (t.wool) t.wool.u = t.u;
       for (const { userData: d } of t.meshes) {
         const core = coreOf(t, d), within = core || insideOf(t, d); d.within = insideOf(t, d); d.line = S.line(d.surface); d.kind = S.kind(d.surface, d.picture, within) + (within ? t.unit : '') + (d.dress ? '|' + d.dress.name : '');
         if (!pairs.has(d.kind)) pairs.set(d.kind, S.pair(d.surface, { picture: d.picture, rooms: within ? world.units[t.unit]?.rooms || {} : null, dress: d.dress })); d.pair = pairs.get(d.kind); if (d.pair.clear < 1) world.clear = true;
@@ -271,10 +271,12 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   }
   /** The page's color, and nothing in front of it. */
   clear(color = this.back, alpha = 1) { const r = this.renderer; r.state.buffers.color.setMask(true); r.setClearColor(color, alpha); r.clear(); r.setClearColor(0, 1); }
-  /** One step of a picture: runs, and the bed of wool between what stands before it and what lies under it. */
+  /** One step of a picture: runs, and between what stands before it and what lies under it the bed of wool. wool: as it is ('solid', 'faded'), or only its 'depth'. */
   step(runs, way, strong, wool) {
-    const P = this.painter, n = runs.filter(q => q.order < 3).length; P.draw(runs.slice(0, n), way, strong); if (wool) this.renderer.render(this.scene, this.camera); P.draw(runs.slice(n), way, strong);
+    const P = this.painter, n = runs.filter(q => q.order < 3).length; P.draw(runs.slice(0, n), way, strong); if (wool) this.bed(wool); P.draw(runs.slice(n), way, strong);
   }
+
+  bed(way) { for (const t of this.world.things) t.wool?.draw(this.painter, way === 'depth' ? way : t.wool.way); }
 
   /** One picture on the canvas. fine: for the still picture, with every look into the shadows. */
   draw(fine = false) {
@@ -282,7 +284,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     this.lampSees(); this.eye(); for (const t of W.things) t.wool?.aim(c, this.canvas.height);
     P.look(c); R.look(c); r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     const alike = (a, b) => a.v === b.v && same(a.u, b.u), any = () => true, left = p => p.v;      // what can go in one run: what is equally strong, marked and lit
-    r.setRenderTarget(null); this.clear(); this.step(R.list(p => p.on && p.solid, alike), 'solid', null, W.things.some(t => t.wool && t.solid));
+    r.setRenderTarget(null); this.clear(); this.step(R.list(p => p.on && p.solid, alike), 'solid', null, W.things.some(t => t.wool && t.solid) && 'solid');
     const bed = W.things.some(t => t.wool && !t.solid && !t.hidden); let used = bed ? 36 : 0; for (const p of R.pieces) if (p.on && !p.solid) used |= 1 << p.layer;
     if (used) {
       if (used & 4) used |= 32; if (used & 256) used |= 64;
@@ -296,8 +298,8 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       for (const n of late ? [1, 5, 4, 7, 4, 6] : under ? [1, 4, 5, 7, 4, 6] : [1, 4, 5, 7, 6]) if (used >> n & 1) {
         P.draw(R.list(p => p.on && p.layer === n, any, { whole: true }), 'depth');      // its depth first, so that only its nearest surface shows, not everything behind it
         const rim = n === 5 ? 2 : n === 6 ? 8 : -1, wool = n === 5 && bed, cut = R.list(p => p.on && p.layer === rim, alike);      // tufts, cut out by their own picture: a plain program would lay the depth of the whole card
-        if (wool || cut.length) { for (const t of W.things) t.wool?.first(true); this.step(cut, 'behind', left, wool); for (const t of W.things) t.wool?.first(false); }
-        this.step(R.list(p => p.on && (p.layer === n || p.layer === rim), n === 4 ? (a, b) => alike(a, b) && (a.t.kind === 'in') === (b.t.kind === 'in') : alike), 'faded', n === 4 ? lost : left, wool);
+        if (wool || cut.length) this.step(cut, 'behind', left, wool && 'depth');
+        this.step(R.list(p => p.on && (p.layer === n || p.layer === rim), n === 4 ? (a, b) => alike(a, b) && (a.t.kind === 'in') === (b.t.kind === 'in') : alike), 'faded', n === 4 ? lost : left, wool && 'faded');
         if (under && n === 4) { under = false; r.clearDepth(); this.behind(late, bed); }
       }
       /* the picked part once more, over everything of the others that still shows in front of it; the one picked before goes the same way, so that neither comes or goes at once */
@@ -311,7 +313,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   /** The depth once more as it was before what is Missing inside a unit was drawn. */
   behind(late, bed) {
     const r = this.renderer, q = r.state.buffers.color, W = this.world, R = this.runs; q.setMask(false); q.setLocked(true);
-    this.step(R.list(p => p.on && p.solid, (a, b) => a.pair === b.pair || !a.d.cutout && !b.d.cutout, { whole: true }), 'place', null, W.things.some(t => t.wool && t.solid) || late && bed);
+    this.step(R.list(p => p.on && p.solid, (a, b) => a.pair === b.pair || !a.d.cutout && !b.d.cutout, { whole: true }), 'place', null, (W.things.some(t => t.wool && t.solid) || late && bed) && 'solid');
     if (late) this.painter.draw(R.list(p => p.on && p.layer === 2, (a, b) => a.v === b.v && same(a.u, b.u)), 'behind', p => p.v);
     this.painter.draw(R.list(p => p.on && (p.layer === 1 || late && p.layer === 5), () => true, { whole: true }), 'depth'); q.setLocked(false);
   }
@@ -356,10 +358,11 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
     return i + 1 < PICTURES;
   }
 
+  make() { this.painter.make(this.pairs.values()); for (const t of this.world.things) t.wool?.make(this.painter); }
   /** Draws every state once, so that nothing has to be made at the first touch. */
   warm() {
     const W = this.world, keep = []; for (const t of W.things) for (const n of t.numbers()) keep.push([n, n.x, n.to, n.v]); for (const u of Object.values(W.units)) keep.push([u.open, u.open.x, u.open.to, u.open.v]);
-    this.painter.make(this.pairs.values()); for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.renderer.compile(this.scene, this.camera); }      // all programs are asked for at once, so that they are made side by side
+    this.make();      // all programs are asked for at once, so that they are made side by side
     for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); }
     { const t = W.things.find(t => t.kind === 'rest' && t.name); if (t) { t.warn.x = 1; this.pose(); this.draw(); t.warn.x = 0; } }      // a mark while everything stands solid: the only time the mask gets a depth step
     this.behind(false, false);      // Apple's chips build a program once more for a step without color
@@ -369,7 +372,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   }
 
   /** After a graphics reset everything that was made on the chip has to be made again. */
-  again() { this.drop(); this.painter.again(); if (!this.sky) return; this.surfaces.again(); this.surroundings(); if (this.world) { this.painter.make(this.pairs.values()); if (this.blind) this.softly(); this.probes(); this.above(); this.shadowKey = ''; this.lampNew = true; this.pose(); } }
+  again() { this.drop(); this.painter.again(); if (!this.sky) return; this.surfaces.again(); this.surroundings(); if (this.world) { this.make(); if (this.blind) this.softly(); this.probes(); this.above(); this.shadowKey = ''; this.lampNew = true; this.pose(); } }
 
   info() {
     const i = this.renderer.info; let { triangles: tris, bytes } = this.runs.weigh(); for (const t of this.world?.things || []) if (t.wool) { const w = t.wool.weigh(); tris += w.triangles; bytes += w.bytes; }

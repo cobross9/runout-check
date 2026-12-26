@@ -14,12 +14,17 @@ export const THING = { uState: [0, 'xyz'], uTouch: [0, 'w'], uMark: [1], uLit: [
 const LOTS = 24;
 const names = (block, of) => Object.entries(of).map(([k, [i, at]]) => `#define ${k} ${at === 3 ? `mat3(${block}[${i}].xyz, ${block}[${i + 1}].xyz, ${block}[${i + 2}].xyz)` : at === 4 ? `mat3x4(${block}[${i}], ${block}[${i + 1}], ${block}[${i + 2}])` : `${block}[${i}]${at ? '.' + at : ''}`}`).join('\n');
 
-const HEAD = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp samplerCube; precision highp usampler2D;
 layout(std140) uniform Page { mat4 uView, uProj; vec4 uAll[${LOTS}]; };      // the eye, and the numbers all surfaces share
 uniform vec4 uThing[4];                                                      // those of the thing
 ${names('uAll', PAGE)}
 ${names('uThing', THING)}`;
+
+/** Film's curve and the screen's own, for a color named v. */
+export const film = v => `${v} = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * (${v} * uBright); ${v} = (${v} * (${v} + .0245786) - .000090537) / (${v} * (.983729 * ${v} + .4329510) + .238081);
+  ${v} = clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * ${v}, 0., 1.);
+  ${v} = mix(pow(${v}, vec3(.41666)) * 1.055 - .055, ${v} * 12.92, vec3(lessThanEqual(${v}, vec3(.0031308))));`;
 
 /* What a corner hands on to the dots costs an iPad twice: it is kept for all corners before the first dot is drawn. So only this goes over: where it is, which way it looks, its tint, where it lies
    on its picture, its soft light, and one number that says which line of the list and which surroundings are its own. All the rest every dot works out from these. */
@@ -218,9 +223,7 @@ void main() {
   ${on(faded, `alpha = clamp(alpha * (1. + ${clear ? '.8' : '2.6'} * rim), 0., 1.);`)}
   ${on(clear, 'vec3 bright = gleam + shine; float most = min(1., max(bright.r, max(bright.g, bright.b)) * uWhite.g); out_ = (out_ * alpha + bright * uWhite * (1. - alpha)) / max(1e-3, max(alpha, most)); alpha = max(alpha, most);')}
   // film's curve, the screen's own, and the piece of floor fades into the page
-  out_ = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * (out_ * uBright); out_ = (out_ * (out_ + .0245786) - .000090537) / (out_ * (.983729 * out_ + .4329510) + .238081);
-  out_ = clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * out_, 0., 1.);
-  out_ = mix(pow(out_, vec3(.41666)) * 1.055 - .055, out_ * 12.92, vec3(lessThanEqual(out_, vec3(.0031308))));
+  ${film('out_')}
   vec2 e = (vAt.xz - uEdge.xy) / uEdge.zw; e *= e; float s = dot(e, e); if (s > .2998) out_ = mix(out_, uBack, smoothstep(.74, 1., sqrt(sqrt(s))));
   dot_ = vec4(out_, alpha);
 }`;

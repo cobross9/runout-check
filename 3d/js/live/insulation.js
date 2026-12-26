@@ -341,5 +341,5 @@ export function insulation(world, L, app) {
   const cover = S.mesh(), maps = { mean: table(half4, W, N), laid: table(lies4, A, B) }, v4 = a => ({ value: new THREE.Vector4(...a) }); floor.add(cover, 'fluff'); cover.userData.cover = true;      // a rough cover over it: never drawn, only its shade is worked out (softly() in js/light.js), and it is what the units mirror
   floor.wool = new Wool({ cover, tint: TIP, how: { BRIGHT, MIDDLE, KEEN, CLUMPS, GLARE, RELIEF, SMOOTH, LIFT, LEAN, RIM, BED }, own: { uBed: { value: bed }, uHigh: { value: bedHigh }, uMean: { value: maps.mean }, uLaid: { value: maps.laid }, uPatch: { value: PATCH }, uMeanAt: v4(at), uBoards: v4(boards) },
     at: { x: P.x, z: P.z, mid, in: HIDE, far, height, there: (x, z, w, h) => { for (let a = x; a <= x + w; a += g) for (let b = z; b <= z + h; b += g) if (height(a, b) > -RELIEF) return true; return false; } } });
-  floor.group.add(floor.wool.group); if (T.k) floor.add(wear(T.mesh(), tufts), 'tuft');
+  if (T.k) floor.add(wear(T.mesh(), tufts), 'tuft');
 }

@@ -1,11 +1,11 @@
 // The painter: hands the rows of js/runs.js to the graphics chip in as few words as it takes. three.js asks some thirty things about every shape before it draws it, each time anew.
 // Here the numbers all shapes share go over once a picture, those of the surfaces once for good, and a run takes sixteen numbers and the word "draw".
-// three.js still draws the bed of wool, the full screen steps and the surroundings; both go on side by side, because the painter turns every switch through three's own list of them.
+// three.js still draws the full screen steps and the surroundings; both go on side by side, because the painter turns every switch through three's own list of them.
 import * as THREE from 'three';
 import { DEPTH, GRAINS, INK, LINES, LOTS, PAGE, PLACE, SEEN, corners, dots } from './dots.js';
 import { shine } from './shine.js';
 
-const NUMBERS = ['position', 'normal', 'uv', 'aTint', 'aSoft', 'aRim'], BLOCKS = ['Page', 'List', 'Lamp'];      // what a corner can have, and the blocks of numbers: each always in the same place
+const NUMBERS = ['position', 'normal', 'uv', 'aTint', 'aSoft', 'aRim', 'tile'], BLOCKS = ['Page', 'List', 'Lamp'];      // what a corner can have, and the blocks of numbers: each always in the same place
 /* which picture lies in which of the chip's sixteen places: what all have first, so that it stays there from one surface to the next. A dress's own come from OWN on */
 const PLACES = { uDirt: 0, uShine: 1, uLamps: 2, uSure: 3, uSureFar: 4, uSky: 5, uBumps: 6, uShines: 7, uColors: 8, uPicture: 8, uFoil: 9, ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['uRoom' + (i + 1), 9 + i])) }, OWN = 10;
 /* how a step draws. cut: what its own picture cuts out. Partly covered points of the screen make that soft, and the canvas stays solid, or the page behind it would shine through at every rim while something moves */
@@ -25,16 +25,16 @@ export class Painter {
 
   // ------------------------------------------------------------------------------------------------ programs
   /** A program is asked for here, and the chip's driver makes it on the side: all are asked for before the first one is needed. */
-  program(name, vertex, fragment, dress = null) {
+  program(name, vertex, fragment, dress = null, places = null) {
     let q = this.programs.get(name); if (q) return q; const { gl } = this, made = gl.createProgram(), part = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(made, s); return s; };
-    q = { name, made, dress, parts: [part(gl.VERTEX_SHADER, vertex()), part(gl.FRAGMENT_SHADER, fragment())], thing: null, ready: false, numbers: null, sent: new Float32Array(16).fill(NaN) };
+    q = { name, made, dress, places: places || { ...PLACES, ...Object.fromEntries(Object.keys(dress?.pictures || {}).map((n, i) => [n, OWN + i])) }, parts: [part(gl.VERTEX_SHADER, vertex()), part(gl.FRAGMENT_SHADER, fragment())], thing: null, ready: false, numbers: null, sent: new Float32Array(16).fill(NaN) };
     NUMBERS.forEach((n, i) => gl.bindAttribLocation(made, i, n)); gl.linkProgram(made); this.programs.set(name, q); return q;
   }
   /** Before its first use: did it come out well? And its blocks and pictures get their places. */
   open(q) {
     const { gl } = this; if (gl.isContextLost()) return; if (!gl.getProgramParameter(q.made, gl.LINK_STATUS)) throw new Error(`the program ${q.name} did not come out: ${q.parts.map(s => gl.getShaderInfoLog(s)).join('') || gl.getProgramInfoLog(q.made)}`);
     for (const s of q.parts) gl.deleteShader(s); q.parts = []; BLOCKS.forEach((b, i) => { const at = gl.getUniformBlockIndex(q.made, b); if (at !== gl.INVALID_INDEX) gl.uniformBlockBinding(q.made, at, i); });
-    this.r.state.useProgram(q.made); q.thing = gl.getUniformLocation(q.made, 'uThing'); for (const [n, k] of [...Object.entries(PLACES), ...Object.keys(q.dress?.pictures || {}).map((n, i) => [n, OWN + i])]) { const at = gl.getUniformLocation(q.made, n); if (at) gl.uniform1i(at, k); } q.ready = true;
+    this.r.state.useProgram(q.made); q.thing = gl.getUniformLocation(q.made, 'uThing'); for (const [n, k] of Object.entries(q.places)) { const at = gl.getUniformLocation(q.made, n); if (at) gl.uniform1i(at, k); } q.ready = true;
   }
   /** The program of a surface, solid or faded. */
   of(pair, faded) {
@@ -50,11 +50,11 @@ export class Painter {
   row(set) {
     let v = this.rows.get(set); if (v) return v; const { gl } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), kinds = { position: ['P', 3, gl.FLOAT], normal: ['N', 4, gl.SHORT, true], uv: ['U', 2, gl.FLOAT], aTint: ['T', 4, gl.UNSIGNED_BYTE, true], aSoft: ['S', 4, gl.UNSIGNED_BYTE, true], aRim: ['aRim', 2, gl.FLOAT] };
     v = { vao: gl.createVertexArray(), buffers: [] }; const put = (to, a) => { const b = gl.createBuffer(); gl.bindBuffer(to, b); gl.bufferData(to, a, gl.STATIC_DRAW); v.buffers.push(b); }; gl.bindVertexArray(v.vao);
-    NUMBERS.forEach((n, i) => { const [k, size, type, whole = false] = kinds[n]; if (!set[k]) return; put(gl.ARRAY_BUFFER, set[k]); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, type, whole, 0, 0); });
+    NUMBERS.forEach((n, i) => { const [k, size, type, whole = false] = kinds[n] || []; if (!set[k]) return; put(gl.ARRAY_BUFFER, set[k]); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, type, whole, 0, 0); });
     put(gl.ELEMENT_ARRAY_BUFFER, set.I); v.type = set.I instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; v.each = set.I.BYTES_PER_ELEMENT; gl.bindVertexArray(was); this.rows.set(set, v); return v;
   }
   /** Rows that are not needed any more. */
-  leave(sets) { for (const s of sets) { const v = this.rows.get(s); if (!v) continue; this.gl.deleteVertexArray(v.vao); for (const b of v.buffers) this.gl.deleteBuffer(b); this.rows.delete(s); } }
+  leave(sets) { for (const s of sets) { const v = this.rows.get(s); if (!v) continue; if (v.vao) this.gl.deleteVertexArray(v.vao); for (const b of v.buffers) this.gl.deleteBuffer(b); this.rows.delete(s); } }
 
   /** Once a picture: from where one looks, and what all surfaces share. */
   look(cam) {
@@ -66,10 +66,11 @@ export class Painter {
   /** A picture's own name on the chip; what is not there yet goes over first. */
   handle(t) { const q = this.r.properties.get(t); if (q.__webglTexture === undefined || !t.isRenderTargetTexture && t.version > 0 && q.__version !== t.version) { this.r.initTexture(t); this.loose = true; } return q.__webglTexture; }
   lay(k, kind, t) { const h = this.handle(t); this.r.state.bindTexture(kind, h, this.gl.TEXTURE0 + k); }
+  /** Hangs pictures in their places. three.js uses the first place to send a new one over, and leaves it empty: then once more. */
+  hang(L) { do { this.loose = false; for (const x of L) this.lay(...x); } while (this.loose); }
   /** What every surface looks at. */
   shared() {
-    const { gl } = this, A = this.S.all, L = [[1, gl.TEXTURE_2D, this.shine], [2, gl.TEXTURE_2D, A.uLamps.value], [3, gl.TEXTURE_2D, A.uSure.value], [4, gl.TEXTURE_2D, A.uSureFar.value], [5, gl.TEXTURE_CUBE_MAP, A.uSky.value], [0, gl.TEXTURE_2D, A.uDirt.value]];
-    do { this.loose = false; for (const x of L) this.lay(...x); } while (this.loose);      // three.js uses the first place to send a new one over, and leaves it empty
+    const { gl } = this, A = this.S.all; this.hang([[1, gl.TEXTURE_2D, this.shine], [2, gl.TEXTURE_2D, A.uLamps.value], [3, gl.TEXTURE_2D, A.uSure.value], [4, gl.TEXTURE_2D, A.uSureFar.value], [5, gl.TEXTURE_CUBE_MAP, A.uSky.value], [0, gl.TEXTURE_2D, A.uDirt.value]]);
   }
   /** And what this one has of its own. */
   own(pair) {
@@ -80,6 +81,23 @@ export class Painter {
   }
 
   // ------------------------------------------------------------------------------------------------ drawing
+  /** One step after another, for what draws itself (js/live/wool.js). Between start and end three.js does not know what is there: it believes its own is. */
+  start() { return this.gl.getParameter(this.gl.VERTEX_ARRAY_BINDING); }
+  end(was) { this.gl.bindVertexArray(was); }
+  use(q, way) { if (!q.ready) this.open(q); if (q.ready) { this.r.state.useProgram(q.made); this.r.state.setMaterial(HOW[way], false); } return q.ready; }
+  thing(q, now) { if (q.thing) { q.sent.set(now); this.gl.uniform4fv(q.thing, now); } }
+  /** Only where a row of corners is. */
+  plainly(row, way) { const { gl } = this, q = this.plain('depth'); if (!this.use(q, way)) return; const v = this.row(row); gl.bindVertexArray(v.vao); this.thing(q, this.nought ||= new Float32Array(16)); gl.drawElements(gl.TRIANGLES, row.I.length, v.type, 0); this.r.info.update(row.I.length, gl.TRIANGLES, 1); }
+  /** A grid laid many times over, each tile where the list says: s = { t: four numbers a tile, n: how many, news: they are new }. */
+  tiles(grid, s) {
+    const { gl } = this, { P, I } = grid; let g = this.rows.get(grid), v = this.rows.get(s);
+    if (!g) { g = { buffers: [gl.createBuffer(), gl.createBuffer()] }; this.rows.set(grid, g); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, g.buffers[0]); gl.bufferData(gl.ARRAY_BUFFER, P, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.buffers[1]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); }
+    if (!v) { v = { vao: gl.createVertexArray(), buffers: [gl.createBuffer()], room: 0 }; this.rows.set(s, v); gl.bindVertexArray(v.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.buffers[1]); gl.bindBuffer(gl.ARRAY_BUFFER, g.buffers[0]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, v.buffers[0]); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(6, 1); }
+    else gl.bindVertexArray(v.vao);
+    if (s.news || v.room < s.t.length) { s.news = false; gl.bindBuffer(gl.ARRAY_BUFFER, v.buffers[0]); if (v.room < s.t.length) { v.room = s.t.length; gl.bufferData(gl.ARRAY_BUFFER, s.t, gl.DYNAMIC_DRAW); } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.t, 0, 4 * s.n); }
+    gl.drawElementsInstanced(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0, s.n); this.r.info.update(I.length, gl.TRIANGLES, s.n);
+  }
+
   /**
    * Draws runs of js/runs.js, in their order. way: 'solid' and 'faded'; 'behind' = as faded, but only its depth; 'place' = only the depth of what is solid; 'depth' = only where it is, a hair
    * farther back; 'ink' = one color, added to what is there; 'casts' = as the lamp sees it. strong(piece): how much of it is left; color: the ink's.
