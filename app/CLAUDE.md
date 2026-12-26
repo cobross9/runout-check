@@ -19,7 +19,7 @@ Everything for the new app is in this one folder, `app/`, beside the live app. T
 
 ## Where it goes
 
-- Repo `cobross9/runout-check`, branch `new-app`, started from `pwa-split` at 3223c07 (v205). Its address will be https://cobross9.github.io/runout-check/app/ (with the last slash).
+- Repo `cobross9/runout-check`, branch `new-app`, started from `pwa-split` at 3223c07 (v205). Its address is https://cobross9.github.io/runout-check/app/ (with the last slash).
 - Don't change, move or delete anything outside `app/`. The live app has to keep working exactly as it does now. Compare with the point where `new-app` last took in the live branch: after `git fetch origin pwa-split`, `git diff --stat $(git merge-base HEAD origin/pwa-split)` must list only files in `app/`.
 - Load `js/` and `vendor/` from where they are. What sits inside the live app's `js/app.js` gets copied into `app/` without its page parts.
 - `3d/` and `vendor/three/` belong to another job. Stay out of both.
@@ -54,7 +54,22 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 - The new app's offline copy reads only from its own cache. The live app's worker covers `app/` too, so prove that with the live app already opened on the same device, `app/` still opens the new app with no signal.
 - Nothing goes into a call, and nothing already in it is replaced, without the technician's tap.
 - Prices start empty. They get typed, and they stay on the device.
+- If the device runs out of room, the app says so plainly and never loses the call over it.
 - It has its own version number, starting at 1, shown small on the empty call page, and an icon that can be told apart from the live app's.
+
+## Plates and photos
+
+- Scan plate is on every unit, and it's the yellow button on an empty call on the phone. From a photo and Type it are on the unit's own page.
+- The live app's own reader, from where it is, live with the camera and from a photo, with its near-miss suggestions (8 and B, O and 0).
+- The close-up shows what it read, ringed. Nothing goes in until Use it. When it can't find the plate: drag a box around it, take another photo, or type it.
+- The model number names the unit: Condenser or Heat pump, Gas furnace or Air handler, and Evaporator coil only with a gas furnace. When the model can't say, it's asked once.
+- RLA and LRA off a plate aren't readings.
+- After the first open with signal, scanning works with no signal too, from the new app's own copies.
+- Fixing what it read saves a lesson on the device. The bottom of What it learned says how many there are, with Export and Delete, hidden until there's one. Export makes the same kind of file as the live app, so the tool on the owner's laptop can read it.
+- Photos are on the call page, Use my photo is on a problem, and the technician's own photo is on an option line. Their own photo of a new part is used every time. Photos of the customer's part and of a meter stay on that call only and go away with it.
+- Smaller copies are kept, never the full size, and where and when a photo was taken is left out.
+- A check first shows the picture of the part it's about.
+- The owner's real plates and photos are never in the repo or in a test. The tests draw made-up ones.
 
 ## Rules that don't change
 
@@ -105,8 +120,8 @@ Heating limits, fault codes, manuals, parts and specs, newer models, the 3D mode
 
 Each one is something to try on the phone and the iPad. A button or row appears only with the step it belongs to.
 
-1. **A whole call, typed.** Every check with the keys or the keyboard's microphone, Found to options to finish, saving, no signal, putting a call back. A button that opens typing says Type the plate, not Scan, until scanning works.
-2. **Plates and photos.**
+1. **A whole call, typed.** Every check with the keys or the keyboard's microphone, Found to options to finish, saving, no signal, putting a call back. Done, Version 1.
+2. **Plates and photos.** Built, Version 2.
 3. **Screenshots**, the customer's and the Fieldpiece ones.
 4. **Phone to iPad.**
 
@@ -124,7 +139,9 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 
 ## Where it stands
 
-Step 1 is built, on `new-app` only. Not published. Steps 2 to 4 aren't started, and nothing on a page hints at them.
+- Step 1 is published as Version 1 (411958e, 26 December 2026).
+- Step 2 is built on `new-app` as Version 2. Not published.
+- Steps 3 and 4 aren't started, and nothing on a page hints at them. Until step 4 brings "Open the call from my phone", the iPad's yellow button on an empty call is Scan a plate too.
 
 ## How it's put together
 
@@ -134,25 +151,32 @@ Plain files, loaded in order by `index.html`. Every script starts `(RC => {` and
 - `js/answers.js`: what this app calls each answer, what to look at, what to pick. `js/words.js`: parts, problems, what the customer reads, the lines on an option.
 - `js/checks.js`: the checks and their questions, in order, and which ones are asked only when they'd change the answer.
 - `js/plate.js`: what a model number says (uses the live `js/nomen.js`). `js/hear.js`: numbers said or pasted.
+- `js/reader.js`: the live app's `js/label.js`, not changed. This file tells it which models there are, starts its engine from this app's own copies, and works out where the lines are that it read, for the rings. `js/models.js`: the model numbers from the live `js/specs.js` and nothing else of it. `js/camera.js`: the live scan, with the live app's own limits. `js/pages/plate.js`: the unit's page, scanning, what it read, fixing it, typing it. What was read is in `A.now.plate` until Use it. The photo of the plate is only in memory.
+- `js/photos.js`: the smaller copies, where they're kept, and which photo goes with what. `js/pages/photos.js`: their pages. `js/lessons.js`: what was fixed on a plate. `js/send.js`: a file out of the app, through the share menu or to Downloads.
 - `js/call.js`: a call, its problems, its options, and what's learned when it's finished. `js/store.js`: saving. `js/nav.js`: addresses and Back. `js/ui.js`: drawing. `js/pics.js`: which picture. `js/app.js`: what every page shares. `js/start.js`: opening, taps, typing, the offline copy.
 - `js/pages/`: a page is a function in `RC.pages`, named by the first part of its address (`#/about/1.cap` is `RC.pages.about('1.cap')`). A tap is `data-go` (an address) or `data-act` (a function in `RC.acts`), typing is `data-in` (`RC.inputs`), a small window is in `RC.windows`.
 - Drawing only touches what changed. A field that's being typed in must stay the same field, or the keyboard closes in the middle of a word.
-- Saved: the database `rc2-app` (`now` holds the call on the screen, what was learned, the last models used, and `aside`, a call that couldn't be shown; `done` holds finished calls), and `rc2-trail` for a reload. The offline copy is the cache `rc2-app-<version>`.
+- Saved: the database `rc2-app` (`now` holds the call on the screen, what was learned, the last models used, and `aside`, a call that couldn't be shown; `done` holds finished calls), and `rc2-trail` for a reload.
+- Photos and lessons are in a database of their own, `rc2-photos`, so nothing that goes wrong with a photo can reach the call. A picture is on the device before the call names it. If the call can't be saved after that, the picture goes back out and the call is saved without it. Pictures nobody names go after an hour, at the next start.
+- **Room for the call.** A browser never says how much room is really left. So before the first photo or lesson, 8 MB is taken up in `rc2-photos` (`spare`). When the call can't be saved because the device is full, that's let go first. Chrome can also get stuck counting what it just refused, and only a change in that same database gets it going again, so every new try starts by emptying `spare`. Don't take any of this out: without it a full device refused about one call in three.
+- The offline copy is the cache `rc2-app-<version>` (under 2 MB). The reader's engine, about 6 MB, has its own, `rc2-reader-1`, so a new version doesn't fetch it again. Raise that number when a file in `vendor/tesseract/` changes. A first download that broke off goes on by itself once there's signal. The live app's files are kept under names of this app's own (`_live/…`), because the live app's worker looks through every cache on the device.
 
-**When a file in `app/` changes, or the live `js/nomen.js` does:** raise the version in two places, `VERSION` in `sw.js` and `<meta name="version">` in `index.html`. A new file also goes in `FILES` in `sw.js`. `app/tests/files.js` says when one was forgotten.
+**When a file in `app/` changes, or the live `js/nomen.js` or `js/label.js` does:** raise the version in two places, `VERSION` in `sw.js` and `<meta name="version">` in `index.html`. A new file also goes in `FILES` in `sw.js`. `app/tests/files.js` says when one was forgotten.
 
 ## The checks
 
-They need Node and Playwright, which Claude's cloud computer has and the owner's laptop doesn't. They're no part of the app. Run each from the repo's folder; most take under half a minute.
+They need Node and Playwright, which Claude's cloud computer has and the owner's laptop doesn't. They're no part of the app. Run each from the repo's folder; most take under half a minute, and several can run at the same time.
 
 - `node app/tests/files.js`: version, offline list, saved names, no outside address, nothing that must not be in here, nothing changed outside `app/`.
 - `node app/tests/same-answers.js 6000 11`: random readings on all five refrigerants, capacitors, gas and static against v205's own code. Use another last number each time.
-- `node app/tests/plates.js` and `node app/tests/say.js`: model numbers and spoken readings against the live app.
+- `node app/tests/plates.js` and `node app/tests/say.js`: model numbers and spoken readings against the live app, that the plate reader is told the same as there, and that `js/models.js` holds model numbers and nothing else.
 - `node app/tests/calls.js`: whole calls tapped through at both sizes. `node app/tests/typing.js`: every field, letter by letter.
-- `node app/tests/pages.js phone ipad`: opens over 500 pages at each size and says what's cut off, covered, squeezed or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. `PICTURES=<folder outside the repo>` keeps a picture of each.
-- `node app/tests/saving.js`: tries to lose a call. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later. `node app/tests/monkey.js 3000 1`: taps at random.
+- `node app/tests/scan.js`: made-up plates with a pretend camera and from a photo: right, nearly right, not found, no camera, no signal the first time. `node app/tests/photos.js`: photos, lessons (opened with the laptop's own tool) and a device that runs out of room. Both take part of a name (`'phone, '`, `'near miss'`), and `PICTURES=<folder outside the repo>` keeps pictures of the pages on the way.
+- `node app/tests/pages.js phone ipad`: opens close to 600 pages at each size and says what's cut off, covered, squeezed or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. `PICTURES=` works here too, and `JUST='photo|plate'` opens only the pages with that in their name.
+- `node app/tests/saving.js`: tries to lose a call. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later, and a first download that breaks off. `node app/tests/monkey.js 3000 1`: taps at random, with a pretend camera and made-up photos.
 - `node app/tests/ask.js cool suction=118 head=332 outdoor=85`: asks the rules one thing.
-- There's no Safari here. Everything was checked in Chrome's engine at the iPad's size, so what's special to an iPad needs a look on the real one: its keyboard, the microphone, the home-screen icon, and no signal.
+- Made-up plates are drawn by `drawn.js`, photos by `shots.js`, and what the pretend camera sees by `film.js`. `tap.js` and `serve.js` are shared by the rest.
+- There's no Safari here. Everything was checked in Chrome's engine at the iPad's size, so what's special to an iPad needs a look on the real one: its keyboard, the microphone, the camera, its photo menu, the home-screen icon, and no signal.
 
 ## Settled while building step 1
 
@@ -166,18 +190,28 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **Put a call back** has a quiet Delete, on the phone only.
 - **Numbers.** 0.38 and not .38, a real minus sign, and air moved rounded to 10 CFM.
 - **Nothing gets thrown away.** A saved call that can't be shown opens from its call page, and if that fails it's put aside whole. If the storage can't be read, nothing is written over it.
-- **Names the owner hasn't seen yet** (added in the same style, ask before changing the approved ones): Check the zone panel, Temperature rise is too high, Temperature rise is right, A dump zone takes the extra air, The bypass keeps up, The pressures are too low to read, Need both pressures, Need the refrigerant.
+- **Names added while building** (the owner was shown them in the step 1 report and asked for no change; ask before changing any approved name): Check the zone panel, Temperature rise is too high, Temperature rise is right, A dump zone takes the extra air, The bypass keeps up, The pressures are too low to read, Need both pressures, Need the refrigerant.
+
+## Settled while building step 2
+
+- **What it read.** Model, Serial, RLA and LRA are each a tap to fix. One it isn't sure of says Check it against the plate, with what it could be instead, and those come one at a time. Fix it also shows the other ways it was read, as in the live app.
+- **The unit that's in already.** The same model again keeps what this plate didn't give. A model that was changed by hand asks once: Same unit, corrected, or A different unit.
+- **Photos on a phone.** Android's picker only has the photos that are there already, so the buttons with a camera on them open the camera, and Choose a photo and From my photos open the photos. An iPad's own menu offers both.
+- **The Photos page** has a row for every problem that needs a photo, then Take photos and From my photos. New ones are asked what they're of, one after the other.
+- **Sizes.** 1600 across for the big copy, 400 for the small one.
+- **Your reading** beside the customer's part is always the technician's own photo. The design's clamp meter stood in for it and has a number painted on it, so it isn't in the app.
+- **Finishing a call** waits for a photo that's still going in, and says so.
+- **Delete** of the lessons takes a second tap.
+- **Practice scan** stays in the live app only.
 
 ## Know this before testing on a device
 
-- The address needs its last slash. With the live app's worker on the device, `…/runout-check/app` without it shows an error page, and that can't be fixed from inside `app/`.
-- On the iPad the home-screen icon has storage of its own. Open it from there once with signal, until the empty call says "Ready with no signal", before trying it without.
+- The address needs its last slash. With the live app's worker on the device, `…/runout-check/app` without it shows an error page or the live app, and that can't be fixed from inside `app/`.
+- On the iPad the home-screen icon has storage of its own. Open it from there once with signal, until the empty call says "Ready with no signal", before trying it without. The plate reader is part of that.
+- A new version downloads while the app is open and shows the next time it's opened.
 
-## What step 2 needs
+## What step 3 needs
 
-- The reader is `js/label.js` with `vendor/tesseract/` (about 9 MB in all; one of the two cores is used, whichever the device can run). Add them to `LIVE` in `sw.js`, the way `js/nomen.js` is, and only say "Ready with no signal" once they're in.
-- `index.html`'s content rule has to let the reader run: `worker-src 'self' blob:` and `script-src 'self' 'wasm-unsafe-eval'`. Nothing wider.
-- `js/specs.js` holds brands' parts lists, so don't load it. Make a file in `app/` with only its model numbers, and a check that nothing else came along.
-- The live app's scan, its result and its lessons are in `src/label`, photos in `src/photos`. Keep the lessons under a name of this app's own.
-- "Your reading" on the customer's page, with "It pulled 104 amps to start." beside it, comes with the technician's own photo of the meter. The design's clamp meter only stands in for that photo and has 104.2 painted on it, so it's left out on purpose. Never show it as a reading.
-- Type the plate becomes the design's Scan plate, with typing still one tap away. The photo buttons and the Photos row come back.
+- The live app reads a call's screenshot with `RCLabel.lines(picture, { signal })` from the same `js/label.js`, so the engine that's here already does it (`RC.reader.load()` first, because `lines` doesn't go through `RC.reader.read`). What it makes of the lines is in `src/call/01-reading.js`. The picture is never kept.
+- The mockup's `readShot` in `logic.js` reads the Fieldpiece ones without the engine.
+- The design's pages for it: From a screenshot on The customer, Add a screenshot or photo on What are you checking?, and Read from your picture, with what it read ringed and nothing used before Use it. Your reading on Your photos says "Your meter or a screenshot" already, because a screenshot can be picked there like any photo.
