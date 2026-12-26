@@ -20,7 +20,7 @@ Everything for the new app is in this one folder, `app/`, beside the live app. T
 ## Where it goes
 
 - Repo `cobross9/runout-check`, branch `new-app`, started from `pwa-split` at 3223c07 (v205). Its address will be https://cobross9.github.io/runout-check/app/ (with the last slash).
-- Don't change, move or delete anything outside `app/`. The live app has to keep working exactly as it does now. `git diff --stat 3223c07` must list only files in `app/`.
+- Don't change, move or delete anything outside `app/`. The live app has to keep working exactly as it does now. Compare with the point where `new-app` last took in the live branch: after `git fetch origin pwa-split`, `git diff --stat $(git merge-base HEAD origin/pwa-split)` must list only files in `app/`.
 - Load `js/` and `vendor/` from where they are. What sits inside the live app's `js/app.js` gets copied into `app/` without its page parts.
 - `3d/` and `vendor/three/` belong to another job. Stay out of both.
 - Push only `new-app`, as you go. Never push to `pwa-split`, never open a pull request. The owner publishes with a separate prompt.
@@ -118,7 +118,7 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 - The owner's own reading (suction 101.6, head 326.5, suction line 34.4, liquid line 85, outdoor 85) comes up as Check the airflow, with Too much refrigerant as one of the choices.
 - Every page matches the design's picture at both sizes: nothing covered, cut off or bunched up, and tap targets 44 or bigger.
 - It opens and keeps the call with no signal, also with the live app already opened on the same device.
-- `git diff` against 3223c07 lists only files in `app/`.
+- `git diff` against the point where `new-app` last took in the live branch (`git merge-base HEAD origin/pwa-split`) lists only files in `app/`.
 - Nothing in `app/` has a logo, a brand's own wording, or a table from an ACCA or ASHRAE book.
 - This file holds the rules above for the next session.
 

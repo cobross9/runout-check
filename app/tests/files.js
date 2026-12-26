@@ -32,7 +32,8 @@ for (const f of all) {
 }
 if (all.some(f => /(^|\/)(runout|math)/.test(f)) || /ducts?\s*size|friction rate/i.test(bare(code.map(read).join('\n')))) say('something of One duct is in here');
 
-// ---- nothing outside app/ is changed
-try { const out = execFileSync('git', ['-C', APP, 'diff', '--name-only', '3223c07'], { encoding: 'utf8' }).split('\n').filter(f => f && !f.startsWith('app/')), more = execFileSync('git', ['-C', path.join(APP, '..'), 'status', '--porcelain'], { encoding: 'utf8' }).split('\n').filter(l => l && !/^.. "?app\//.test(l)); for (const f of [...out, ...more]) say('changed outside app/: ' + f); } catch (e) { say('couldn’t compare with 3223c07: ' + String(e.message).split('\n')[0]); }
+// ---- nothing outside app/ is changed, compared with the point where this branch last took in the live one (git fetch origin pwa-split first)
+const git = (...a) => execFileSync('git', ['-C', path.join(APP, '..'), ...a], { encoding: 'utf8' }).split('\n').filter(Boolean); let from = '';
+try { from = git('merge-base', 'HEAD', 'origin/pwa-split')[0]; for (const f of [...git('diff', '--name-only', from).filter(f => !f.startsWith('app/')), ...git('status', '--porcelain').filter(l => !/^.. "?app\//.test(l))]) say('changed outside app/: ' + f); } catch (e) { say('couldn’t compare with the live branch: ' + String(e.message).split('\n')[0]); }
 
-console.log(bad.length ? bad.map(t => 'WRONG  ' + t).join('\n') : `Version ${v[0]}. ${all.length} files, ${kept.length + live.length} of them kept for no signal. Nothing wrong.`); process.exitCode = bad.length ? 1 : 0;
+console.log(bad.length ? bad.map(t => 'WRONG  ' + t).join('\n') : `Version ${v[0]}. ${all.length} files, ${kept.length + live.length} of them kept for no signal. Only app/ differs from ${from.slice(0, 7)}. Nothing wrong.`); process.exitCode = bad.length ? 1 : 0;
