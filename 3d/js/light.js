@@ -299,8 +299,8 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   /** One picture on the canvas. fine: for the still picture, with more looks into the shadows; as one of SHIFTS, those looks lie as it says. */
   draw(fine = false) {
     const [, , mid = .5, turn = 0] = fine.length ? fine : []; this.surfaces.all.uFew.value = fine ? -mid : 1; this.surfaces.all.uTurn.value = turn; const r = this.renderer, c = this.camera, W = this.world, P = this.painter, R = this.runs; if (!W) { r.setRenderTarget(null); this.clear(); return; }
-    this.lampSees(); this.eye(); for (const t of W.things) t.wool?.aim(c, this.canvas.height);
-    P.look(c); R.look(c, fine ? 0 : this.canvas.height / 2 * c.projectionMatrix.elements[5]); r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
+    this.lampSees(); this.eye(); for (const t of W.things) t.wool?.aim(c, this.canvas.height, !!fine);
+    P.look(c); R.look(c, fine ? 0 : this.canvas.height / 2 * c.projectionMatrix.elements[5]); r.info.reset(); for (const t of W.things) if (!t.hidden) t.wool?.folds(P, this.canvas.width + 1 >> 1, this.canvas.height + 1 >> 1); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     const alike = (a, b) => a.v === b.v && same(a.u, b.u), any = () => true, left = p => p.v;      // what can go in one run: what is equally strong, marked and lit
     const bed = W.things.some(t => t.wool && !t.solid && !t.hidden), shine = t => t.lit.x * (1 - t.ghost.x); let used = bed ? 36 : 0; for (const p of R.pieces) if (p.on && !p.solid) used |= 1 << p.layer;
     const twice = p => used && p.pair.clear === 1 && !p.t.torn && shine(p.t) > .998;      // what is picked is drawn once more over all of this at the end: here only where it is. Not what is torn at its rims: there its own color shows from under them

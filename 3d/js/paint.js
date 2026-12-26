@@ -23,7 +23,7 @@ export class Painter {
     this.r = renderer; this.S = surfaces; this.shine = shine(); this.page = new Float32Array(32 + 4 * LOTS); this.now = new Float32Array(16); this.box = new THREE.Vector4(); this.again();
   }
   /** At the start, and after a graphics reset: nothing of it is on the chip. */
-  again() { this.gl = this.r.getContext(); this.programs = new Map(); this.rows = new Map(); this.blocks = null; this.lampAt = null; this.listed = -1; }
+  again() { this.gl = this.r.getContext(); this.programs = new Map(); this.rows = new Map(); this.deeps = new Map(); this.blocks = null; this.listed = -1; }
 
   // ------------------------------------------------------------------------------------------------ programs
   /** A program is asked for here, and the chip's driver makes it on the side: all are asked for before the first one is needed. */
@@ -119,11 +119,18 @@ export class Painter {
     gl.bindVertexArray(was);      // three.js believes its own is still there
   }
 
-  /** The lamp's shadow picture: only depth, so nothing else is kept. to = the depth picture; cam = the lamp's own look. */
+  /** From here on everything goes into a picture of nothing but depth, empty at first. */
+  into(to) {
+    const { gl, r } = this, s = r.state, h = this.handle(to); let v = this.deeps.get(to);
+    if (v?.of !== h) { if (v) gl.deleteFramebuffer(v.at); this.deeps.set(to, v = { of: h, at: gl.createFramebuffer() }); s.bindFramebuffer(gl.FRAMEBUFFER, v.at); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, h, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); }
+    s.bindFramebuffer(gl.FRAMEBUFFER, v.at); s.viewport(this.box.set(0, 0, to.image.width, to.image.height)); s.setScissorTest(false); s.buffers.depth.setMask(true); s.buffers.depth.setClear(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+  }
+  /** Such a picture is not needed any more. */
+  forget(to) { const v = this.deeps.get(to); if (v) { this.gl.deleteFramebuffer(v.at); this.deeps.delete(to); } to.dispose(); }
+
+  /** The lamp's shadow picture. to = the depth picture; cam = the lamp's own look. */
   cast(runs, cam, to, strong) {
-    const { gl, r } = this, s = r.state, n = to.image.width, h = this.handle(to); if (!this.blocks) this.look(cam);
-    if (this.lampAt?.of !== h) { if (this.lampAt) gl.deleteFramebuffer(this.lampAt.at); this.lampAt = { of: h, at: gl.createFramebuffer() }; s.bindFramebuffer(gl.FRAMEBUFFER, this.lampAt.at); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, h, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); }
-    s.bindFramebuffer(gl.FRAMEBUFFER, this.lampAt.at); s.viewport(this.box.set(0, 0, n, n)); s.setScissorTest(false); s.buffers.depth.setMask(true); s.buffers.depth.setClear(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const { gl } = this; if (!this.blocks) this.look(cam); this.into(to);
     const a = this.lampLook ||= new Float32Array(32); a.set(cam.matrixWorldInverse.elements, 0); a.set(cam.projectionMatrix.elements, 16); gl.bindBuffer(gl.UNIFORM_BUFFER, this.blocks[2]); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, a);
     this.draw(runs, 'casts', strong);
   }

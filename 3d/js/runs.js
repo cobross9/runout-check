@@ -67,9 +67,10 @@ export class Runs {
   /**
    * The same shapes with fewer triangles, for pictures that move: where triangles are hardly bigger than a dot of the screen, half of all coloring is for nothing. A worker makes them beside
    * the page (js/coarse.js), one piece after the other; when all are there they go in a second list of the row. Until then, and should it fail, the full shapes are drawn.
+   * Not of foil and the tape on it: every crease mirrors something else, and the tape lies so close on it that both would show while they fade.
    */
   async thin() {
-    this.stop(); const todo = this.pieces.filter(p => !p.pair.rooms && !p.d.cutout), got = new Map(), mine = this.turn, code = await CODE; let w; if (!todo.length || !code || mine !== this.turn) return;
+    this.stop(); const todo = this.pieces.filter(p => !p.pair.rooms && !p.d.cutout && !p.pair.text.foil), got = new Map(), mine = this.turn, code = await CODE; let w; if (!todo.length || !code || mine !== this.turn) return;
     const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); try { w = this.worker = new Worker(url, { type: 'module' }); } catch { return; } finally { setTimeout(() => URL.revokeObjectURL(url), 1e4); }
     const next = () => {
       const p = todo[got.size]; if (!p) { this.stop(); this.second(got); return; }
