@@ -213,10 +213,10 @@ export class Surfaces {
   /** After a graphics reset the stacks are empty, and so is the sheet. */
   again() { if (!this.used) return; for (const k in this.stacks) this.stacks[k].target.dispose(); this.stacks = {}; this.sheet?.dispose(); this.sheet = null; this.waiting = []; this.lay(this.used); this.fill(); }
 
-  /** What js/paint.js has to know of one surface, and of all that go with it. picture: its own, if it has one. rooms: what it mirrors inside a unit. dress: what js/live lays over it (then nothing else goes with it). */
+  /** What js/paint.js has to know of one surface, and of all that go with it. picture: its own, if it has one: the sheet, if it lies there (after a graphics reset that is a new one). rooms: what it mirrors inside a unit. dress: what js/live lays over it (then nothing else goes with it). */
   pair(name, { picture = null, rooms = null, dress = null } = {}) {
     const s = SURFACES[name], q = this.sort(name), me = this.kind(name, picture, !!rooms), label = name === 'label', sheet = !!picture && this.lies(picture), L = (dress ? [name] : (sheet ? this.cells.map(c => c.name) : [...this.used]).filter(x => this.kind(x, picture, !!rooms) === me)).map(x => SURFACES[x]), text = { inside: !!rooms, picture: !!picture, fades: label, fins: !!s.fins, clear: !!s.clear, ...kinds(s), dull: L.every(x => !x.m) && (!!dress || label || !!s.clear || !rooms && !picture) };      // dull: no metal among them, as far as that is worth a program of its own
-    return { name, text, dress, picture: sheet ? this.sheet.texture : picture, rooms, clear: s.clear || 1, stacks: { map: q.map + '|map', n: q.base + '|n', rm: q.base + '|rm' }, has: ['map', 'n', 'rm'].reduce((n, k, i) => n + (L.some(x => x[k]) ? 1 << i : 0), dress?.faint || L.some(x => x.m * (x.n?.[1] || 0) > .25) ? 24 : 16), key: ['dots', ...Object.keys(text).filter(k => text[k])].join(' ') + (dress ? ' + ' + dress.name : '') };
+    const S = this; return { name, text, dress, get picture() { return sheet ? S.sheet.texture : picture; }, rooms, clear: s.clear || 1, stacks: { map: q.map + '|map', n: q.base + '|n', rm: q.base + '|rm' }, has: ['map', 'n', 'rm'].reduce((n, k, i) => n + (L.some(x => x[k]) ? 1 << i : 0), dress?.faint || L.some(x => x.m * (x.n?.[1] || 0) > .25) ? 24 : 16), key: ['dots', ...Object.keys(text).filter(k => text[k])].join(' ') + (dress ? ' + ' + dress.name : '') };
   }
 }
 

@@ -65,13 +65,13 @@ export class Wool {
     const t = new THREE.DataTexture(Uint16Array.from(H, v => THREE.DataUtils.toHalfFloat(v + .01)), A, B, THREE.RedFormat, THREE.HalfFloatType); t.needsUpdate = true; return t;
   }
 
-  /** The bed starts a little higher than the boards. Looked out over them, a line of sight that passes under that shows no wool: a narrow dark gap. So a strip without color stands there: what lies behind it is not drawn. A row of corners, as in js/runs.js. */
+  /** The bed starts a little higher than the boards. Looked out over them, a line of sight that passes under that shows no wool: a narrow dark gap. So a strip without color stands there: the wool behind it is not drawn. A row of corners, as in js/runs.js; those of its lower rim say how high the upper one is: -1 - that. See SLIT. */
   rim() {
     const g = this.cover.geometry, p = g.attributes.position, I = g.index.array, once = new Map(), [a, b, c, d] = this.own.uBoards.value.toArray(), P = [];
     for (let i = 0; i < I.length; i++) { const u = I[i], v = I[i % 3 === 2 ? i - 2 : i + 1], back = v + '|' + u; if (once.has(back)) once.delete(back); else once.set(u + '|' + v, [u, v]); }
     for (const [u, v] of once.values()) {
       const x = (p.getX(u) + p.getX(v)) / 2, z = (p.getZ(u) + p.getZ(v)) / 2; if (x < a || x > c || z < b || z > d) continue;
-      const q = (k, y) => [p.getX(k), y ?? p.getY(k), p.getZ(k)]; P.push(...q(v), ...q(u), ...q(u, -.1), ...q(v), ...q(u, -.1), ...q(v, -.1));
+      const q = (k, y) => [p.getX(k), y ?? p.getY(k), p.getZ(k)]; const low = k => q(k, -1 - p.getY(k)); P.push(...q(v), ...q(u), ...low(u), ...q(v), ...low(u), ...low(v));
     }
     return { P: new Float32Array(P), I: Uint16Array.from({ length: P.length / 3 }, (_, i) => i) };
   }
@@ -123,13 +123,13 @@ void main() {
   if (c.r < -4.) { c = textureLod(uMean, (C.xz - uMeanAt.xy) * uMeanAt.zw, 0.); C.y = c.r; c = vec4(c.r, -c.b, -c.a, 1.); }
   vec3 F = normalize(vec3(c.g, 1., c.b)), u = uLampAxes * F; u.z = max(abs(u.z), .22); lit = vec4(lampShadow(uLamps, (uToLamp * vec4(C + F * .05, 1.)).xyz, clamp(u.xy / u.z, -4., 4.)));
 }` });
-    soon(P.r, this.asks); for (const k of KINDS) for (const way of WAYS) if (way !== 'depth' || k !== 'hair') this.program(P, k, way);
+    soon(P.r, this.asks); this.program(P, 'slit', 'depth'); for (const k of KINDS) for (const way of WAYS) if (way !== 'depth' || k !== 'hair') this.program(P, k, way);
   }
-  program(P, k, way) { return P.program(`wool ${k} ${way}`, () => this.text(k, way) + VERT, () => this.text(k, way) + FRAG, null, PLACES); }
+  program(P, k, way) { return P.program(`wool ${k} ${way}`, () => this.text(k, way) + (k === 'slit' ? SLIT : VERT), () => this.text(k, way) + FRAG, null, PLACES); }
   text(kind, way) {
     const { BRIGHT, MIDDLE, KEEN, CLUMPS, GLARE, RELIEF, SMOOTH, LIFT, LEAN, RIM, BED } = this.how;
     const defs = { RELIEF: n(RELIEF), SOFT: n(400 * SMOOTH / BED), LEAN: n(LEAN), RIM: n(RIM), BED: n(BED), CELLS: n(CELLS), CLUMPS: n(CLUMPS), B0: n(BRIGHT[0]), B1: n(BRIGHT[1]), M0: n(MIDDLE[0]), M1: n(MIDDLE[1]), K0: n(KEEN[0]), K1: n(KEEN[1]), G0: n(GLARE[0]), G1: n(GLARE[1]), DROP: n(DROP), WALL: n(WALL), EDGE: n(.2),
-      ...(kind !== 'field' && { OVER: 1 }), ...(kind === 'hair' && { HAIR: n(HAIR) }), CUT: way === 'depth' ? '.5' : '(uFaint > 1.5 ? .1 : .5)', ...(way === 'depth' && { DEPTH: 1 }) };
+      ...((kind === 'over' || kind === 'hair') && { OVER: 1 }), ...(kind === 'hair' && { HAIR: n(HAIR) }), CUT: way === 'depth' ? '.5' : '(uFaint > 1.5 ? .1 : .5)', ...(way === 'depth' && { DEPTH: 1 }) };
     return HEAD + '\n' + Object.entries(defs).map(([k, v]) => `#define ${k} ${v}`).join('\n') + OWN;
   }
 
@@ -153,14 +153,14 @@ void main() {
   /** Solid, or so far faded. */
   pose(v) { this.v = v; this.way = v > .998 ? 'solid' : 'faded'; }
 
-  /** Draws it. way: 'solid' or 'faded', as it is; 'depth' = only where it is: faded, that is laid first, so that only what is nearest shows. */
+  /** Draws it. way: 'solid' or 'faded', as it is; 'depth' = only where it is: faded, that is laid first, so that only what is nearest shows. (For the fibers with their one program: the search is the same.) */
   draw(P, way = this.way) {
-    if (this.v < .004) return; const { gl } = P, was = P.start(); if (way !== 'faded') P.plainly(this.slit, 'place');
+    if (this.v < .004) return; const { gl } = P, was = P.start(), ready = q => { if (q.numbers !== this) { q.numbers = this; gl.uniform4fv(gl.getUniformLocation(q.made, 'uOwn'), this.fixed); } }; if (way !== 'faded') { const q = this.program(P, 'slit', 'depth'); if (P.use(q, 'place')) { ready(q); P.plainly(this.slit, q); } }
     const now = this.now ||= new Float32Array(16); now.set(this.u.uThing.value); now[12] = this.dot; now[15] = way === 'solid' ? 2 : this.v; let first = true;
     for (const k of KINDS) {
-      const s = this.sets[k]; if (!s.some(l => l.n) || way === 'depth' && k === 'hair') continue; const q = this.program(P, k, way === 'depth' ? way : 'full'); if (!P.use(q, way === 'solid' && k !== 'field' ? k === 'hair' ? 'solidHair' : 'solidCut' : way)) break;
+      const s = this.sets[k]; if (!s.some(l => l.n)) continue; const q = this.program(P, k, way === 'depth' && k !== 'hair' ? way : 'full'); if (!P.use(q, way === 'solid' && k !== 'field' ? k === 'hair' ? 'solidHair' : 'solidCut' : way)) break;
       if (first) { first = false; const { all } = P.S; P.hang([[0, gl.TEXTURE_2D, all.uDirt.value], [5, gl.TEXTURE_CUBE_MAP, all.uSky.value], ...OWNS.map(([n, i]) => [i, gl.TEXTURE_2D, this.own[n].value])]); }
-      if (q.numbers !== this) { q.numbers = this; gl.uniform4fv(gl.getUniformLocation(q.made, 'uOwn'), this.fixed); } P.thing(q, now); s.forEach((l, i) => { if (l.n) P.tiles(this.grids[i], this.tiles, l.from, l.n); });
+      ready(q); P.thing(q, now); s.forEach((l, i) => { if (l.n) P.tiles(this.grids[i], this.tiles, l.from, l.n); });
     }
     P.end(was);
   }
@@ -201,7 +201,7 @@ void main() {
       if ((top += HAIR) <= 0) return false; const t = top / max(1, E.y - top), u0 = x + (x - Ex) * t, u1 = x + w + (x + w - Ex) * t, v0 = z + (z - Ez) * t, v1 = z + h + (z + h - Ez) * t;
       return max(x + w, u0, u1) > o.x + .01 && min(x, u0, u1) < o.z - .01 && max(z + h, v0, v1) > o.y + .01 && min(z, v0, v1) < o.w - .01;
     };
-    for (const n of this.roots) { walk(n, n.over ? sets.over : sets.field, false); if (solid) walk(n, sets.hair, false); }
+    for (const n of this.roots) { walk(n, n.over ? sets.over : sets.field, false); walk(n, sets.hair, false); }
     let n = 0; for (const k of KINDS) for (const l of sets[k]) { l.from = n; n += l.n; } const T = this.tiles; if (4 * n > T.t.length) T.t = new Float32Array(6 * n); T.n = n; T.news = true;
     for (const k of KINDS) for (const { t, from, n } of sets[k]) for (let i = 0, j = 4 * from; i < 4 * n; i++, j++) T.t[j] = t[i];
   }
@@ -299,6 +299,17 @@ void main() {
   gl_Position = uProj * uView * vec4(P, 1.);
 }`;
 
+/* the strip over the boards. It ends where a line of sight passes over the wood's edge: under that lie the boards, and they are not hidden */
+const SLIT = `
+in vec3 position;
+void main() {
+  vec3 P = position; if (P.y < 0.) {
+    vec4 k = vec4(P.xz - uBoards.xy, uBoards.zw - P.xz); vec2 to = uEye.xz - P.xz, far_ = (mix(k.zw, k.xy, step(0., to)) - .2) / max(abs(to), 1e-4); float t = min(far_.x, far_.y);      // so many times as far behind it as the eye is before it the wood ends
+    P.y = min(-1. - P.y, uEye.y * t / (1. + t));
+  }
+  gl_Position = uProj * uView * vec4(P, 1.);
+}`;
+
 const FRAG = `
 out vec4 dot_;
 in vec3 vLies, vGloss; in vec4 vDot, vLight;
@@ -357,11 +368,11 @@ void main() {
   if (in_ > 0.) cut *= smoothstep(0., .05, at.y - .015 - .12 * low_ * smoothstep(0., .3, in_) - .15 * clamp(1.3 - c.g * vOver.y, 0., 1.)); cut = smoothstep(.05, .95, cut); if (cut < CUT) discard;
 #else
   if (vOver.x < 0. && vWood.x > 0.) discard; float cut = 1.; if (vOver.z > 0.) cut = smoothstep(.05, .95, smoothstep(0., .05, vOver.x - vOver.w - .15 * clamp(1.3 - c.g * vOver.y, 0., 1.)));
-  bool gap = cut < 1. && vWood.y > 0. && vWood.z < 0.;      // looked out past thin wool and over the boards' edge, no wool shows either: there lies a narrow dark gap
+  bool gap = cut < 1. && vWood.y > 0. && vWood.z < 0.;      // looked out past thin wool and over the boards' edge, hardly any wool shows either: there lies a narrow dark gap
 #ifdef DEPTH
   if (cut < CUT && !gap) discard;
 #else
-  if (gap && uFaint > 1.5) { dark = 1. - cut; cut = 1.; } else if (cut < CUT) discard;
+  if (gap && uFaint > 1.5) { dark = .7 * (1. - cut); cut = 1.; } else if (cut < CUT) discard;
 #endif
 #endif
 #endif

@@ -20,6 +20,7 @@ const SKY = 2.8;                                               // how strong the
    spread evenly, and two and two lie opposite each other, so that the picture does not move while it gets sharp. And each looks past the edges of the lamp in other directions (the last two: where
    in its ring a look lies, and how far all are turned), chosen so that every one looks where the others leave a gap: else a fine pattern would stay in the soft shadows. More would only cost warmth */
 const SHIFTS = [[-.1836, -.0556, .0625, 0], [.1914, .0556, .8125, .7831], [-.0586, .3889, .4375, .3274], [.0664, -.3889, .6875, .1211], [-.3086, -.2778, .3125, .4713], [.3164, .2778, .9375, .2043], [-.4648, .1667, .5625, .6519], [.4414, -.1667, .1875, .9106]], PICTURES = SHIFTS.length;
+const TIMES = 4;                                               // so often each of them is added, so much weaker: the sum is kept in rough numbers, and rounds at every step. So it rounds as one of thirty-two pictures: with eight steps the pale page came out a shade cooler
 const ROOMS = 7;                                               // so many parts inside a unit mirror surroundings of their own: a program can hold sixteen pictures, and it has nine others
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = Math.floor(i / b); } return x; };
 
@@ -379,7 +380,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
     if (i === 0) { r.setRenderTarget(this.sum); this.clear(0, 0); }
     const [x, y] = SHIFTS[i]; c.setViewOffset(w, h, x, y, w, h); this.draw(SHIFTS[i]); c.clearViewOffset();
     r.setRenderTarget(null); r.copyFramebufferToTexture(this.copy);
-    this.addMat.uniforms.t.value = this.copy; this.addMat.uniforms.k.value = 1 / PICTURES; this.pass(this.addMat, this.sum);
+    this.addMat.uniforms.t.value = this.copy; this.addMat.uniforms.k.value = 1 / (TIMES * PICTURES); for (let n = 0; n < TIMES; n++) this.pass(this.addMat, this.sum);
     this.showMat.uniforms.t.value = this.sum.texture; this.showMat.uniforms.k.value = PICTURES / (i + 1); this.pass(this.showMat, null);
     return i + 1 < PICTURES;
   }

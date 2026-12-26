@@ -90,8 +90,8 @@ export class Painter {
   end(was) { this.gl.bindVertexArray(was); }
   use(q, way) { if (!q.ready) this.open(q); if (q.ready) { this.r.state.useProgram(q.made); this.r.state.setMaterial(HOW[way], false); } return q.ready; }
   thing(q, now) { if (q.thing) { q.sent.set(now); this.gl.uniform4fv(q.thing, now); } }
-  /** Only where a row of corners is. */
-  plainly(row, way) { const { gl } = this, q = this.plain('depth'); if (!this.use(q, way)) return; const v = this.row(row); gl.bindVertexArray(v.vao); this.thing(q, this.nought ||= new Float32Array(16)); gl.drawElements(gl.TRIANGLES, row.I.length, v.type, 0); this.r.info.update(row.I.length, gl.TRIANGLES, 1); }
+  /** A whole row of corners, with the program that is in use. */
+  plainly(row) { const { gl } = this, v = this.row(row); gl.bindVertexArray(v.vao); gl.drawElements(gl.TRIANGLES, row.I.length, v.type, 0); this.r.info.update(row.I.length, gl.TRIANGLES, 1); }
   /** A grid laid many times over, each tile where the list says: s = { t: four numbers a tile, n: how many, news: they are new }. Here so many of them, from that one on. */
   tiles(grid, s, from, many) {
     const { gl } = this, { P, I } = grid; let g = this.rows.get(grid), b = this.rows.get(s); if (!b) this.rows.set(s, b = { buffers: [gl.createBuffer()], room: 0 });

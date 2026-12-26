@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { ALL, needs } from './surfaces.js';
 
+const CODE = fetch(new URL('./coarse.js', import.meta.url)).then(r => r.ok ? r.text() : '').catch(() => '');      // what the worker of thin() does: fetched with the page's other files, and never again
+
 const BRIDGE = 9000;                         // corners: what lies out of view between two pieces of a run is drawn along when it is no more than that: cheaper than a run of its own
 const BELOW = -.5;                            // what lies wholly under that is under the boards of the deck: the wool hides nearly all of it, so it comes after the wool
 const OFF = .006, SLIP = .36;                  // the simpler shapes (js/coarse.js) are nowhere off by more than so many inches, and they are taken as long as that is no more than so much of a dot of the screen
@@ -15,7 +17,7 @@ function numbers(a, n) {
 }
 
 export class Runs {
-  constructor() { this.group = new THREE.Group(); this.sets = []; this.pieces = []; this.pool = []; }
+  constructor() { this.group = new THREE.Group(); this.sets = []; this.pieces = []; this.pool = []; this.turn = 0; }
 
   /**
    * Lays the shapes of a world in their row. Every mesh says in its userData what it can go together with (kind), which surface it has (line) and what it mirrors (room): the
@@ -66,8 +68,9 @@ export class Runs {
    * The same shapes with fewer triangles, for pictures that move: where triangles are hardly bigger than a dot of the screen, half of all coloring is for nothing. A worker makes them beside
    * the page (js/coarse.js), one piece after the other; when all are there they go in a second list of the row. Until then, and should it fail, the full shapes are drawn.
    */
-  thin() {
-    this.stop(); const todo = this.pieces.filter(p => !p.pair.rooms && !p.d.cutout), got = new Map(); let w; if (!todo.length) return; try { w = this.worker = new Worker(new URL('./coarse.js', import.meta.url), { type: 'module' }); } catch { return; }
+  async thin() {
+    this.stop(); const todo = this.pieces.filter(p => !p.pair.rooms && !p.d.cutout), got = new Map(), mine = this.turn, code = await CODE; let w; if (!todo.length || !code || mine !== this.turn) return;
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); try { w = this.worker = new Worker(url, { type: 'module' }); } catch { return; } finally { setTimeout(() => URL.revokeObjectURL(url), 1e4); }
     const next = () => {
       const p = todo[got.size]; if (!p) { this.stop(); this.second(got); return; }
       const { set, from, n } = p, part = (A, size) => A && A.slice(size * from, size * (from + n)), I = new Uint32Array(p.count); for (let i = 0; i < p.count; i++) I[i] = set.I[p.start + i] - from;
@@ -82,7 +85,7 @@ export class Runs {
       for (const p of L) { const I = got.get(p); p.few = { k: 1, start: n, count: I.length }; for (let i = 0; i < I.length; i++) J[n++] = I[i] + p.from; }
     }
   }
-  stop() { this.worker?.terminate(); this.worker = null; }
+  stop() { this.turn++; this.worker?.terminate(); this.worker = null; }
 
   /** Which pieces the eye can see at all from there. null: all of them. dots: how many of the screen an inch takes one inch before the eye; for the still picture none: then all is drawn in full, else what is far off in its simpler shape and without what is too small to be seen from there. */
   look(cam, dots = 0) {
