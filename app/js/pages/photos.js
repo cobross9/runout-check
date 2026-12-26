@@ -43,7 +43,7 @@
   // ---- what needs a photo: the starting amps first, when a compressor has some, then every problem
   const READS = { cap: 'Capacitor reading', capf: 'Fan capacitor reading', capb: 'Blower capacitor reading', capi: 'Inducer capacitor reading' };
   const amps = s => C.val(s, 'amps') && !C.val(s, 'startAmps') ? 'amps' : 'starting amps';
-  const nameOf = (of, s) => of === 'amps' ? first(amps(s)) : READS[of] || (of.startsWith('unit:') ? A.kindAt(s, of.slice(5)) : first(A.short(of, s)));
+  const nameOf = A.photoOf = (of, s) => of === 'amps' ? first(amps(s)) : READS[of] || (of.startsWith('unit:') ? A.kindAt(s, of.slice(5)) : first(A.short(of, s)));
   const needs = () => {
     const out = [];
     for (const x of A.list()) { const s = A.call.sys[x.si], of = T.key(x, s); if (x.open && of !== 'amps' || out.some(r => r.s === x.si && r.of === of)) continue; out.push({ s: x.si, of, t: of === 'amps' ? amps(s) : A.short(of, s), photo: T.find(x.si, of) }); }

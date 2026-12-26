@@ -63,7 +63,7 @@
     const key = own ? x.f : id, rec = fix.rec !== undefined ? fix.rec : M.rec[key] !== undefined ? M.rec[key] : P.ask ? '' : P.rec[0] || '';
     const could = isCheck ? x.a.finds : [x.f, ...spec(x.f, x.missing).also, ...(P.also || [])];
     return { ...base, id, part: P.part, ownName: fix.name || '', learnKey: key, app: { name: T(P.name), reads: T(P.reads) }, name: fix.name || mine.name || T(P.name), mine: !fix.name && !!mine.name && mine.name !== T(P.name), reads: fix.reads !== undefined ? fix.reads : mine.reads !== undefined ? mine.reads : T(P.reads),
-      rec, same: fix.rec === undefined && M.rec[key] !== undefined && !!rec, recs: uniq([rec, ...(M.own[key] || []), ...P.rec]), others: uniq([last && last.id, ...could]).filter(o => o !== id && hpOnly(o)) };
+      rec, same: fix.rec === undefined && M.rec[key] !== undefined && !!rec && rec !== (P.ask ? '' : P.rec[0]), recs: uniq([rec, ...(M.own[key] || []), ...P.rec]), others: uniq([last && last.id, ...could]).filter(o => o !== id && hpOnly(o)) };
   };
   const problems = (call, M) => found(call, M).filter(x => !x.open);
 

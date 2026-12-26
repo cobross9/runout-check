@@ -9,7 +9,7 @@ const cap = async (h, a = '45', b = '41.5') => { await h.tap('Capacitor'); await
 
 const CALLS = {
   async 'a whole call'(h) {
-    await h.has('New call', 'Version ' + await h.p.evaluate(() => RC.app.version), 'Scan a plate'); await h.tap('New call'); await h.big('Skip this one'); await h.tap('New call'); await h.type('who:name', 'Test Customer'); await h.type('who:addr', '123 Sample St'); await h.tap('No cooling'); await h.big('Use it'); await h.has('Test Customer', '123 Sample St', 'No cooling');
+    const phone = await h.p.evaluate(() => RC.store.phone()); await h.has('New call', 'Version ' + await h.p.evaluate(() => RC.app.version), ...(phone ? ['Scan a plate', 'Open a call'] : ['Scan plate', 'Open the call from my phone'])); await h.not('Send'); await h.tap('New call'); await h.big('Skip this one'); await h.tap('New call'); await h.type('who:name', 'Test Customer'); await h.type('who:addr', '123 Sample St'); await h.tap('No cooling'); await h.big('Use it'); await h.has('Test Customer', '123 Sample St', 'No cooling');
     await plate(h); await h.has('Lennox EL16XC1', '4 ton'); await h.big('Take the readings'); await cap(h); await h.page('#/about/1.cap', 'Compressor capacitor is weak');
     // pressures, with one number skipped and filled in from the call page
     await more(h); await h.tap('Pressures'); await h.page('#/ask/1.cool/suction'); for (const n of ['118', '', '85', '51', '92']) if (n) await number(h, n); else await h.big('Skip this one'); await h.has('TXV or piston?'); await h.tap('TXV'); await h.has('Need both pressures');

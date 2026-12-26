@@ -44,7 +44,7 @@
     if (call.name) put(call.addr, 26, false, INK, 42, SIDE, 2);
     put(`Sent ${us(at, { weekday: 'long', month: 'long', day: 'numeric' })} at ${clock(at)}`, 22, false, SOFT, 38);
     const rule = y += 34;
-    ['Close this.', 'Open Runout Check.', by === 'phone' ? 'Tap Open the call from my phone.' : 'Tap Open a call.', 'Pick this file. It’s in Downloads.'].forEach((t, i) => { put(i + 1 + '.', 28, true, INK, i ? 46 : 54); put(t, 28, false, INK, 0, SIDE + 42); });
+    ['Close this.', 'Open Runout Check.', by === 'phone' ? 'Tap Open the call from my phone.' : 'On a new call, tap Open a call.', by === 'phone' ? 'Pick this file. It’s in Downloads.' : 'Pick this file. It’s in Downloads, or in your Drive.'].forEach((t, i) => { put(i + 1 + '.', 28, true, INK, i ? 46 : 54); put(t, 28, false, INK, 0, SIDE + 42); });
     // in the middle of the page, from the top of the first line to the bottom of the last
     const down = (HIGH - y - 18) / 2 + 12; for (const l of lines) l.y += down;
     return { lines, boxes: [{ x: SIDE, y: rule + down, w: room, h: 1.5, c: '#d2d9e0' }] };

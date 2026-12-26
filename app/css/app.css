@@ -394,6 +394,18 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .memory span { font-size: 16px; opacity: .8; }
 .memory .link { align-self: center; }
 
+/* ---- sending a call, and opening one from the other device */
+.send { position: relative; flex: 0 0 auto; min-width: 44px; min-height: 44px; padding-left: 8px; font-weight: 600; font-size: 14.5px; line-height: 1; text-align: right; color: var(--soft); }
+.send.new::after { content: ''; position: absolute; right: -9px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+.second { min-height: 54px; padding: 0 20px; border-radius: var(--r); background: var(--chip); font-weight: 600; font-size: 18px; text-align: center; }
+.holds { display: flex; flex-direction: column; margin-top: 6px; }
+.holds > div { display: flex; align-items: center; gap: 12px; min-height: 63px; padding: 4px 0; border-top: 1px solid var(--line); }
+.holds span { flex: 0 0 92px; font-size: 16.5px; line-height: 1.2; color: var(--soft); }
+.holds b { flex: 1; min-width: 0; font-weight: 500; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.todo { margin: 0; padding: 0; list-style: none; counter-reset: todo; }
+.todo > li { counter-increment: todo; display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-weight: 500; font-size: 18px; line-height: 1.32; }
+.todo > li::before { content: counter(todo) '.'; flex: 0 0 18px; font-weight: 700; }
+
 /* ---- a call that can be put back */
 .old { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 6px 0; border-top: 1px solid var(--line); font-weight: 500; font-size: 18px; line-height: 1.25; width: 100%; }
 .old:first-child { border-top: 0; }
@@ -586,6 +598,11 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
   .how.light > span { display: block; }
 
   .ways > button { min-height: 62px; gap: 3px; padding: 0 2px; font-size: 15px; }
+  .holds { margin-top: 3px; }
+  .holds > div { min-height: 49px; }
+  .holds span { flex-basis: 76px; font-size: 15px; }
+  .holds b { font-size: 16.5px; }
+  .todo > li { padding: 7px 0; font-size: 16.5px; line-height: 1.28; }
   .my-photo { right: 8px; top: 8px; bottom: auto; width: 46px; padding: 0; justify-content: center; }
   .my-photo > span { display: none; }
   .need > button:last-child { min-height: 50px; font-size: 17px; }

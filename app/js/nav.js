@@ -5,6 +5,9 @@
   let trail = [], at = 0, onMove = () => {}, onHold = () => false, then = '', left = 0;
   const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(trail)); } catch (e) { /* only for a reload */ } };
   const here = () => trail[at] || '#/call';
+  // The device's Back closes an open window (below), but on the first page there's nothing behind it to go back to, and it would leave the
+  // app. So the same page is put under the window
+  const under = () => { if (at > first()) return; const to = here(); trail = trail.slice(0, at + 1); trail.push(to); at++; history.pushState({ rc2: at }, '', to); keep(); };
   // Going back takes the browser a moment. Until it's there the old page is still up, and nothing on it counts any more: a second
   // Back would go twice as far, and out of the app. (3 seconds is only so a browser that never answers can't lock the page.)
   const leave = n => { left = performance.now(); history.go(n); }, moving = () => left > 0 && performance.now() - left < 3000;
@@ -23,9 +26,11 @@
   addEventListener('popstate', e => {
     left = 0;
     if (then) { const to = then; then = ''; trail = ['#/call']; at = 0; history.replaceState({ rc2: 0 }, '', '#/call'); return go(to); }
-    const stay = onHold() ? here() : '', to = location.hash || '#/call', i = e.state && e.state.rc2;
+    const was = here(), stay = onHold() ? was : '', to = location.hash || '#/call', i = e.state && e.state.rc2, same = i === at - 1 && to === was;
     if (typeof i === 'number') at = i; else { trail = trail.slice(0, at + 1); at = trail.length; history.replaceState({ rc2: at }, '', to); }
     trail[at] = to;
+    // the page that was put under a window. With the window still open that's all there is to it, and without one it's not a page to stop at
+    if (same) { keep(); if (!stay) { if (at > first()) leave(-1); else history.back(); } return; }
     // the device's Back closes an open window first: the page it was open on goes right back on top
     if (stay) { trail = trail.slice(0, at + 1); trail.push(stay); at++; history.pushState({ rc2: at }, '', stay); return keep(); }
     keep(); onMove(to, true);
@@ -44,5 +49,5 @@
   };
   // the nearest page behind this one out of the ones asked for
   const last = (...pages) => { for (let i = at - 1; i >= 0; i--) if (pages.includes(trail[i])) return trail[i]; return ''; };
-  RC.nav = { go, swap, back, restart, start, last, here, moving, before: () => trail[at - 1] || '' };
+  RC.nav = { go, swap, back, restart, start, last, here, moving, under, before: () => trail[at - 1] || '' };
 })(window.RC = window.RC || {});

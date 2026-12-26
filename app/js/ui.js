@@ -50,6 +50,8 @@
     one: n => `<div class="one${n[0] === '@' ? ' whole-photo' : ''}">${ui.img(n)}</div>`,
     // rows to tap: { t, m (a small line under it), go or act, on, pen }
     rows: (list, two) => `<div class="rows${two ? ' two' : ''}">${list.map(r => btn('row' + (r.on ? ' on' : ''), r, `<span>${say(r.t)}${r.m ? `<small>${say(r.m)}</small>` : ''}</span>${r.pen ? `<span class="pen">${ICONS.pen}</span>` : ICONS.next}`, r.on === undefined ? '' : ` aria-pressed="${!!r.on}"`)).join('')}</div>`,
+    // what's in a call, or new in it: a small name and a few words
+    holds: list => `<div class="holds">${list.map(([l, v]) => `<div><span>${l}</span><b>${say(v)}</b></div>`).join('')}</div>`,
     lines: list => list.length ? `<div class="lines">${list.map(t => `<p>${say(t)}</p>`).join('')}</div>` : '',
     chipsIn: list => list.map(c => btn('chip' + (c.on ? ' on' : ''), c, say(c.t), ` aria-pressed="${!!c.on}"`)).join(''),
     chips: list => `<div class="chips">${ui.chipsIn(list)}</div>`,

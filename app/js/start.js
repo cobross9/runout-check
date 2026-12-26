@@ -44,6 +44,9 @@
   let picked = null;
   A.pick = (o, then) => { picked = then; file.multiple = !!o.many; if (o.camera || o.either && /Android/i.test(navigator.userAgent)) file.setAttribute('capture', 'environment'); else file.removeAttribute('capture'); file.value = ''; file.click(); };
   file.addEventListener('change', () => { const list = [...file.files], then = picked; picked = null; if (list.length && then) then(list); });
+  // A call from the other device is a PDF. The live app's files are let in too, so the app can say what they are
+  const doc = Object.assign(document.createElement('input'), { type: 'file', accept: '.pdf,.txt,.json,application/pdf,text/plain,application/json', hidden: true, className: 'call-file' }); document.body.append(doc);
+  A.pickFile = then => { doc.onchange = () => { const list = [...doc.files]; if (list.length) then(list); }; doc.value = ''; doc.click(); };
 
   // ---- the box around a plate, drawn or pulled with a finger
   root.addEventListener('pointerdown', e => { const el = e.target.closest('[data-box]'); if (!el || !A.box.down(el, e)) return; try { el.setPointerCapture(e.pointerId); } catch (x) { /* it's gone already */ } });
@@ -107,7 +110,7 @@
     const kept = await open();
     // while a photo is being put in, the photo is what goes back out (js/photos.js)
     S.on((full, e) => { if (!full) A.trouble = ''; else if (!A.adding) A.stuck(e); });
-    try { RC.nav.start(A.off ? '#/full' : take(kept), isNew => A.moved(isNew), () => { if (!A.now.sheet) return false; RC.acts.shut(); return true; }); }
+    try { RC.nav.start(A.off ? '#/full' : take(kept), isNew => A.moved(isNew), () => { if (!A.now.sheet) return false; RC.acts.shut(); return true; }); if (A.now.sheet) RC.nav.under(); }
     catch (e) {
       console.error(e);
       // the page it was left on can't be shown: the same call, from its first page

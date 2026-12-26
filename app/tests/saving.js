@@ -94,8 +94,10 @@ const TESTS = {
     await plate(p); await p.evaluate(() => RC.store.waiting()); await go(p, '#/customer'); await p.locator('.field').first().fill(NAME); await p.locator('.big').click(); await p.evaluate(() => RC.store.waiting());
     await go(p, '#/customer'); await p.evaluate(() => RC.store.waiting()); await full(true); await p.locator('.field').nth(1).fill('9 Sample Rd'); await p.waitForFunction(() => location.hash === '#/full', null, { timeout: 5000 }).catch(() => { throw new Error('it never said it couldn’t save'); });
     must(await p.locator('.h').innerText() === 'This phone is out of room', 'it says: ' + await p.locator('.h').innerText()); must((await saved(p, 'now', 'call')).call.name === NAME, 'what was saved before is gone');
-    await p.locator('.big').click(); await wait(2600); must(await at(p) === '#/full', 'it went on with still no room');
-    await full(false); await p.locator('.big').click(); await p.waitForFunction(() => location.hash !== '#/full').catch(() => {}); await wait(100); must(await at(p) === '#/customer', 'it didn’t go back to where it was, but to ' + await at(p)); must(await p.locator('.field').nth(1).inputValue() === '9 Sample Rd', 'what was typed is gone');
+    // sending it needs no room (send.js does that), and trying again is beside it
+    must(await p.locator('.big').innerText() === 'Send this call', 'the way out isn’t there'); const again = () => p.locator('.link:text-is("Try again")').click();
+    await again(); await wait(2600); must(await at(p) === '#/full', 'it went on with still no room');
+    await full(false); await again(); await p.waitForFunction(() => location.hash !== '#/full').catch(() => {}); await wait(100); must(await at(p) === '#/customer', 'it didn’t go back to where it was, but to ' + await at(p)); must(await p.locator('.field').nth(1).inputValue() === '9 Sample Rd', 'what was typed is gone');
     await p.locator('.big').click(); await wait(100); must((await saved(p, 'now', 'call')).call.addr === '9 Sample Rd', 'it didn’t save again'); must(!p.errors.length, p.errors.join(' ')); await c.close();
   },
   // storage that won't open at all: it says so instead of pretending

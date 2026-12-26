@@ -56,6 +56,8 @@ const FILES = [
   'js/pages/check.js',
   'js/pages/found.js',
   'js/pages/options.js',
+  'js/pages/send.js',
+  'js/pages/open.js',
   'js/pages/done.js',
   'js/start.js',
   'lib/lexend.woff2',

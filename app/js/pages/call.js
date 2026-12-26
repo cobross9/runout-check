@@ -20,14 +20,19 @@
     const parts = RC.call.uniq(L.filter(x => x.si === si && !x.open).map(x => A.short(x.part, s))), marked = parts.join(', ');
     const fact = (l, v, go, m) => U.btn('fact', { go }, `<span>${l}</span><b>${U.say(v)}</b>${m ? `<em>${U.say(m)}</em>` : ''}`);
     const who = `<div class="who${call.why.length > 16 ? ' long' : ''}">${U.btn('who-name' + (call.name || call.addr ? '' : ' new'), { go: '#/customer' }, call.name || call.addr ? U.esc(call.name || 'No name yet') : 'New call<span class="link">Add the customer</span>')}${U.p(call.addr)}${call.why ? U.btn('who-why', { go: '#/customer' }, `<span>${U.say(call.why)}</span>`) : ''}</div>`;
-    const blank = RC.call.empty(call), back = blank && A.done.length ? U.links([U.link(A.done.length === 1 ? `Put ${A.done[0].call.addr || A.done[0].call.name || 'the last call'} back` : 'Put a call back', { go: '#/back' }, 'quiet')]) : '';
-    const first = A.gaps()[0];
+    // A call from the other device: on the iPad it's the yellow button until there's a unit or a reading, and a link after that
+    const phone = RC.store.phone(), blank = RC.call.empty(call), back = U.links([
+      phone ? blank && U.link('Open a call', { act: 'openCall' }, 'quiet') : !empty && U.link('Open the call from my phone', { act: 'openCall' }, 'quiet'),
+      blank && A.done.length && U.link(A.done.length === 1 ? `Put ${A.done[0].call.addr || A.done[0].call.name || 'the last call'} back` : 'Put a call back', { go: '#/back' }, 'quiet')
+    ]);
+    // what doesn't match the other device's comes first, then a number that's missing
+    const first = A.gaps()[0], next = RC.merge.open(call).length ? '#/differ/1' : first ? A.gapPage(first) : '#/found';
     return {
       name: 'call', title: call.name || 'New call', step: 0,
       picture: `<div class="things${list.length > 2 ? ' many' : ''}${none > 1 ? ' few' : ''}">${list.map(thing).join('')}</div>`,
       words: who + A.which('call') + `<div class="facts">${fact('Readings', read ? read + (read === 1 ? ' reading' : ' readings') : 'None yet', read ? `#/readings/${n}` : `#/check/${n}`, gaps ? gaps + ' missing' : '')}${fact('Marked', marked ? marked[0].toUpperCase() + marked.slice(1) : 'Nothing yet', `#/marked/${n}`)}${fact('Photos', photos ? photos + (photos === 1 ? ' photo' : ' photos') : 'None yet', '#/photos')}</div>` + back
         + (blank ? `<p class="version">Version ${A.version}${A.ready ? '. Ready with no signal' : ''}</p>` : ''),
-      foot: empty ? U.big('Scan a plate', { go: `#/scan/${n}.any`, icon: 'scan' }) : nothingRead(call) ? U.big('Take the readings', { go: `#/check/${n}` }) : U.big('Looks right', { go: first ? A.gapPage(first) : '#/found' })
+      foot: empty ? phone ? U.big('Scan a plate', { go: `#/scan/${n}.any`, icon: 'scan' }) : U.big('Open the call from my phone', { act: 'openCall' }) : nothingRead(call) ? U.big('Take the readings', { go: `#/check/${n}` }) : U.big('Looks right', { go: next })
     };
   };
 

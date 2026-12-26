@@ -4,15 +4,17 @@
 
   // ---- finish
   D.finish = () => { A.now.sheet = { kind: 'finish' }; A.hold(); };
-  V.finish = () => ({ title: 'Finish this call', wide: 460, words: U.big(A.adds() || 'Start a new house', { act: 'newHouse', dim: !!A.adds() }) + U.p(S.phone() ? 'You can put this one back until you delete it.' : 'You can put this one back for 7 days.') + U.link('Cancel', { act: 'shut' }, 'quiet') });
+  V.finish = () => { const none = RC.call.empty(A.call); return { title: 'Finish this call', wide: 460, words: U.big(A.adds() || 'Start a new house', { act: 'newHouse', dim: !!A.adds() }) + (none ? '' : U.btn('second', { act: 'send:finish' }, 'Send this call') + U.p(A.stays(A.call))) + U.link('Cancel', { act: 'shut' }, 'quiet') }; };
+  // A call that's over, or that makes room for another one. It's on the disk before anything takes its place, and then the app learns from
+  // it, also when most of it was done on the other device. Hands back how many things were new
+  A.putAway = async call => {
+    await S.done.put({ id: call.id, at: Date.now(), call, sent: A.allSent(call) }); A.done = await S.done.all();
+    for (const s of call.sys) for (const p of A.PLACES) if (s.units[p] && RC.plate.clean(s.units[p].model)) A.seen(s.units[p]);
+    const n = RC.call.learn(call, A.learned); A.keepLearned(); return n;
+  };
   D.newHouse = async () => {
     const call = A.call; await A.photosIn(); if (A.trouble || A.call !== call) return;
-    if (!RC.call.empty(call)) {
-      // the finished call is on the disk before a new one takes its place
-      try { await S.done.put({ id: call.id, at: Date.now(), call, sent: false }); A.done = await S.done.all(); } catch (e) { A.now.sheet = null; return A.stuck(e); }
-    }
-    const learnt = RC.call.empty(call) ? 0 : RC.call.learn(call, A.learned);
-    A.keepLearned();
+    let learnt = 0; try { if (!RC.call.empty(call)) learnt = await A.putAway(call); } catch (e) { A.now.sheet = null; return A.stuck(e); }
     A.call = RC.call.fresh(); A.now = { ...A.blank(), learnt };
     RC.nav.restart('#/next');
   };
@@ -60,7 +62,8 @@
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], day0 = t => new Date(t).setHours(0, 0, 0, 0);
   const when = x => {
     const ago = Math.round((day0(Date.now()) - day0(x.at)) / S.DAY), d = new Date(x.at), day = ago <= 0 ? 'Today' : ago === 1 ? 'Yesterday' : ago < 7 ? DAYS[d.getDay()] : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-    return S.phone() || ago <= 0 ? day : `${day}. Here until ${ago < 6 ? 'next ' + DAYS[d.getDay()] : ago < 7 ? 'tomorrow' : 'today'}`;
+    // on the phone one that was never sent, or changed after that, stays until it's deleted
+    return S.phone() && !x.sent ? day + '. Not sent yet' : ago <= 0 ? day : `${day}. Here until ${ago < 6 ? 'next ' + DAYS[d.getDay()] : ago < 7 ? 'tomorrow' : 'today'}`;
   };
   let del = false;
   A.leave.push(() => { del = false; });
@@ -89,8 +92,9 @@
     if (!A.trouble) return { to: RC.nav.before() && RC.nav.before() !== '#/full' ? RC.nav.before() : '#/call' };
     const who = { phone: 'This phone', iPad: 'This iPad', device: 'This device' }[S.device()], n = A.unsaved.count(), base = { name: 'full', title: 'Not saved', step: 0, back: RC.nav.before() || '#/call', picture: U.one('outdoor-unit') };
     if (A.trouble === 'picture') return { ...base, title: 'Try another one', words: U.kicker(A.unsaved.says()) + U.h('Try another one'), foot: U.big('Go back', { act: 'up', dim: true }) };
-    const photo = A.trouble.startsWith('photo') && n;
-    return { ...base, words: U.kicker('Not saved') + U.h(who + (/full$/.test(A.trouble) ? ' is out of room' : ' isn’t saving')) + U.p(!photo ? 'Your last change didn’t save. Everything before it did.' : n === 1 ? 'Your last photo didn’t save. Everything before it did.' : `Your last ${n} photos didn’t save. Everything before them did.`) + (photo ? U.link(n === 1 ? 'Go on without it' : 'Go on without them', { act: 'up' }) : ''), foot: U.big('Try again', { act: 'tryAgain' }) };
+    // sending it needs no room, so that's the way out. With nothing on the call there's nothing to send
+    const photo = A.trouble.startsWith('photo') && n, can = !RC.call.empty(A.call);
+    return { ...base, words: U.kicker('Not saved') + U.h(who + (/full$/.test(A.trouble) ? ' is out of room' : ' isn’t saving')) + U.p(!photo ? 'Your last change didn’t save. Everything before it did.' : n === 1 ? 'Your last photo didn’t save. Everything before it did.' : `Your last ${n} photos didn’t save. Everything before them did.`) + U.links([can ? U.link('Try again', { act: 'tryAgain' }) : '', photo ? U.link(n === 1 ? 'Go on without it' : 'Go on without them', { act: 'up' }, 'quiet') : '']), foot: can ? U.big('Send this call', { act: 'send' }) : U.big('Try again', { act: 'tryAgain' }) };
   };
   D.tryAgain = async () => { if (A.off) return location.reload(); A.keep(); if (await S.waiting() && await A.unsaved.again()) { A.trouble = ''; D.up(); } else A.draw(); };
 

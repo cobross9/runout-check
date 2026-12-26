@@ -60,15 +60,15 @@
       const steps = ['#/call', '#/found', ...A.list().map(x => '#/about/' + x.key), '#/options'], names = i => i === 0 ? 'Call' : i === 1 ? 'Found' : i === steps.length - 1 ? 'Options' : A.list()[i - 2].name, lit = Math.min(p.step, steps.length - 1);
       const last = steps.length - 1, step = (go, i) => U.btn('step' + (i <= lit ? ' done' : ''), { go }, '<span></span>', ` aria-label="${U.esc(names(i))}"${i === lit ? ' aria-current="step"' : ''}`);
       // more steps than fit at 44 wide: the problems share one tap, and it opens the list of them
-      const bar = innerWidth - 80 >= steps.length * 44 ? steps.map(step) : [step(steps[0], 0), step(steps[1], 1), U.btn('step', { go: '#/found' }, steps.slice(2, last).map((x, i) => `<span${i + 2 <= lit ? ' class="done"' : ''}></span>`).join(''), ` aria-label="Problems" style="flex-grow:${((innerWidth - 80) / 44 - 3).toFixed(1)}"`), step(steps[last], last)];
-      const top = p.bare ? '' : `<header class="top">${p.back ? U.btn('back', { act: 'up' }, U.icon('back'), ' aria-label="Back"') : ''}<nav class="steps">${bar.join('')}</nav></header>`;
+      const send = p.bare || p.noSend ? '' : A.sendButton(), room = innerWidth - 80 - (send ? 52 : 0), bar = room >= steps.length * 44 ? steps.map(step) : [step(steps[0], 0), step(steps[1], 1), U.btn('step', { go: '#/found' }, steps.slice(2, last).map((x, i) => `<span${i + 2 <= lit ? ' class="done"' : ''}></span>`).join(''), ` aria-label="Problems" style="flex-grow:${(room / 44 - 3).toFixed(1)}"`), step(steps[last], last)];
+      const top = p.bare ? '' : `<header class="top">${p.back ? U.btn('back', { act: 'up' }, U.icon('back'), ' aria-label="Back"') : ''}<nav class="steps">${bar.join('')}</nav>${send}</header>`;
       const body = p.body || `<div class="picture">${p.picture || ''}</div><div class="words"><div class="stack ${p.stack || ''}" data-k="${U.esc(at)}">${p.words}</div></div>`;
       const s = A.now.sheet, w = s && RC.windows[s.kind] && RC.windows[s.kind](s);
       const sheet = w ? `<div class="sheet${w.high ? ' high' : ''}" data-k="${s.kind}"><section class="card" role="dialog" aria-modal="true" aria-label="${U.esc(w.title)}" style="max-width:${w.wide}px"><div class="card-in"><h2 class="h" tabindex="-1">${U.say(w.title)}</h2>${w.words}</div></section></div>` : '';
       U.fill(document.getElementById('app'), `<main class="page p-${p.name} ${p.cls || ''}" data-k="${U.esc(p.k || at)}"${w ? ' inert' : ''}>${top}${body}<div class="foot">${p.foot}</div></main>${sheet}`);
       document.title = p.title && p.name !== 'call' ? p.title + ' - Runout Check' : 'Runout Check';
       A.edges();
-      const key = at + '|' + (w ? s.kind : ''); if (key !== shown) { shown = key; A.settle(); }
+      const key = at + '|' + (w ? s.kind : ''); if (key !== shown) { shown = key; if (w) moved = performance.now(); A.settle(); }
       if (p.after) p.after(); // drawn: the camera can start in it. It runs every time the page is drawn
     },
     // a soft edge at the bottom of a page or window that goes on below
@@ -99,6 +99,6 @@
   D.up = () => RC.nav.back(page.back);
   D.back = () => RC.nav.back(page.back);
   D.shut = () => { A.now.sheet = null; A.hold(); };
-  // The next page's big button sits where the last one's was. The second tap of a quick double tap doesn't count.
+  // The next page's or window's big button can sit where the last tap was. The second tap of a quick double tap doesn't count.
   A.tooSoon = () => performance.now() - moved < A.guard;
 })(window.RC = window.RC || {});

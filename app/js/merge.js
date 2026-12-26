@@ -203,8 +203,13 @@
     if (real.length || added.length) call.changed = Date.now();
     return { call, came: real, asks: added };
   };
-  // the order they're asked in: the customer, the units, the numbers, what's marked, the problems, the photos and the options
-  const turn = k => { const [kind, i] = JSON.parse(k); return ['call', 'unit', 'v', 'marks', 'fix', 'photo', 'price', 'is', 'does'].indexOf(kind) + (i === 'rec' ? 'z' : '') + k; };
+  // the order they're asked in: the customer, the units, the numbers the way the checks ask them, what's marked, the problems, the photos and
+  // the options
+  const TURN = ['call', 'unit', 'v', 'marks', 'fix', 'photo', 'price', 'is', 'does'], FIELD = Object.keys(C.FIELDS);
+  const turn = k => {
+    const [kind, i, x, f] = JSON.parse(k), at = kind === 'call' ? [['name', 'addr', 'why'].indexOf(i)] : kind === 'unit' ? [i, ['out', 'in', 'coil'].indexOf(x), ['', 'serial', 'rla', 'lra'].indexOf(f)] : kind === 'v' ? [i, FIELD.indexOf(SETS[x] ? SETS[x][0] : x)] : [];
+    return [k === OURS ? TURN.length : TURN.indexOf(kind), ...at].map(n => String(n).padStart(3, '0')).join('') + k;
+  };
   const tidy = call => { for (const s of call.sys) for (const id of C.ORDER) if (s.did[id] && !C.flow(s, id).some(f => C.has(s.v[f]))) { delete s.did[id]; for (const k of Object.keys(s.skip)) if (k.startsWith(id + '.')) delete s.skip[k]; } };
   // a line that came without a price gets the one this device knows
   const finish = (call, M, isNew) => { const price = K.know(call, M).price; for (const l of lines(call)) if (!l.p) { if (price[l.n] && isNew(l)) l.p = price[l.n]; delete l.typed; } return K.settle(call, M); };
