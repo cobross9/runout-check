@@ -155,12 +155,12 @@ void main() {
 
   /** Draws it. way: 'solid' or 'faded', as it is; 'depth' = only where it is: faded, that is laid first, so that only what is nearest shows. (For the fibers with their one program: the search is the same.) */
   draw(P, way = this.way) {
-    if (this.v < .004) return; const { gl } = P, was = P.start(), ready = q => { if (q.numbers !== this) { q.numbers = this; gl.uniform4fv(gl.getUniformLocation(q.made, 'uOwn'), this.fixed); } }; if (way !== 'faded') { const q = this.program(P, 'slit', 'depth'); if (P.use(q, 'place')) { ready(q); P.plainly(this.slit, q); } }
-    const now = this.now ||= new Float32Array(16); now.set(this.u.uThing.value); now[12] = this.dot; now[15] = way === 'solid' ? 2 : this.v; let first = true;
+    if (this.v < .004) return; const { gl } = P, was = P.start(), now = this.now ||= new Float32Array(16); now.set(this.u.uThing.value); now[12] = this.dot; now[15] = way === 'solid' ? 2 : this.v; let first = true;
+    const ready = q => { if (q.numbers !== this) { q.numbers = this; gl.uniform4fv(gl.getUniformLocation(q.made, 'uOwn'), this.fixed); } P.thing(q, now); }; if (way !== 'faded') { const q = this.program(P, 'slit', 'depth'); if (P.use(q, 'place')) { ready(q); P.plainly(this.slit); } }
     for (const k of KINDS) {
       const s = this.sets[k]; if (!s.some(l => l.n)) continue; const q = this.program(P, k, way === 'depth' && k !== 'hair' ? way : 'full'); if (!P.use(q, way === 'solid' && k !== 'field' ? k === 'hair' ? 'solidHair' : 'solidCut' : way)) break;
       if (first) { first = false; const { all } = P.S; P.hang([[0, gl.TEXTURE_2D, all.uDirt.value], [5, gl.TEXTURE_CUBE_MAP, all.uSky.value], ...OWNS.map(([n, i]) => [i, gl.TEXTURE_2D, this.own[n].value])]); }
-      ready(q); P.thing(q, now); s.forEach((l, i) => { if (l.n) P.tiles(this.grids[i], this.tiles, l.from, l.n); });
+      ready(q); s.forEach((l, i) => { if (l.n) P.tiles(this.grids[i], this.tiles, l.from, l.n); });
     }
     P.end(was);
   }
@@ -299,11 +299,11 @@ void main() {
   gl_Position = uProj * uView * vec4(P, 1.);
 }`;
 
-/* the strip over the boards. It ends where a line of sight passes over the wood's edge: under that lie the boards, and they are not hidden */
+/* the strip over the boards. When all is solid it reaches down under them: they are drawn already. Faded they come after it, so it ends where a line of sight passes over the wood's edge: under that they lie, and must not be hidden */
 const SLIT = `
 in vec3 position;
 void main() {
-  vec3 P = position; if (P.y < 0.) {
+  vec3 P = position; if (P.y < 0. && uFaint > 1.5) P.y = -.1; else if (P.y < 0.) {
     vec4 k = vec4(P.xz - uBoards.xy, uBoards.zw - P.xz); vec2 to = uEye.xz - P.xz, far_ = (mix(k.zw, k.xy, step(0., to)) - .2) / max(abs(to), 1e-4); float t = min(far_.x, far_.y);      // so many times as far behind it as the eye is before it the wood ends
     P.y = min(-1. - P.y, uEye.y * t / (1. + t));
   }
