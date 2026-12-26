@@ -5,6 +5,7 @@ import * as THREE from 'three';
 
 export const HERE = 30;                      // the layer of what is laid out just now: only a camera that looks at this layer sees it
 const BRIDGE = 9000;                         // corners: what lies out of view between two pieces of a run is drawn along when it is no more than that: cheaper than a run of its own
+const BELOW = -.5;                            // what lies wholly under that is under the boards of the deck: the wool hides nearly all of it, so it comes after the wool
 const PARTS = { Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 };
 const NONE = new THREE.Matrix4(), v = new THREE.Vector3();
 
@@ -26,7 +27,8 @@ export class Runs {
     world.things.forEach((t, i) => {
       const at = t.unit ? 1 + 3 * units.indexOf(t.unit) + ['cabinet', 'door', 'in'].indexOf(t.kind) : 0; t.pieces = [];
       for (const m of t.meshes) if (!m.userData.cover) {
-        const more = Object.keys(m.geometry.attributes).filter(k => !['position', 'normal', 'uv', 'aTint', 'aSoft'].includes(k)).sort().join(), p = { t, m, d: m.userData, pair: m.userData.pair, kind: m.userData.kind, at, i, n: m.geometry.attributes.position.count, count: m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count };
+        const more = Object.keys(m.geometry.attributes).filter(k => !['position', 'normal', 'uv', 'aTint', 'aSoft'].includes(k)).sort().join(), p = { t, m, d: m.userData, pair: m.userData.pair, kind: m.userData.kind, at, i, low: false, n: m.geometry.attributes.position.count, count: m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count };
+        if (!t.unit && new THREE.Box3().setFromObject(m).max.y < BELOW) { p.low = true; p.kind += '|low'; }
         t.pieces.push(p); if (!rows.has(more)) rows.set(more, []); rows.get(more).push(p);
       }
     });
@@ -78,7 +80,7 @@ export class Runs {
         const moved = p.t.group;
         if (run && (whole || p.kind === first.kind) && p.start - run.end <= BRIDGE && (moved === first.t.group || still(moved) && still(first.t.group)) && like(first, p)) { run.end = p.start + p.count; continue; }
         const mesh = this.pool[k] ||= this.fresh(); k++; run = mesh.run; first = p; run.start = p.start; run.end = p.start + p.count; mesh.geometry = g; mesh.material = dress(p); mesh.matrixWorld = still(moved) ? NONE : moved.matrixWorld;
-        mesh.visible = true; mesh.layers.set(layer); mesh.castShadow = !!casts; if (casts) mesh.customDepthMaterial = casts(p); mesh.renderOrder = p.d.cutout ? 4 : p.inside ? 1 : 0;
+        mesh.visible = true; mesh.layers.set(layer); mesh.castShadow = !!casts; if (casts) mesh.customDepthMaterial = casts(p); mesh.renderOrder = p.low ? 9 : p.d.cutout ? 4 : p.inside ? 1 : 0;
       }
     }
     for (let i = k; i < this.shown; i++) this.pool[i].visible = false; this.shown = k; return k;
