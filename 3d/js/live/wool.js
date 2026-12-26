@@ -151,10 +151,10 @@ void main() {
   }
 
   /** Faded, build 1 painted it once for every fold of the rough mesh over it that the line of sight goes into: pale, grainy lines behind its crests. Where one fold turns its back to the eye another lies behind it: a small picture of how deep the nearest such place lies. See twice() in FRAG. */
-  folds(P, w, h) {
+  folds(P, w, h, first) {
     if (this.v < .004 || this.way === 'solid' || this.rest) return; const o = this.own.uFolds, q = P.plain('depth');
     if (o.value?.image.width !== w || o.value.image.height !== h) { if (o.value) P.forget(o.value); const t = o.value = new THREE.DepthTexture(w, h, THREE.UnsignedShortType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; }
-    const was = P.start(); P.into(o.value); if (P.use(q, 'casts')) { P.thing(q, NOTHING); P.plainly(this.back); } P.end(was);
+    first(); const was = P.start(); P.into(o.value); if (P.use(q, 'casts')) { P.thing(q, NOTHING); P.plainly(this.back); } P.end(was);
   }
 
   /** Solid, or so far faded. */
@@ -176,14 +176,15 @@ void main() {
 
   /** Before every picture: which tiles the eye sees, and how many it takes. lines = how many dots the picture is high; still: it is one of those at rest, and they need none. */
   aim(cam, lines, still) {
-    this.rest = still; if (this.v < .004) return; const E = cam.position, dot = this.dot = 2 * Math.tan(cam.fov * Math.PI / 360) / lines, solid = this.v > .3; if (still) return;
-    const e = (this.P ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, now = [...cam.matrixWorld.elements, dot, cam.aspect, solid ? 1 : 0]; if (this.was && now.every((v, i) => v === this.was[i])) return; this.was = now;
+    this.rest = still; if (this.v < .004) return; const E = cam.position, dot = this.dot = 2 * Math.tan(cam.fov * Math.PI / 360) / lines, solid = this.v > .3, first = this.way === 'solid'; if (still) return;
+    const e = (this.P ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, now = [...cam.matrixWorld.elements, dot, cam.aspect, first ? 2 : solid ? 1 : 0]; if (this.was && now.every((v, i) => v === this.was[i])) return; this.was = now;
     const { low, high, steep, across, deep, at, sets } = this, { max, min, floor, ceil, sqrt, abs } = Math, pale = solid ? 1 : PALE, X = at.x[0], Z = at.z[0], Ex = E.x, Ey = E.y - 1, Ez = E.z, o = this.own.uBoards.value;
     /* what the eye sees has four sides: for each how much x and z count, and the rest for the wool's highest place there and for its lowest */
     const F = this.F ||= new Float64Array(16);
     for (let k = 0; k < 4; k++) { const i = k >> 1, s = k & 1 ? -1 : 1, b = e[7] + s * e[4 + i], d = 1.02 * e[15] + s * e[12 + i] + b * low, up = b * (high - low); F[4 * k] = e[3] + s * e[i]; F[4 * k + 1] = e[11] + s * e[8 + i]; F[4 * k + 2] = d + max(up, 0); F[4 * k + 3] = d + min(up, 0); }
     const seen = (x, z, w, h) => { let all = 2; for (let k = 0; k < 16; k += 4) { const m = F[k] * x + F[k + 1] * z, u = F[k] * w, t = F[k + 1] * h; if (m + F[k + 2] + (u > 0 ? u : 0) + (t > 0 ? t : 0) < 0) return 0; if (m + F[k + 3] + (u < 0 ? u : 0) + (t < 0 ? t : 0) < 0) all = 1; } return all; };      // 0 = the eye does not see it, 2 = it sees all of it
     for (const k of KINDS) for (const l of sets[k]) l.n = 0;
+    const near = this.near ||= [...this.roots];      // solid: the nearest first, so that what a lump hides is not worked out. Faded it can be seen which comes first, where two coats lie over each other
     /* which of the three grids: with few squares where those are enough */
     const put = (s, x, z, w, h, gx, gz) => { if (!solid && s !== sets.hair) s = s === sets.over ? sets.overNear : sets.fieldNear; const a = w <= LESS * SLACK * gx, b = h <= LESS * SLACK * gz, { t, n } = s[a && b ? 2 : a || b ? 1 : 0], i = 4 * n; s[a && b ? 2 : a || b ? 1 : 0].n++; t[i] = x; t[i + 1] = z; t[i + 2] = a && !b ? -w : w; t[i + 3] = h; };
     const cut = (s, n, all, gx, gz) => {
@@ -202,7 +203,7 @@ void main() {
       const { x, z, w, h } = n, hair = s === sets.hair; if (!all) { const k = seen(x, z, w, h); if (!k) return; all = k > 1; } if (hair && !lands(x, z, w, h, n.top)) return;
       const u = x > Ex ? x - Ex : Ex > x + w ? Ex - x - w : 0, v = z > Ez ? z - Ez : Ez > z + h ? Ez - z - h : 0, near = max(LEAF, .1 * sqrt(u * u + v * v + Ey * Ey)), wide = hair ? WIDE : 1, a = w > near ? w / (M * 1.2 * wide) : 0, b = h > near ? h / (M * 1.2 * wide) : 0;
       const g = gap(n, a && b ? min(a, b) : 0, (s === sets.field ? FIELD : FINE) * pale), p = a > g ? 2 : 1, q = b > g ? 2 : 1;
-      if (p * q > 1) { for (const k of this.parts(n, p, q)) walk(k, s, all); return; } if (s !== sets.over) return cut(s, n, all, g * wide, g * wide);
+      if (p * q > 1) { const L = this.parts(n, p, q), c = L.length, f = first && c === p * q, i = f && p > 1 && Ex > x + w / 2 ? 1 : 0, j = f && q > 1 && Ez > z + h / 2 ? p : 0; for (let k = 0; k < c; k++) walk(L[k ^ i ^ j], s, all); return; } if (s !== sets.over) return cut(s, n, all, g * wide, g * wide);
       const f = min(g, THIN); if (min(x + w / 2 - o.x, o.z - x - w / 2) < min(z + h / 2 - o.y, o.w - z - h / 2)) cut(s, n, all, f, g); else cut(s, n, all, g, f);      // over the boards the wool gets thin within an inch: there they lie closer, across the wood's edge
     };
     /* single fibers show where a line of sight passes close over the wool and comes down on the boards: from the highest lump in this piece, seen from here, where would that be? */
@@ -210,15 +211,16 @@ void main() {
       if ((top += HAIR) <= 0) return false; const t = top / max(1, E.y - top), u0 = x + (x - Ex) * t, u1 = x + w + (x + w - Ex) * t, v0 = z + (z - Ez) * t, v1 = z + h + (z + h - Ez) * t;
       return max(x + w, u0, u1) > o.x + .01 && min(x, u0, u1) < o.z - .01 && max(z + h, v0, v1) > o.y + .01 && min(z, v0, v1) < o.w - .01;
     };
-    for (const n of this.roots) { walk(n, n.over ? sets.over : sets.field, false); walk(n, sets.hair, false); }
+    if (first) { for (const n of near) { const u = max(n.x - Ex, 0, Ex - n.x - n.w), v = max(n.z - Ez, 0, Ez - n.z - n.h); n.away = u * u + v * v; } near.sort((a, b) => a.away - b.away); }
+    for (const n of first ? near : this.roots) { walk(n, n.over ? sets.over : sets.field, false); walk(n, sets.hair, false); }
     let n = 0; for (const k of KINDS) for (const l of sets[k]) { l.from = n; n += l.n; } const T = this.tiles; if (4 * n > T.t.length) T.t = new Float32Array(6 * n); T.n = n; T.news = true;
     for (const k of KINDS) for (const { t, from, n } of sets[k]) for (let i = 0, j = 4 * from; i < 4 * n; i++, j++) T.t[j] = t[i];
   }
   /** How much there is to draw, and how much it takes to keep. */
   weigh() { let triangles = this.rest ? this.back.I.length / 3 : 0, bytes = this.tiles.t.byteLength; this.grids.forEach(({ P, I }, i) => { bytes += P.byteLength + I.byteLength; if (!this.rest) for (const k in this.sets) triangles += this.sets[k][i].n * I.length / 3; }); return { triangles, bytes }; }
   dispose() { for (const x of [this.above, this.lit, this.asks, this.own.uTops.value, this.own.uMean.value, this.own.uLaid.value, this.own.uFolds.value]) x?.dispose(); }
-  /** What of it lies on the chip: the painter lets go of it. */
-  get rows() { return [...this.grids, this.slit, this.tiles, this.back]; }
+  /** The painter lets go of what of it lies on the chip. */
+  leave(P) { P.leave([...this.grids, this.slit, this.tiles, this.back]); const o = this.own.uFolds; if (o.value) { P.forget(o.value); o.value = null; } }
 }
 
 /* What its fibers take of the light at P, where it looks N: from the lamp, from the small one on the viewer's forehead, and from the attic. C = where the line of sight goes into the rough mesh over it, F = how that lies there: from it come the shade
@@ -462,7 +464,7 @@ void main() {
 #else
   vec2 f = pow(c, vec2(K0, K1));
   vec3 color = vec3(vLies.w, 1., vGloss.w) * (vec3(1., 1.068, 1.095) * (uKey * (vLight.x * f.x) + uBrow * (vLight.y * f.y)) + vec3(1.02, 1.05, .93) * (vLight.z * f.y));
-  color = (color + vGloss.rgb) * uWhite; ${film('color')}
+  color = (color + vGloss.rgb) * uWhite + uTouchColor * uTouch * .05; ${film('color')}
   dot_ = vec4(mix(color, uBack, max(vLight.w, dark)), min(1., uFaint));
 #ifdef NEAR
   if (twice()) dot_.a = 1. - (1. - uFaint) * (1. - uFaint);
@@ -527,7 +529,7 @@ void main() {
 #else
   vec3 F = normalize(vNormal), u = uLampAxes * F, gloss; u.z = max(abs(u.z), .22); float lit = lampShadow(uLamps, vec4(vAt + vNormal * .05, 1.) * uToLamp, clamp(u.xy / u.z, -4., 4.));
   vec3 light = lights(at, n_, vAt, F, V, vShade, lit, max(1., -(uView * vec4(vAt, 1.)).z), gloss) * pow(c / vec2(M0, M1), vec2(K0, K1)).xyy;
-  vec3 color = vTone * vTone * (vec3(1., 1.068, 1.095) * (uKey * light.x + uBrow * light.y) + vec3(1.02, 1.05, .93) * light.z); color = (color + gloss) * uWhite; ${film('color')}
+  vec3 color = vTone * vTone * (vec3(1., 1.068, 1.095) * (uKey * light.x + uBrow * light.y) + vec3(1.02, 1.05, .93) * light.z); color = (color + gloss) * uWhite + uTouchColor * uTouch * .05; ${film('color')}
   vec2 g = abs(at.xz - uEdge.xy) / uEdge.zw; g *= g; dot_ = vec4(mix(color, uBack, smoothstep(.74, 1., sqrt(sqrt(dot(g, g))))), uFaint > 1.5 ? cut : uFaint);
 #endif
 }`;

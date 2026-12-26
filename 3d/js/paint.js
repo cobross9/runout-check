@@ -35,7 +35,8 @@ export class Painter {
   }
   /** Before its first use: did it come out well? And its blocks and pictures get their places. */
   open(q) {
-    const { gl } = this; if (gl.isContextLost()) return; if (!gl.getProgramParameter(q.made, gl.LINK_STATUS)) throw new Error(`the program ${q.name} did not come out: ${q.parts.map(s => gl.getShaderInfoLog(s)).join('') || gl.getProgramInfoLog(q.made)}`);
+    const { gl } = this; if (gl.isContextLost()) return;
+    if (!gl.getProgramParameter(q.made, gl.LINK_STATUS)) { if (gl.isContextLost()) return; throw new Error(`the program ${q.name} did not come out: ${q.parts.map(s => gl.getShaderInfoLog(s)).join('') || gl.getProgramInfoLog(q.made)}`); }      // asked twice: Safari may notice only at this question that the graphics are gone
     for (const s of q.parts) gl.deleteShader(s); q.parts = []; BLOCKS.forEach((b, i) => { const at = gl.getUniformBlockIndex(q.made, b); if (at !== gl.INVALID_INDEX) gl.uniformBlockBinding(q.made, at, i); });
     this.r.state.useProgram(q.made); q.thing = gl.getUniformLocation(q.made, 'uThing'); for (const [n, k] of Object.entries(q.places)) { const at = gl.getUniformLocation(q.made, n); if (at) gl.uniform1i(at, k); } q.ready = true;
   }
@@ -111,7 +112,7 @@ export class Painter {
     for (const { p, set, k: list, start, end, needs } of runs) {
       const full = dressed || way === 'place' && p.d.cutout, cut = p.d.cutout && (way === 'solid' || way === 'place'), k = strong ? strong(p) : 1, q = full ? this.of(p.pair, way === 'faded' ? quick && k <= FAINT && canBeFaint(p.pair.text, p.pair.dress) ? 'faint' : 'full' : way === 'behind' ? 'behind' : 'full') : this.plain(way === 'place' ? 'depth' : way === 'casts' && k < 1 ? 'grains' : way);
       if (!q.ready) { this.open(q); if (!q.ready) return; } r.state.useProgram(q.made); const m = HOW[cut ? way + 'Cut' : way]; if (m !== mode) { r.state.setMaterial(m, false); mode = m; }
-      if (full) { if (first) { this.shared(); first = false; } if (p.pair !== pair) { this.own(p.pair); if (this.loose) { this.shared(); this.own(p.pair); } pair = p.pair; } if (p.d.dress?.numbers && q.numbers !== p.d.dress) { q.numbers = p.d.dress; for (const [n, v] of Object.entries(q.numbers.numbers)) gl.uniform4fv(gl.getUniformLocation(q.made, n), v); } }
+      if (full) { if (first) { this.shared(); first = false; } if (p.pair !== pair) { this.own(p.pair); if (this.loose) { this.shared(); this.own(p.pair); } pair = p.pair; } if (p.d.dress?.numbers && q.numbers !== p.d.dress) { q.numbers = p.d.dress; for (const [n, v] of Object.entries(q.numbers.numbers)) gl.uniform4fv((q.at ||= {})[n] ??= gl.getUniformLocation(q.made, n), v); } }
       const v = this.row(set, list); if (v !== row) { gl.bindVertexArray(v.vao); row = v; }
       now.set(p.u.uThing.value); now[10] = full ? p.pair.has & needs : 0; const at = p.t.group.position; now[12] = at.x; now[13] = at.y; now[14] = at.z; now[15] = way === 'solid' || way === 'place' ? 2 : k; if (color) { now[4] = color.r; now[5] = color.g; now[6] = color.b; }
       let news = false; const { sent } = q; for (let i = 0; i < 16; i++) if (sent[i] !== now[i]) { sent[i] = now[i]; news = true; } if (news && q.thing) gl.uniform4fv(q.thing, now);

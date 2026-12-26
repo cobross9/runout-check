@@ -27,11 +27,11 @@ export class Runs {
   make(world) {
     this.empty(); const units = Object.keys(world.units), rows = new Map();
     world.things.forEach((t, i) => {
-      const at = t.unit ? 1 + 3 * units.indexOf(t.unit) + ['cabinet', 'door', 'in'].indexOf(t.kind) : 0; t.pieces = [];
+      const at = t.unit ? 1 + 3 * units.indexOf(t.unit) + ['door', 'cabinet', 'in'].indexOf(t.kind) : 0; t.pieces = [];
       for (const m of t.meshes) if (!m.userData.cover) {
         const more = Object.keys(m.geometry.attributes).filter(k => !['position', 'normal', 'uv', 'aTint', 'aSoft'].includes(k)).sort().join(), p = { t, m, d: m.userData, pair: m.userData.pair, kind: m.userData.kind, at, i, low: false, n: m.geometry.attributes.position.count, count: m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count };
         if (!t.unit && new THREE.Box3().setFromObject(m).max.y < BELOW) { p.low = true; p.kind += '|low'; }
-        p.order = p.low ? 3 : p.d.cutout ? 2 : p.d.within ? 1 : 0;      // what comes first: the inside of a unit after what stands before it, then what its own picture cuts out, and after the bed of wool what lies under the deck
+        p.order = p.low ? 4 : p.d.cutout ? 3 : t.id === 'floor' ? 2 : p.d.within ? 1 : 0;      // what hides others comes first, or their dots are worked out for nothing: doors before their cabinet, the inside of a unit after what stands before it, then the deck under it all, then what its own picture cuts out, and after the bed of wool what lies under the deck
         t.pieces.push(p); if (!rows.has(more)) rows.set(more, []); rows.get(more).push(p);
       }
     });
@@ -101,7 +101,7 @@ export class Runs {
    * which of the row's two lists (k), where in it it starts and ends, and what its surfaces need (see needs in js/surfaces.js); they come in the order in which they have to be drawn.
    */
   list(want, like, { whole = false, all = false } = {}) {
-    const out = [[], [], [], []];
+    const out = [[], [], [], [], []];
     for (const set of this.sets) {
       let run = null;
       for (const p of set.pieces) {

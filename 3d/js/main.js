@@ -29,7 +29,7 @@ function frame(now) {
   raf = 0; const begun = performance.now(), h = last ? Math.min(.05, Math.max(.001, (now - last) / 1000)) : 1 / 60, what = Math.max(step(h), stale);
   if (what) {
     stale = 0; if (what > 1) { sharp = 0; calm = now + CALM; keepUp(last ? now - last : 0, now); picture(h); finished(); } else letters();
-    if (MEASURE) note(now, begun); if (last) pace(now - last);
+    if (MEASURE) note(now, begun); if (last && what > 1) pace(now - last);
   } else if (!sharp && labels.rest(look.camera) || moving()) stale = 1;
   else if (!sharp && Math.max(calm - now, fingers.busy(now)) > 0) {      // not yet. While a finger rests on the screen nothing is asked for: when it moves or goes, it wakes the page
     last = 0; const busy = fingers.busy(now); if (busy < 1e6) soon = setTimeout(next, Math.max(calm - now, busy)); return;
@@ -148,11 +148,15 @@ function bar() {
   frames(2).then(() => strip.remove());
 }
 
+let broke = false;                   // something was being built when the graphics were taken away, and that broke off
 const GONE = 'The picture was lost.', missed = () => setTimeout(() => { if (lost && !document.hidden) fail(GONE); }, 4000);
 /** The device may take the graphics away at any time and give them back, also while the page still loads. The renderer puts itself right first: it listened first. */
 function guard() {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); clearTimeout(soon); raf = 0; missed(); });
-  canvas.addEventListener('webglcontextrestored', () => { lost = false; if (page.dataset.error === GONE) { delete page.dataset.error; $('note').hidden = true; } look.again(); wake(); });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false; if (broke && (loading || look.world !== world)) { if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') location.reload(); return; }      // from the start again, but not round and round
+    broke = false; if (page.dataset.error === GONE) { delete page.dataset.error; $('note').hidden = true; } look.again(); wake();
+  });
 }
 
 let insets = '';
@@ -197,7 +201,7 @@ async function asked() {
 // ---------------------------------------------------------------------------------------------------- messages
 /** One line at the top with one thing to do about it. more: the browser's own words for a fault, small, to pass on. */
 function say(text, button, f, more = '') { const n = $('note'); n.classList.toggle('bad', !!more); n.querySelector('span').textContent = text; n.querySelector('small').textContent = more; n.querySelector('b').textContent = button; saidDo = f; if (n.hidden) saidAt = performance.now(); n.hidden = false; }
-function fail(what) { page.dataset.error = String(what?.message || what); $('wait').classList.add('off'); say('Something went wrong', 'Load again', () => location.reload(), page.dataset.error); $('note').style.pointerEvents = 'auto'; $('note').onclick = () => location.reload(); }   // the last two: before the first picture nobody listens for a touch yet
+function fail(what) { if (what !== GONE && look?.renderer.getContext().isContextLost()) { broke = true; what = GONE; } page.dataset.error = String(what?.message || what); $('wait').classList.add('off'); say('Something went wrong', 'Load again', () => location.reload(), page.dataset.error); $('note').style.pointerEvents = 'auto'; $('note').onclick = () => location.reload(); }   // the last two: before the first picture nobody listens for a touch yet
 
 /** Asks the real site for the next build numbers. The app's offline helper lets this kind of request through; everything else it answers from its own, older copies. */
 let asking = false;
