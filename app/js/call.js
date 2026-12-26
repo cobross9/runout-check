@@ -85,7 +85,7 @@
   const twin = l => m => m.n === l.n && m.s === l.s;
   const merge = (call, L, M) => {
     const want = offer(L, M), at = k => L.find(x => x.key === k && x.rec);
-    return call.os.map(o => {
+    const os = call.os.map(o => {
       // one that was added by hand is the one that stays
       const due = ((want.find(y => y.t === o.t) || {}).it || []).filter(l => l.k), own = o.it.filter(l => !l.k), it = [], put = l => { if (!it.some(twin(l)) && !(l.k && own.some(twin(l)))) it.push(l); };
       const cut = o.cut || due.filter(l => call.keys.includes(l.k) && !o.it.some(m => m.k === l.k || twin(l)(m))).map(l => l.k);
@@ -93,6 +93,9 @@
       for (const l of due) if (!cut.includes(l.k)) put(l);
       return { ...o, it, cut };
     });
+    // the same line costs the same on every option, so one without a price takes the other one's
+    const all = os.flatMap(o => o.it); for (const l of all) if (!l.p) { const m = all.find(x => x.p && twin(l)(x)); if (m) { l.p = m.p; if (m.typed) l.typed = 1; } }
+    return os;
   };
   // by hand: a line comes off one option, or goes on it
   const cutLine = (call, o, i, learned) => { const l = o.it[i]; call.touched = true; if (o.cut) o.cut = uniq([...o.cut, l.k, ...problems(call, learned).filter(x => x.rec === l.n && x.si === l.s).map(x => x.key)]); o.it.splice(i, 1); };
