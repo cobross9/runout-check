@@ -93,7 +93,7 @@ function wear(mesh, color) {
     ['#include <common>', '#include <common>\nfloat light_ = 1., attic_ = 1., all_ = 0., cut_ = 1.; vec3 nrm_;'],
   ];
   mesh.userData.picture = color; mesh.userData.cutout = true;
-  Object.defineProperty(mesh, 'castShadow', { get: () => false, set() {} });                    // it throws no hard shadows
+  mesh.userData.shadeless = true;                                                             // it throws no hard shadows
   mesh.onBeforeRender = () => {
     const pair = mesh.userData.pair; if (!pair || pair.wool) return; pair.wool = true;
     for (const m of [pair.solid, pair.faded]) {

@@ -133,7 +133,7 @@ const DRY = [
 /** The finished mesh of what was brushed on S, in its own dress. */
 function paste(S) {
   const mesh = S.mesh(), rim = Float32Array.from({ length: S.n * 2 }, (_, i) => (i % 2 ? S.tip : S.rim)?.[i >> 1] ?? 9);
-  mesh.geometry.setAttribute('aRim', new THREE.BufferAttribute(rim, 2)); mesh.userData.cutout = true;
+  mesh.geometry.setAttribute('aRim', new THREE.BufferAttribute(rim, 2)); mesh.userData.cutout = true; mesh.userData.dress = 'dry';
   mesh.onBeforeRender = () => {
     const pair = mesh.userData.pair; if (!pair || pair.dry) return; pair.dry = true;
     for (const m of [pair.solid, pair.faded]) {

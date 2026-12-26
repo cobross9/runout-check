@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { HDRLoader } from '../../vendor/three/loaders/HDRLoader.js';
 import { Surfaces, thingNumbers } from './surfaces.js';
 import { Sure } from './sure.js';
+import { Runs, HERE } from './runs.js';
 import { ease } from './motion.js';
 
 const PAGE = { dark: '#15171a', light: '#f7f5f1' };
@@ -28,7 +29,7 @@ export class Look {
     this.key = new THREE.DirectionalLight('#ffefd9', 4.3); this.key.castShadow = true; this.key.shadow.mapSize.set(4096, 4096); this.key.shadow.normalBias = .05; this.key.shadow.camera.layers.enableAll();      // its picture sees every layer
     this.key.layers.enableAll(); this.scene.add(this.key, this.key.target);
     this.brow = new THREE.DirectionalLight('#fbf8f4', 0.3); this.brow.layers.enableAll(); this.scene.add(this.brow, this.brow.target);      // the small lamp on the viewer's forehead: it goes where the eye goes, so it needs no shadows
-    this.world = null; this.lay = []; this.shadowKey = '';
+    this.world = null; this.shadowKey = ''; this.runs = new Runs(); this.scene.add(this.runs.group);
     /* depth of a faded thing first, so that only its nearest surface shows, not everything behind it */
     this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 4 });      // straight back only: with a slope in it a label, or a staple, would show together with the sheet under it
     this.depthOnly.onBeforeCompile = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; };      // on Apple's chips two programs put the same corner a hair apart, unless both promise this
@@ -82,20 +83,22 @@ export class Look {
   drop() { for (const k of ['copy', 'sum', 'mask']) { this[k]?.dispose(); this[k] = null; } }
 
   // ------------------------------------------------------------------------------------------------ getting a picture ready
-  /** Gives every mesh its materials and works out the soft shadows. Call again when the world has changed. */
+  /** Gives every mesh its materials, lays all shapes in their row and works out the soft shadows. Call again when the world has changed. */
   use(world) {
-    if (this.world) this.scene.remove(this.world.group);
-    this.world = world; this.scene.add(world.group); world.group.updateMatrixWorld(true); if (world.job) this.surfaces.job.set(world.job);
+    for (const t of this.world?.things || []) if (t.wool) this.scene.remove(t.wool.group);
+    this.world = world; world.group.updateMatrixWorld(true); if (world.job) this.surfaces.job.set(world.job);
     for (const t of world.things) {
       t.u ||= thingNumbers(); t.u.uState.value.w = 0; t.inner ||= { ...t.u, uState: { value: new THREE.Vector4(1, 0, 0, 1) } }; t.coreU ||= { ...t.inner, uFade: { value: 0 } };
       t.shade ||= { value: 1 }; t.mats ||= {};
-      t.casts ||= shadowMaterial(t.shade); if (t.wool) { t.wool.u = t.u; t.wool.wear(this); }
+      t.casts ||= shadowMaterial(t.shade); if (t.wool) { t.wool.u = t.u; t.wool.wear(this); this.scene.add(t.wool.group); }
       for (const m of t.meshes) {
         const d = m.userData, inside = !d.outside && (t.kind === 'in' || !!d.inside), core = d.core && t.kind === 'cabinet', key = d.surface + (core ? '|core' : inside ? '|in' : '') + (d.picture ? '|' + d.picture.uuid : '');
-        d.pair = t.mats[key] ||= this.surfaces.pair(d.surface, { u: core ? t.coreU : inside ? t.inner : t.u }, d.picture || null);
-        m.material = d.cover ? this.depthOnly : d.pair.solid; m.castShadow = !d.flat && !d.cover && d.pair.clear === 1; m.receiveShadow = !d.flat; if (d.pair.clear < 1) world.clear = true; m.customDepthMaterial = t.casts; fill(m);
+        d.pair = t.mats[key] ||= this.surfaces.pair(d.surface, { u: core ? t.coreU : inside ? t.inner : t.u }, d.picture || null); d.pair.key = key; if (d.pair.clear < 1) world.clear = true;
+        if (m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) { m.onBeforeRender(); d.pair.key += '|' + (d.dress || t.id); }      // some surfaces of js/live change their materials to their own taste
       }
     }
+    this.runs.make(world, (t, m) => m.userData.pair.key + (/\|(core|in)\b/.test(m.userData.pair.key) ? '|' + t.id : ''));      // each part inside has surroundings of its own: see probes
+    for (const p of this.runs.pieces) { const { t, d, pair } = p; p.u = d.core && t.kind === 'cabinet' ? t.coreU : !d.outside && (t.kind === 'in' || d.inside) ? t.inner : t.u; p.inside = !d.outside && (t.kind === 'in' || !!d.inside); p.casts = !d.flat && pair.clear === 1 && !d.shadeless; }
     this.surfaces.all.uEdge.value.set(...(world.edge || [0, 0, 1e6, 1e6]));
     ['uPan', 'uOver'].forEach((k, i) => this.surfaces.all[k].value.set(...(world.low ? world.low[i] : [0, 0, 0, 0])));
     this.softly(); this.probes(); this.frameShadow(); this.shadowKey = ''; this.above();
@@ -107,31 +110,28 @@ export class Look {
    * that picture is drawn plainly, by one small program. What is thin and close is left out: one red wire near the middle would fill half of it.
    */
   probes() {
-    const W = this.world, r = this.renderer, parts = W.things.filter(t => t.kind === 'in' && t.meshes.length), kept = [];
+    const W = this.world, parts = W.things.filter(t => t.kind === 'in' && t.meshes.length);
     for (const p of this.probed || []) p.dispose(); this.probed = [];
     for (const t of W.things) for (const k of ['facing', 'facetape', 'galvnew']) if (t.mats[k]) for (const m of [t.mats[k].solid, t.mats[k].faded]) { m.envMap = this.foilMap.texture; m.envMapIntensity = SKY; m.needsUpdate = true; }
     if (!parts.length) return;
-    const pm = new THREE.PMREMGenerator(r), at = new THREE.Vector3(), c = this.key.color, k = this.key.intensity / Math.PI / SKY;
+    const pm = new THREE.PMREMGenerator(this.renderer), at = new THREE.Vector3(), c = this.key.color, k = this.key.intensity / Math.PI / SKY;
     const gray = q => q.clone().lerp(new THREE.Color().setScalar(.2126 * q.r + .7152 * q.g + .0722 * q.b), .9);      // the wood's own color would turn bare sheet into cardboard
-    for (const t of W.things) for (const m of t.meshes) {
-      const s = m.userData.pair.solid; t.plain ||= {}; kept.push([m, m.material, m.layers.mask]); m.layers.set(0);
-      m.material = t.plain[s.name] ||= new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, toneMapped: false,
-        uniforms: { sky: { value: null }, color: { value: t.id === 'floor' ? gray(s.color) : s.color }, dim: { value: 1 - .35 * s.metalness }, sun: { value: new THREE.Vector3() }, way: { value: LAMP } }, vertexShader: PLAIN_V, fragmentShader: PLAIN_F });
-      m.material.uniforms.sky.value = this.envMap.texture; m.material.uniforms.sun.value.set(c.r * k, c.g * k, c.b * k); m.visible = !THIN.includes(m.userData.surface) && m.userData.pair.clear === 1;
-    }
-    for (const t of W.things) { if (t.kind === 'door') t.group.visible = false; if (t.wool) t.wool.group.visible = false; }
-    this.room.add(W.group);
+    const plain = {}, dress = (t, s) => plain[(t.id === 'floor') + s.name] ||= new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, toneMapped: false,
+      uniforms: { sky: { value: this.envMap.texture }, color: { value: t.id === 'floor' ? gray(s.color) : s.color }, dim: { value: 1 - .35 * s.metalness }, sun: { value: new THREE.Vector3(c.r * k, c.g * k, c.b * k) }, way: { value: LAMP } }, vertexShader: PLAIN_V, fragmentShader: PLAIN_F });
+    const covers = new THREE.Group(); for (const t of W.things) for (const m of t.meshes) if (m.userData.cover) covers.add(new THREE.Mesh(m.geometry, dress(t, m.userData.pair.solid)));
+    this.room.add(this.runs.group, covers); this.runs.look(null);
     for (const t of parts) {
-      t.group.visible = false; t.box.getCenter(at); const p = pm.fromScene(this.room, .03, .3, 1000, { size: 256, position: at }); t.group.visible = true; this.probed.push(p);
+      this.runs.lay(p => p.t !== t && p.t.kind !== 'door' && !THIN.includes(p.d.surface) && p.pair.clear === 1, p => dress(p.t, p.pair.solid), (a, b) => dress(a.t, a.pair.solid) === dress(b.t, b.pair.solid), { layer: 0 });
+      t.box.getCenter(at); const p = pm.fromScene(this.room, .03, .3, 1000, { size: 256, position: at }); this.probed.push(p);
       for (const [key, q] of Object.entries(t.mats)) if (key.includes('|in')) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY * (m.metalness > .4 ? 2.3 : 1); m.needsUpdate = true; }
     }
+    this.room.remove(covers); this.scene.add(this.runs.group); for (const k in plain) plain[k].dispose();
     const done = new Set(), mid = o => o.getCenter(new THREE.Vector3());
     for (const t of W.things) if (t.kind === 'cabinet') for (const m of t.meshes) {      // bare sheet of the cabinet itself that stands inside, like the wall behind the burners: what the part next to it mirrors
       const d = m.userData, q = d.pair, near = parts.filter(p => p.unit === t.unit); if (d.outside || !(d.inside || d.core) || q.solid.metalness < .4 || done.has(q) || !near.length) continue;
       const c = mid(new THREE.Box3().setFromObject(m)), next = near.reduce((x, y) => mid(x.box).distanceTo(c) <= mid(y.box).distanceTo(c) ? x : y); done.add(q);
       for (const x of [q.solid, q.faded]) { x.envMap = this.probed[parts.indexOf(next)].texture; x.envMapIntensity = SKY * 2.3; x.needsUpdate = true; }
     }
-    this.scene.add(W.group); for (const t of W.things) t.group.visible = true; for (const [m, x, l] of kept) { m.material = x; m.layers.mask = l; m.visible = !m.userData.cover; }
     pm.dispose();
   }
 
@@ -168,17 +168,14 @@ export class Look {
    * how bright the attic is there, a depth picture tells which points it reaches. Three answers a point: doors on, doors off, cabinets away.
    */
   softly() {
-    const r = this.renderer, order = t => t.kind === 'door' ? 2 : t.kind === 'cabinet' ? 1 : 0; let n = 0, tri = 0; const at = new Map();
-    const meshes = [...this.world.things].sort((a, b) => order(a) - order(b)).flatMap(t => t.meshes.filter(m => !m.userData.flat && m.userData.pair.clear === 1));      // cabinets after the rest, doors last
-    for (const m of meshes) { const g = m.geometry; tri += g.index ? g.index.count : g.attributes.position.count; if (at.has(g)) continue; at.set(g, n); n += g.attributes.position.count; }
+    const r = this.renderer, order = t => t.kind === 'door' ? 2 : t.kind === 'cabinet' ? 1 : 0, covers = this.world.things.flatMap(t => t.meshes.filter(m => m.userData.cover)).map(m => m.geometry);
+    const lit = this.runs.pieces.filter(p => !p.d.flat && p.pair.clear === 1); let n = 0, tri = 0; for (const s of this.runs.sets) { s.at = n; n += s.n; } for (const p of lit) if (p.casts) tri += p.count; const rough = covers.map(g => { const at = n; n += g.attributes.position.count; return [g, at]; });
     if (!n) return;
-    const W = 2048, H = Math.ceil(n / W), P = new Float32Array(W * H * 4), Q = new Float32Array(W * H * 4), v = new THREE.Vector3(), nm = new THREE.Matrix3(), I = new Uint32Array(tri), ends = [0, 0, 0]; let e = 0;
-    for (const m of meshes) {
-      const k0 = at.get(m.geometry), ix = m.geometry.index; let k = k0 * 4;
-      if (m.castShadow) for (let i = 0, c = ix ? ix.count : m.geometry.attributes.position.count; i < c; i++) I[e++] = k0 + (ix ? ix.array[i] : i);      // loose wool throws none: its shape is only a rough cover, its shade on the boards is drawn
-      ends[order(m.userData.thing)] = e; const p = m.geometry.attributes.position, q = m.geometry.attributes.normal; nm.getNormalMatrix(m.matrixWorld);
-      for (let i = 0; i < p.count; i++, k += 4) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); P[k] = v.x; P[k + 1] = v.y; P[k + 2] = v.z; P[k + 3] = 1; v.fromBufferAttribute(q, i).applyMatrix3(nm).normalize(); Q[k] = v.x; Q[k + 1] = v.y; Q[k + 2] = v.z; }
-    }
+    const W = 2048, H = Math.ceil(n / W), P = new Float32Array(W * H * 4), Q = new Float32Array(W * H * 4), I = new Uint32Array(tri), ends = [0, 0, 0]; let e = 0;
+    const put = (at, count, p, q, step, k) => { for (let i = 0, a = 4 * at; i < count; i++, a += 4) for (let j = 0; j < 3; j++) { P[a + j] = p[3 * i + j]; Q[a + j] = q[step * i + j] * k; } };
+    for (const s of this.runs.sets) put(s.at, s.n, s.P, s.N, 4, 1 / 32767); for (const [g, at] of rough) put(at, g.attributes.position.count, g.attributes.position.array, g.attributes.normal.array, 3, 1);
+    for (const p of lit) for (let i = 4 * (p.set.at + p.from), end = i + 4 * p.n; i < end; i += 4) P[i + 3] = 1; for (const [g, at] of rough) for (let i = 0; i < g.attributes.position.count; i++) P[4 * (at + i) + 3] = 1;      // 1: this point is asked for
+    for (let k = 0; k < 3; k++) { for (const p of lit) if (p.casts && order(p.t) === k) for (let i = p.start; i < p.start + p.count; i++) I[e++] = p.set.at + p.set.I[i]; ends[k] = e; }      // cabinets after the rest, doors last. Loose wool throws none: its shape is only a rough cover, its shade on the boards is drawn
     const tex = a => { const t = new THREE.DataTexture(a, W, H, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }, tp = tex(P), tn = tex(Q);
     const dirs = this.directions(), box = new THREE.Box3(); for (const t of this.world.things) box.union(t.box); box.expandByScalar(2);
     const ball = box.getBoundingSphere(new THREE.Sphere()), R = ball.radius, MAP = 2048;
@@ -187,7 +184,6 @@ export class Look {
     /* everything as one shape, so that a direction takes three draws: the rest, then the cabinets, then the doors into the same depth picture */
     const cam = new THREE.OrthographicCamera(-R, R, R, -R, 0, 2 * R), dm = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }), one = new THREE.BufferGeometry(), all = new THREE.Scene(), body = new THREE.Mesh(one, dm);
     one.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(P, 4), 3, 0)); one.setIndex(new THREE.BufferAttribute(I, 1)); body.frustumCulled = false; all.add(body);
-    ends[1] = Math.max(ends[1], ends[0]); ends[2] = Math.max(ends[2], ends[1]);
     const add = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       uniforms: { tp: { value: tp }, tn: { value: tn }, td: { value: depth.depthTexture }, vp: { value: new THREE.Matrix4() }, d: { value: new THREE.Vector3() }, far: { value: 2 * R }, which: { value: new THREE.Vector4() } },
@@ -209,11 +205,11 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     }
     r.setRenderTarget(null); r.setClearColor(0, was); r.autoClear = auto;
     const a = new Uint16Array(W * H * 4), f = THREE.DataUtils.fromHalfFloat; r.readRenderTargetPixels(out, 0, 0, W, H, a);
-    for (const [g, k0] of at) {
-      const c = g.attributes.position.count, s = new Uint8Array(c * 4);
-      for (let i = 0, k = k0 * 4; i < c; i++, k += 4) { const full = f(a[k + 3]); for (let j = 0; j < 3; j++) { let x = full > 1e-3 ? f(a[k + j]) / full : .5; if (j === 2) x = (x + f(a[k]) / Math.max(full, 1e-3)) / 2; s[i * 4 + j] = Math.max(0, Math.min(255, 255 * x + .5)); } s[i * 4 + 3] = 255; }
-      g.setAttribute('aSoft', new THREE.BufferAttribute(s, 4, true));
-    }
+    const read = (at, c, s) => {
+      for (let i = 0, k = at * 4; i < c; i++, k += 4) { const full = f(a[k + 3]); for (let j = 0; j < 3; j++) { let x = full > 1e-3 ? f(a[k + j]) / full : .5; if (j === 2) x = (x + f(a[k]) / Math.max(full, 1e-3)) / 2; s[i * 4 + j] = Math.max(0, Math.min(255, 255 * x + .5)); } s[i * 4 + 3] = 255; } return s;
+    };
+    for (const p of lit) read(p.set.at + p.from, p.n, p.set.S.subarray(4 * p.from, 4 * (p.from + p.n))); for (const s of this.runs.sets) s.g.attributes.aSoft.needsUpdate = true;
+    for (const [g, at] of rough) g.setAttribute('aSoft', new THREE.BufferAttribute(read(at, g.attributes.position.count, new Uint8Array(4 * g.attributes.position.count)), 4, true));
     for (const x of [tp, tn, depth.depthTexture, depth, out, dm, add, one]) x.dispose(); this.blind = r.getContext().isContextLost();      // worked out while the graphics were taken away: all black, so it is done again when they come back
   }
 
@@ -250,9 +246,9 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - (t.near ? .15 : .45)) / .5) : 1) * (1 - ease(t.core.x));      // what has faded away behind a picked part throws no shadow on it
       if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
       const q = 1 - .9 * t.core.x; t.wool?.pose(o, t.solid ? 0 : 2);
-      for (const mesh of t.meshes) {
-        const p = mesh.userData.pair; if (!p || mesh.userData.cover) continue; const v = (mesh.userData.core && t.kind === 'cabinet' ? q : o) * p.clear, solid = v > .998;
-        mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : mesh.userData.cutout ? t.ghost.x ? 8 : 2 : t.kind === 'in' || mesh.userData.core ? t.ghost.x ? 4 : 1 : t.ghost.x ? 6 : w && (t.kind === 'cabinet' || t.kind === 'door') ? 7 : 5); mesh.visible = v >= .004;
+      for (const p of t.pieces) {
+        const { d } = p, v = p.v = (d.core && t.kind === 'cabinet' ? q : o) * p.pair.clear; p.solid = v > .998; p.on = v >= .004;
+        p.layer = p.solid ? 0 : d.cutout ? t.ghost.x ? 8 : 2 : t.kind === 'in' || d.core ? t.ghost.x ? 4 : 1 : t.ghost.x ? 6 : w && (t.kind === 'cabinet' || t.kind === 'door') ? 7 : 5;
       }
     }
     if (key !== this.shadowKey) { this.shadowKey = key; this.renderer.shadowMap.needsUpdate = true; }
@@ -261,6 +257,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   /** The lamp's shadow picture, when something in its light has moved, and from it the small one that tells where its light is certain. */
   lampSees() {
     const r = this.renderer, c = this.camera, S = this.scene, bg = S.background; if (!r.shadowMap.needsUpdate) return;
+    this.runs.lay(p => p.casts && p.t.shade.value > 0, () => this.depthOnly, (a, b) => a.t.shade.value === b.t.shade.value, { whole: true, casts: p => p.t.casts });
     S.background = null; r.autoClear = false; r.setRenderTarget(this.speck); c.layers.set(31); r.render(S, c); r.autoClear = true; S.background = bg;      // on layer 31 there is nothing: only the shadow picture is drawn
     this.sure.make(this.key.shadow.map.depthTexture, this.surfaces.all, (m, to) => this.pass(m, to)); for (const t of this.world.things) t.wool?.light(this);
   }
@@ -271,30 +268,31 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     const r = this.renderer, c = this.camera, S = this.scene, W = this.world; if (!W) { r.setRenderTarget(null); r.render(S, c); return; }
     this.lampSees(); for (const t of W.things) t.wool?.aim(c, this.canvas.height);
     { const e = c.matrixWorld.elements, d = this.brow.position; c.updateMatrixWorld(); for (let k = 0; k < 3; k++) d.setComponent(k, e[8 + k] + .16 * e[4 + k] - .1 * e[k]); const w = THREE.MathUtils.smoothstep(-(e[8] * LAMP.x + e[9] * LAMP.y + e[10] * LAMP.z), -.2, .45); this.brow.intensity = .6 + .9 * w; }      // from just above the eye
-    r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
-    r.setRenderTarget(null); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
-    if (W.clear || W.things.some(t => !t.solid && !t.hidden)) {
-      r.autoClear = false; S.background = null; let used = 0; for (const t of W.things) if (!t.hidden) for (const m of t.meshes) used |= m.layers.mask; if (used & 4) used |= 32; if (used & 256) used |= 64;
+    r.info.reset(); const R = this.runs; R.look(c); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
+    const solid = p => p.pair.solid, faded = p => { p.pair.faded.opacity = p.v; return p.pair.faded; }, depth = () => this.depthOnly, alike = (a, b) => a.v === b.v && same(a.u, b.u), any = () => true;      // what can go in one run: what is equally strong, marked and lit
+    r.setRenderTarget(null); r.autoClear = true; S.background = this.back; R.lay(p => p.on && p.solid, solid, alike); c.layers.set(0); c.layers.enable(HERE); r.render(S, c);
+    const bed = W.things.some(t => t.wool && !t.solid && !t.hidden); let used = bed ? 36 : 0; for (const p of R.pieces) if (p.on && !p.solid) used |= 1 << p.layer;
+    if (used) {
+      r.autoClear = false; S.background = null; if (used & 4) used |= 32; if (used & 256) used |= 64;
       /* one step after the other, each with a depth of its own: the inside of the open unit, what is Missing in it, what stands beside it, the clear walls of See-through, what is Missing there.
          With one depth for all, a part behind another see-through one would come or go at once. What is Missing inside stands before some walls and behind others:
          while they fade it is drawn partly under and partly over them, the more under them the clearer they are, and all together as strong as ever.
          late: behind clear walls what stands outside begins to fade by itself; it is still nearly solid, so what is Missing comes after it. */
-      const lost = new Map(); if (used >> 4 & 1) for (const t of W.things) if (t.kind === 'in' && t.ghost.x && !t.hidden) { const g = Math.min(.85, W.units[t.unit].cabinet.fade.x); if (g > 0) for (const m of t.meshes) { const q = m.userData.pair?.faded; if (q) lost.set(q, [q.opacity, g]); } }
-      let under = lost.size > 0; const k = under ? Object.values(W.units)[0].cabinet.core.x : 0, late = W.see.x > 0 && k > 0 && k < .5;
+      let share = 0; for (const t of W.things) if (t.kind === 'in' && t.ghost.x && !t.hidden) share = Math.max(share, Math.min(.85, W.units[t.unit].cabinet.fade.x)); if (!(used >> 4 & 1)) share = 0;
+      let under = share > 0; const k = under ? Object.values(W.units)[0].cabinet.core.x : 0, late = W.see.x > 0 && k > 0 && k < .5;
+      const lost = p => { const g = p.t.kind === 'in' && p.t.ghost.x ? Math.min(.85, W.units[p.t.unit].cabinet.fade.x) : 0; p.pair.faded.opacity = g > 0 ? 1 - (1 - p.v) ** (under ? g : 1 - g) : p.v; return p.pair.faded; };
       for (const n of late ? [1, 5, 4, 7, 4, 6] : under ? [1, 4, 5, 7, 4, 6] : [1, 4, 5, 7, 6]) if (used >> n & 1) {
-      if (n === 4) for (const [q, [o, g]] of lost) q.opacity = 1 - (1 - o) ** (under ? g : 1 - g);
-      c.layers.set(n); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null;
-      const cut = n !== 5 && n !== 6 ? [] : W.things.flatMap(t => t.solid || t.hidden || t.ghost.x > 0 !== (n === 6) ? [] : t.meshes.filter(m => m.userData.cutout));      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
-      if (cut.length || n === 5 && W.things.some(t => t.wool && !t.solid && !t.hidden)) { const lay = on => { for (const m of cut) m.material.colorWrite = !on; for (const t of W.things) t.wool?.first(on); }; lay(true); c.layers.set(n === 5 ? 2 : 8); r.render(S, c); lay(false); c.layers.enable(n); }
-      r.render(S, c);
-      if (under && n === 4) { under = false; const q = r.state.buffers.color; r.clearDepth(); q.setMask(false); q.setLocked(true); c.layers.set(0); if (late) c.layers.enable(2); r.render(S, c); c.layers.set(1); if (late) c.layers.enable(5); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null; q.setLocked(false); }      // the depth as it was before it
+        c.layers.set(HERE); if (R.lay(p => p.on && p.layer === n, depth, any, { whole: true })) r.render(S, c);
+        const rim = n === 5 ? 2 : n === 6 ? 8 : -1, cut = p => p.on && p.layer === rim, wool = n === 5 && bed;      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
+        if (wool || R.pieces.some(cut)) { const lay = on => { for (const p of R.pieces) if (cut(p)) p.pair.faded.colorWrite = !on; for (const t of W.things) t.wool?.first(on); }; lay(true); R.lay(cut, faded, alike); if (wool) c.layers.enable(2); r.render(S, c); lay(false); }
+        R.lay(p => p.on && (p.layer === n || p.layer === rim), n === 4 ? lost : faded, alike); r.render(S, c);
+        if (under && n === 4) { under = false; const q = r.state.buffers.color; r.clearDepth(); q.setMask(false); q.setLocked(true); R.lay(p => p.on && (p.solid || late && p.layer === 2), p => p.solid ? solid(p) : faded(p), alike); c.layers.enable(0); if (late) c.layers.enable(2); r.render(S, c); c.layers.set(HERE); R.lay(p => p.on && (p.layer === 1 || late && p.layer === 5), depth, any, { whole: true }); r.render(S, c); q.setLocked(false); }      // the depth as it was before it
       }
-      for (const [q, [o]] of lost) q.opacity = o;
       /* the picked part once more, over everything of the others that still shows in front of it; the one picked before goes the same way, so that neither comes or goes at once */
-      const far = t => t.box.getCenter(new THREE.Vector3()).distanceToSquared(c.position), shine = t => t.lit.x * (1 - t.ghost.x);
+      const far = t => t.box.getCenter(new THREE.Vector3()).distanceToSquared(c.position), shine = t => t.lit.x * (1 - t.ghost.x); c.layers.set(HERE);
       for (const top of W.things.filter(t => !t.hidden && shine(t) > .01).sort((a, b) => far(b) - far(a))) {
-        const back = top.meshes.map(m => [m, m.material, m.layers.mask, m.userData.pair?.faded.opacity]); for (const [m] of back) { const q = m.userData.pair?.faded; if (q) { q.opacity = shine(top) * (m.userData.pair.clear ?? 1); m.material = q; } m.layers.set(3); }
-        r.clearDepth(); c.layers.set(3); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null; r.render(S, c); for (const [m, was, on, o] of back) { m.material = was; m.layers.mask = on; if (o !== undefined) m.userData.pair.faded.opacity = o; }
+        r.clearDepth(); R.lay(p => p.on && p.t === top, depth, any, { whole: true }); r.render(S, c);
+        R.lay(p => p.on && p.t === top, p => { p.pair.faded.opacity = shine(top) * p.pair.clear; return p.pair.faded; }, any); r.render(S, c);
       }
       S.background = this.back; r.autoClear = true;
     }
@@ -309,16 +307,15 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     this.maskMat ||= new THREE.MeshBasicMaterial({ toneMapped: false }); this.maskScene ||= new THREE.Scene();
     const col = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(); r.setRenderTarget(this.mask); r.setClearColor(0, 0); r.autoClear = false; r.clear();
     const later = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false;      // the lamp's picture waits for the whole scene
-    const S = this.scene, bg = S.background; S.background = null; S.overrideMaterial = this.maskMat; const seen = W.things.map(t => t.group.visible); this.camera.layers.enableAll();
-    const M = this.maskMat, only = f => W.things.forEach(q => { q.group.visible = f(q); }), solid = W.things.filter(q => q.solid && q.id !== 'floor' && !on.some(t => t === q || t.kind === 'cabinet' && t.unit === q.unit));
+    const S = this.scene, bg = S.background, R = this.runs; S.background = null; this.camera.layers.set(HERE);
+    let any = false; const M = this.maskMat, show = (f, m) => { if (R.lay(p => p.on && f(p.t, p), () => m, () => true, { whole: true })) { r.render(S, this.camera); any ||= m === M; } }, solid = W.things.filter(q => q.solid && q.id !== 'floor' && !on.some(t => t === q || t.kind === 'cabinet' && t.unit === q.unit));
     M.blending = THREE.AdditiveBlending; M.transparent = true; M.depthWrite = false;
-    const stands = L => { if (!L.length) return; only(q => L.includes(q)); S.overrideMaterial = this.depthOnly; r.render(S, this.camera); S.overrideMaterial = M; };
     const bare = t => t.kind === 'in' ? Math.max(W.see.x, ease((W.units[t.unit].open.x - .5) / .35)) : 1;      // the lines go while the doors come, and none is left in a gap beside the flue or in the doors' slots
-    const paint = L => { for (const t of L) for (const [k, ch] of ['lit', 'warn', 'ghost'].entries()) if (t[ch].x > .01 && (t.id !== 'hx' || !k)) { only(q => q === t); const x = t[ch].x * (1 - t.fade.x) * bare(t); M.color.setRGB(k === 0 ? x : 0, k === 1 ? x : 0, k === 2 ? x : 0); r.render(S, this.camera); } };
+    const wire = p => p.d.core && [...THIN, 'vinyl', 'copper'].includes(p.pair.solid.name);      // they belong to the cabinet, but they are no wall: a line round each of them would color them. Of a part inside only what stands on such a surface gets lines
+    const paint = L => { for (const t of L) for (const [k, ch] of ['lit', 'warn', 'ghost'].entries()) if (t[ch].x > .01 && (t.id !== 'hx' || !k)) { const x = t[ch].x * (1 - t.fade.x) * bare(t); M.color.setRGB(k === 0 ? x : 0, k === 1 ? x : 0, k === 2 ? x : 0); show((q, p) => q === t && (t.kind !== 'in' || !wire(p)), M); } };
     // an open unit's parts show their lines through each other, but not through a wall; what stands outside is hidden by both
-    const wires = W.things.flatMap(q => q.meshes.filter(m => m.userData.core && m.visible && [...THIN, 'vinyl', 'copper'].includes(m.userData.pair?.solid.name))); for (const m of wires) m.visible = false;      // they belong to the cabinet, but they are no wall: a line round each of them would color them
-    stands(solid.filter(q => q.kind !== 'in')); paint(on.filter(t => t.kind === 'in')); for (const m of wires) m.visible = true; const out = on.filter(t => t.kind !== 'in'); if (out.length) { stands(solid.filter(q => q.kind === 'in')); paint(out); }
-    W.things.forEach((t, i) => { t.group.visible = seen[i]; }); S.overrideMaterial = null; S.background = bg; r.setClearColor(col, al); r.autoClear = true; r.shadowMap.needsUpdate = later; return true;
+    show((t, p) => t.kind !== 'in' && solid.includes(t) && !wire(p), this.depthOnly); paint(on.filter(t => t.kind === 'in')); const out = on.filter(t => t.kind !== 'in'); if (out.length) { show(t => t.kind === 'in' && solid.includes(t), this.depthOnly); paint(out); }
+    S.background = bg; r.setClearColor(col, al); r.autoClear = true; r.shadowMap.needsUpdate = later; return any;      // none of them in view: there is nothing to draw a line round
   }
   edges() {
     const r = this.renderer, w = this.mask.width, h = this.mask.height;
@@ -350,10 +347,10 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   /** Draws every state once, so that nothing has to be made at the first touch. */
   warm() {
     const W = this.world, keep = []; for (const t of W.things) for (const n of t.numbers()) keep.push([n, n.x, n.to, n.v]); for (const u of Object.values(W.units)) keep.push([u.open, u.open.x, u.open.to, u.open.v]);
-    for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.renderer.compile(this.scene, this.camera); }      // all programs are asked for at once, so that they are made side by side
+    this.runs.look(null); for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); for (const way of ['faded', 'solid']) { this.runs.lay(() => true, p => p.pair[way], () => true); this.renderer.compile(this.scene, this.camera); } }      // all programs are asked for at once, so that they are made side by side
     for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); }
     { const t = W.things.find(t => t.kind === 'rest' && t.name); if (t) { t.warn.x = 1; this.pose(); this.draw(); t.warn.x = 0; } }      // a mark while everything stands solid: the only time the mask gets a depth step
-    { const r = this.renderer, q = r.state.buffers.color; r.setRenderTarget(null); q.setMask(false); q.setLocked(true); this.camera.layers.set(0); r.render(this.scene, this.camera); q.setLocked(false); q.setMask(true); }      // everything solid once with its color off, as draw() lays the depth behind what is Missing: Apple's chips build every shader once more for that
+    { const r = this.renderer, q = r.state.buffers.color; r.setRenderTarget(null); q.setMask(false); q.setLocked(true); this.runs.lay(p => p.on && p.solid, p => p.pair.solid, () => true); this.camera.layers.set(0); this.camera.layers.enable(HERE); r.render(this.scene, this.camera); q.setLocked(false); q.setMask(true); }      // everything solid once with its color off, as draw() lays the depth behind what is Missing: Apple's chips build every shader once more for that
     this.still(0); this.still(1);
     for (const [n, x, to, s] of keep) { n.x = x; n.to = to; n.v = s; } this.pose(); this.draw();
     const gl = this.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
@@ -363,7 +360,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   again() { this.drop(); if (!this.sky) return; this.surroundings(); if (this.world) { if (this.blind) this.softly(); this.probes(); this.above(); this.shadowKey = ''; this.renderer.shadowMap.needsUpdate = true; this.pose(); } }
 
   info() {
-    const i = this.renderer.info; let tris = 0; const seen = new Set(); let bytes = 0; for (const t of this.world?.things || []) { if (t.wool) { const w = t.wool.weigh(); tris += w.triangles; bytes += w.bytes; } for (const m of t.meshes) if (!m.userData.cover) { tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; if (!seen.has(m.geometry)) { seen.add(m.geometry); for (const a of Object.values(m.geometry.attributes)) bytes += (a.data || a).array.byteLength; if (m.geometry.index) bytes += m.geometry.index.array.byteLength; } } }
+    const i = this.renderer.info; let { triangles: tris, bytes } = this.runs.weigh(); for (const t of this.world?.things || []) if (t.wool) { const w = t.wool.weigh(); tris += w.triangles; bytes += w.bytes; }
     return { triangles: Math.round(tris), draws: i.render.calls, drawn: i.render.triangles, programs: i.programs.length, textures: i.memory.textures, megabytes: Math.round(bytes / 1e5) / 10 };
   }
 }
@@ -386,10 +383,5 @@ function shadowMaterial(shade) {
   m.customProgramCacheKey = () => 'shade'; return m;
 }
 
-/** What a mesh lacks: a tint (its own color or white), pictures' places. */
-function fill(m) {
-  const g = m.geometry, n = g.attributes.position.count;
-  if (!g.attributes.aTint) { const c = new THREE.Color(m.userData.tint || '#ffffff'), b = new Uint8Array(n * 4), s = [c.r, c.g, c.b].map(x => Math.round(Math.sqrt(x) * 255)); for (let i = 0; i < n; i++) { b[i * 4] = s[0]; b[i * 4 + 1] = s[1]; b[i * 4 + 2] = s[2]; b[i * 4 + 3] = 255; } g.setAttribute('aTint', new THREE.BufferAttribute(b, 4, true)); }
-  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-  if (!g.attributes.aSoft) g.setAttribute('aSoft', new THREE.BufferAttribute(new Uint8Array(n * 4).fill(255), 4, true));
-}
+/** Do two things look the same just now: open as far, as much marked, touched, lit and faded? */
+const same = (a, b) => a === b || a.uTouch.value === b.uTouch.value && a.uLit.value === b.uLit.value && a.uFade.value === b.uFade.value && a.uState.value.equals(b.uState.value) && a.uMark.value.w === b.uMark.value.w && (!a.uMark.value.w || a.uMark.value.equals(b.uMark.value));
