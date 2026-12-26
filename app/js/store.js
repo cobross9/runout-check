@@ -3,6 +3,7 @@
 //               done     finished calls that can still be put back
 //   rc2-photos  photos   each photo twice, its bigger copy under its name and the small one under name.s
 //               lessons  what was fixed on a plate, for training the reader
+//               spare    room that's kept for the call
 // The photos are kept apart from the call, so nothing that goes wrong with a photo can reach the call. It also means a call saved by
 // Version 1 opens as it is.
 (RC => {
@@ -34,7 +35,24 @@
     };
   };
   const run = base('rc2-app', d => { d.createObjectStore('now'); d.createObjectStore('done', { keyPath: 'id' }); });
-  const pics = base('rc2-photos', d => { d.createObjectStore('photos'); d.createObjectStore('lessons', { keyPath: 'id' }); });
+  const pics = base('rc2-photos', d => { d.createObjectStore('photos'); d.createObjectStore('lessons', { keyPath: 'id' }); d.createObjectStore('spare'); });
+
+  // Room for the call. A page can't find out how much is really left: Chrome always answers 10 GB more than what's used. So before a photo
+  // or a lesson goes in, SPARE bytes are taken up, and without room for those the photo doesn't go in either. When the call can't be saved
+  // because the device is full, they're let go and it's saved in the room that gives. Chrome can go on counting what it just refused or
+  // took out, and then it refuses everything. Emptying 'spare' again makes it count anew, also when there's nothing in it. So that's done
+  // before every new try, and there are a few of those before it's said that there's no room.
+  const SPARE = 8 * 1048576, kept = () => pics('spare', 'readonly', s => s.count());
+  const hold = async () => {
+    if (await kept()) return;
+    const b = new Uint8Array(SPARE); for (let i = 0; i < SPARE; i += 65536) crypto.getRandomValues(b.subarray(i, i + 65536));
+    await pics('spare', 'readwrite', s => s.put(b.buffer, 1));
+  };
+  const letGo = () => pics('spare', 'readwrite', s => s.clear()).catch(() => {});
+  const sure = async work => {
+    for (const ms of [0, 150, 500, 1500]) { try { return await work(); } catch (e) { if (e.name !== 'QuotaExceededError') throw e; } await letGo(); await new Promise(ok => setTimeout(ok, ms)); }
+    return work();
+  };
 
   let onFull = () => {}, failed = false;
   // Every change is written right away. While one is being written the newest waits, and the ones in between are skipped.
@@ -43,7 +61,7 @@
     while (Object.keys(waiting).length) {
       const todo = waiting; waiting = {};
       try {
-        await run('now', 'readwrite', s => { for (const k in todo) s.put(JSON.parse(todo[k]), k); });
+        await sure(() => run('now', 'readwrite', s => { for (const k in todo) s.put(JSON.parse(todo[k]), k); }));
         if (failed) { failed = false; onFull(false); }
       } catch (e) { waiting = { ...todo, ...waiting }; if (!failed) { failed = true; onFull(true, e); } return false; }
     }
@@ -60,11 +78,11 @@
     return list.filter(x => !old.includes(x)).sort((a, b) => b.at - a.at);
   };
   RC.store = {
-    me, save, load, device, phone, WEEK, DAY,
+    me, save, load, device, phone, hold, WEEK, DAY,
     waiting: () => busy || Promise.resolve(!failed), failed: () => failed,
     photos: { put: list => pics('photos', 'readwrite', s => { for (const [k, v] of list) s.put(v, k); }), get: k => pics('photos', 'readonly', s => s.get(k)), names: () => pics('photos', 'readonly', s => s.getAllKeys()), drop: list => pics('photos', 'readwrite', s => { list.forEach(k => s.delete(k)); }) },
     lessons: { put: list => pics('lessons', 'readwrite', s => { list.forEach(x => s.put(x)); }), all: () => pics('lessons', 'readonly', s => s.getAll()), count: () => pics('lessons', 'readonly', s => s.count()), clear: () => pics('lessons', 'readwrite', s => s.clear()) },
-    done: { all, put: x => run('done', 'readwrite', s => s.put(JSON.parse(JSON.stringify(x)))), take: id => run('done', 'readwrite', s => s.delete(id)) },
+    done: { all, put: x => sure(() => run('done', 'readwrite', s => s.put(JSON.parse(JSON.stringify(x))))), take: id => run('done', 'readwrite', s => s.delete(id)) },
     // asks the browser not to clear this app when the device runs low
     keep: () => navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => false),
     on: full => { onFull = full; }

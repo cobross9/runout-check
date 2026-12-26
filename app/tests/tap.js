@@ -3,9 +3,9 @@
 const PHONE = { viewport: { width: 384, height: 638 }, screen: { width: 384, height: 854 }, isMobile: true, hasTouch: true }, IPAD = { viewport: { width: 1376, height: 893 }, screen: { width: 1376, height: 1032 }, isMobile: true, hasTouch: true };
 const plain = t => t.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim(); // a page keeps words with a dash together with an invisible character
 
-// opens the app in a new, empty browser profile. o: { before (runs in the page before the app does), wait (how long a page may take), more (for the profile) }
+// opens the app in a new, empty browser profile. o: { before (runs in the page before the app does), first (gets the page before it opens anything), wait (how long a page may take), more (for the profile) }
 const open = async (b, url, size, o = {}) => {
-  const c = await b.newContext({ ...size, reducedMotion: 'reduce', serviceWorkers: 'block', ...o.more }), p = await c.newPage(), errors = []; p.setDefaultTimeout(o.wait || 4000); if (o.before) await p.addInitScript(o.before);
+  const c = await b.newContext({ ...size, reducedMotion: 'reduce', serviceWorkers: 'block', ...o.more }), p = await c.newPage(), errors = []; p.setDefaultTimeout(o.wait || 4000); if (o.before) await p.addInitScript(o.before); if (o.first) await o.first(p);
   p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await p.goto(url + 'app/'); await p.waitForSelector('.page'); await p.evaluate(() => { RC.app.guard = 0; });
   const layer = async () => await p.locator('.card').count() ? '.card ' : '.page ', settle = () => p.waitForFunction(() => !RC.app.busy && !RC.nav.moving());

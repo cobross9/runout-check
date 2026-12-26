@@ -4,8 +4,8 @@
 //   one of call.photos: { id, s (which system), of (what it's of), t (its turn: the one picked last has the highest) }
 //   of: a part by its name, a reading by its check (amps, cap, capf, capb, capi), unit:out or unit:in, or a plain word
 (RC => {
-  // the bigger copy fills the iPad's picture, the small one is for rows. SPARE stays free for the call itself
-  const S = RC.store, C = RC.checks, BIG = 1600, SMALL = 400, SPARE = 20 * 1048576, HOUR = 36e5;
+  // the bigger copy fills the iPad's picture, the small one is for rows
+  const S = RC.store, C = RC.checks, BIG = 1600, SMALL = 400, HOUR = 36e5;
 
   // ---- copies
   // a canvas's picture as a JPEG no larger than max on its long side: { bytes, w, h }. toDataURL and not toBlob, because Chrome lets a
@@ -61,11 +61,10 @@
   // The picture is on the disk before anything names it. If the call can't be saved after that, the photo goes back out, which gives back
   // the room it took, and the call is saved without it.
   const full = () => Object.assign(new Error('no room'), { name: 'QuotaExceededError' });
-  const room = async bytes => { let e = null; try { e = await navigator.storage.estimate(); } catch (x) { return; } if (e && e.quota && e.quota - e.usage - bytes < SPARE) throw full(); };
   const drop = async ids => { for (const id of ids) { forget(id); forget(id + '.s'); } if (ids.length) await S.photos.drop(ids.flatMap(id => [id, id + '.s'])).catch(() => {}); };
   const put = async (pair, what) => {
     const A = RC.app, call = A.call, id = 'p' + [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(36).padStart(2, '0')).join(''), rec = c => ({ bytes: c.bytes.buffer, type: 'image/jpeg', w: c.w, h: c.h, put: Date.now() });
-    await room(pair.big.bytes.length + pair.small.bytes.length);
+    await S.hold();
     await S.photos.put([[id, rec(pair.big)], [id + '.s', rec(pair.small)]]);
     show(id, pair.big.bytes); show(id + '.s', pair.small.bytes);
     const was = what.own ? A.learned.pics[what.own] : what.swap, before = list(call).slice();
@@ -92,5 +91,5 @@
     } catch (e) { /* the next start does it */ }
   };
 
-  RC.photos = { copy, url, two, room, put, drop, tidy, src, list, turn, find, key, of, own, proof, says };
+  RC.photos = { copy, url, two, put, drop, tidy, src, list, turn, find, key, of, own, proof, says };
 })(window.RC = window.RC || {});

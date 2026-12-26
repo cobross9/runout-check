@@ -10,7 +10,7 @@ const lessons = h => h.p.evaluate(async () => (await RC.store.lessons.all()).map
 const unit = async (h, place) => (await h.call()).sys[0].units[place];
 const got = h => h.p.waitForFunction(() => location.hash.startsWith('#/read') && document.querySelector('.saids, .p-read .rows, .box'), null, { timeout: 40000 }), quiet = h => h.p.waitForTimeout(60);
 // a photo of a plate, picked from the device
-const photo = async (h, file, t = 'From a photo') => { const w = h.p.waitForEvent('filechooser'); await h.tap(t); await (await w).setFiles(Buffer.isBuffer(file) ? { name: 'plate.jpg', mimeType: 'image/jpeg', buffer: file } : file); };
+const photo = async (h, file, t = 'From a photo') => { const w = h.p.waitForEvent('filechooser'); w.catch(() => {}); await h.tap(t); await (await w).setFiles(Buffer.isBuffer(file) ? { name: 'plate.jpg', mimeType: 'image/jpeg', buffer: file } : file); };
 // a finger that goes from one spot of the box's picture to another, in shares of it
 const drag = async (h, a, b) => {
   const r = await h.p.locator('.whole').boundingBox(), s = await h.p.context().newCDPSession(h.p), at = ([x, y]) => [{ x: r.x + x * r.width, y: r.y + y * r.height }];

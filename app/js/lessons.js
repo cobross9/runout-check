@@ -13,7 +13,7 @@
     return { id: 'ls-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), at: Date.now(), field: k, text, read: tidy(f.v), saw: tidy(f.cut.read), changed: true, practice: false, line: cut(c, a, Math.max(4, b - a)), strip: cut(c, 0, c.width) };
   }).filter(Boolean) : [];
   const count = async () => { try { at.n = await S.lessons.count(); } catch (e) { at.n = 0; } };
-  const keep = async list => { if (!list.length) return; try { await RC.photos.room(list.reduce((n, l) => n + l.line.length + l.strip.length, 0)); await S.lessons.put(list); at.says = ''; } catch (e) { at.says = 'The last one didn’t save.'; } await count(); };
+  const keep = async list => { if (!list.length) return; try { await S.hold(); await S.lessons.put(list); at.says = ''; } catch (e) { at.says = 'The last one didn’t save.'; } await count(); };
   const out = async () => {
     const all = (await S.lessons.all()).sort((a, b) => a.at - b.at); if (!all.length) return null;
     const made = new Date().toISOString(), lessons = all.map(l => ({ ...l, at: new Date(l.at).toISOString() }));
