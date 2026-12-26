@@ -151,7 +151,7 @@ void main() {`;
   const changes = [
     ['#include <lights_physical_pars_fragment>', lamp], ['#include <lights_fragment_maps>', sky],
     ['void main() {', deep ? look : 'void main() {'],
-    ['diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));', deep ? into : `
+    ['{ map_ = texture2D(map, vMapUv).rgb / uTone.rgb; diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (map_ - 1.)); }', deep ? into : `
   { vec4 c = texture2D(map, vMapUv, vMapUv.y > 1. ? 1.2 : 0.); nrm_ = normalize(vNormal); light_ = vMapUv.x > 1. ? c.b : c.r; attic_ = c.g; cut_ = c.a; }`],
     ['#include <alphatest_fragment>', 'cut_ = smoothstep(.05, .95, cut_);\n#ifdef ALPHA_TO_COVERAGE\nif (cut_ < .1) discard; diffuseColor.a *= cut_;\n#else\nif (cut_ < .5) discard;\n#endif\n'],      // apart from how far it is faded
     ['uDusty * uSurface.x', '0.'],                                                              // dust sinks into it

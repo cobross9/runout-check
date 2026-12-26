@@ -1,6 +1,7 @@
 // What every surface looks like: one list of names, the same names the Blender scripts use, and the one shader they all share.
 // One shader for all keeps the iPad's first picture quick: a surface is only numbers and pictures, never a program of its own.
 import * as THREE from 'three';
+import { SURE, nothing } from './sure.js';
 
 const HERE = new URL('../surfaces/', import.meta.url).href;
 
@@ -95,6 +96,7 @@ export class Surfaces {
       uEdge: { value: new THREE.Vector4(0, 0, 1e6, 1e6) },   // where the piece of floor fades out: middle x, z and half width, half depth
       uTouchColor: { value: new THREE.Color('#9fd0ff') },
       uLamp: { value: new THREE.Vector4(1, 1, 1, .1) }, uLampAxes: { value: new THREE.Matrix3() }, uTurn: { value: 0 },   // the lamp's shadow picture: see lampShadow
+      ...nothing(),                                   // where its light is certain without looking: see js/sure.js
       uPan: { value: new THREE.Vector4(0, 0, 0, 0) }, uOver: { value: new THREE.Vector4(0, 0, 0, 0) },      // the drain pan's walls (x, x, z, z), and the box over it (x, x, its underside, its front)
       uFew: { value: 0 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth
     };
@@ -128,9 +130,9 @@ export class Surfaces {
         color: s.c === 'job' ? this.job : new THREE.Color(s.c), roughness: s.r, metalness: s.m, map: picture || tex('map', this.white), normalMap: tex('n', this.level),
         roughnessMap: tex('rm', this.gray), normalScale: new THREE.Vector2(b, b), transparent: faded, name: name + (faded ? ' faded' : ''),
       });
-      const own = { uSurface: { value: new THREE.Vector4(s.dust ?? .3, s.smudge ?? .2, s.fins || s.quilt || 0, s.low ? -1 : s.glow || 0) }, uTone: { value: new THREE.Vector4(...tone) }, uRough: { value: new THREE.Vector4(...rough) } }, fades = faded && name === 'label';
-      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.all, thing.u, own); patch(sh, faded, !!s.fins, !!s.clear); if (fades) { sh.uniforms.uPaint = { value: this.job }; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uPaint;\nvoid main() {').replace('#include <color_fragment>', FADES); } if (this.peek) sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, this.peek + '}'); };
-      m.customProgramCacheKey = () => (faded ? 'f' : 's') + (s.fins ? 'n' : '') + (fades ? 'l' : '') + (s.clear ? 'c' : '');
+      const own = { uSurface: { value: new THREE.Vector4(s.dust ?? .3, s.smudge ?? .2, s.fins || s.quilt || 0, s.low ? -1 : s.glow || 0) }, uTone: { value: new THREE.Vector4(...tone) }, uRough: { value: new THREE.Vector4(...rough) } }, fades = faded && name === 'label', kind = kinds(s);
+      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.all, thing.u, own); patch(sh, faded, !!s.fins, !!s.clear, kind); if (fades) { sh.uniforms.uPaint = { value: this.job }; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uPaint;\nvoid main() {').replace('#include <color_fragment>', FADES); } if (this.peek) sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, this.peek + '}'); };
+      m.customProgramCacheKey = () => (faded ? 'f' : 's') + (s.fins ? 'n' : '') + (fades ? 'l' : '') + (s.clear ? 'c' : '') + (kind.QUILT ? 'q' : kind.FOIL ? 'o' : kind.WAVES ? 'w' : '');
       return m;
     };
     return { solid: make(false), faded: make(true), clear: s.clear || 1 };
@@ -144,6 +146,10 @@ export const thingNumbers = () => ({
   uTouch: { value: 0 }, uLit: { value: 0 }, uFade: { value: 0 },
 });
 
+/* Some surfaces need more than the others: WAVES a thin sheet that does not lie flat; FOIL duct board's facing and the tape on it; QUILT the facing alone; LOW what mirrors its own
+   walls. The shader of the others is made without that: a chip that has less to keep in mind does more points at once. MAP, BUMPS, GRAIN: which pictures there are. */
+const kinds = s => ({ WAVES: !!s.wave, FOIL: s.wave > .05, QUILT: !!s.quilt, LOW: !!s.low });
+
 const VERT = `
 invariant gl_Position;      // see depthOnly in light.js
 attribute vec4 aTint;   // color laid over the surface and, in w, how much of the sky reaches this point (from Blender); both as square roots
@@ -155,7 +161,10 @@ varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;
 uniform vec4 uPool; uniform vec2 uBeam; uniform vec3 uWay, uWhite; uniform vec4 uSurface, uState, uMark, uEdge, uTone; uniform vec4 uRough; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
 uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn, uFew; uniform vec4 uPan, uOver;
 float skyHere = 1., skyBaked = 1., cloud = .5, lampHere = 0.;
-#define FOIL (uRough.z > .05)      // duct board's facing and the tape on it: nothing else waves that much
+vec3 dirt(vec3 q, vec3 a, vec3 b, vec3 k) {      // the dirt picture laid on from above, from the left and from the front, each as much as the surface looks that way
+  vec3 c = vec3(0.); if (k.y > 0.) c += k.y * textureGrad(uDirt, q.xz, a.xz, b.xz).rgb; if (k.x > 0.) c += k.x * textureGrad(uDirt, q.zy, a.zy, b.zy).rgb; if (k.z > 0.) c += k.z * textureGrad(uDirt, q.xy, a.xy, b.xy).rgb; return c;
+}
+vec3 map_ = vec3(1.); vec2 bump_ = vec2(0.);      // what the two pictures say here: each is looked at once
 float quilted = 0., afar = 0.; vec2 glint = vec2(1.); vec3 pillow = vec3(0.);      // its pillows: how far they show, how far off they are (0 = close up), how wide and how strong this one glints, which way it looks`;
 
 /* The lamp is not a point: its shadows are sharp where things touch and go soft with distance. First look how far off the things in the way are,
@@ -175,7 +184,7 @@ float lowLight(float y) {      // in the shade most light comes back from the li
 }
 vec3 onFoil(vec3 c) {      // foil that mirrors something pale would look like white paint: the brighter, the more it is held back, from far off more so, and what lies on top a little more
   c *= mix(1., .66, afar); c /= 1. + mix(1.5, .6, afar) * max(0., dot(c, vec3(.2126, .7152, .0722)) - .25); c *= 1. - .3 * smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y);
-  return uSurface.z > 0. ? c * mix(.8, 1., quilted) : c;
+  return QUILT ? c * mix(.8, 1., quilted) : c;
 }
 float glitter(vec3 eye) {      // every pillow shows each of the two lamps as one small dot, where it happens to lean the right way
   vec3 lamp = normalize((viewMatrix * vec4(uPool.xyz - vAt, 0.)).xyz), brow = normalize(vViewPosition + vec3(-3., 7., 0.));
@@ -183,13 +192,15 @@ float glitter(vec3 eye) {      // every pillow shows each of the two lamps as on
   return quilted * glint.y * .002 / glint.x * dot(exp(-miss / glint.x), vec2(lampHere, .7));
 }
 float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w * uPool.w / dot(d, d) * mix(uBeam.x, 1., smoothstep(.74, .99, -dot(normalize(d), uWay))); }      // it hangs near: what is closer to it is brighter, and it shines in a beam
+${SURE}
 float lampShadow(sampler2D map, vec4 c) {
   vec3 p = c.xyz / c.w; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;
   vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22);
   vec2 slope = clamp(n.xy / n.z, -4., 4.); float bias = .012 + .008 * length(slope);          // inches
+  float sure = surely(p, slope, bias); if (sure >= 0.) return sure;
   float turn = (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn) * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0.;
   float A = uFew > .5 ? 7. : 12., B = uFew > .5 ? 9. : 20.;
-  for (int j = 0; j < 12; j++) { float i = float(j); if (i >= A) break;      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
+  if (sure > -1.5) for (int j = 0; j < 12; j++) { float i = float(j); if (i >= A) break;      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
     float r = sqrt((i + .5) / A) * wide, a = i * 2.3999632 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
     float gap = (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias;
     if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
@@ -207,7 +218,7 @@ float lampShadow(sampler2D map, vec4 c) {
   return s / B;
 }`;
 
-function patch(sh, faded, fins, clear) {
+function patch(sh, faded, fins, clear, kind) {
   const put = (part, at, text, after = true) => {
     const k = `#include <${at}>`; if (!sh[part].includes(k)) throw new Error('shader has no ' + at);
     sh[part] = sh[part].replace(k, after ? k + '\n' + text : text + '\n' + k);
@@ -219,7 +230,7 @@ function patch(sh, faded, fins, clear) {
   at_ = instanceMatrix * at_;
 #endif
   vAt = (modelMatrix * at_).xyz;`);
-  put('fragmentShader', 'common', FRAG);
+  put('fragmentShader', 'common', Object.entries(kind).map(([k, on]) => `#define ${k} ${on}`).join('\n') + '\n' + FRAG);
   put('fragmentShader', 'shadowmap_pars_fragment', LAMP);
   // the lamp's gleam: as wide as the lamp is, not a dot
   sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'float rough_ = material.roughness; material.roughness = min(1., sqrt(rough_ * rough_ + .05));\n'
@@ -231,12 +242,12 @@ function patch(sh, faded, fins, clear) {
   directLight.direction = normalize(vViewPosition + vec3(-3., 7., 0.));      // the lamp on the viewer's forehead: a hand above the eye, so it draws a hot spot and falls off to the sides
   directLight.color *= mix(.3, 1., smoothstep(.90, .995, normalize(vViewPosition).z));
 #endif`)
-    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, '( lampHere = lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) )') + '\nmaterial.roughness = rough_;\n{ float hot_ = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular *= 1. / (1. + hot_ / 2.);      // as film does: the brightest gleam still keeps its drawing\n  if (uSurface.w < 0.) reflectedLight.directSpecular *= .5 * max(.2, 1. + uTone.w * (texture2D(map, vMapUv).g / uTone.g - 1.));      // new zinc glows softly, and its crystals stay visible in it\n  if (FOIL) reflectedLight.directSpecular *= mix(.8, uSurface.z > 0. ? mix(.4, .35, afar) : .35, smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y));\n  if (quilted > 0.) reflectedLight.directSpecular += glitter(geometryViewDir); }');
+    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, '( lampHere = lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) )') + '\nmaterial.roughness = rough_;\n{ float hot_ = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular *= 1. / (1. + hot_ / 2.);      // as film does: the brightest gleam still keeps its drawing\n  if (LOW) reflectedLight.directSpecular *= .5 * max(.2, 1. + uTone.w * (map_.g - 1.));      // new zinc glows softly, and its crystals stay visible in it\n  if (FOIL) reflectedLight.directSpecular *= mix(.8, QUILT ? mix(.4, .35, afar) : .35, smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y));\n  if (QUILT && quilted > 0.) reflectedLight.directSpecular += glitter(geometryViewDir); }');
   // the picture's pattern round the surface's own color and roughness
-  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
-    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/normalScale/g, '( normalScale * mix(1., .25, smoothstep(.75, 1.5, length(vViewPosition) / uRough.w)) * (metalness > .5 ? 1. : 1. - .65 * smoothstep(3., 10., length(fwidth(vNormal)) / max(1e-4, length(fwidth(vAt))))) )'));      // on a tight bend the paint's grain would fray the edge
-  put('fragmentShader', 'lights_fragment_maps', 'if (FOIL) radiance = onFoil(radiance);\nif (uSurface.w < 0. && vAt.y < 1. && vAt.x > uPan.x - .2 && vAt.x < uPan.y + .2 && vAt.z > uPan.z - .2 && vAt.z < uPan.w + .2) { vec3 up_ = transformNormalByInverseViewMatrix(normal, viewMatrix); if (up_.y > .8) radiance = mix(radiance, lowMirror(vAt, reflect(normalize(vAt - cameraPosition), normalize(mix(transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix), up_, .3))), radiance, material.roughness), min(1., uPan.y)); }');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'if (uTone.w != 0.) { map_ = texture2D(map, vMapUv).rgb / uTone.rgb; diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (map_ - 1.)); }')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness; if (uRough.y != 0.) roughnessFactor *= max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'if ( normalSc_ale.x != 0. ) { vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0; bump_ = mapN.xy;').replace('normal = normalize( tbn * mapN );', 'normal = normalize( tbn * mapN ); }').replace(/normalScale/g, '( normalScale * mix(1., .25, smoothstep(.75, 1.5, length(vViewPosition) / uRough.w)) * (metalness > .5 ? 1. : 1. - .65 * smoothstep(3., 10., length(fwidth(vNormal)) / max(1e-4, length(fwidth(vAt))))) )').replace('normalSc_ale', 'normalScale'));      // on a tight bend the paint's grain would fray the edge
+  put('fragmentShader', 'lights_fragment_maps', 'if (FOIL) radiance = onFoil(radiance);\nif (LOW && vAt.y < 1. && vAt.x > uPan.x - .2 && vAt.x < uPan.y + .2 && vAt.z > uPan.z - .2 && vAt.z < uPan.w + .2) { vec3 up_ = transformNormalByInverseViewMatrix(normal, viewMatrix); if (up_.y > .8) radiance = mix(radiance, lowMirror(vAt, reflect(normalize(vAt - cameraPosition), normalize(mix(transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix), up_, .3))), radiance, material.roughness), min(1., uPan.y)); }');
   // color: the tint
   put('fragmentShader', 'color_fragment', 'diffuseColor.rgb *= vTint.rgb * vTint.rgb;');
   // dust on what looks up, and uneven shine; and how much of the sky gets here
@@ -249,32 +260,30 @@ function patch(sh, faded, fins, clear) {
   if (uState.w > .5) { baked *= mix(.16, 1., min(1., uState.y + uState.z)); soft = 1.; }
   skyHere = min(baked, soft);
   vec3 wn = transformNormalByInverseViewMatrix(normal, viewMatrix);
-  vec3 q = vAt * .031;
-  vec3 k3 = pow(abs(wn), vec3(5.)); k3 /= k3.x + k3.y + k3.z;
-  vec3 big = texture2D(uDirt, q.xz).rgb * k3.y + texture2D(uDirt, q.zy).rgb * k3.x + texture2D(uDirt, q.xy).rgb * k3.z;
-  vec3 fine = texture2D(uDirt, vAt.xz * .19 + .37).rgb;
-  float up = smoothstep(.45, .97, wn.y); cloud = big.r;
-  if (uRough.z > 0.) {      // thin foil never lies flat: slow waves, so that one face runs from bright to dark
+  vec3 k3 = pow(abs(wn), vec3(5.)); k3 = max(k3 / (k3.x + k3.y + k3.z) - .01, 0.); k3 /= k3.x + k3.y + k3.z;      // a flat face takes it from one side alone, a round one from two
+  vec3 ax = dFdx(vAt), ay = dFdy(vAt), big = dirt(vAt * .031, ax * .031, ay * .031, k3), fine = vec3(.5);
+  float up = smoothstep(.45, .97, wn.y); cloud = big.r; if (up * uSurface.x > 0.) fine = textureGrad(uDirt, vAt.xz * .19 + .37, ax.xz * .19, ay.xz * .19).rgb;
+  if (WAVES) {      // thin foil never lies flat: slow waves, so that one face runs from bright to dark
     vec3 a = vAt * .11, slow = sin(vec3(a.x * 2.1 + a.y * 2.7 + a.z, a.z * 2.3 - a.y * 2.2 + a.x * 1.3, a.x * 2.9 - a.z * 1.7 + a.y) + 1.6 * sin(a.yzx * 1.3 + 1.1)), wave = slow * .5 + .22 * sin(slow.zxy * 2.6 + a.zxy * 3.7);
-    if (FOIL) wave += (uSurface.z > 0. ? .05 : .09) * sin(vAt.yzx * .83 + 2.3 * slow.zxy + 1.7 * sin(vAt.zxy * .47));
+    if (FOIL) wave += (QUILT ? .05 : .09) * sin(vAt.yzx * .83 + 2.3 * slow.zxy + 1.7 * sin(vAt.zxy * .47));
     normal = normalize(normal + uRough.z * (viewMatrix * vec4(wave - wn * dot(wave, wn), 0.)).xyz);
   }
 #ifdef USE_NORMALMAP
-  if (FOIL && uSurface.z > 0.) {
+  if (QUILT) {
     // which pillow this is, by the three sets of threads round it (as in the picture facing-n: rings, and two that lean, 1/2 inch apart), and where on it
     vec2 inch = vNormalMapUv * vec2(7.464, 8.); vec3 cell = vec3(inch.x * uSurface.z, (inch.y + inch.x * .268) * 2., (inch.y - inch.x * .268) * 2.), no = floor(cell), on = cell - no - .5;
     vec4 own4 = fract(sin(vec4(dot(no, vec3(12.99, 78.23, 37.72)), dot(no, vec3(39.35, 11.14, 83.16)), dot(no, vec3(73.16, 52.24, 9.15)), dot(no, vec3(26.65, 61.53, 47.91)))) * 43758.55);
     vec2 bulge = vec2(on.x + .5 * (own4.y - .5), on.y + on.z + .5 * (own4.z - .5)) * .35 * (.6 + .8 * own4.x), tip = (own4.xy + own4.zw - 1.) * .21; mat2x3 along = mat2x3(tbn[0], tbn[1]);
     float dot1 = max(fwidth(cell.x), .5 * fwidth(cell.y));      // one point of the screen, in pillows. From far off each leans less and the foil is duller, or its light and dark patches would break up into hard flecks; and they go before they would flicker
     quilted = 1. - smoothstep(.35, .8, dot1); afar = smoothstep(.06, .25, dot1); pillow = normalize(normal + along * (bulge + tip));
-    diffuseColor.rgb *= 1. - .3 * afar * smoothstep(.04, .3, length(texture2D(normalMap, vNormalMapUv).xy * 2. - 1.));      // from far off the threads show as darker lines, close up as fine bright ridges
+    diffuseColor.rgb *= 1. - .3 * afar * smoothstep(.04, .3, length(bump_));      // from far off the threads show as darker lines, close up as fine bright ridges
     glint = vec2(mix(.0002, .0005, afar) + .012 * dot1 * dot1, mix(.3, 2.4, afar) * pow(own4.w, 8.));      // few glint, and those strongly; close up as fine points
     vec3 toEye = normalize(vViewPosition); float flat1 = 1. - abs(dot(normal, toEye)); flat1 *= flat1;      // seen flat, one sees mostly the slopes that face the eye
     normal = normalize(normal + mix(.08, .3, afar) * flat1 * toEye + quilted * (1. + mix(-.75, 2. - 1.2 * smoothstep(.75, .95, wn.y), afar) * flat1) * (along * (mix(.07, .18, afar) * bulge + mix(.03, .06, afar) * tip)));
     roughnessFactor += .09 * afar + .05 * (1. - quilted);
   }
 #endif
-  vec3 q2 = vAt * .071 + .13, near = texture2D(uDirt, q2.xz).rgb * k3.y + texture2D(uDirt, q2.zy).rgb * k3.x + texture2D(uDirt, q2.xy).rgb * k3.z;
+  vec3 near = dirt(vAt * .071 + .13, ax * .071, ay * .071, k3);
   float d = uDusty * uSurface.x * up * (.62 + .16 * big.r + .26 * near.r) * mix(.45 + .95 * fine.g, .92, .7 * step(.95, metalnessFactor));      // on bright metal a haze more than grains
   d += uDusty * uSurface.x * .16 * big.r * (1. - skyBaked);          // a little of it in the corners
   float own = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), pale = smoothstep(.015, .22, own); d = clamp(d * mix(.42, 1., pale), 0., .85);

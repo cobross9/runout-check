@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from '../../vendor/three/loaders/HDRLoader.js';
 import { Surfaces, thingNumbers } from './surfaces.js';
+import { Sure } from './sure.js';
 import { ease } from './motion.js';
 
 const PAGE = { dark: '#15171a', light: '#f7f5f1' };
@@ -32,6 +33,7 @@ export class Look {
     this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 4 });      // straight back only: with a slope in it a label, or a staple, would show together with the sheet under it
     this.depthOnly.onBeforeCompile = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; };      // on Apple's chips two programs put the same corner a hair apart, unless both promise this
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.flat = new THREE.Scene(); this.flat.add(this.quad); this.flatCam = new THREE.Camera();
+    this.sure = new Sure(); this.speck = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
     this.theme(dark);
     this.ready = this.load();
   }
@@ -253,10 +255,18 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     if (key !== this.shadowKey) { this.shadowKey = key; this.renderer.shadowMap.needsUpdate = true; }
   }
 
+  /** The lamp's shadow picture, when something in its light has moved, and from it the small one that tells where its light is certain. */
+  lampSees() {
+    const r = this.renderer, c = this.camera, S = this.scene, bg = S.background; if (!r.shadowMap.needsUpdate) return;
+    S.background = null; r.autoClear = false; r.setRenderTarget(this.speck); c.layers.set(31); r.render(S, c); r.autoClear = true; S.background = bg;      // on layer 31 there is nothing: only the shadow picture is drawn
+    this.sure.make(this.key.shadow.map.depthTexture, this.surfaces.all, (m, to) => this.pass(m, to));
+  }
+
   /** One picture on the canvas. fine: for the still picture, with every look into the shadows. */
   draw(fine = false) {
     this.surfaces.all.uFew.value = fine ? 0 : 1;
     const r = this.renderer, c = this.camera, S = this.scene, W = this.world; if (!W) { r.setRenderTarget(null); r.render(S, c); return; }
+    this.lampSees();
     { const e = c.matrixWorld.elements, d = this.brow.position; c.updateMatrixWorld(); for (let k = 0; k < 3; k++) d.setComponent(k, e[8 + k] + .16 * e[4 + k] - .1 * e[k]); const w = THREE.MathUtils.smoothstep(-(e[8] * LAMP.x + e[9] * LAMP.y + e[10] * LAMP.z), -.2, .45); this.brow.intensity = .6 + .9 * w; }      // from just above the eye
     r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     r.setRenderTarget(null); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);

@@ -240,11 +240,11 @@ void main() {
   float up_ = transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y, top_ = step(.6, up_) * step(-.3, vAt.y), flat_ = mix(1., smoothstep(.9, .995, up_), top_);
   float near_ = top_ * (1. - smoothstep(24., 120., length(vViewPosition)));
   vec4 used_ = texture2D(uUsed, (vAt.xz - uDeck.xy) * uDeck.zw) * top_;
-  vec4 fiber_ = .62 * texture2D(uFiber, vMapUv * 12.) + .38 * texture2D(uFiber, vMapUv * 8.7 + .37);`],
+  vec4 fiber_ = vec4(.5); { vec2 a_ = dFdx(vMapUv), b_ = dFdy(vMapUv); if (top_ > 0.) fiber_ = .62 * textureGrad(uFiber, vMapUv * 12., a_ * 12., b_ * 12.) + .38 * textureGrad(uFiber, vMapUv * 8.7 + .37, a_ * 8.7, b_ * 8.7); }`],
     ['diffuseColor.rgb *= vTint.rgb * vTint.rgb;', `diffuseColor.rgb *= vTint.rgb * vTint.rgb;
   {
     // deeper and redder bands, single fibers near the eye
-    float band_ = clamp(dot(texture2D(map, vMapUv).rgb / uTone.rgb, vec3(.25, .5, .25)), .4, 1.25);
+    float band_ = clamp(dot(map_, vec3(.25, .5, .25)), .4, 1.25);
     diffuseColor.rgb *= mix(vec3(1.), pow(vec3(band_), vec3(.75, 1.35, 1.9)), top_) * (1. + .8 * near_ * (fiber_.r - .5)) * (1. + .55 * (.35 * top_ + .65 * near_) * (fiber_.g - .5));
     // gray with age, dark where feet and knees rubbed dirt in, and dust over all of it
     float lum_ = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
