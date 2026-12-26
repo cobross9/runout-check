@@ -10,10 +10,11 @@ import { shine } from './shine.js';
 const NUMBERS = ['position', 'normal', 'uv', 'aTint', 'aSoft', 'aRim', 'tile'], BLOCKS = ['Page', 'List', 'Lamp'];      // what a corner can have, and the blocks of numbers: each always in the same place
 /* which picture lies in which of the chip's sixteen places: what all have first, so that it stays there from one surface to the next. A dress's own come from OWN on */
 const PLACES = { uDirt: 0, uShine: 1, uLamps: 2, uSure: 3, uSureFar: 4, uSky: 5, uBumps: 6, uShines: 7, uColors: 8, uPicture: 8, uFoil: 9, ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['uRoom' + (i + 1), 9 + i])) }, OWN = 10;
+const ROOM = Object.keys(PLACES).filter(n => n.startsWith('uRoom'));
 /* how a step draws. cut: what its own picture cuts out. Partly covered points of the screen make that soft, and the canvas stays solid, or the page behind it would shine through at every rim while something moves */
 const how = o => Object.assign(new THREE.Material(), o), CUT = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const HOW = {
-  solid: how({}), solidCut: how(CUT), solidHair: how({ ...CUT, depthWrite: false }), place: how({ colorWrite: false }), placeCut: how({ ...CUT, colorWrite: false }), faded: how({ transparent: true }), straight: how({}), behind: how({ transparent: true, colorWrite: false }),
+  solid: how({}), solidCut: how(CUT), solidHair: how({ ...CUT, depthWrite: false }), place: how({ colorWrite: false }), placeCut: how({ ...CUT, colorWrite: false }), faded: how({ transparent: true }), behind: how({ transparent: true, colorWrite: false }),
   depth: how({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 4 }),      // straight back only: with a slope in it a label, or a staple, would show together with the sheet under it
   ink: how({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), casts: how({ side: THREE.BackSide }),
 };
@@ -80,7 +81,7 @@ export class Painter {
   own(pair) {
     const { gl, S } = this, N = S.none, stack = k => S.stacks[k]?.target.texture || N; this.lay(6, gl.TEXTURE_2D_ARRAY, stack(pair.stacks.n)); this.lay(7, gl.TEXTURE_2D_ARRAY, stack(pair.stacks.rm));
     if (pair.picture) this.lay(8, gl.TEXTURE_2D, pair.picture); else this.lay(8, gl.TEXTURE_2D_ARRAY, stack(pair.stacks.map));
-    if (pair.rooms) for (let i = 1; i < 8; i++) this.lay(8 + i, gl.TEXTURE_CUBE_MAP, pair.rooms['uRoom' + i]?.value || S.all.uSky.value); else if (pair.text.waves) this.lay(9, gl.TEXTURE_CUBE_MAP, S.all.uFoil.value);
+    if (pair.rooms) for (let i = 0; i < 7; i++) this.lay(9 + i, gl.TEXTURE_CUBE_MAP, pair.rooms[ROOM[i]]?.value || S.all.uSky.value); else if (pair.text.waves) this.lay(9, gl.TEXTURE_CUBE_MAP, S.all.uFoil.value);
     let k = OWN; if (pair.dress) for (const t of Object.values(pair.dress.pictures || {})) this.lay(k++, gl.TEXTURE_2D, t);
   }
 
@@ -102,17 +103,17 @@ export class Painter {
   }
 
   /**
-   * Draws runs of js/runs.js, in their order. way: 'solid' and 'faded'; 'straight' = faded, where only the page's own color lies behind it: then nothing has to be laid before it; 'behind' = as faded, but only the depth of what its own picture cuts out; 'place' = only the depth of what is solid; 'depth' = only where it is, a hair
+   * Draws runs of js/runs.js, in their order. way: 'solid' and 'faded'; 'behind' = as faded, but only the depth of what its own picture cuts out; 'place' = only the depth of what is solid; 'depth' = only where it is, a hair
    * farther back; 'ink' = one color, added to what is there; 'casts' = as the lamp sees it. strong(piece): how much of it is left; color: the ink's.
    */
   draw(runs, way, strong = null, color = null) {
-    if (!runs.length) return; const { gl, r, now } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), dressed = way === 'solid' || way === 'faded' || way === 'straight' || way === 'behind'; let row = null, pair = null, mode = null, first = true; const quick = this.S.all.uFew.value > 0;
+    if (!runs.length) return; const { gl, r, now } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), dressed = way === 'solid' || way === 'faded' || way === 'behind'; let row = null, pair = null, mode = null, first = true; const quick = this.S.all.uFew.value > 0;
     for (const { p, set, k: list, start, end, needs } of runs) {
-      const full = dressed || way === 'place' && p.d.cutout, cut = p.d.cutout && (way === 'solid' || way === 'place'), k = strong ? strong(p) : 1, q = full ? this.of(p.pair, way === 'faded' || way === 'straight' ? quick && k <= FAINT && canBeFaint(p.pair.text, p.pair.dress) ? 'faint' : 'full' : way === 'behind' ? 'behind' : 'full') : this.plain(way === 'place' ? 'depth' : way === 'casts' && k < 1 ? 'grains' : way);
+      const full = dressed || way === 'place' && p.d.cutout, cut = p.d.cutout && (way === 'solid' || way === 'place'), k = strong ? strong(p) : 1, q = full ? this.of(p.pair, way === 'faded' ? quick && k <= FAINT && canBeFaint(p.pair.text, p.pair.dress) ? 'faint' : 'full' : way === 'behind' ? 'behind' : 'full') : this.plain(way === 'place' ? 'depth' : way === 'casts' && k < 1 ? 'grains' : way);
       if (!q.ready) { this.open(q); if (!q.ready) return; } r.state.useProgram(q.made); const m = HOW[cut ? way + 'Cut' : way]; if (m !== mode) { r.state.setMaterial(m, false); mode = m; }
       if (full) { if (first) { this.shared(); first = false; } if (p.pair !== pair) { this.own(p.pair); if (this.loose) { this.shared(); this.own(p.pair); } pair = p.pair; } if (p.d.dress?.numbers && q.numbers !== p.d.dress) { q.numbers = p.d.dress; for (const [n, v] of Object.entries(q.numbers.numbers)) gl.uniform4fv(gl.getUniformLocation(q.made, n), v); } }
       const v = this.row(set, list); if (v !== row) { gl.bindVertexArray(v.vao); row = v; }
-      now.set(p.u.uThing.value); now[10] = full ? p.pair.has & needs : 0; const at = p.t.group.position; now[12] = at.x; now[13] = at.y; now[14] = at.z; now[15] = way === 'solid' || way === 'place' ? 2 : way === 'straight' ? -k : k; if (color) { now[4] = color.r; now[5] = color.g; now[6] = color.b; }
+      now.set(p.u.uThing.value); now[10] = full ? p.pair.has & needs : 0; const at = p.t.group.position; now[12] = at.x; now[13] = at.y; now[14] = at.z; now[15] = way === 'solid' || way === 'place' ? 2 : k; if (color) { now[4] = color.r; now[5] = color.g; now[6] = color.b; }
       let news = false; const { sent } = q; for (let i = 0; i < 16; i++) if (sent[i] !== now[i]) { sent[i] = now[i]; news = true; } if (news && q.thing) gl.uniform4fv(q.thing, now);
       gl.drawElements(gl.TRIANGLES, end - start, v.type, start * v.each); r.info.update(end - start, gl.TRIANGLES, 1);
     }

@@ -42,7 +42,7 @@ ${H.more}
 void main() {
   int code = int(vPlace.w + .5), i = code >> 3, room = code & 7; vec4 a = uList[i].a, b = uList[i].b; vec2 p = vPlace.xy;
   float rough = a.a, metal = ${dull ? '0.' : 'b.z'}, d = vPlace.z, sky = vTint.a, flat_ = 1.; vec3 col = a.rgb, N0 = normalize(vNormal), N = N0, toEye = uEye - vAt; float far = dot(toEye, toEye), near1 = inversesqrt(far); vec3 V = toEye * near1; far *= near1;
-  ${picture ? 'col *= texture(uPicture, uList[i].d.xy + p * uList[i].d.zw).rgb;' : 'vec3 tone = vec3(1.); vec2 uvM = p; if ((int(uHas) & 1) > 0) { vec4 d = uList[i].d, e = uList[i].e; uvM = e.x < 0. ? vec2(-e.x * p.y, -e.y * p.x) : p * e.xy; tone = d.a + texture(uColors, vec3(uvM, e.z)).rgb * d.rgb; col *= max(vec3(0.), tone); }'}
+  ${picture ? 'col *= texture(uPicture, p).rgb;' : 'vec3 tone = vec3(1.); vec2 uvM = p; if ((int(uHas) & 1) > 0) { vec4 d = uList[i].d, e = uList[i].e; uvM = e.x < 0. ? vec2(-e.x * p.y, -e.y * p.x) : p * e.xy; tone = d.a + texture(uColors, vec3(uvM, e.z)).rgb * d.rgb; col *= max(vec3(0.), tone); }'}
   ${on(fades, 'col = mix(col, uPaint, smoothstep(0., .8, uFade));')}
   col *= vTint.rgb * vTint.rgb;
   ${of('tinted')}
@@ -75,6 +75,6 @@ void main() {
   if (uMark.w > 0. || uTouch > 0.) { out_ = mix(out_, uMark.rgb * (.37 + .9 * dot(out_, vec3(.2126, .7152, .0722))), min(1., uMark.w * (.7 + .2 * rim))); out_ += uTouchColor * uTouch * (.05 + .3 * rim); }
   ${film('out_', true)}
   vec2 e = (vAt.xz - uEdge.xy) * uRim; e *= e; float s = dot(e, e); if (s > .2998) out_ = mix(out_, uBack, smoothstep(.74, 1., sqrt(sqrt(s))));
-  float alpha = clamp(abs(uFaint) * (1. + 2.6 * rim), 0., 1.); dot_ = uFaint < 0. ? vec4(mix(uBack, out_, alpha), 1.) : vec4(out_, alpha);      // below 0: only the page lies behind it
+  dot_ = vec4(out_, clamp(uFaint * (1. + 2.6 * rim), 0., 1.));
 }`;
 }

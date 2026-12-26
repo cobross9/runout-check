@@ -6,6 +6,7 @@ import { Surfaces, packThing, thingNumbers } from './surfaces.js';
 import { Sure, soon } from './sure.js';
 import { Runs } from './runs.js';
 import { Painter } from './paint.js';
+import { GOLD, ROUNDS } from './dots.js';
 import { ease } from './motion.js';
 
 const PAGE = { dark: '#15171a', light: '#f7f5f1' };
@@ -17,9 +18,9 @@ const LAMP_SIZE = .085, LAMP_DOTS = 4096;                       // its half widt
 const LAMP_D = 66, BEAM = [.3, .4];                             // how far off it hangs, in inches; how much of its light is left beside its beam, and of the light that comes back from the floor far from its spot
 const SKY = 2.8;                                               // how strong the attic's light is
 /* The sharp picture at rest is the middle of these. Each lies a little beside a dot's own middle (the first two numbers, in dots): with the four samples the chip takes of every dot they are 32.
-   Build 1 added up 32 pictures; these eight places come closest to that, for straight rims, for print and for lines thinner than a dot, and in this order the picture hardly moves while it gets sharp. And each looks past the edges of the lamp in other directions (the last two: where
-   in its ring a look lies, and how far all are turned), chosen so that every one looks where the others leave a gap: else a fine pattern would stay in the soft shadows. More would only cost warmth */
-const SHIFTS = [[-.043, -.1836, .0625, 0], [.0391, .3789, .8125, .7831], [-.2344, -.3594, .4375, .3274], [.2148, .1719, .6875, .1211], [.293, -.4375, .3125, .4713], [-.4336, .3047, .9375, .2043], [.3867, 0, .5625, .6519], [-.3555, -.0508, .1875, .9106]], PICTURES = SHIFTS.length;
+   Build 1 added up 32 pictures; these eight places come closest to that, for straight rims, for print and for lines thinner than a dot, and in this order the picture hardly moves while it gets sharp. More would only cost warmth.
+   The last number: how far each turns the grain in the paste's thin rims (js/live/seal.js), so that every one falls in the largest gap the others leave */
+const SHIFTS = [[-.043, -.1836, 0], [.0391, .3789, .5], [-.2344, -.3594, .25], [.2148, .1719, .75], [.293, -.4375, .125], [-.4336, .3047, .625], [.3867, 0, .375], [-.3555, -.0508, .875]], PICTURES = SHIFTS.length;
 const TIMES = 4;                                               // so often each of them is added, so much weaker: the sum is kept in rough numbers, and rounds at every step. So it rounds as one of thirty-two pictures: with eight steps the pale page came out a shade cooler
 const ROOMS = 7;                                               // so many parts inside a unit mirror surroundings of their own: a program can hold sixteen pictures, and it has nine others
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = Math.floor(i / b); } return x; };
@@ -89,13 +90,13 @@ export class Look {
   use(world) {
     for (const t of this.world?.things || []) if (t.wool) this.painter.leave(t.wool.rows);
     this.world = world; world.group.updateMatrixWorld(true); if (world.job) this.surfaces.job.set(world.job);
-    const S = this.surfaces, all = world.things.flatMap(t => t.meshes); S.lay(all.map(m => m.userData.surface), all.filter(m => m.userData.picture && !m.userData.dress)); this.rooms();
+    const S = this.surfaces; S.lay(world.things.flatMap(t => t.meshes.map(m => m.userData.surface))); this.rooms();
     this.painter.leave(this.runs.sets); const pairs = this.pairs = new Map();
     for (const t of world.things) {
       t.u ||= thingNumbers(); t.coreU ||= { ...t.u, uFade: { value: 0 }, uThing: { value: new Float32Array(12) } }; t.shade ||= { value: 1 }; if (t.wool) t.wool.u = t.u;
       t.torn = !!t.wool || t.meshes.some(m => m.userData.cutout);
       for (const { userData: d } of t.meshes) {
-        const core = coreOf(t, d), within = core || insideOf(t, d); d.within = insideOf(t, d); d.line = S.line(d.surface, d.dress ? null : d.picture); d.kind = S.kind(d.surface, d.picture, within) + (within ? t.unit : '') + (d.dress ? '|' + d.dress.name : '');
+        const core = coreOf(t, d), within = core || insideOf(t, d); d.within = insideOf(t, d); d.line = S.line(d.surface); d.kind = S.kind(d.surface, d.picture, within) + (within ? t.unit : '') + (d.dress ? '|' + d.dress.name : '');
         if (!pairs.has(d.kind)) pairs.set(d.kind, S.pair(d.surface, { picture: d.picture, rooms: within ? world.units[t.unit]?.rooms || {} : null, dress: d.dress })); d.pair = pairs.get(d.kind); d.pair.cut ||= !!d.cutout; if (d.pair.clear < 1) world.clear = true;
       }
     }
@@ -296,15 +297,15 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
 
   bed(way) { for (const t of this.world.things) t.wool?.draw(this.painter, way === 'depth' ? way : t.wool.way); }
 
-  /** One picture on the canvas. fine: for the still picture, with more looks into the shadows; as one of SHIFTS, those looks lie as it says. */
-  draw(fine = false) {
-    const [, , mid = .5, turn = 0] = fine.length ? fine : []; this.surfaces.all.uFew.value = fine ? -mid : 1; this.surfaces.all.uTurn.value = turn; const r = this.renderer, c = this.camera, W = this.world, P = this.painter, R = this.runs; if (!W) { r.setRenderTarget(null); this.clear(); return; }
+  /** One picture on the canvas. fine: the i-th of those that make the still one, with more looks into the shadows, each time in other directions (see lampShadow in js/dots.js). */
+  draw(fine = false, i = 0) {
+    const all = this.surfaces.all; all.uFew.value = fine ? -1 - i * ROUNDS * GOLD % 1 : 1; all.uTurn.value = fine ? SHIFTS[i][2] : 0; const r = this.renderer, c = this.camera, W = this.world, P = this.painter, R = this.runs; if (!W) { r.setRenderTarget(null); this.clear(); return; }
     this.lampSees(); this.eye(); for (const t of W.things) t.wool?.aim(c, this.canvas.height, !!fine);
     P.look(c); R.look(c, fine ? 0 : this.canvas.height / 2 * c.projectionMatrix.elements[5]); r.info.reset(); for (const t of W.things) if (!t.hidden) t.wool?.folds(P, this.canvas.width + 1 >> 1, this.canvas.height + 1 >> 1); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     const alike = (a, b) => a.v === b.v && same(a.u, b.u), any = () => true, left = p => p.v;      // what can go in one run: what is equally strong, marked and lit
     const bed = W.things.some(t => t.wool && !t.solid && !t.hidden), shine = t => t.lit.x * (1 - t.ghost.x); let used = bed ? 36 : 0; for (const p of R.pieces) if (p.on && !p.solid) used |= 1 << p.layer;
     const twice = p => used && p.pair.clear === 1 && !p.t.torn && shine(p.t) > .998;      // what is picked is drawn once more over all of this at the end: here only where it is. Not what is torn at its rims: there its own color shows from under them
-    r.setRenderTarget(null); this.clear(); P.draw(R.list(p => p.on && p.solid && twice(p), (a, b) => a.pair === b.pair || !a.d.cutout && !b.d.cutout, { whole: true }), 'place'); const firm = R.list(p => p.on && p.solid && !twice(p), alike), under_ = W.things.some(t => t.wool && t.solid); this.step(firm, 'solid', null, under_ && 'solid');
+    r.setRenderTarget(null); this.clear(); P.draw(R.list(p => p.on && p.solid && twice(p), (a, b) => a.pair === b.pair || !a.d.cutout && !b.d.cutout, { whole: true }), 'place'); this.step(R.list(p => p.on && p.solid && !twice(p), alike), 'solid', null, W.things.some(t => t.wool && t.solid) && 'solid');
     if (used) {
       if (used & 4) used |= 32; if (used & 256) used |= 64;
       /* one step after the other, each with a depth of its own: the inside of the open unit, what is Missing in it, what stands beside it, the clear walls of See-through, what is Missing there.
@@ -315,8 +316,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       let under = share > 0; const k = under ? Object.values(W.units)[0].cabinet.core.x : 0, late = W.see.x > 0 && k > 0 && k < .5;
       const lost = p => { const g = p.t.kind === 'in' && p.t.ghost.x ? Math.min(.85, W.units[p.t.unit].cabinet.fade.x) : 0; return g > 0 ? 1 - (1 - p.v) ** (under ? g : 1 - g) : p.v; };
       for (const n of late ? [1, 5, 4, 7, 4, 6] : under ? [1, 4, 5, 7, 4, 6] : [1, 4, 5, 7, 6]) if (used >> n & 1) {
-        if (n === 1 && !firm.length && !under_) { P.draw(R.list(p => p.on && p.layer === 1, alike), 'straight', left); continue; }      // nothing but the page behind it
-        P.draw(R.list(p => p.on && p.layer === n, any, { whole: true }), 'depth');      // its depth first, so that only its nearest surface shows, not everything behind it
+        P.draw(R.list(p => p.on && p.layer === n, any, { whole: true }), 'depth');      // its depth first, so that only its nearest surface shows, not everything behind it. Also where nothing else stands behind it: what lies a hair apart, like the bright patches on the coil's fins, shows as it does here
         const rim = n === 5 ? 2 : n === 6 ? 8 : -1, wool = n === 5 && bed, cut = R.list(p => p.on && p.layer === rim, alike);      // tufts, cut out by their own picture: a plain program would lay the depth of the whole card
         if (wool || cut.length) this.step(cut, 'behind', left, wool && 'depth');
         this.step(R.list(p => p.on && (p.layer === n || p.layer === rim), n === 4 ? (a, b) => alike(a, b) && (a.t.kind === 'in') === (b.t.kind === 'in') : alike), 'faded', n === 4 ? lost : left, wool && 'faded');
@@ -378,7 +378,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
     const F = 'uniform sampler2D t;uniform float k;in vec2 u;out vec4 o;void main(){o=vec4(texture(t,u).rgb*k,1.);}';
     this.addMat ||= flat(F, { t: { value: null }, k: { value: 1 } }, true); this.showMat ||= flat(F, { t: { value: null }, k: { value: 1 } });
     if (i === 0) { r.setRenderTarget(this.sum); this.clear(0, 0); }
-    const [x, y] = SHIFTS[i]; c.setViewOffset(w, h, x, y, w, h); this.draw(SHIFTS[i]); c.clearViewOffset();
+    const [x, y] = SHIFTS[i]; c.setViewOffset(w, h, x, y, w, h); this.draw(true, i); c.clearViewOffset();
     r.setRenderTarget(null); r.copyFramebufferToTexture(this.copy);
     this.addMat.uniforms.t.value = this.copy; this.addMat.uniforms.k.value = 1 / (TIMES * PICTURES); for (let n = 0; n < TIMES; n++) this.pass(this.addMat, this.sum);
     this.showMat.uniforms.t.value = this.sum.texture; this.showMat.uniforms.k.value = PICTURES / (i + 1); this.pass(this.showMat, null);
@@ -390,7 +390,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   warm() {
     const W = this.world, keep = []; for (const t of W.things) for (const n of t.numbers()) keep.push([n, n.x, n.to, n.v]); for (const u of Object.values(W.units)) keep.push([u.open, u.open.x, u.open.to, u.open.v]);
     this.painter.pictures(this.pairs.values());
-    for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); if (v) this.draw(SHIFTS[0]); }
+    for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); if (v) this.draw(true); }
     { const t = W.things.find(t => t.kind === 'rest' && t.name); if (t) { t.warn.x = 1; this.pose(); this.draw(); t.warn.x = 0; } }      // a mark while everything stands solid: the only time the mask gets a depth step
     this.behind(false, false);      // Apple's chips build a program once more for a step without color
     for (const k of [1, 2, 4]) this.renderer.initRenderTarget(this.masked(k));

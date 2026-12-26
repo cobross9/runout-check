@@ -81,9 +81,8 @@ export const SURFACES = {
 };
 
 const NAMES = Object.keys(SURFACES);
-/** So many lines the list has room for: one for every surface, and one for everything with a picture of its own, a label or a nail's head: where on the sheet it lies. */
-export const MANY = 140;
-const RIM = 32;                               // so many dots every picture on the sheet goes on past its edge: far off the chip takes many dots together, and they must not be its neighbor's
+/** So many lines the list has: one for every surface. */
+export const MANY = NAMES.length;
 
 /* What is too small to be seen from there need not be worked out while something moves. NEAR: at up to so many dots of the screen to the inch that is the single grains of the dust and the single fibers of the boards;
    FLAT: and the bumps of these: a dot of the screen is wider than one of them. All others keep theirs at any distance: foil, tape, sheet metal and knots in wood are nothing without them */
@@ -98,7 +97,6 @@ export class Surfaces {
     this.renderer = renderer;
     this.kept = {};                                   // pictures by name
     this.stacks = {};                                 // and by size, on the graphics chip: see lay
-    this.cells = []; this.sheet = null;               // the pictures that belong to one thing alone, and the sheet they all lie on: see spread
     this.waiting = [];                                // what is still to be copied to its place there: see fill
     this.none = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); this.none.needsUpdate = true;
     this.list = { value: new Float32Array(4 * LINES * MANY), version: 0 };
@@ -116,7 +114,7 @@ export class Surfaces {
       uCell: { value: new THREE.Vector2(1, 1) }, uRim: { value: new THREE.Vector2(0, 0) },      // how many inches one square of js/sure.js is wide and high; and 1 by the half sizes in uEdge
       ...nothing(),                                   // where its light is certain without looking: see js/sure.js
       uPan: { value: new THREE.Vector4(0, 0, 0, 0) }, uOver: { value: new THREE.Vector4(0, 0, 0, 0) },      // the drain pan's walls (x, x, z, z), and the box over it (x, x, its underside, its front)
-      uFew: { value: 1 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth. In a still picture: less than 0, see SHIFTS in js/light.js
+      uFew: { value: 1 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth. In a still picture: below 0, and how far its looks are turned
       uEye: { value: new THREE.Vector3() }, uAxis: { value: new THREE.Vector3() }, uAbove: { value: new THREE.Vector3() },      // the eye, what lies straight behind it, and from it to the lamp on the viewer's forehead
       uKey: { value: new THREE.Vector3() }, uBrow: { value: new THREE.Vector3() }, uSkies: { value: 1 }, uBright: { value: 1 }, uPaint: { value: this.job },      // both lamps, how strong the attic's light is, how long the picture is lit
     };
@@ -148,60 +146,39 @@ export class Surfaces {
   /** What a mesh can be drawn together with. within: it stands inside a unit, and mirrors that. */
   kind(name, picture, within) {
     const s = SURFACES[name]; if (!s) throw new Error('no surface called ' + name); const q = this.sort(name);
-    return `${!picture ? q.map : this.lies(picture) ? 'sheet' : picture.uuid + name}|${q.base}|${letters(s)}${name === 'label' ? 'l' : ''}${s.clear ? 'c' + s.clear : ''}${within ? '|in' : ''}`;
+    return `${picture ? picture.uuid + name : q.map}|${q.base}|${letters(s)}${name === 'label' ? 'l' : ''}${s.clear ? 'c' + s.clear : ''}${within ? '|in' : ''}`;
   }
   /** Its line in the list, and what else asks for a surface's own numbers. */
-  get names() { return [...NAMES, ...this.cells.map(c => c.name)]; }
-  line(name, picture) { const i = picture ? this.cells.findIndex(c => c.name === name && c.picture === picture) : -1; return i < 0 ? NAMES.indexOf(name) : NAMES.length + i; }
-  /** Does this picture lie on the sheet? */
-  lies(picture) { return this.cells.some(c => c.picture === picture); }
+  get names() { return NAMES; }
+  line(name) { return NAMES.indexOf(name); }
   look(name) { const s = SURFACES[name]; return { name, color: s.c === 'job' ? this.job : new THREE.Color(s.c), metalness: s.m }; }
 
-  /** Says where the pictures of the surfaces a world has lie in their stacks, and those of single things on their sheet, and writes the list. own: the meshes that have one. fill() then puts them there. */
-  lay(names, own = this.own || []) {
-    const want = {}, layer = {}, of = (name, k) => { const q = this.sort(name); return (k === 'map' ? q.map : q.base) + '|' + k; }; this.used = new Set(names); this.own = own; this.spread(); const here = NAMES.filter(name => this.used.has(name));
+  /** Says where the pictures of the surfaces a world has lie in their stacks, and writes the list. fill() then puts them there. */
+  lay(names) {
+    const want = {}, layer = {}, of = (name, k) => { const q = this.sort(name); return (k === 'map' ? q.map : q.base) + '|' + k; }; this.used = new Set(names); const here = NAMES.filter(name => this.used.has(name));
     for (const name of here) for (const k of ['map', 'n', 'rm']) if (SURFACES[name][k]) (want[of(name, k)] ||= new Set()).add(SURFACES[name][k][0]);
     for (const k in want) { const had = this.stacks[k]?.names || [], more = [...want[k]].filter(n => !had.includes(n)); if (more.length) { this.stacks[k]?.target.dispose(); this.stacks[k] = this.pile([...had, ...more], k.endsWith('|map')); } }      // what is there stays, for the next world that has it
     for (const name of here) for (const k of ['map', 'n', 'rm']) if (SURFACES[name][k]) layer[name + k] = this.stacks[of(name, k)].names.indexOf(SURFACES[name][k][0]);
     const lin = c => { const q = new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); return [q.r, q.g, q.b]; }, c = new THREE.Color();
-    this.names.forEach((name, i) => {
-      const s = SURFACES[name], cell = this.cells[i - NAMES.length], at = k => layer[name + k] || 0, per = k => { if (!s[k]) return [1, 1]; const own = s[k][k === 'n' ? 2 : 3] ?? s.tile ?? 1, [w, h] = Array.isArray(own) ? own : [own, own]; return [(s.turn ? -1 : 1) / w, 1 / h]; }; c.set(s.c === 'job' ? this.job : s.c);
+    NAMES.forEach((name, i) => {
+      const s = SURFACES[name], at = k => layer[name + k] || 0, per = k => { if (!s[k]) return [1, 1]; const own = s[k][k === 'n' ? 2 : 3] ?? s.tile ?? 1, [w, h] = Array.isArray(own) ? own : [own, own]; return [(s.turn ? -1 : 1) / w, 1 / h]; }; c.set(s.c === 'job' ? this.job : s.c);
       const own = s.map ? lin(s.map[1]) : [1, 1, 1], much = s.map ? s.map[2] : 0, [mid, some] = s.rm ? s.rm.slice(1) : [1, 0];
-      this.list.value.set([c.r, c.g, c.b, s.r,  s.dust ?? .3, s.smudge ?? .2, s.m, s.n ? s.n[1] : 0,  ...per('n'), at('n'), 1 / (s.fade || 1e6),  ...cell ? cell.at : [...own.map(x => much / x), 1 - much],  ...per('map'), at('map'), s.glow || 0,
-        ...per('rm'), 4 * at('rm') + 2 - some, some / mid,  s.wave || 0, s.fins || s.quilt || 0, 0, 0], 4 * LINES * i);      // a pattern goes on with so much times its picture, and so much whatever that says; below 0: its grain runs the other way. For a picture on the sheet: where it lies there, and how wide and high
+      this.list.value.set([c.r, c.g, c.b, s.r,  s.dust ?? .3, s.smudge ?? .2, s.m, s.n ? s.n[1] : 0,  ...per('n'), at('n'), 1 / (s.fade || 1e6),  ...own.map(x => much / x), 1 - much,  ...per('map'), at('map'), s.glow || 0,
+        ...per('rm'), 4 * at('rm') + 2 - some, some / mid,  s.wave || 0, s.fins || s.quilt || 0, 0, 0], 4 * LINES * i);      // a pattern goes on with so much times its picture, and so much whatever that says; below 0: its grain runs the other way
     });
     this.list.version++;
-  }
-  /**
-   * The sheet: every picture that belongs to one thing alone, a label, a nail's head, the end of a board, side by side on one big one, dot for dot. So whatever carries them is drawn in
-   * one go, not each for itself. Past its edge a picture goes on as it ends there, as far as the shape that carries it asks for, and RIM dots more.
-   */
-  spread() {
-    const L = []; for (const m of this.own) {
-      const { surface: name, picture } = m.userData, uv = m.geometry.attributes.uv; let c = L.find(c => c.name === name && c.picture === picture); if (!c) L.push(c = { name, picture, box: [0, 0, 1, 1] });
-      for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i), b = c.box; if (u < b[0]) b[0] = u; if (v < b[1]) b[1] = v; if (u > b[2]) b[2] = u; if (v > b[3]) b[3] = v; }
-    }
-    if (NAMES.length + L.length > MANY) throw new Error(`${L.length} pictures of single things: the list of surfaces has no room for so many`);
-    const same = this.sheet && L.length === this.cells.length && L.every((c, i) => c.name === this.cells[i].name && c.picture === this.cells[i].picture && c.box.join() === this.cells[i].box.join()); if (same) return;
-    this.sheet?.dispose(); this.sheet = null; this.cells = L; if (!L.length) return;
-    for (const c of L) { const { width: w, height: h } = c.picture.image, [a, b, d, e] = c.box; c.left = RIM * Math.ceil((RIM - a * w - .01) / RIM); c.under = RIM * Math.ceil((RIM - b * h - .01) / RIM); c.w = Math.ceil((c.left + d * w + RIM - .01) / RIM); c.h = Math.ceil((c.under + e * h + RIM - .01) / RIM); }
-    const { wide, high, at } = close(L), W = RIM * wide, H = RIM * high, r = this.renderer, target = this.sheet = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8 });
-    L.forEach((c, i) => {
-      const [x, y] = at.get(c).map(k => k * RIM), { width: w, height: h } = c.picture.image; c.at = [(x + c.left) / W, (y + c.under) / H, w / W, h / H]; c.picture.generateMipmaps = false; c.picture.minFilter = THREE.LinearFilter;
-      this.waiting.push(u => { const last = i === L.length - 1; target.texture.mipmapsAutoUpdate = last; target.viewport.set(x, y, c.w * RIM, c.h * RIM); u.at.value = [x + c.left, y + c.under]; r.setRenderTarget(target); if (last) target.viewport.set(0, 0, W, H); return c.picture; });
-    });
   }
   /** Copies the pictures over that wait for it, dot for dot; the chip lets go of each afterwards. Apart from lay(), because it takes a while: the programs that will look at them are asked for before it, and are made meanwhile. */
   fill() {
     const L = this.waiting.splice(0); if (!L.length) return;
     const r = this.renderer, { copy, scene, cam } = this.copier(), was = r.getRenderTarget(), auto = r.autoClear; r.autoClear = false;
-    for (const ready of L) { copy.uniforms.at.value = [0, 0]; const t = ready(copy.uniforms); copy.uniforms.t.value = t; r.render(scene, cam); t.dispose(); }
+    for (const ready of L) { const t = ready(); copy.uniforms.t.value = t; r.render(scene, cam); t.dispose(); }
     r.setRenderTarget(was); r.autoClear = auto;
   }
   /** What copies them. Its program is asked for while the page still loads. */
   copier() {
     if (this.copies) return this.copies;
-    const r = this.renderer, copy = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { t: { value: null }, at: { value: [0, 0] } }, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'precision highp float;precision highp int;uniform sampler2D t;uniform ivec2 at;out vec4 o;void main(){o=texelFetch(t,clamp(ivec2(gl_FragCoord.xy)-at,ivec2(0),textureSize(t,0)-1),0);}' });
+    const r = this.renderer, copy = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { t: { value: null } }, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'precision highp float;precision highp int;uniform sampler2D t;out vec4 o;void main(){o=texelFetch(t,ivec2(gl_FragCoord.xy),0);}' });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), copy), scene = new THREE.Scene(), cam = new THREE.Camera(); quad.frustumCulled = false; scene.add(quad); soon(r, copy); return this.copies = { copy, scene, cam };
   }
   /** One stack: a place for every picture. */
@@ -210,25 +187,14 @@ export class Surfaces {
     names.forEach((n, k) => this.waiting.push(() => { target.texture.mipmapsAutoUpdate = k === names.length - 1; r.setRenderTarget(target, k); return this.kept[n]; }));      // the smaller ones once, when all are in
     return { names, target };
   }
-  /** After a graphics reset the stacks are empty, and so is the sheet. */
-  again() { if (!this.used) return; for (const k in this.stacks) this.stacks[k].target.dispose(); this.stacks = {}; this.sheet?.dispose(); this.sheet = null; this.waiting = []; this.lay(this.used); this.fill(); }
+  /** After a graphics reset the stacks are empty. */
+  again() { if (!this.used) return; for (const k in this.stacks) this.stacks[k].target.dispose(); this.stacks = {}; this.waiting = []; this.lay(this.used); this.fill(); }
 
-  /** What js/paint.js has to know of one surface, and of all that go with it. picture: its own, if it has one: the sheet, if it lies there (after a graphics reset that is a new one). rooms: what it mirrors inside a unit. dress: what js/live lays over it (then nothing else goes with it). */
+  /** What js/paint.js has to know of one surface, and of all that go with it. picture: its own, if it has one, a label or a nail's head. Each stays by itself, in its own odd size, with the smaller steps the chip makes of just that: side by side on one sheet they took 17 strokes less, but far off the smallest print looked cleaner than in build 1. rooms: what it mirrors inside a unit. dress: what js/live lays over it (then nothing else goes with it). */
   pair(name, { picture = null, rooms = null, dress = null } = {}) {
-    const s = SURFACES[name], q = this.sort(name), me = this.kind(name, picture, !!rooms), label = name === 'label', sheet = !!picture && this.lies(picture), L = (dress ? [name] : (sheet ? this.cells.map(c => c.name) : [...this.used]).filter(x => this.kind(x, picture, !!rooms) === me)).map(x => SURFACES[x]), text = { inside: !!rooms, picture: !!picture, fades: label, fins: !!s.fins, clear: !!s.clear, ...kinds(s), dull: L.every(x => !x.m) && (!!dress || label || !!s.clear || !rooms && !picture) };      // dull: no metal among them, as far as that is worth a program of its own
-    const S = this; return { name, text, dress, get picture() { return sheet ? S.sheet.texture : picture; }, rooms, clear: s.clear || 1, stacks: { map: q.map + '|map', n: q.base + '|n', rm: q.base + '|rm' }, has: ['map', 'n', 'rm'].reduce((n, k, i) => n + (L.some(x => x[k]) ? 1 << i : 0), dress?.faint || L.some(x => x.m * (x.n?.[1] || 0) > .25) ? 24 : 16), key: ['dots', ...Object.keys(text).filter(k => text[k])].join(' ') + (dress ? ' + ' + dress.name : '') };
+    const s = SURFACES[name], q = this.sort(name), me = this.kind(name, picture, !!rooms), label = name === 'label', L = (dress ? [name] : [...this.used].filter(x => this.kind(x, picture, !!rooms) === me)).map(x => SURFACES[x]), text = { inside: !!rooms, picture: !!picture, fades: label, fins: !!s.fins, clear: !!s.clear, ...kinds(s), dull: L.every(x => !x.m) && (!!dress || label || !!s.clear || !rooms && !picture) };      // dull: no metal among them, as far as that is worth a program of its own
+    return { name, text, dress, picture, rooms, clear: s.clear || 1, stacks: { map: q.map + '|map', n: q.base + '|n', rm: q.base + '|rm' }, has: ['map', 'n', 'rm'].reduce((n, k, i) => n + (L.some(x => x[k]) ? 1 << i : 0), dress?.faint || L.some(x => x.m * (x.n?.[1] || 0) > .25) ? 24 : 16), key: ['dots', ...Object.keys(text).filter(k => text[k])].join(' ') + (dress ? ' + ' + dress.name : '') };
   }
-}
-
-/** Lays boxes close together on a sheet: each as low as it goes, the tallest first, or the widest, or the biggest, on wide sheets and narrow ones, and the smallest of all these is taken. Sizes in squares of RIM dots, of which the chip takes 128 at most each way. */
-function close(boxes) {
-  let best = null;
-  for (let wide = 16; wide <= 128; wide += 8) for (const by of [b => b.h * 1e4 + b.w, b => b.w * 1e4 + b.h, b => b.w * b.h, b => Math.max(b.w, b.h)]) {
-    const top = new Array(wide).fill(0), at = new Map(); if (boxes.some(b => b.w > wide)) continue;
-    for (const b of [...boxes].sort((a, b) => by(b) - by(a))) { let x0 = 0, y0 = 1e9; for (let x = 0; x + b.w <= wide; x++) { const y = Math.max(...top.slice(x, x + b.w)); if (y < y0) { y0 = y; x0 = x; } } at.set(b, [x0, y0]); top.fill(y0 + b.h, x0, x0 + b.w); }
-    const high = Math.max(...top); if (high <= 128 && (!best || wide * high < best.wide * best.high)) best = { wide, high, at };
-  }
-  if (!best) throw new Error('the pictures of the single things do not fit on one sheet'); return best;
 }
 
 /** The numbers of one thing the shader needs. */

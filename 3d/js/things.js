@@ -64,7 +64,7 @@ export class World {
   }
   /** Lets go of everything, for another house. */
   empty() {
-    for (const t of this.things) { t.numbers().forEach(drop); t.wool?.dispose(); for (const m of [...t.meshes, ...t.picks]) m.geometry.dispose(); for (const m of t.meshes) for (const p of Object.values(m.userData.dress?.pictures || {})) p.dispose(); }
+    for (const t of this.things) { t.numbers().forEach(drop); t.wool?.dispose(); for (const m of [...t.meshes, ...t.picks]) m.geometry.dispose(); for (const { userData: d } of t.meshes) { for (const p of Object.values(d.dress?.pictures || {})) p.dispose(); if (!d.dress) d.picture?.dispose(); } }
     for (const u of Object.values(this.units)) drop(u.open);
     this.group.clear(); this.picks.clear(); this.things.length = 0; this.by = {}; this.units = {};
   }
