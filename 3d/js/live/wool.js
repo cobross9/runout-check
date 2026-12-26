@@ -132,7 +132,7 @@ export class Wool {
     this.lit ||= new THREE.WebGLRenderTarget(...this.size, { format: THREE.RedFormat, depthBuffer: false, generateMipmaps: false }); o.uGets.value = this.lit.texture;
     this.asks ||= new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...look.surfaces.all, ...o }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; precision highp sampler2D; precision highp usampler2D;
 #define AT_POINTS
-uniform sampler2D uLies, uMean, uLamps; uniform vec4 uCoverAt, uMeanAt, uLamp, uSides, uCast; uniform vec2 uSideLeft; uniform mat4 uToLamp; uniform mat3 uLampAxes; out vec4 lit;
+uniform sampler2D uLies, uMean, uLamps; uniform vec4 uCoverAt, uMeanAt, uLamp, uSides, uCast; uniform vec2 uSideLeft, uCell; uniform mat4 uToLamp; uniform mat3 uLampAxes; out vec4 lit;
 ${SHADOW}
 void main() {
   vec2 at = gl_FragCoord.xy / vec2(textureSize(uLies, 0)); vec4 c = textureLod(uLies, at, 0.); vec3 C = vec3(uCoverAt.xy + at / uCoverAt.zw, c.r).xzy;

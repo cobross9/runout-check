@@ -12,17 +12,17 @@ const small = () => { const t = new THREE.DataTexture(new Uint16Array([65535, 65
 /** What the shared shader needs of it, before there is a shadow picture: nothing is certain. */
 export const nothing = () => ({ uSure: { value: small() }, uSureFar: { value: small() }, uSides: { value: new THREE.Vector4() }, uSideLeft: { value: new THREE.Vector2() } });
 
-/* For the shared shader, which also gives it uSides and uSideLeft. uSure: x = what sticks out most toward the lamp round that square; y and z = the same over one that looks straight up or straight to the front;
+/* For the shared shader, which also gives it uSides, uSideLeft and uCell (how many inches one square is wide and high). uSure: x = what sticks out most toward the lamp round that square; y and z = the same over one that looks straight up or straight to the front;
    w = how far off the farthest is.    uSureFar: only what lies farther off than the first of the many looks, and each thing the less the farther off it is: over a surface that faces the lamp, one that
    looks up, one to the front, one to the left. 1 = the lamp shines there, 0 = it does not, -2 = only what touches it can still be in the way, -1 = look closer. */
 export const SURE = `
 uniform highp usampler2D uSure, uSureFar;
 float surely(vec3 p, vec2 slope, float lean, float bias) {      // lean = how long slope is
-  vec2 at = p.xy * ${ACROSS}., mid = (floor(at) + .5 - at) / (${ACROSS}. * uLamp.xy), a = slope - uSides.xy, b = slope - uSides.zw, d = slope - uSideLeft; ivec2 c = ivec2(at);
-  vec4 q = (vec4(texelFetch(uSure, c, 0)) ${READ}) * uLamp.z, off = vec4(lean * lean, dot(a, a), dot(b, b), dot(d, d)); float z = p.z * uLamp.z - bias, wide = ${WIDE}. * uLamp.w;      // off: how far from each of the four, squared
+  vec2 at = p.xy * ${ACROSS}., mid = (floor(at) + .5 - at) * uCell, a = slope - uSides.xy, b = slope - uSides.zw, d = slope - uSideLeft; ivec2 c = ivec2(at);
+  vec4 q = vec4(texelFetch(uSure, c, 0)) * (uLamp.z / 60000.) - 1.02 * uLamp.z, off = vec4(lean * lean, dot(a, a), dot(b, b), dot(d, d)); float z = p.z * uLamp.z - bias, wide = ${WIDE}. * uLamp.w;      // off: how far from each of the four, squared
   if (z - q.w - uLamp.z > lean * wide) return 0.;
   if (z + q.x + lean * .09 + max(0., lean - 2.) * wide < 0. || off.y < .000144 && z + q.y + dot(uSides.xy, mid) < 0. || off.z < .000144 && z + q.z + dot(uSides.zw, mid) < 0.) return 1.;
-  vec4 far_ = (vec4(texelFetch(uSureFar, c, 0)) ${READ}) * uLamp.z; float over = 9.;
+  vec4 far_ = vec4(texelFetch(uSureFar, c, 0)) * (uLamp.z / 60000.) - 1.02 * uLamp.z; float over = 9.;
   if (off.x < ${n(NEAR * NEAR)}) over = far_.x; else if (off.y < ${n(NEAR * NEAR)}) over = far_.y + dot(uSides.xy, mid); else if (off.z < ${n(NEAR * NEAR)}) over = far_.z + dot(uSides.zw, mid); else if (off.w < ${n(NEAR * NEAR)}) over = far_.w + dot(uSideLeft, mid);
   return z + over < 0. ? -2. : -1.;
 }`;
@@ -62,7 +62,7 @@ void main() {
   /** After every new shadow picture. draw(material, target) = one full screen step. */
   make(shadow, all, draw) {
     const U = this.own, side = (x, y, z) => { const v = new THREE.Vector3(x, y, z).applyMatrix3(all.uLampAxes.value), d = Math.max(Math.abs(v.z), .22); return [v.x / d, v.y / d]; };
-    U.lamp.value.copy(all.uLamp.value); U.sides.value.set(...side(0, 1, 0), ...side(0, 0, 1)); U.left.value.set(...side(-1, 0, 0)); all.uSides.value.copy(U.sides.value); all.uSideLeft.value.copy(U.left.value);
+    U.lamp.value.copy(all.uLamp.value); U.sides.value.set(...side(0, 1, 0), ...side(0, 0, 1)); U.left.value.set(...side(-1, 0, 0)); all.uSides.value.copy(U.sides.value); all.uSideLeft.value.copy(U.left.value); all.uCell.value.set(1 / (ACROSS * all.uLamp.value.x), 1 / (ACROSS * all.uLamp.value.y));
     U.t.value = shadow; draw(this.first, this.each); [U.t.value, U.u.value] = this.each.textures; draw(this.second, this.round); [all.uSure.value, all.uSureFar.value] = this.round.textures;
   }
 }

@@ -95,7 +95,7 @@ export class Look {
       }
     }
     this.runs.make(world); for (const p of this.runs.pieces) { const { t, d, pair } = p; p.u = coreOf(t, d) ? t.coreU : t.u; p.casts = !d.flat && pair.clear === 1 && !d.shadeless; }
-    this.surfaces.all.uEdge.value.set(...(world.edge || [0, 0, 1e6, 1e6]));
+    { const e = world.edge || [0, 0, 1e6, 1e6], A = this.surfaces.all; A.uEdge.value.set(...e); A.uRim.value.set(1 / e[2], 1 / e[3]); }
     ['uPan', 'uOver'].forEach((k, i) => this.surfaces.all[k].value.set(...(world.low ? world.low[i] : [0, 0, 0, 0])));
     this.softly(); this.probes(); this.frameShadow(); this.shadowKey = ''; this.above();
   }

@@ -236,20 +236,15 @@ function fibers() {
 const USED = {
   more: 'uniform sampler2D uUsed, uFiber; uniform vec4 uDeck;',
   // flat_: no bumps on the broken edge: there they would look like the teeth of a zipper
-  tinted: `float top_ = step(.6, N0.y) * step(-.3, vAt.y), near_ = top_ * (1. - smoothstep(24., 120., far)); flat_ = mix(1., smoothstep(.9, .995, N0.y), top_);
-  vec4 used_ = texture(uUsed, (vAt.xz - uDeck.xy) * uDeck.zw) * top_, fiber_ = vec4(.5);
-  { vec2 a_ = dFdx(uvM), b_ = dFdy(uvM); if (top_ > 0.) fiber_ = .62 * textureGrad(uFiber, uvM * 12., a_ * 12., b_ * 12.) + .38 * textureGrad(uFiber, uvM * 8.7 + .37, a_ * 8.7, b_ * 8.7); }
-  {
+  tinted: `float top_ = step(.6, N0.y) * step(-.3, vAt.y), grit_ = texture(uDirt, vAt.xz * .13 + .21).g; vec4 used_ = texture(uUsed, (vAt.xz - uDeck.xy) * uDeck.zw) * top_; vec2 a_ = dFdx(uvM), b_ = dFdy(uvM);
+  if (top_ > 0.) {
     // deeper and redder bands, single fibers near the eye
-    float band_ = clamp(dot(tone, vec3(.25, .5, .25)), .4, 1.25);
-    col *= mix(vec3(1.), pow(vec3(band_), vec3(.75, 1.35, 1.9)), top_) * (1. + .8 * near_ * (fiber_.r - .5)) * (1. + .55 * (.35 * top_ + .65 * near_) * (fiber_.g - .5));
+    float near_ = 1. - smoothstep(24., 120., far), band_ = clamp(dot(tone, vec3(.25, .5, .25)), .4, 1.25); vec4 fiber_ = .62 * textureGrad(uFiber, uvM * 12., a_ * 12., b_ * 12.) + .38 * textureGrad(uFiber, uvM * 8.7 + .37, a_ * 8.7, b_ * 8.7);
+    flat_ = smoothstep(.9, .995, N0.y); col *= exp2(log2(band_) * vec3(.75, 1.35, 1.9)) * ((1. + .8 * near_ * (fiber_.r - .5)) * (1. + .55 * (.35 + .65 * near_) * (fiber_.g - .5)));
     // gray with age, dark where feet and knees rubbed dirt in, and dust over all of it
-    float lum_ = dot(col, vec3(.2126, .7152, .0722)), grit_ = texture(uDirt, vAt.xz * .13 + .21).g;
-    col = mix(col, lum_ * vec3(1.14, .985, .78), .8 * (1. - top_));      // the cut sides: dull tan and brown, whatever band of the picture lies there
-    col = mix(col, lum_ * vec3(1.03, 1., .93), .24 + .40 * used_.a) * (1. - .42 * used_.a) * (1. - vec3(.25, .28, .28) * top_);
-    col *= 1. - used_.g * vec3(.68, .70, .70);
+    float lum_ = dot(col, vec3(.2126, .7152, .0722)); col = mix(col, lum_ * vec3(1.03, 1., .93), .24 + .40 * used_.a) * ((1. - .42 * used_.a) * vec3(.75, .72, .72)) * (1. - used_.g * vec3(.68, .70, .70));
     col = mix(col, uDust * vec3(.75, .765, .83), clamp(1.3 * used_.r * (.40 + 1.2 * grit_) * (1.15 - .3 * band_), 0., .82));
-  }`,
+  } else { float lum_ = dot(col, vec3(.2126, .7152, .0722)); col = mix(col, lum_ * vec3(1.14, .985, .78), .8); col = mix(col, lum_ * vec3(1.03, 1., .93), .24); }      // the cut sides: dull tan and brown, whatever band of the picture lies there`,
   // what stands or lies on it takes the sky and some of the lamp away; the white wool beside its cut sides throws light on them, and gives some back to the boards where the equipment shades them
   sky: 'sky = max(mix(sky, 1., .55 * smoothstep(.2, .7, sky)) * (1. - .36 * used_.b - .38 * used_.b * used_.b * used_.b), .7 * (1. - top_));',
   total: 'direct *= 1. - .72 * used_.b;',

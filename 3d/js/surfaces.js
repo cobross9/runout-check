@@ -95,18 +95,23 @@ export class Surfaces {
       uDirt: { value: null },                   // r large uneven shine, g fine dust, b scratches and specks
       uSky: { value: null }, uFoil: { value: null }, uSkyDim: { value: .72 }, uPool: { value: new THREE.Vector4(0, 0, 0, 1) }, uBeam: { value: new THREE.Vector2(1, 1) }, uWay: { value: new THREE.Vector3(0, 1, 0) },   // the attic, for the soft light and for what mirrors it; where the lamp hangs and how far off; its beam: see BEAM in js/light.js; the way to it
       uWhite: { value: new THREE.Vector3(.98, 1, 1.035) },          // evens out the warm attic, as a camera does, so that light gray stays gray
-      uDust: { value: new THREE.Color('#a79c8c') }, uDusty: { value: 1 },
+      uDust: { value: new THREE.Color('#a79c8c') }, uDusty: { value: 1 }, uDust1: { value: new THREE.Color() }, uDust2: { value: new THREE.Color() },      // its color, and the same on what is dark, and what comes to that on what is pale
       uBack: { value: new THREE.Color() },            // the page behind, as shown on the screen
       uEdge: { value: new THREE.Vector4(0, 0, 1e6, 1e6) },   // where the piece of floor fades out: middle x, z and half width, half depth
       uTouchColor: { value: new THREE.Color('#9fd0ff') },
       uLamp: { value: new THREE.Vector4(1, 1, 1, .1) }, uLampAxes: { value: new THREE.Matrix3() }, uToLamp: { value: new THREE.Matrix4() }, uLamps: { value: null }, uTurn: { value: 0 }, uCast: { value: new THREE.Vector4(0, 0, 1, 1) },   // the lamp's shadow picture: see lampShadow; and the part of it where anything throws a shadow
+      uCell: { value: new THREE.Vector2(1, 1) }, uRim: { value: new THREE.Vector2(0, 0) },      // how many inches one square of js/sure.js is wide and high; and 1 by the half sizes in uEdge
       ...nothing(),                                   // where its light is certain without looking: see js/sure.js
       uPan: { value: new THREE.Vector4(0, 0, 0, 0) }, uOver: { value: new THREE.Vector4(0, 0, 0, 0) },      // the drain pan's walls (x, x, z, z), and the box over it (x, x, its underside, its front)
       uFew: { value: 0 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth
       uEye: { value: new THREE.Vector3() }, uAxis: { value: new THREE.Vector3() }, uAbove: { value: new THREE.Vector3() },      // the eye, what lies straight behind it, and from it to the lamp on the viewer's forehead
       uKey: { value: new THREE.Vector3() }, uBrow: { value: new THREE.Vector3() }, uSkies: { value: 1 }, uBright: { value: 1 }, uPaint: { value: this.job },      // both lamps, how strong the attic's light is, how long the picture is lit
     };
+    this.dusty();
   }
+
+  /** Dust is grayer on what is dark. */
+  dusty() { const { uDust: { value: c }, uDust1: { value: a }, uDust2: { value: b } } = this.all, gray = .2126 * c.r + .7152 * c.g + .0722 * c.b; for (const k of 'rgb') { a[k] = gray + .35 * (c[k] - gray); b[k] = .65 * (c[k] - gray); } }
 
   /** Loads every picture the list names, and the dirt picture. */
   async load() {
@@ -147,7 +152,7 @@ export class Surfaces {
     NAMES.forEach((name, i) => {
       const s = SURFACES[name], at = k => layer[name + k] || 0, per = k => { if (!s[k]) return [1, 1]; const own = s[k][k === 'n' ? 2 : 3] ?? s.tile ?? 1, [w, h] = Array.isArray(own) ? own : [own, own]; return [(s.turn ? -1 : 1) / w, 1 / h]; }; c.set(s.c === 'job' ? this.job : s.c);
       const own = s.map ? lin(s.map[1]) : [1, 1, 1], much = s.map ? s.map[2] : 0, [mid, some] = s.rm ? s.rm.slice(1) : [1, 0];
-      this.list.value.set([c.r, c.g, c.b, s.r,  s.dust ?? .3, s.smudge ?? .2, s.m, s.n ? s.n[1] : 0,  ...per('n'), at('n'), s.fade || 1e6,  ...own.map(x => much / x), 1 - much,  ...per('map'), at('map'), s.glow || 0,
+      this.list.value.set([c.r, c.g, c.b, s.r,  s.dust ?? .3, s.smudge ?? .2, s.m, s.n ? s.n[1] : 0,  ...per('n'), at('n'), 1 / (s.fade || 1e6),  ...own.map(x => much / x), 1 - much,  ...per('map'), at('map'), s.glow || 0,
         ...per('rm'), 4 * at('rm') + 2 - some, some / mid,  s.wave || 0, s.fins || s.quilt || 0, 0, 0], 4 * LINES * i);      // a pattern goes on with so much times its picture, and so much whatever that says; below 0: its grain runs the other way
     });
     this.list.version++;
@@ -165,7 +170,7 @@ export class Surfaces {
 
   /** What js/paint.js has to know of one surface, and of all that go with it. picture: a label's own picture. rooms: what it mirrors inside a unit. dress: what js/live lays over it (then nothing else goes with it). */
   pair(name, { picture = null, rooms = null, dress = null } = {}) {
-    const s = SURFACES[name], q = this.sort(name), me = this.kind(name, picture, !!rooms), L = (dress ? [name] : [...this.used].filter(x => this.kind(x, picture, !!rooms) === me)).map(x => SURFACES[x]), text = { inside: !!rooms, picture: !!picture, fades: name === 'label', fins: !!s.fins, clear: !!s.clear, ...kinds(s) };
+    const s = SURFACES[name], q = this.sort(name), me = this.kind(name, picture, !!rooms), label = name === 'label', L = (dress ? [name] : [...this.used].filter(x => this.kind(x, picture, !!rooms) === me)).map(x => SURFACES[x]), text = { inside: !!rooms, picture: !!picture, fades: label, fins: !!s.fins, clear: !!s.clear, ...kinds(s), dull: L.every(x => !x.m) && (!!dress || label || !!s.clear || !rooms && !picture) };      // dull: no metal among them, as far as that is worth a program of its own
     return { name, text, dress, picture, rooms, clear: s.clear || 1, stacks: { map: q.map + '|map', n: q.base + '|n', rm: q.base + '|rm' }, has: ['map', 'n', 'rm'].reduce((n, k, i) => n + (L.some(x => x[k]) ? 1 << i : 0), dress?.faint || L.some(x => x.m * (x.n?.[1] || 0) > .25) ? 8 : 0), key: ['dots', ...Object.keys(text).filter(k => text[k])].join(' ') + (dress ? ' + ' + dress.name : '') };
   }
 }
