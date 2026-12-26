@@ -5,7 +5,7 @@ import { SHADOW } from '../surfaces.js';
 
 const M = 20;                                                  // a tile has so many squares each way
 const ROOT = 20, LEAF = 4, CELL = 2.5;                         // inches: the pieces it is looked through in, down to how small each gets a measure of its own, and the squares in which its slopes are known
-const FINE = 1.5, PALE = 1.6, BANK = 1;                         // how far apart its points lie, by the smallest thing the height picture still shows there (three dots of the screen); so many times that far once it has faded
+const FINE = 1.5, FIELD = 2, PALE = 1.6, BANK = 1;              // how far apart its points lie, by the smallest thing the height picture still shows there (three dots of the screen): over the boards, where one sees its edge, and beside them; so many times that far once it has faded
 const SKIM = 6;                                                // inches: a line of sight that skims the wool may go into the rough mesh over it so far before it meets it
 const THIN = .16;                                              // inches: over the boards, across the wood's edge, no farther apart than that
 const DROP = .3, WALL = 9;                                     // a tile's rim hangs down so far, so that no slit shows beside a neighbor with other points; and so far at the outer rim, where all is the page's color
@@ -32,7 +32,7 @@ export class Wool {
    * tint   its color on top;  cover: the rough mesh over it, which carries its soft shade
    */
   constructor({ own, how, at, tint, cover }) {
-    Object.assign(this, { how, at, cover }); this.group = new THREE.Group(); this.fine = FINE; this.v = 1;
+    Object.assign(this, { how, at, cover }); this.group = new THREE.Group(); this.v = 1;
     const c = cover.geometry.boundingBox || (cover.geometry.computeBoundingBox(), cover.geometry.boundingBox), x = own.uMeanAt.value.x, z = own.uMeanAt.value.y, w = 1 / own.uMeanAt.value.z, h = 1 / own.uMeanAt.value.w;
     this.low = c.min.y; this.high = c.max.y + 1;
     this.own = { ...own, uCover: { value: null }, uLies: { value: null }, uLit: { value: null }, uTops: { value: this.tops(x, z, w, h) }, uTop: { value: c.max.y }, uCoverAt: { value: new THREE.Vector4(x, z, 1 / w, 1 / h) }, uDot: { value: 1 }, uLamps: { value: null }, uLampAt: { value: new THREE.Matrix4() }, uKey: { value: new THREE.Vector3() }, uBrow: { value: new THREE.Vector3() }, uSkies: { value: 1 },
@@ -153,9 +153,9 @@ void main() {
     if (!this.group.visible) return; const E = cam.position, dot = 2 * Math.tan(cam.fov * Math.PI / 360) / lines, look = this.look, o = this.own; o.uDot.value = dot;
     o.uSkies.value = look.scene.environmentIntensity;
     for (const [k, l] of [['uKey', look.key], ['uBrow', look.brow]]) o[k].value.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity);
-    const e = (this.P ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, now = [...cam.matrixWorld.elements, dot, cam.aspect, this.fine, this.v > .3 ? 1 : 0]; if (this.was && now.every((v, i) => v === this.was[i])) return; this.was = now;
+    const e = (this.P ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, now = [...cam.matrixWorld.elements, dot, cam.aspect, this.v > .3 ? 1 : 0]; if (this.was && now.every((v, i) => v === this.was[i])) return; this.was = now;
     const F = []; for (const [i, s] of [[0, 1], [0, -1], [1, 1], [1, -1]]) F.push([e[3] + s * e[i], e[7] + s * e[4 + i], e[11] + s * e[8 + i], e[15] + s * e[12 + i] + .02 * e[15]]);
-    const { low, high, steep, across, deep, at, sets, hills } = this, { max, min, floor } = Math, fine = this.fine * (this.v > .3 ? 1 : PALE), X = at.x[0], Z = at.z[0];
+    const { low, high, steep, across, deep, at, sets, hills } = this, { max, min, floor } = Math, pale = this.v > .3 ? 1 : PALE, X = at.x[0], Z = at.z[0];
     const seen = (x, z, w, h) => { let all = 2; for (const [a, b, c, d] of F) { const m = a * x + b * low + c * z + d, u = a * w, v = b * (high - low), t = c * h; if (m + max(u, 0) + max(v, 0) + max(t, 0) < 0) return 0; if (m + min(u, 0) + min(v, 0) + min(t, 0) < 0) all = 1; } return all; };      // 0 = the eye does not see it, 2 = it sees all of it
     for (const k in sets) sets[k].n = 0;
     const put = (s, x, z, w, h) => { if (4 * s.n >= s.t.array.length) this.room(s, 2 * s.n); const t = s.t.array, i = 4 * s.n++; t[i] = x; t[i + 1] = z; t[i + 2] = w; t[i + 3] = h; };
@@ -164,7 +164,7 @@ void main() {
       for (let j = 0; j < q; j++) for (let i = 0; i < p; i++) if ((all || seen(x + i * w, z + j * h, w, h)) && (whole || this.shows(x + i * w, z + j * h, w, h))) put(s, x + i * w, z + j * h, w, h);
     };
     /* how far apart its points lie: as far as three dots of the screen reach there, on the ground that is seen most squarely; farther where it fades into the page. room: when it is bigger than that it is cut up in any case, and nothing more is asked */
-    const gap = (n, room) => {
+    const gap = (n, room, fine) => {
       const { x, z, w, h } = n; let a = E.x - x - w / 2, b = E.y - 1, c = E.z - z - h / 2; const D = Math.sqrt(a * a + b * b + c * c); a /= D; b = max(0, b / D); c /= D; let m = 0;
       const most = fine * max(3 * D * dot, .025) / (1 - .7 * n.pale); if (room > most / .2) return most / .2;
       const l = min(SKIM, .6 / max(.05, b)), u = a * l, v = c * l, i0 = max(0, floor((x + min(0, u) - X) / CELL)), i1 = min(across - 1, floor((x + w + max(0, u) - X) / CELL)), j1 = min(deep - 1, floor((z + h + max(0, v) - Z) / CELL)), p = a > 0 ? 0 : 1, q = c > 0 ? 2 : 3, a_ = Math.abs(a), c_ = Math.abs(c);
@@ -174,7 +174,7 @@ void main() {
     const walk = (n, s, all) => {
       const { x, z, w, h } = n; if (!all) { const k = seen(x, z, w, h); if (!k) return; all = k > 1; } if (s === sets.hair && !lands(n)) return;
       const u = x > E.x ? x - E.x : E.x > x + w ? E.x - x - w : 0, v = z > E.z ? z - E.z : E.z > z + h ? E.z - z - h : 0, near = max(LEAF, .1 * Math.sqrt(u * u + v * v + (E.y - 1) * (E.y - 1))), wide = s === sets.hair ? WIDE : 1, room = v => v > near ? v / (M * 1.2 * wide) : 0;
-      const a = room(w), b = room(h), g = gap(n, a && b ? min(a, b) : 0), p = a > g ? 2 : 1, q = b > g ? 2 : 1;
+      const a = room(w), b = room(h), g = gap(n, a && b ? min(a, b) : 0, (s === sets.field ? FIELD : FINE) * pale), p = a > g ? 2 : 1, q = b > g ? 2 : 1;
       if (p * q > 1) { for (const k of this.parts(n, p, q)) walk(k, s, all); return; }
       const [gx, gz] = s === sets.over ? thin(x, z, w, h, g) : [g * wide, g * wide]; cut(s, n, all, gx, gz);
     };
