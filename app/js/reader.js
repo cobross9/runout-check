@@ -2,6 +2,7 @@
 //   - tells it what this app knows (the same patterns, families, model numbers and serial rules as the live app: tests/plates.js)
 //   - starts its engine (vendor/tesseract) from this app's own offline copies
 //   - stops a reading that takes too long, and never takes a line with volts, phase or hertz for a serial
+//   - reads the words of a screenshot, for the customer (js/pages/customer.js) and for the refrigerant beside the pressures
 //   - works out where on the plate the lines are that it read, so the close-up can ring them
 // Nothing leaves the device.
 (RC => {
@@ -88,6 +89,12 @@
   };
   // the model and the serial are in by now, so running out of time over the RLA and LRA is no reason to lose them
   const closer = (rep, c) => amps(rep, c.signal).catch(e => { if (!c.late) throw e; rep.spots.amps = ampsAt(rep); return rep; });
+  // The words of a screenshot, line by line, each with where it stands. js/label.js reads it once, as print on a screen. The same queue and
+  // the same 20 seconds. The engine is let go a while after, like after a plate
+  const lines = (file, o) => next(o, async () => {
+    await load(); const c = clock(o && o.signal);
+    try { return (await RCLabel.lines(file, { signal: c.signal })).lines; } catch (e) { throw c.late ? { code: 'slow' } : e; } finally { c.end(); idle = setTimeout(() => RCLabel.stop(), 90e3); }
+  });
   // The engine started ahead, while the camera is still being aimed. Nothing read in a minute and a half: let go, like after a reading
   const wake = () => next(null, async () => {
     await load(); if (on) return; const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 32);
@@ -198,7 +205,7 @@
   };
 
   RC.reader = {
-    limit: 20e3, on: () => on, wake, knows, FAMILIES, load, read, over, free, amps, close, far, clean, power,
+    limit: 20e3, on: () => on, wake, knows, FAMILIES, load, read, lines, over, free, amps, close, far, clean, power,
     here: () => !!window.RCLabel, open: f => RCLabel.load(f), stop: () => { if (window.RCLabel) RCLabel.stop(); }
   };
 })(window.RC = window.RC || {});

@@ -182,11 +182,11 @@
   D.fromPhoto = key => A.pick({}, ([f]) => take(key, () => RC.reader.open(f)));
 
   // ---- reading it, and what it read
-  const whole = (m, inside) => `<div class="shot" style="--ar:${m.ar.toFixed(4)}"><div class="whole"${inside && inside.box ? ' data-box' : ''}>${m.url ? `<img src="${m.url}" alt="The photo of the plate" draggable="false">` : ''}${inside ? inside.html : ''}</div></div>`;
+  const whole = (m, inside) => U.whole(m.url, m.ar, 'The photo of the plate', inside && inside.html, inside && inside.box ? ' data-box' : '');
   const closeUp = key => {
     const c = M && M.key === key && M.close; if (!c) return '';
-    const pc = v => (v * 100).toFixed(2) + '%', [x, y, w, h] = c.need;
-    return `<div class="shot" style="--ar:${c.ar.toFixed(4)};--x:${x.toFixed(4)};--y:${y.toFixed(4)};--w:${w.toFixed(4)};--h:${h.toFixed(4)}"><div class="near"><img src="${c.url}" alt="The plate up close" draggable="false">${c.rings.map((r, i) => `<span class="ring" style="left:${pc(r[0])};top:${pc(r[1])};width:${pc(r[2])};height:${pc(r[3])};animation-delay:${(.3 + i * .12).toFixed(2)}s"></span>`).join('')}</div></div>`;
+    const [x, y, w, h] = c.need;
+    return `<div class="shot" style="--ar:${c.ar.toFixed(4)};--x:${x.toFixed(4)};--y:${y.toFixed(4)};--w:${w.toFixed(4)};--h:${h.toFixed(4)}"><div class="near"><img src="${c.url}" alt="The plate up close" draggable="false">${U.rings(c.rings)}</div></div>`;
   };
   const BAD = { photo: ['I couldn’t open that picture', 'Try another one', ''], load: ['The reader didn’t load', 'Try it again, or type it', 'It needs the internet the first time.'], '': ['The reader didn’t start', 'Try it again, or type it', ''] };
   P.read = key => {

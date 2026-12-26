@@ -32,6 +32,15 @@ const pretend = () => {
     RC.acts.fromPhoto(key); for (let i = 0; i < 200; i++) { await new Promise(ok => setTimeout(ok, 5)); const s = document.querySelector(rep === 'never' ? '.sweep' : '.saids, .p-read .rows, .box, .p-read .foot [data-act^=typeIt]'); if (s) break; } Object.assign(R, { read, open, close }); A.pick = pick;
   };
   window.saw = saw; window.RIGHT = { model: saw('ML14XC1-036-230A02'), serial: saw('5819C04512'), rla: saw('16.7'), lra: saw('79'), refr: saw('R-410A') };
+  // a screenshot of a call with made-up words, and what comes of it: 'read', 'never' (still reading), 'none', or what went wrong. wide: an iPad's
+  window.job = async (what, wide, rows) => {
+    const size = wide ? [2752, 2064] : [1080, 2340], tall = wide ? 34 : 42, c = document.createElement('canvas'); [c.width, c.height] = size; const x = c.getContext('2d'); x.fillStyle = '#f3f5f7'; x.fillRect(0, 0, ...size); x.fillStyle = '#1c242c'; x.font = `500 ${tall}px Lexend`;
+    const L = (rows || SCREEN).map(([t, right], i) => { const x0 = wide && right ? 1420 : 80, y0 = 150 + (wide ? right ? (i - 7) * 74 : i * 74 : i * 88); x.fillText(t, x0, y0 + tall * .8); return { t, x0, x1: x0 + x.measureText(t).width, y0, y1: y0 + tall }; }), { lines, open } = R; A.pick = (o, then) => then(['picture']);
+    R.open = async () => { if (what === 'photo') throw { code: 'photo' }; return c; }; let asked = 0; R.lines = async () => { asked = 1; if (what === 'never') return new Promise(() => {}); if (what === 'load' || what === 'slow') throw { code: what }; return what === 'none' ? [] : L; };
+    RC.acts.fromScreen(); for (let i = 0; i < 200; i++) { await new Promise(ok => setTimeout(ok, 5)); if (what === 'never' ? asked : document.querySelector('.p-screenshot [data-act=useShot], .p-screenshot .foot [data-act=up]')) break; } Object.assign(R, { lines, open }); A.pick = pick;
+  };
+  const SCREEN = [['DASHBOARD'], ['LOCATION / BILL TO'], ['Test Customer'], ['Ask Atlas'], ['Contact details'], ['SCHEDULED'], ['Mon, Jan 5'], ['Type: Service', 1], ['Business Unit: HVAC Service', 1], ['Job summary: No cooling', 1], ['Issue: No cooling', 1], ['Special Instruc: Gate code on file', 1], ['Address', 1], ['123 Sample St', 1], ['Sampletown, TX 75000', 1], ['TAX ZONE', 1], ['Sample County', 1]];
+  window.LONGER = SCREEN.map(([t, r]) => [t === 'Test Customer' ? 'Alexandria Montgomery-Featherstonehaugh' : t === 'Issue: No cooling' ? 'Issue: Loud noise, customer says it starts at night and stops in the morning' : t === '123 Sample St' ? '12345 North Sampleville Boulevard, Building 4' : t.replace('Job summary: No cooling', 'Job summary: Outdoor unit makes a loud noise'), r]);
   // the camera without a camera: only what its page shows
   RC.camera.start = () => {};
   window.cam = o => { Object.assign(RC.camera.at, { on: false, why: '', says: '', canLight: false, light: false, taking: false }, o); A.draw(); };
@@ -69,6 +78,7 @@ const look = () => {
     const range = document.createRange(); range.selectNodeContents(n);
     for (const r of range.getClientRects()) {
       if (r.width < 1 || r.bottom <= 0 || r.top >= H) continue;
+      if (/hidden|clip/.test(st.overflowY) && r.top >= el.getBoundingClientRect().bottom - 1) continue; // past the last line that shows, which ends with …
       const b = { left: 0, right: W, top: 0, bottom: H }; for (let e = el; (e = e.parentElement.closest('.words, .card-in, .wide-table, .compare, .things, .foot, .top, .picture')); ) { const q = e.getBoundingClientRect(); b.left = Math.max(b.left, q.left); b.right = Math.min(b.right, q.right); b.top = Math.max(b.top, q.top); b.bottom = Math.min(b.bottom, q.bottom); }
       if (!el.closest('.wide-table') && (r.left < b.left - 1 || r.right > b.right + 1)) { if (!el.closest('.fact')) bad.push(`"${n.nodeValue.trim().slice(0, 40)}" runs past its edge`); }
       if (r.top < b.top - 1 || r.bottom > b.bottom + 1) continue; // scrolled away for now
@@ -141,7 +151,17 @@ const type = high => {
     await page('call, a plate', [{ units: { out: AC } }], '#/call'); await page('call, full', [FULL], '#/call'); await page('call, heat pump', [{ units: { out: HP, in: AH } }], '#/call');
     await page('call, a long name', [FULL], '#/call', LONG); await page('call, two systems', [FULL, { units: { out: AC } }], '#/call', { at: 1 }); await page('call, six systems', [FULL, FULL, FULL, FULL, FULL, FULL], '#/call');
     await page('call, a lot marked', [{ ...FULL, marks: marks('Contactor', 'Compressor', 'Igniter', 'Filter', 'Drain') }], '#/call');
-    await page('customer', [], '#/customer', none); await page('customer, filled', [], '#/customer'); await page('customer, own reason', [], '#/customer', LONG);
+    await page('customer', [], '#/customer', none); await page('customer, filled', [], '#/customer'); await page('customer, own reason', [], '#/customer', LONG); await page('customer, a very long reason', [], '#/customer', { ...LONG, why: (LONG.why + '. ').repeat(5).trim() }); await page('call, a very long reason', [FULL], '#/call', { ...LONG, why: (LONG.why + '. ').repeat(5).trim() });
+    // ---- the customer, from a screenshot
+    const nothing = no => `Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: async () => { ${no ? `throw new DOMException('x', 'NotAllowedError')` : 'return []'}; } } }); D.pasteIt(); await new Promise(ok => setTimeout(ok, 60));`;
+    await page('customer, nothing to paste', [], '#/customer', none, nothing()); await page('customer, pasting not allowed', [], '#/customer', none, nothing(1));
+    for (const wide of [0, 1]) {
+      const t = wide ? ', an iPad’s' : '', J = (what, rows) => `await job('${what}', ${wide}, ${rows || 'null'});`;
+      await page('a screenshot, reading' + t, [], '#/customer', none, J('never')); await page('a screenshot, read' + t, [], '#/customer', none, J('read')); await page('a screenshot, long words' + t, [], '#/customer', none, J('read', 'LONGER')); await page('a screenshot, was' + t, [], '#/customer', LONG, J('read')); await page('a screenshot, not known' + t, [], '#/customer', none, J('read', 'LONGER.slice(2, 12)')); await page('a screenshot, nothing in it' + t, [], '#/customer', none, J('none'));
+      for (const f of ['name', 'addr', 'why']) { const own = f === 'why' ? `if (!A.now.shot.own) D.whyOwn();` : ''; await page(`a screenshot, the lines for ${f}${t}`, [], '#/customer', none, J('read', 'LONGER') + `${own} D.shotBox('${f}');`); await page(`a screenshot, all lines for ${f}${t}`, [], '#/customer', LONG, J('read', 'LONGER') + `${own} D.shotBox('${f}'); D.shotMore();`); await page(`a screenshot, typing ${f}${t}`, [], '#/customer', none, J('read', 'LONGER') + `${own} D.shotBox('${f}'); D.shotType();`); }
+    }
+    for (const bad of ['photo', 'load', 'slow']) await page('a screenshot, ' + bad, [], '#/customer', none, `await job('${bad}', 0);`);
+    await page('pasted words', [], '#/customer', none, `const e = new ClipboardEvent('paste', { clipboardData: new DataTransfer(), bubbles: true }); e.clipboardData.setData('text/plain', 'New job for you\\nTest Customer\\n123 Sample St, Sampletown\\nNo cooling, upstairs, and the customer would like a call before you come\\nTomorrow 8 to 10 AM'); document.body.dispatchEvent(e); D.shotLine(1); D.shotBox('addr'); D.shotLine(2);`);
     for (const [k, u] of [['out', AC], ['in', FU], ['coil', COIL]]) {
       await page('unit ' + k, [{ units: {} }], '#/unit/1.' + k, {}, `A.recent = [{ kind: 'ac', model: 'EL16XC1-048-230A04' }, { kind: 'furnace', model: 'ML180UH090P48C' }, { kind: 'coil', model: 'CX35-48C-6F' }]; A.draw();`); await page('unit, in ' + k, [{ units: { [k]: u } }], '#/unit/1.' + k);
       await page('plate ' + k, [{ units: {} }], '#/plate/1.' + k); await page('plate, typed ' + k, [{ units: { [k]: u } }], '#/plate/1.' + k);

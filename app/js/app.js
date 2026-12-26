@@ -4,8 +4,8 @@
   // pages by the first part of their address, what a tap does, what typing in a field does, and the small windows
   const P = RC.pages = {}, D = RC.acts = {}; RC.inputs = {}; RC.windows = {};
   // Only on the screen, not in the call: what's typed but not used yet, the window that's open, and where in Found it was left.
-  const blank = () => ({ who: null, plate: null, words: null, own: null, num: null, sheet: null, talk: false, said: '', lit: '', far: 0, foc: '', all: '', learnt: 0, film: -1, pct: undefined, face: '', pic: '', walk: null });
-  const DRAFTS = ['who', 'plate', 'words', 'own', 'num', 'sheet', 'far', 'foc', 'learnt', 'walk'];
+  const blank = () => ({ who: null, shot: null, plate: null, words: null, own: null, num: null, sheet: null, talk: false, said: '', lit: '', far: 0, foc: '', all: '', learnt: 0, film: -1, pct: undefined, face: '', pic: '', walk: null });
+  const DRAFTS = ['who', 'shot', 'plate', 'words', 'own', 'num', 'sheet', 'far', 'foc', 'learnt', 'walk'];
   let list = null, page = null, shown = '', moved = 0;
 
   const A = RC.app = {

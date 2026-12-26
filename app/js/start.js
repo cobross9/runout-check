@@ -18,8 +18,9 @@
     const t = e.target;
     if (e.key === 'Escape' && A.now.sheet) return RC.acts.shut();
     if (t.getAttribute('role') === 'slider' && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); return slide(t.closest('[data-slide]'), (A.now.pct === undefined ? 50 : A.now.pct) + (e.key === 'ArrowLeft' ? -5 : 5)); }
-    if (e.key !== 'Enter' || t.nodeName !== 'INPUT' || e.isComposing) return;
+    if (e.key !== 'Enter' || t.nodeName !== 'INPUT' && !(t.dataset && 'one' in t.dataset) || e.isComposing) return;
     e.preventDefault();
+    if ('stay' in t.dataset) return t.blur(); // Done only closes the keyboard here: there's more on the page to look over first
     const all = [...(root.querySelector('.card') || root).querySelectorAll('.field')], next = all[all.indexOf(t) + 1], big = root.querySelector('.foot > .big');
     if (next) return next.focus();
     t.blur(); if (big && !big.classList.contains('dim')) big.click();

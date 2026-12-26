@@ -1,4 +1,4 @@
-// The call: its units, who it's for, what was read and marked. Then the customer, the list of readings, and what's marked.
+// The call: its units, who it's for, what was read and marked. Then the list of readings, and what's marked.
 (RC => {
   const A = RC.app, U = RC.ui, C = RC.checks, W = RC.words, P = RC.pages, D = RC.acts, I = RC.inputs;
   // an air handler has its own coil inside
@@ -19,7 +19,7 @@
     };
     const parts = RC.call.uniq(L.filter(x => x.si === si && !x.open).map(x => A.short(x.part, s))), marked = parts.join(', ');
     const fact = (l, v, go, m) => U.btn('fact', { go }, `<span>${l}</span><b>${U.say(v)}</b>${m ? `<em>${U.say(m)}</em>` : ''}`);
-    const who = `<div class="who${call.why.length > 16 ? ' long' : ''}">${U.btn('who-name' + (call.name || call.addr ? '' : ' new'), { go: '#/customer' }, call.name || call.addr ? U.esc(call.name || 'No name yet') : 'New call<span class="link">Add the customer</span>')}${U.p(call.addr)}${call.why ? U.btn('who-why', { go: '#/customer' }, U.say(call.why)) : ''}</div>`;
+    const who = `<div class="who${call.why.length > 16 ? ' long' : ''}">${U.btn('who-name' + (call.name || call.addr ? '' : ' new'), { go: '#/customer' }, call.name || call.addr ? U.esc(call.name || 'No name yet') : 'New call<span class="link">Add the customer</span>')}${U.p(call.addr)}${call.why ? U.btn('who-why', { go: '#/customer' }, `<span>${U.say(call.why)}</span>`) : ''}</div>`;
     const blank = RC.call.empty(call), back = blank && A.done.length ? U.links([U.link(A.done.length === 1 ? `Put ${A.done[0].call.addr || A.done[0].call.name || 'the last call'} back` : 'Put a call back', { go: '#/back' }, 'quiet')]) : '';
     const first = A.gaps()[0];
     return {
@@ -30,23 +30,6 @@
       foot: empty ? U.big('Scan a plate', { go: `#/scan/${n}.any`, icon: 'scan' }) : nothingRead(call) ? U.big('Take the readings', { go: `#/check/${n}` }) : U.big('Looks right', { go: first ? A.gapPage(first) : '#/found' })
     };
   };
-
-  // ---- the customer
-  const draft = () => A.now.who = A.now.who || { name: A.call.name, addr: A.call.addr, why: A.call.why, own: !!A.call.why && !W.REASONS.includes(A.call.why) };
-  P.customer = () => {
-    const w = draft(), any = !!(w.name.trim() || w.addr.trim() || w.why.trim());
-    return {
-      name: 'customer', title: 'The customer', step: 0, back: '#/call', cls: 'no-pic-phone', picture: U.one('outdoor-unit'),
-      words: U.h('The customer') + U.field('Name', 'who:name', w.name) + U.field('Address', 'who:addr', w.addr, { last: !w.own }) + '<p class="label">What’s the call?</p>'
-        + U.chips([...W.REASONS.map(t => ({ t, on: !w.own && w.why === t, act: 'why:' + t })), { t: 'Something else', on: w.own, act: 'whyOwn' }])
-        + (w.own ? `<input type="text" class="field" data-in="who:why" aria-label="What’s the call?" value="${U.esc(w.why)}" placeholder="Say it in a few words" autocomplete="off" enterkeyhint="done" data-focus>` : ''),
-      foot: U.big(any ? 'Use it' : 'Skip this one', { act: 'useWho', dim: !any })
-    };
-  };
-  I.who = (v, k) => { draft()[k] = v; A.hold(); };
-  D.why = t => { const w = draft(); w.why = !w.own && w.why === t ? '' : t; w.own = false; A.hold(); };
-  D.whyOwn = () => { const w = draft(); w.own = !w.own; w.why = ''; A.hold(); };
-  D.useWho = () => { const w = draft(); A.change(c => { c.name = w.name.trim(); c.addr = w.addr.trim(); c.why = w.why.trim(); }, true); A.now.who = null; RC.nav.back('#/call'); };
 
   // ---- what was read, and what needs something
   P.readings = n => {

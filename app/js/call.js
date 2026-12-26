@@ -4,7 +4,7 @@
   const system = () => ({ units: {}, v: {}, skip: {}, did: {}, marks: {}, left: {}, fixes: {} });
   const blank = () => TIERS.map((t, i) => ({ id: 'o' + (i + 1), t, it: [] }));
   const fresh = () => ({ v: 1, id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), made: Date.now(), changed: 0, name: '', addr: '', why: '', at: 0, sys: [system()], os: blank(), keys: [], touched: false, rec: 'o2', photos: [] });
-  const nothing = () => ({ last: {}, words: {}, rec: {}, own: {}, price: {}, pics: {} }); // what it learned. pics: their own photo of a new part
+  const nothing = () => ({ last: {}, words: {}, rec: {}, own: {}, price: {}, pics: {}, places: {} }); // what it learned. pics: their own photo of a new part, places: where a screenshot of a call has what (js/rules/job.js)
   const used = s => ['units', 'v', 'did', 'marks'].some(k => Object.keys(s[k]).length);
   const empty = call => !call.name && !call.addr && !call.why && !(call.photos || []).length && call.sys.length === 1 && !used(call.sys[0]);
 
