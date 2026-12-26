@@ -129,7 +129,7 @@ const QUILT = `
   }`;
 
 /* What js/live lays over a surface of its own (its dress): statements for the places named here, in place of these */
-const BARE = { more: '', picture: 'col *= texture(uPicture, p).rgb;', tinted: '', bumped: '', sky: '', total: '', fall: () => 'float nl = clamp(n0, 0., 1.);', faces: 'dot(N, L) > 0.', skyward: 'N', gleams: true };
+const BARE = { more: '', picture: 'col *= texture(uPicture, uList[i].d.xy + p * uList[i].d.zw).rgb;', tinted: '', bumped: '', sky: '', total: '', fall: () => 'float nl = clamp(n0, 0., 1.);', faces: 'dot(N, L) > 0.', skyward: 'N', gleams: true };
 
 /**
  * The dot part. faded, clear: a surface one sees through; inside: it stands in a unit; picture: it has one of its own; fades: a label; fins, waves, foil, quilt, low: see kinds in js/surfaces.js; many = lines in the list.

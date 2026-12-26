@@ -88,12 +88,12 @@ export class Look {
   use(world) {
     for (const t of this.world?.things || []) if (t.wool) this.painter.leave(t.wool.rows);
     this.world = world; world.group.updateMatrixWorld(true); if (world.job) this.surfaces.job.set(world.job);
-    const S = this.surfaces; S.lay(world.things.flatMap(t => t.meshes.map(m => m.userData.surface))); this.rooms();
+    const S = this.surfaces, all = world.things.flatMap(t => t.meshes); S.lay(all.map(m => m.userData.surface), all.filter(m => m.userData.picture && !m.userData.dress)); this.rooms();
     this.painter.leave(this.runs.sets); const pairs = this.pairs = new Map();
     for (const t of world.things) {
       t.u ||= thingNumbers(); t.coreU ||= { ...t.u, uFade: { value: 0 }, uThing: { value: new Float32Array(12) } }; t.shade ||= { value: 1 }; if (t.wool) t.wool.u = t.u;
       for (const { userData: d } of t.meshes) {
-        const core = coreOf(t, d), within = core || insideOf(t, d); d.within = insideOf(t, d); d.line = S.line(d.surface); d.kind = S.kind(d.surface, d.picture, within) + (within ? t.unit : '') + (d.dress ? '|' + d.dress.name : '');
+        const core = coreOf(t, d), within = core || insideOf(t, d); d.within = insideOf(t, d); d.line = S.line(d.surface, d.dress ? null : d.picture); d.kind = S.kind(d.surface, d.picture, within) + (within ? t.unit : '') + (d.dress ? '|' + d.dress.name : '');
         if (!pairs.has(d.kind)) pairs.set(d.kind, S.pair(d.surface, { picture: d.picture, rooms: within ? world.units[t.unit]?.rooms || {} : null, dress: d.dress })); d.pair = pairs.get(d.kind); if (d.pair.clear < 1) world.clear = true;
       }
     }

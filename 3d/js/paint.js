@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { DEPTH, GRAINS, INK, LINES, LOTS, PAGE, PLACE, SEEN, corners, dots } from './dots.js';
 import { FAINT, canBeFaint, faintCorners, faintDots } from './faint.js';
+import { MANY } from './surfaces.js';
 import { shine } from './shine.js';
 
 const NUMBERS = ['position', 'normal', 'uv', 'aTint', 'aSoft', 'aRim', 'tile'], BLOCKS = ['Page', 'List', 'Lamp'];      // what a corner can have, and the blocks of numbers: each always in the same place
@@ -40,7 +41,7 @@ export class Painter {
   /** The program of a surface. k: 'solid', 'faded', or 'faint' = the short one for what is faded almost to nothing (js/faint.js). */
   of(pair, k) {
     const q = pair[k]; if (q && this.programs.get(q.name) === q) return q;
-    const { dress } = pair, text = { ...pair.text, faded: k !== 'solid', many: this.S.names.length }, short = k === 'faint'; return pair[k] = this.program(`${pair.key} ${k}`, () => short ? faintCorners(text) : corners(dress || {}), () => short ? faintDots(text, dress) : dots(text, dress), dress);
+    const { dress } = pair, text = { ...pair.text, faded: k !== 'solid', many: MANY }, short = k === 'faint'; return pair[k] = this.program(`${pair.key} ${k}`, () => short ? faintCorners(text) : corners(dress || {}), () => short ? faintDots(text, dress) : dots(text, dress), dress);
   }
   plain(k) { return this.program(k, ...{ depth: [() => PLACE, () => DEPTH], ink: [() => PLACE, () => INK], casts: [() => SEEN, () => DEPTH], grains: [() => SEEN, () => GRAINS] }[k]); }
   /** Asks for all there will ever be. */
@@ -59,7 +60,7 @@ export class Painter {
 
   /** Once a picture: from where one looks, and what all surfaces share. */
   look(cam) {
-    const { gl, page, S } = this; if (!this.blocks) { this.blocks = [4 * page.length, 16 * LINES * S.names.length + 16, 128].map((n, i) => { const b = gl.createBuffer(); gl.bindBufferBase(gl.UNIFORM_BUFFER, i, b); gl.bufferData(gl.UNIFORM_BUFFER, n, i === 1 ? gl.STATIC_DRAW : gl.DYNAMIC_DRAW); return b; }); this.listed = -1; }
+    const { gl, page, S } = this; if (!this.blocks) { this.blocks = [4 * page.length, 16 * LINES * MANY + 16, 128].map((n, i) => { const b = gl.createBuffer(); gl.bindBufferBase(gl.UNIFORM_BUFFER, i, b); gl.bufferData(gl.UNIFORM_BUFFER, n, i === 1 ? gl.STATIC_DRAW : gl.DYNAMIC_DRAW); return b; }); this.listed = -1; }
     page.set(cam.matrixWorldInverse.elements, 0); page.set(cam.projectionMatrix.elements, 16); pack(page, 32, PAGE, S.all); gl.bindBuffer(gl.UNIFORM_BUFFER, this.blocks[0]); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, page);
     if (this.listed !== S.list.version) { this.listed = S.list.version; gl.bindBuffer(gl.UNIFORM_BUFFER, this.blocks[1]); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, S.list.value); }
   }

@@ -42,7 +42,7 @@ ${H.more}
 void main() {
   int code = int(vPlace.w + .5), i = code >> 3, room = code & 7; vec4 a = uList[i].a, b = uList[i].b; vec2 p = vPlace.xy;
   float rough = a.a, metal = ${dull ? '0.' : 'b.z'}, d = vPlace.z, sky = vTint.a, flat_ = 1.; vec3 col = a.rgb, N0 = normalize(vNormal), N = N0, toEye = uEye - vAt; float far = dot(toEye, toEye), near1 = inversesqrt(far); vec3 V = toEye * near1; far *= near1;
-  ${picture ? 'col *= texture(uPicture, p).rgb;' : 'vec3 tone = vec3(1.); vec2 uvM = p; if ((int(uHas) & 1) > 0) { vec4 d = uList[i].d, e = uList[i].e; uvM = e.x < 0. ? vec2(-e.x * p.y, -e.y * p.x) : p * e.xy; tone = d.a + texture(uColors, vec3(uvM, e.z)).rgb * d.rgb; col *= max(vec3(0.), tone); }'}
+  ${picture ? 'col *= texture(uPicture, uList[i].d.xy + p * uList[i].d.zw).rgb;' : 'vec3 tone = vec3(1.); vec2 uvM = p; if ((int(uHas) & 1) > 0) { vec4 d = uList[i].d, e = uList[i].e; uvM = e.x < 0. ? vec2(-e.x * p.y, -e.y * p.x) : p * e.xy; tone = d.a + texture(uColors, vec3(uvM, e.z)).rgb * d.rgb; col *= max(vec3(0.), tone); }'}
   ${on(fades, 'col = mix(col, uPaint, smoothstep(0., .8, uFade));')}
   col *= vTint.rgb * vTint.rgb;
   ${of('tinted')}
