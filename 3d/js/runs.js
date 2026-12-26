@@ -2,7 +2,7 @@
 // shapes of the world lie in one long row, those of the same surface beside each other, and what looks the same just now goes over as one run. The meshes of the
 // things themselves are never drawn: a finger, a name and a box go by them. js/light.js says what is drawn and how, js/paint.js draws it.
 import * as THREE from 'three';
-import { ALL, needs } from './surfaces.js';
+import { ALL, bare, needs } from './surfaces.js';
 
 const CODE = fetch(new URL('./coarse.js', import.meta.url)).then(r => r.ok ? r.text() : '').catch(() => '');      // what the worker of thin() does: fetched with the page's other files, and never again
 
@@ -67,7 +67,8 @@ export class Runs {
   /**
    * The same shapes with fewer triangles, for pictures that move: where triangles are hardly bigger than a dot of the screen, half of all coloring is for nothing. A worker makes them beside
    * the page (js/coarse.js), one piece after the other; when all are there they go in a second list of the row. Until then, and should it fail, the full shapes are drawn.
-   * Not of foil and the tape on it: every crease mirrors something else, and the tape lies so close on it that both would show while they fade.
+   * Not of foil and the tape on it: every crease mirrors something else, and the tape lies so close on it that both would show while they fade. Of other bare metal only what mirrors the same
+   * to a hair: its gleams would jump to another place when the picture comes to rest.
    */
   async thin() {
     this.stop(); const todo = this.pieces.filter(p => !p.pair.rooms && !p.d.cutout && !p.pair.text.foil), got = new Map(), mine = this.turn, code = await CODE; let w; if (!todo.length || !code || mine !== this.turn) return;
@@ -75,7 +76,7 @@ export class Runs {
     const next = () => {
       const p = todo[got.size]; if (!p) { this.stop(); this.second(got); return; }
       const { set, from, n } = p, part = (A, size) => A && A.slice(size * from, size * (from + n)), I = new Uint32Array(p.count); for (let i = 0; i < p.count; i++) I[i] = set.I[p.start + i] - from;
-      const row = { P: part(set.P, 3), N: part(set.N, 4), U: part(set.U, 2), T: part(set.T, 4), S: part(set.S, 4), R: part(set.aRim, 2) }; w.postMessage({ row, n, I, off: OFF }, [I, ...Object.values(row)].filter(Boolean).map(a => a.buffer));
+      const row = { P: part(set.P, 3), N: part(set.N, 4), U: part(set.U, 2), T: part(set.T, 4), S: part(set.S, 4), R: part(set.aRim, 2) }; w.postMessage({ row, n, I, off: OFF, strict: bare(p.d.surface) }, [I, ...Object.values(row)].filter(Boolean).map(a => a.buffer));
     };
     w.onmessage = ({ data }) => { if (w !== this.worker) return; got.set(todo[got.size], data); next(); }; w.onerror = e => { e.preventDefault?.(); if (w === this.worker) this.stop(); }; next();
   }

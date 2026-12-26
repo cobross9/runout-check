@@ -4,11 +4,11 @@
 // This file is also the worker that does it, beside the page, while one can already use it.
 
 /* by how much what a corner carries may be off: which way it looks (as a part of one), its color and its soft light (of 255, as square roots). A thing of a few points of the screen may look another way: SMALL = how many times
-   the allowed inches an edge has to be long before that counts in full */
-const WAY = .025, TINT = 2.2, SOFT = 2.2, SMALL = 30;
+   the allowed inches an edge has to be long before that counts in full. strict = what mirrors: there it always counts, and STRICT times as much */
+const WAY = .025, TINT = 2.2, SOFT = 2.2, SMALL = 30, STRICT = 8;
 
 /** Makes coarser lists of one piece's triangles. from, n: its corners in the row; I: the row's triangles, its own from start on; limits: inches it may be off, from small to big. Hands back a list for each, whose numbers count from the piece's first corner. */
-export function coarser({ P, N, U, T, S, R }, from, n, I, start, count, limits) {
+export function coarser({ P, N, U, T, S, R }, from, n, I, start, count, limits, strict) {
   const V = new Int32Array(count), at = new Int32Array(n), out = []; let nt = count / 3; for (let i = 0; i < count; i++) V[i] = I[start + i] - from;
   { // corners at the same place: a sharp edge, or the seam of a picture, has two of them
     const bits = new Uint32Array(P.buffer, P.byteOffset + 12 * from, 3 * n); let size = 16; while (size < 2 * n) size *= 2; const H = new Int32Array(size).fill(-1);
@@ -92,7 +92,7 @@ export function coarser({ P, N, U, T, S, R }, from, n, I, start, count, limits) 
           for (let i = 0; i < k; i++) { stamp[at[A[i]]] = mark; stamp[at[B[i]]] = mark; } if (both !== (ends ? 1 : 2)) continue;      // or a fold would close on itself
           const qx = P[p3 + 3 * q], qy = P[p3 + 3 * q + 1], qz = P[p3 + 3 * q + 2]; let worst = 0, away = aside, long = far[j];
           for (let i = 0; i < k && ok; i++) { if (at[A[i]] === q || at[B[i]] === q) continue; const a = p3 + 3 * A[i], b = p3 + 3 * B[i], x = P[a] - qx, y = P[a + 1] - qy, z = P[a + 2] - qz, u = P[b] - qx, v = P[b + 1] - qy, w = P[b + 2] - qz, X = y * w - z * v, Y = z * u - x * w, Z = x * v - y * u, d = X * ox[i] + Y * oy[i] + Z * oz[i]; long = max(long, x * x + y * y + z * z, u * u + v * v + w * w); const l = (X * X + Y * Y + Z * Z) * (ox[i] * ox[i] + oy[i] * oy[i] + oz[i] * oz[i]); if (d <= 0 || d * d < .5 * l) ok = false; }      // none may turn over, or lean much another way
-          const way = WAY * max(1, SMALL * limit / sqrt(long));
+          const way = strict ? WAY / STRICT : WAY * max(1, SMALL * limit / sqrt(long));
           for (let w = 0; w < wedges && ok; w++) {
             let d = 1e9, a = 0, b = 0, r0 = 0, r1 = 0, r2 = 0, edge = false; const g = goal[w];
             for (let i = 0; i < k; i++) { if (W[i] !== wedge[w] || at[A[i]] === q || at[B[i]] === q) continue; const e = near(px, py, pz, g, A[i], B[i]); if (e < d) { d = e; a = A[i]; b = B[i]; r0 = s0; r1 = s1; r2 = s2; } }
@@ -114,4 +114,4 @@ export function coarser({ P, N, U, T, S, R }, from, n, I, start, count, limits) 
   return out;
 }
 
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = ({ data: { row, n, I, off } }) => { const [J] = coarser(row, 0, n, I, 0, I.length, [off]); self.postMessage(J, [J.buffer]); };
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = ({ data: { row, n, I, off, strict } }) => { const [J] = coarser(row, 0, n, I, 0, I.length, [off], strict); self.postMessage(J, [J.buffer]); };

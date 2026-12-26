@@ -89,6 +89,8 @@ export const MANY = NAMES.length;
 const NEAR = 32, FLAT = { paint: 24, embossed: 24, label: 24 };
 /** The switches of the shared program, uHas: 1 = it has a picture, 2 = bumps, 4 = a shine picture, 8 = its bumps count even when it is nearly gone, 16 = what is for a near eye only. */
 export const ALL = 31;
+/** Bare metal: it mirrors, so the way it looks may not be off by a hair. */
+export const bare = name => SURFACES[name].m > .5;
 /** Which of them a surface needs where an inch of it takes so many dots. */
 export const needs = (name, dots) => 13 | (dots > (FLAT[name] || 0) ? 2 : 0) | (dots > NEAR ? 16 : 0);
 
