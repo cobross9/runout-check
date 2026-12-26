@@ -4,8 +4,9 @@
 //   what was done here and not seen over there never goes without a question, what's new over there never gets lost without one,
 //   and nothing is asked when only one side changed it.
 // For Claude's checks only; no part of the app.   node app/tests/merge.js [how many calls] [seed] [only this one of them]
+// ONEWAY=1: files only go from the phone to the iPad, the way it's used most, and at the end everything that's on the phone is on the iPad
 const T = require('./load'), { FILES, house } = require('./house');
-const many = Number(process.argv[2]) || 300, seed = Number(process.argv[3]) || 5, only = Number(process.argv[4]) || 0, RC = T.app(...FILES, 'js/merge.js', 'js/pdf.js', 'js/parcel.js'), G = RC.merge, copy = v => JSON.parse(JSON.stringify(v));
+const many = Number(process.argv[2]) || 300, seed = Number(process.argv[3]) || 5, only = Number(process.argv[4]) || 0, ONEWAY = process.env.ONEWAY === '1', RC = T.app(...FILES, 'js/merge.js', 'js/pdf.js', 'js/parcel.js'), G = RC.merge, copy = v => JSON.parse(JSON.stringify(v));
 const plain = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x);
 let bad = 0, joins = 0, came = 0, asked = 0, answered = 0; const kinds = {}, said = {};
 const parts = k => JSON.parse(k), kind = k => parts(k)[0], texts = c => { const m = {}; for (const [k, v] of G.things(c)) m[k] = G.text(k, v); return m; };
@@ -45,7 +46,9 @@ const play = game => {
     if (plain(d.call) !== plain(before)) wrong('adding what’s new changed the call that was handed in');
     came += x.came.length; asked += x.asks.length; for (const q of x.asks) kinds[kind(q.k[0])] = (kinds[kind(q.k[0])] || 0) + 1;
     const newOver = k => { const b = was.cur[k]; return !!b && b.id > 0 && (!d.know.has(b.id) || d.open[k] === b.id); }, seenThere = k => { const a = d.cur[k]; return !a || theirs.has(a.id) && was.open[k] !== a.id || !!a.only && !dear(...parts(k).slice(2)); };
-    const story = k => { const a = d.cur[k], b = was.cur[k]; if (!newOver(k) && !(b && b.id > 0 && !a)) return 'here'; if ((a ? a.t : '') === b.t) return 'same'; return seenThere(k) ? 'theirs' : 'both'; };
+    // each has seen the other's, and they still differ: neither is the newer one
+    const crossed = k => { const a = d.cur[k], b = was.cur[k]; return !!a && !!b && a.id > 0 && b.id > 0 && a.t !== b.t && d.know.has(b.id) && theirs.has(a.id) && was.open[k] !== a.id; };
+    const story = k => { const a = d.cur[k], b = was.cur[k]; if (crossed(k)) return 'both'; if (!newOver(k) && !(b && b.id > 0 && !a)) return 'here'; if ((a ? a.t : '') === b.t) return 'same'; return seenThere(k) ? 'theirs' : 'both'; };
     const touched = f.call.touched && d.call.touched, dear = (s, n) => ['price', 'is', 'does'].some(w => { const k = JSON.stringify([w, s, n]); return t0[k] && !seenThere(k) && t0[k] !== t1[k]; }), brought = (id, s, n) => opt(f.call, id) && opt(f.call, id).it.some(l => l.s === s && l.n === n) && ['price', 'is', 'does'].some(w => { const k = JSON.stringify([w, s, n]); return t1[k] && newOver(k); });
     for (const k of new Set([...Object.keys(t0), ...Object.keys(t1), ...Object.keys(d.cur), ...Object.keys(was.cur)])) {
       const [kd, p1, p2, p3] = parts(k), s = story(k), now = t2[k] || '', a = t0[k] || '', b = t1[k] || '', want = s === 'theirs' || s === 'same' ? b : a;
@@ -85,7 +88,8 @@ const play = game => {
     for (const k in was.cur) {
       const s = story(k), b = was.cur[k], now = t2[k] || ''; if (ON.test(kind(k)) && !f.call.touched) continue;
       if (ON.test(kind(k)) && !d.call.touched) { cur[k] = b; continue; }
-      if (now === b.t && (s !== 'here' && s !== 'both' || !d.cur[k] || now !== (t0[k] || ''))) cur[k] = b; else if ((s === 'both' || s === 'theirs') && !qs.has(k) && !(ON.test(kind(k)) && !now && gone(x.call, k))) last.push(k); // kept here without a question: this device's last word on it
+      // it's what it is over there now. When that change was known here before, bringing it back is a new one, made here
+      if (now === b.t && (s !== 'here' && s !== 'both' || !d.cur[k] || now !== (t0[k] || ''))) { if (newOver(k) || !b.id || now === (t0[k] || '')) cur[k] = b; else last.push(k); } else if ((s === 'both' || s === 'theirs') && !qs.has(k) && !(ON.test(kind(k)) && !now && gone(x.call, k)) && !(kind(k) === 'line' && b.only)) last.push(k); // kept here without a question: this device's last word on it
     }
     const open = {}; for (const q of x.call.asks || []) for (const k of q.k) if (was.cur[k] && story(k) !== 'here') open[k] = was.cur[k].id; else if (d.open[k]) open[k] = d.open[k];
     d.call = x.call; d.cur = cur; d.open = open; for (const id of was.know) d.know.add(id); for (const k of last) word(d, k, t2[k] || ''); look(d);
@@ -105,9 +109,22 @@ const play = game => {
       const was = texts(d.call), t = d.call.touched; H.change(d.call, d.M); look(d); const now = texts(d.call);
       if ([...new Set([...Object.keys(was), ...Object.keys(now)])].some(k => was[k] !== now[k] && !/^(skip|did|run)$/.test(kind(k)) && (!ON.test(kind(k)) || t && d.call.touched && !gone(d.call, k)))) news(d, true);
     }
-    else if (d.call && x < .8) { const f = send(d); files.push([o, f]); if (r.chance(.8)) take(o, copy(f)); }
+    else if (d.call && x < .8 && !(ONEWAY && d === D.iPad)) { const f = send(d); files.push([o, f]); if (r.chance(.8)) take(o, copy(f)); }
     else if (files.length && x < .87) { const [to, f] = r.pick(files); take(to, copy(f)); } // late, or once more
     else if (d.call) reply(d);
+  }
+  if (ONEWAY) {
+    // two more times, the second one with nothing new in it. What's different on the iPad then was changed on the iPad
+    for (let i = 0; i < 2; i++) { const n = D.iPad.call && plain(texts(D.iPad.call)); take(D.iPad, send(D.phone)); while (G.open(D.iPad.call).length) reply(D.iPad); if (i && plain(texts(D.iPad.call)) !== n) wrong('nothing was changed on the phone, and something on the iPad did'); }
+    const a = texts(D.phone.call), b = texts(D.iPad.call), mine = k => D.iPad.cur[k] && D.iPad.cur[k].by === 'iPad', line = (s, n) => D.iPad.call.os.some(o => o.it.some(l => l.s === s && l.n === n));
+    for (const k in a) {
+      const [x, p, q, y] = parts(k), c = D.phone.cur[k]; if (b[k] === a[k] || mine(k) || !c || !c.id) continue;
+      if (ON.test(x) && !D.phone.call.touched || TYPED.test(x) && !line(p, q) || /^(line|cut)$/.test(x) && (mine(JSON.stringify(['option', p])) || !opt(D.iPad.call, p)) || x === 'line' && c.only) continue; // its line or its option isn't on the iPad
+      if (x === 'unit' && y && !b[JSON.stringify(['unit', p, q, ''])] || x === 'unit' && y && b[JSON.stringify(['unit', p, q, ''])] !== a[JSON.stringify(['unit', p, q, ''])]) continue; // another unit there
+      if (k === '["call","rec"]') continue; // which option is marked as ours is asked, or goes with the options
+      wrong('something from the phone isn’t on the iPad', k, a[k], 'there it’s', b[k], plain(D.iPad.cur[k]));
+    }
+    return;
   }
   // everything goes both ways and every question gets its answer: both have the same call then
   if (!D.iPad.call) take(D.iPad, send(D.phone));

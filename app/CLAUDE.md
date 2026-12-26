@@ -182,7 +182,8 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 - Step 1 is published as Version 1 (411958e, 26 December 2026).
 - Step 2 is published as Version 2 (b5275e5, 26 December 2026).
 - Step 3 is published as Version 3 (14b0b3c, 26 December 2026).
-- Step 4 is built on `new-app` as Version 4. Not published. No step after it is planned yet: ask.
+- Step 4 is published as Version 4 (5fa17a8, 26 December 2026).
+- Step 5 is being built on `new-app`. Not published.
 
 ## How it's put together
 
@@ -221,7 +222,7 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - `node app/tests/volts.js`: a line with volts is never read as a serial, and a serial beside one still is.
 - `node app/tests/job.js`: what a screenshot of a call says, against v205's own code. `node app/tests/customer.js`: From a screenshot and Paste it, tapped through at both sizes.
 - `node app/tests/meter.js 5 1`: made-up meter screens with random numbers, at 1080 and 1440 across and made smaller, with empty boxes and with math that doesn't fit. Use another last number each time. `node app/tests/refrigerant.js`: the refrigerant's name in eight styles and several places. `node app/tests/picture.js`: readings from pictures, tapped through at both sizes. It takes part of a name, and `PICTURES=`.
-- `node app/tests/parcel.js 60 1`: made-up calls into a file and back, the same to the last byte, and files that were cut off, changed, or made by something else. `OUT=<folder outside the repo>` keeps them, to open with other PDF programs. `node app/tests/merge.js 60 1`: random changes on two devices, to and fro: nothing lost, nothing double, nothing asked without a reason. Use another last number each time for both.
+- `node app/tests/parcel.js 60 1`: made-up calls into a file and back, the same to the last byte, and files that were cut off, changed, or made by something else. `OUT=<folder outside the repo>` keeps them, to open with other PDF programs. `node app/tests/merge.js 60 1`: random changes on two devices, to and fro: nothing lost, nothing double, nothing asked without a reason. Use another last number each time for both. The rare ones only show in a big run (after a change in `js/merge.js`, 20,000 calls or more, a few numbers side by side), and `ONEWAY=1` only sends from the phone to the iPad.
 - `node app/tests/send.js`: phone to iPad through the pages, on two devices with storage of their own and a pretend share menu: what's in it, what's new, what doesn't match, another call that's open, files it can't use, a full device, what each one learned. It takes part of a name, `PICTURES=`, and `SEED=` for its random ones.
 - `node app/tests/pages.js phone ipad`: opens about 900 pages at each size and says what's cut off, covered, squeezed or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. One size takes over a minute, so run three at a time. `PICTURES=` works here too, `JUST='photo|plate'` opens only the pages with that in their name, and `SLOW=1` says which ones take long.
 - `node app/tests/saving.js`: tries to lose a call, opens what every published version saved, and sends that from the phone to an iPad. After a publish, add that version and its commit there. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later, and a first download that breaks off. It reads a plate and both kinds of screenshot that way too, and a call goes from the phone to the iPad. It takes part of a name. `node app/tests/monkey.js 3000 1 phone`: taps at random, with a pretend camera, made-up photos and screenshots, and a made-up other device that sends files.

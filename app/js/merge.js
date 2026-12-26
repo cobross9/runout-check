@@ -84,8 +84,12 @@
     if (call.asks) { call.asks = open(call); if (!call.asks.length) delete call.asks; }
     return call;
   };
-  // the questions that are still open. One that was changed by hand since has its answer, and one about a line or an option that's gone too
-  const open = call => { if (!call.asks || !call.asks.length) return []; const T = things(call); return call.asks.filter(q => Object.keys(q.a).every(k => text(k, T.get(k)) === q.a[k] && !(TYPED.includes(JSON.parse(k)[0]) && gone(call, k)) && !(k === OURS && !option(call, q.b[k])))); };
+  // the questions that are still open. One that was changed by hand since has its answer, and so has one about a line, an option or a unit
+  // that's gone
+  const open = call => {
+    if (!call.asks || !call.asks.length) return []; const T = things(call), off = (q, k) => { const [kind, i, x, f] = JSON.parse(k), whole = key(kind, i, x, ''); return TYPED.includes(kind) ? gone(call, k) : k === OURS ? !option(call, q.b[k]) : kind === 'unit' && !!f && !T.has(whole) && !(whole in q.a); };
+    return call.asks.filter(q => Object.keys(q.a).every(k => text(k, T.get(k)) === q.a[k] && !off(q, k)));
+  };
   // what was changed on this device since the call was sent. What was skipped isn't worth sending it again
   const unsent = (call, me) => { const n = (call.sent || {}).n || 0; return Object.entries((call.log || { at: {} }).at).filter(([k, [, dev, m]]) => dev === me && m > n && !/^\["(skip|did|run)"/.test(k)).map(([k]) => k); };
 
@@ -96,13 +100,19 @@
   //   pic (the picture that goes with it) }
   const theirsOf = file => stamp({ ...copy(file.call), log: copy(file.log) }, file.dev, 0); // its log fits its call. If it ever didn't, what's off counts as changed there
   const join = (here, file, me, M) => {
-    const call = stamp(copy(here), me), theirs = theirsOf(file), shown = K.shows(here, M);
+    const call = stamp(copy(here), me), theirs = theirsOf(file), shown = K.shows(here, M), late = (theirs.log.seen[file.dev] || 0) < (call.log.seen[file.dev] || 0), waited = call.typed; delete call.typed;
     while (call.sys.length < theirs.sys.length) call.sys.push(K.system());
     const A = things(call), B = things(theirs), a = call.log, b = theirs.log, ta = k => text(k, A.get(k)), tb = k => text(k, B.get(k)), same = k => ta(k) === tb(k);
     const old = call.asks || [], asked = Object.assign({}, ...old.map(q => q.d)), saw = (log, open, k, [, dev, n]) => (log.seen[dev] || 0) >= n && !(open[k] && open[k][0] === dev && open[k][1] === n);
-    const fresh = k => !!b.at[k] && b.at[k][2] > 0 && !saw(a, asked, k, b.at[k]), news = k => fresh(k) || !!b.at[k] && b.at[k][2] > 0 && !a.at[k], known = k => !a.at[k] || saw(b, file.asked, k, a.at[k]);
+    // Each of the two has seen the other's change, and they're still not the same: a price went away with its line here, and a late file
+    // brought back the one from before. Neither is the newer one then, so it counts as changed on both
+    const crossed = k => !!a.at[k] && !!b.at[k] && a.at[k][2] > 0 && b.at[k][2] > 0 && !same(k) && saw(a, {}, k, b.at[k]) && saw(b, file.asked, k, a.at[k]);
+    const fresh = k => !!b.at[k] && b.at[k][2] > 0 && (!saw(a, asked, k, b.at[k]) || crossed(k)), news = k => fresh(k) || !!b.at[k] && b.at[k][2] > 0 && !a.at[k], known = k => !a.at[k] || saw(b, file.asked, k, a.at[k]) && !crossed(k);
     const came = [], asks = [], over = new Set();
-    const take = (k, it) => { over.add(k); if (!same(k)) { came.push({ k, was: A.get(k), now: B.get(k) }); put(call, k, B.get(k), it); } if (b.at[k]) a.at[k] = b.at[k]; };
+    // What's over there had been here before, and it was gone since: putting it back is a change of its own, made here. With the old count on
+    // it the other device would take it for something it has seen, and the two would stay different for good
+    const mark = k => { a.at[k] = same(k) || fresh(k) ? b.at[k] : [tb(k), me, next(a, me)]; };
+    const take = (k, it) => { over.add(k); if (!same(k)) { came.push({ k, was: A.get(k), now: B.get(k) }); put(call, k, B.get(k), it); } if (b.at[k]) mark(k); };
     const stay = k => { over.add(k); a.at[k] = [ta(k), me, next(a, me)]; }; // what's here is the last word on it
     const ask = ks => { ks.forEach(k => over.add(k)); asks.push({ by: file.by, k: ks, a: Object.fromEntries(ks.map(k => [k, ta(k)])), b: Object.fromEntries(ks.map(k => [k, B.has(k) ? B.get(k) : null])), d: Object.fromEntries(ks.filter(news).map(k => [k, b.at[k].slice(1)])) }); };
     const all = [...new Set([...A.keys(), ...B.keys(), ...Object.keys(a.at), ...Object.keys(b.at)])];
@@ -165,15 +175,20 @@
       for (const k of at('line', 'cut').filter(news)) {
         const [kind, id, s, n] = JSON.parse(k), x = two(id); if (!x) continue;
         const l = x.it.find(kind === 'line' ? named(s, n) : y => y.k === s), off = kind === 'line' ? !B.has(k) : B.has(k);
-        if (same(k) || knew(k) && !(off && l && dear(l))) take(k, kind === 'line' && option(theirs, id).it.find(named(s, n))); else stay(k);
+        // over there it only counts because of what was typed for it, so keeping it off here is no new word on it
+        if (same(k) || knew(k) && !(off && l && dear(l))) take(k, kind === 'line' && option(theirs, id).it.find(named(s, n))); else if (b.at[k][3] !== 1) stay(k);
       }
       K.settle(call, M);
-      // A price or words that were typed over there bring their line along when it isn't on any option here
-      const typed = at(...TYPED).map(k => [k, ...JSON.parse(k)]), on = (s, n) => lines(call).some(named(s, n));
-      for (const [k, , s, n] of typed) if (!on(s, n) && B.has(k) && fresh(k)) {
+      // A price or words that were typed over there bring their line along when it isn't on any option here. When they had been here before,
+      // and went away with their line, only for a problem that the two recommend something else for: a line that was taken off here stays off
+      const typed = at(...TYPED).map(k => [k, ...JSON.parse(k)]), on = (s, n) => lines(call).some(named(s, n)); let there = null;
+      for (const [k, , s, n] of typed) if (!on(s, n) && B.has(k) && (fresh(k) || !a.at[k])) {
         for (const y of theirs.os) {
-          const x = two(y.id), l = x && y.it.find(named(s, n)); if (!l) continue;
+          const x = two(y.id), l = x && y.it.find(named(s, n)), off = a.at[key('line', y.id, s, n)]; if (!l) continue;
           const p = l.k && K.problems(call, M).find(p => p.key === l.k), byHand = p && (call.sys[p.si].fixes[p.k] || {}).rec !== undefined;
+          if (!fresh(k) && (!l.k || p && p.rec === n || off && !off[0])) continue;
+          // over there it's for another cause. Its price is remembered (call.from), for when that cause is picked
+          if (p && p.rec !== n && p.id !== (there = there || K.problems(theirs, M)).find(q => q.key === l.k).id) continue;
           if (!l.k) x.it.push(copy(l));
           else if (p && p.rec === n) x.cut = x.cut.filter(c => c !== l.k);
           // what the two recommend for it only differs by what each one learned: the one with something typed for it counts, or both do
@@ -194,13 +209,18 @@
     // which one is marked as ours: only between options that are both still there
     if (!option(call, here.rec) && option(call, theirs.rec)) take(OURS); else if (news(OURS)) { if (option(call, theirs.rec)) one(OURS); else stay(OURS); }
 
+    const later = new Set(Object.keys(b.at).filter(k => !b.at[k][2] || fresh(k)));
     call.asks = [...old.filter(q => !q.k.some(k => over.has(k))), ...asks].sort((x, y) => turn(x.k[0]) < turn(y.k[0]) ? -1 : 1);
     for (const dev in b.seen) a.seen[dev] = Math.max(a.seen[dev] || 0, b.seen[dev]);
     if (b.seen[me]) call.sent = { at: 0, ...call.sent, n: Math.max((call.sent || {}).n || 0, b.seen[me]) };
     finish(call, M, l => !before.some(named(l.s, l.n)));
-    from(mix(call.from, K.shows(call, M)));
-    // what's the same on both now, because the app made it so on both, wasn't changed here
-    const T = things(call); for (const k in b.at) { const t = text(k, T.get(k)); if (t === b.at[k][0] && t !== (a.at[k] ? a.at[k][0] : '')) a.at[k] = b.at[k]; }
+    // A price or words that were typed over there for a line that isn't on here, because the problem has another cause here or isn't marked:
+    // they wait (call.typed), and go in when that line comes (K.settle)
+    const wait = Object.entries(late ? waited || {} : Object.fromEntries(at(...TYPED).filter(k => B.has(k)).map(k => [k, B.get(k)]))).filter(([k]) => gone(call, k)); if (wait.length) call.typed = Object.fromEntries(wait);
+    // what the call doesn't show any more is as the other one has it, so the same file again changes nothing
+    from(mix(call.from, file.call.from, K.shows(call, M)));
+    // what's the same on both now, because the app made it so on both, wasn't changed here. Unless it's back to what it was over there before
+    const T = things(call); for (const k of later) { const t = text(k, T.get(k)); if (t === b.at[k][0] && t !== (a.at[k] ? a.at[k][0] : '')) a.at[k] = b.at[k]; }
     stamp(call, me); // this also lets go of a question about a line that's gone now
     const added = (call.asks || []).filter(q => asks.includes(q) && !old.some(o => JSON.stringify(o) === JSON.stringify(q))), real = came.filter(c => text(c.k, T.get(c.k)) !== ta(c.k)).map(c => ({ ...c, now: T.get(c.k) }));
     if (real.length || added.length) call.changed = Date.now();

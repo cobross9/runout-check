@@ -107,6 +107,12 @@
     const M = know(call, learned), L = problems(call, M);
     call.os = call.touched ? merge(call, L, M) : offer(L, M);
     call.keys = L.filter(x => x.rec).map(x => x.key);
+    // a line that comes on here gets the price and the words that were typed for it on the other device (js/merge.js)
+    for (const k in call.touched ? call.typed : {}) {
+      const [w, s, n] = JSON.parse(k), same = call.os.flatMap(o => o.it).filter(l => l.s === s && l.n === n); if (!same.length) continue;
+      if (!same.some(l => w === 'price' ? l.typed : l[w] !== undefined)) for (const l of same) { l[w === 'price' ? 'p' : w] = call.typed[k]; if (w === 'price') l.typed = 1; }
+      delete call.typed[k]; if (!Object.keys(call.typed).length) delete call.typed;
+    }
     if (!call.os.some(o => o.id === call.rec)) call.rec = (call.os.find(o => o.t === 'mid') || call.os[0]).id;
     return call;
   };

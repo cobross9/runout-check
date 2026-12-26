@@ -18,10 +18,10 @@
   const clock = t => us(t, { hour: 'numeric', minute: '2-digit' });
   const when = (t, now = Date.now()) => { const ago = Math.round((day0(now) - day0(t)) / DAY); return (ago === 0 ? '' : ago === 1 ? 'yesterday ' : ago > 1 && ago < 7 ? us(t, { weekday: 'long' }) + ' ' : us(t, { month: 'long', day: 'numeric' }) + ' ') + 'at ' + clock(t); };
 
-  // ---- the call as it goes along. What only this device needs stays here: when it was sent, and what still gets asked. Its log goes beside
-  // it (js/merge.js). What the call shows because this device learned it (their words, what they recommend, a price) is written in, as call.from
+  // ---- the call as it goes along. What only this device needs stays here: when it was sent, what still gets asked, and what waits for a line
+  // that isn't on here (call.typed). Its log goes beside it (js/merge.js). What the call shows because this device learned it (their words, what they recommend, a price) is written in, as call.from
   const pack = (call, M) => {
-    const { sent, log, asks, from, ...c } = copy(call), f = K.shows(call, M);
+    const { sent, log, asks, typed, from, ...c } = copy(call), f = K.shows(call, M);
     return { ...c, photos: c.photos || [], ...(f ? { from: f } : {}) };
   };
 
