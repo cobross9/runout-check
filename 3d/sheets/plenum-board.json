@@ -1,0 +1,1825 @@
+{
+ "piece": "plenum-board",
+ "units": "inch",
+ "docs": {
+  "APP": "the app's own drawing (its value, not measured on a real part)",
+  "PLAN": "set by the plan for the first picture",
+  "SUM": "worked out from other sizes in this sheet",
+  "EST": "estimate from the look of many photos, see the look sheet",
+  "OWN": "our own answer to a gap: the furnace's opening is deeper than the app's return, and the coil is lower than the plenum. No paper gives it",
+  "TRY": "chosen in private trial pictures that were compared with the photos",
+  "D5": "NAIMA Fibrous Glass Residential Duct Construction Standard AH119, 2002; page = page of the PDF",
+  "N5": "Owens Corning QuietR duct board, Pub. 57577-T",
+  "N6": "Knauf Performance+ air duct board data sheet",
+  "G11": "Nashua 324A foil tape data sheet",
+  "G13": "Industrial Metal Supply sheet thickness chart",
+  "L1": "shop listing, metal duct strap roll 1-1/2 in x 100 ft, 26 ga in its title",
+  "GA": "Goodman SS-ACoil 2/21, coil CHPF3636B6 (size taken over from the plan)",
+  "GF": "Goodman SS-GMES80/GCES80 6/19, furnace 0803B (size taken over from the plan)",
+  "P038": "photo, mastic round collars",
+  "P050": "photo, new duct board box",
+  "P061": "photo, new duct board with mastic",
+  "N7": "NAIMA Fibrous Glass Duct Construction Standards AH116, December 2025; page = page of the PDF (68 is the book's 3-30, figure 3-30A: sheet metal U-channel 1 in x board thickness x 1 in, 26 gauge)",
+  "J1": "Johns Manville duct board pocket installer AHS-3; page = page of the PDF (86 is the book's 85: for 2 in board a channel 1 x 2 x 1 in, there in 22 gauge)"
+ },
+ "sizes": {
+  "sup_len": {
+   "v": 24,
+   "how": "unconfirmed",
+   "doc": "PLAN"
+  },
+  "sup_len_full": {
+   "v": 36,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "sup_high": {
+   "v": 18,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "sup_deep": {
+   "v": 21.125,
+   "how": "unconfirmed",
+   "doc": "PLAN"
+  },
+  "sup_x": {
+   "v": 12,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_y": {
+   "v": 0,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_z": {
+   "v": 0,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_in_high": {
+   "v": 14,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_in_deep": {
+   "v": 17.125,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_front_z": {
+   "v": 10.5625,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_front_in_z": {
+   "v": 8.5625,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_cut_x": {
+   "v": 24,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "coil_high": {
+   "v": 17.5,
+   "how": "printed",
+   "doc": "GA",
+   "page": 8
+  },
+  "coil_deep": {
+   "v": 21.125,
+   "how": "printed",
+   "doc": "GA",
+   "page": 8
+  },
+  "coil_open_deep": {
+   "v": 19,
+   "how": "printed",
+   "doc": "GA",
+   "page": 8
+  },
+  "coil_open_high": {
+   "v": 16.5,
+   "how": "printed",
+   "doc": "GA",
+   "page": 8
+  },
+  "coil_flange": {
+   "v": 0.625,
+   "how": "printed",
+   "doc": "GA",
+   "page": 8
+  },
+  "coil_top_y": {
+   "v": 8.5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "coil_bottom_y": {
+   "v": -9,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "coil_front_z": {
+   "v": 10.5625,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_step_top": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_len": {
+   "v": 12,
+   "how": "unconfirmed",
+   "doc": "PLAN"
+  },
+  "ret_len_full": {
+   "v": 27,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "ret_high": {
+   "v": 20,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "ret_deep": {
+   "v": 20,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "ret_x": {
+   "v": -6,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_y": {
+   "v": 0,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_z": {
+   "v": 0,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_in_high": {
+   "v": 16,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_in_deep": {
+   "v": 16,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_front_z": {
+   "v": 10,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_cut_x": {
+   "v": -12,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "furn_high": {
+   "v": 17.5,
+   "how": "printed",
+   "doc": "GF",
+   "page": 5
+  },
+  "furn_deep": {
+   "v": 28,
+   "how": "printed",
+   "doc": "GF",
+   "page": 5
+  },
+  "furn_top_y": {
+   "v": 7.5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "furn_bottom_y": {
+   "v": -10,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "furn_front_z": {
+   "v": 18,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "furn_back_z": {
+   "v": -10,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_cap_t": {
+   "v": 2,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "ret_cap_x": {
+   "v": -1,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_cap_strip": {
+   "v": 2.5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_cap_open_top_y": {
+   "v": 6.25,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "ret_cap_open_bottom_y": {
+   "v": -8,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "ret_cap_open_half_z": {
+   "v": 8,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "board_t": {
+   "v": 2,
+   "how": "printed",
+   "doc": "N5",
+   "page": 2
+  },
+  "facing_t": {
+   "v": 0.012,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "mat_t": {
+   "v": 0.035,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "wool_line_w": {
+   "v": 0.04,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_line_len": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_line_spread": {
+   "v": 0.0004,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_band_w": {
+   "v": 0.22,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_band_len": {
+   "v": 6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_edge_wave": {
+   "v": 0.02,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_loose_len": {
+   "v": 0.25,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "wool_loose_per_in": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "corner_r": {
+   "v": 0.3,
+   "how": "scaled",
+   "doc": "P050"
+  },
+  "corner_closed_r": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "closed_y": {
+   "v": 9,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "closed_z": {
+   "v": 10.5625,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "fold_a": {
+   "v": 1.875,
+   "how": "printed",
+   "doc": "D5",
+   "page": 21
+  },
+  "fold_b": {
+   "v": 0.875,
+   "how": "printed",
+   "doc": "D5",
+   "page": 21
+  },
+  "fold_c": {
+   "v": 1.875,
+   "how": "printed",
+   "doc": "D5",
+   "page": 21
+  },
+  "fold_d": {
+   "v": 0.9375,
+   "how": "printed",
+   "doc": "D5",
+   "page": 21
+  },
+  "flap_w": {
+   "v": 2.125,
+   "how": "printed",
+   "doc": "D5",
+   "page": 21
+  },
+  "end_c": {
+   "v": 1.75,
+   "how": "printed",
+   "doc": "D5",
+   "page": 21
+  },
+  "end_d": {
+   "v": 1,
+   "how": "printed",
+   "doc": "D5",
+   "page": 21
+  },
+  "seam_up": {
+   "v": 1.0625,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "seam_in": {
+   "v": 2,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "seam_step": {
+   "v": 0.9375,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "seam_gap": {
+   "v": 0.03,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "board_wave_spread": {
+   "v": 0.022,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "board_wave_len": {
+   "v": 9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "board_wave2_spread": {
+   "v": 0.017,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "board_wave2_len": {
+   "v": 4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "crease_every": {
+   "v": 5,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "crease_h": {
+   "v": 0.015,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "th_ring_pitch": {
+   "v": 0.22,
+   "how": "scaled",
+   "doc": "N6",
+   "page": 1
+  },
+  "th_lean_pitch": {
+   "v": 0.5,
+   "how": "scaled",
+   "doc": "N6",
+   "page": 1
+  },
+  "th_lean_deg": {
+   "v": 15,
+   "how": "scaled",
+   "doc": "N6",
+   "page": 1
+  },
+  "th_diamond_len": {
+   "v": 1.866,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "th_half_w": {
+   "v": 0.0085,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "th_h": {
+   "v": 0.006,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "th_vary_min": {
+   "v": 0.45,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "th_vary_max": {
+   "v": 1.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "th_wander": {
+   "v": 0.012,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "th_wander_len": {
+   "v": 1.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "th_patch_len": {
+   "v": 1.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "th_patch_min": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "th_grain": {
+   "v": 0.0003,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "facing_tile_x": {
+   "v": 7.464,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "facing_tile_round": {
+   "v": 8,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "facing_tile_rings": {
+   "v": 34,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "facing_rough": {
+   "v": 0.27,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "facing_rough_dusty": {
+   "v": 0.68,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_w": {
+   "v": 3,
+   "how": "printed",
+   "doc": "D5",
+   "page": 79
+  },
+  "tape_lap_min": {
+   "v": 1,
+   "how": "printed",
+   "doc": "D5",
+   "page": 79
+  },
+  "tape_face": {
+   "v": 1.5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "tape_t": {
+   "v": 0.0048,
+   "how": "printed",
+   "doc": "G11",
+   "page": 1
+  },
+  "tape_lift": {
+   "v": 0.014,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_ridge_h": {
+   "v": 0.008,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_ridge_w": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_wander": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_rough": {
+   "v": 0.28,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_wave_spread": {
+   "v": 0.0014,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_wave_len": {
+   "v": 0.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_fold_h_min": {
+   "v": 0.006,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_fold_h_max": {
+   "v": 0.02,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_fold_w": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_fold_min": {
+   "v": 0.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_fold_max": {
+   "v": 0.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_folds_per_in": {
+   "v": 2.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_dirt_w": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tape_end_lap": {
+   "v": 1.5,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tape_thread_show": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tape_start_x": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "tape_end_x": {
+   "v": 24,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_tape_start_x": {
+   "v": -1,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "ret_tape_end_x": {
+   "v": -12,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "staple_pitch": {
+   "v": 2,
+   "how": "printed",
+   "doc": "D5",
+   "page": 38
+  },
+  "staple_crown": {
+   "v": 0.4,
+   "how": "printed",
+   "doc": "D5",
+   "page": 38
+  },
+  "staple_wire_w": {
+   "v": 0.04,
+   "how": "printed",
+   "doc": "D5",
+   "page": 38
+  },
+  "staple_wire_t": {
+   "v": 0.02,
+   "how": "printed",
+   "doc": "D5",
+   "page": 38
+  },
+  "staple_leg": {
+   "v": 0.5,
+   "how": "printed",
+   "doc": "D5",
+   "page": 38
+  },
+  "staple_in": {
+   "v": 0.7,
+   "how": "scaled",
+   "doc": "D5",
+   "page": 79
+  },
+  "staple_bump_min": {
+   "v": 0.007,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "staple_bump_max": {
+   "v": 0.014,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "staple_soft": {
+   "v": 0.08,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "staple_shift": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "staple_turn_deg": {
+   "v": 7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "staple_y": {
+   "v": 8.3,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "staple_z": {
+   "v": 10.5625,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "staple_first_x": {
+   "v": 2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "staple_n": {
+   "v": 11,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_t": {
+   "v": 0.046,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_ramp_pow": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_lump_spread": {
+   "v": 0.0009,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mj_w": {
+   "v": 3.5,
+   "how": "printed",
+   "doc": "D5",
+   "page": 81
+  },
+  "mj_half": {
+   "v": 1.75,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "mj_face_min": {
+   "v": 1,
+   "how": "printed",
+   "doc": "D5",
+   "page": 81
+  },
+  "mj_edge": {
+   "v": 1.95,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mj_cove_r": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "hole_x": {
+   "v": 18,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "hole_y": {
+   "v": 0,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "hole_z": {
+   "v": 10.5625,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "hole_d": {
+   "v": 7,
+   "how": "printed",
+   "doc": "D5",
+   "page": 75
+  },
+  "mr_out_r": {
+   "v": 6.8,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "mr_edge_r": {
+   "v": 6.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mr_photo_min_r": {
+   "v": 7.1,
+   "how": "scaled",
+   "doc": "P038"
+  },
+  "mr_photo_max_r": {
+   "v": 8.1,
+   "how": "scaled",
+   "doc": "P061"
+  },
+  "mr_cut_x": {
+   "v": 24,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "mr_in_r": {
+   "v": 5.14,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "mr_cove_r": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "strap_w": {
+   "v": 1.5,
+   "how": "printed",
+   "doc": "L1"
+  },
+  "strap_t": {
+   "v": 0.0217,
+   "how": "printed",
+   "doc": "G13",
+   "page": 1
+  },
+  "strap_x": {
+   "v": 5,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "ret_strap_x": {
+   "v": -9.5,
+   "how": "unconfirmed",
+   "doc": "PLAN"
+  },
+  "strap_off": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "strap_hole_d": {
+   "v": 0.1875,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "strap_hole_pitch": {
+   "v": 3.875,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "strap_hole_first": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "strap_bend_r": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "strap_dent": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "strap_twist_len": {
+   "v": 4.5,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "strap_beam_off": {
+   "v": 0.76,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "strap_tail": {
+   "v": 1.5,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "beam_w": {
+   "v": 1.5,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "beam_h": {
+   "v": 3.5,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "beam_past_box": {
+   "v": 2.5,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "beam_up_max": {
+   "v": 28,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "beam_up_min": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "beam_under_roof": {
+   "v": 4,
+   "how": "unconfirmed",
+   "doc": "APP"
+  },
+  "sup_beam_len": {
+   "v": 26.125,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_beam_len": {
+   "v": 25,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_beam_x": {
+   "v": 5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_beam_y": {
+   "v": 38.75,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "sup_beam_z": {
+   "v": 0,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_beam_x": {
+   "v": -9.5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_beam_y": {
+   "v": 39.75,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "ret_beam_z": {
+   "v": 0,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "nail_head_d": {
+   "v": 0.28,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "nail_gap": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "facing_dimple": {
+   "v": 0.0004,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_tile": {
+   "v": 12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_rings": {
+   "v": 55,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "mp_tile_long": {
+   "v": 30,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how long the brush picture lies on the model; it was painted for mp_picture_long"
+  },
+  "mp_tile_wide": {
+   "v": 4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_tile_long": {
+   "v": 6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_tile_wide": {
+   "v": 2.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_fiber_per_in2": {
+   "v": 2600,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_fiber_min": {
+   "v": 0.03,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_fiber_max": {
+   "v": 0.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_fiber_lean": {
+   "v": 0.42,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_fiber_h": {
+   "v": 0.0012,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_tuft_spread": {
+   "v": 0.0015,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "blank_t": {
+   "v": 0.03,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "blank_z1": {
+   "v": 25.45,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "blank_in": {
+   "v": 0.35,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "blank_lip": {
+   "v": 0.95,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "blank_screw_z": {
+   "v": [
+    22.4,
+    24.7
+   ],
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "blank_screw_in": {
+   "v": 0.25,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "step_ramp": {
+   "v": 1.1,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "step_ramp_board": {
+   "v": 0.35,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "door_clear": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "SUM"
+  },
+  "tape_gain": {
+   "v": 3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_crinkle": {
+   "v": 0.42,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "tape_crinkle_h": {
+   "v": 0.009,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_per_in2": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_half_min": {
+   "v": 1.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_half_max": {
+   "v": 3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_wide_min": {
+   "v": 0.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_wide_max": {
+   "v": 1.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_turn_min": {
+   "v": 10,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_turn_max": {
+   "v": 25,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_t": {
+   "v": 0.009,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_line_h": {
+   "v": 0.0014,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_ridge_h": {
+   "v": 0.0045,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_gain": {
+   "v": 2.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_over_edge": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_over_corner": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how much thicker the paste lies over the joint where it goes round the plenum's rounded edge above the lower coil case"
+  },
+  "mp_uneven": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_thin_min": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_thin_max": {
+   "v": 1.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_edge_step": {
+   "v": 0.38,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_edge_step_far": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_every": {
+   "v": 2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_stroke_min": {
+   "v": 1.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_stroke_max": {
+   "v": 5.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_stroke_out": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_stroke_slant_min": {
+   "v": 0.01,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_stroke_slant_max": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mr_wave": {
+   "v": 0.17,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mr_wave_len": {
+   "v": 5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ring_tiles": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mj_over": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_streaky": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_fade_min": {
+   "v": 0.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_fade_max": {
+   "v": 0.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_bristle_min": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "ps_bristle_max": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_fuzz": {
+   "v": 0.04,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_stroke_most": {
+   "v": 0.11,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_stroke_run_min": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_stroke_run_max": {
+   "v": 1.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_fuzz_step_min": {
+   "v": 0.08,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "wool_fuzz_step_max": {
+   "v": 0.2,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_lump_len": {
+   "v": 1.9,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_thin_len": {
+   "v": 3.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_pull": {
+   "v": 1.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_pull_len": {
+   "v": 5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mj_corner": {
+   "v": 0.16,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_t": {
+   "v": 0.055,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_lap": {
+   "v": 1.45,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_free": {
+   "v": 0.95,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_end": {
+   "v": 1.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_post": {
+   "v": 0.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_step": {
+   "v": 0.4,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_lap_t": {
+   "v": 0.035,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_wave": {
+   "v": 0.13,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_wave_len": {
+   "v": 4.5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_from": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "rod_thread": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "foot": {
+   "v": [
+    [
+     0.44,
+     0
+    ],
+    [
+     0.34,
+     0.05
+    ],
+    [
+     0.26,
+     0.17
+    ],
+    [
+     0.2,
+     0.38
+    ],
+    [
+     0.16,
+     0.66
+    ],
+    [
+     0.12,
+     1
+    ]
+   ],
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "the paste round the damper's axle: inches out from it, and how high there, 0 to 1"
+  },
+  "foot_h": {
+   "v": 0.16,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how high that paste climbs"
+  },
+  "mp_over_seam": {
+   "v": 0.03,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_picture_long": {
+   "v": 12,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "what app-tests/3d source/air_pictures.py painted the picture for"
+  },
+  "mp_rim": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_dry": {
+   "v": 0.42,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how deep a bite the torn rim has at most, over the usual .05"
+  },
+  "mp_film": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how far in from the rim the paste is only a thin film"
+  },
+  "mp_dry_tile": {
+   "v": [
+    15,
+    3
+   ],
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "length and width on the model that the picture of the torn, dry brush marks covers"
+  },
+  "mp_dry_bend": {
+   "v": 0.1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mp_end": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how far apart the single brush lines end where a stroke runs out"
+  },
+  "mp_end_edge": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how much farther a stroke runs out right along an edge"
+  },
+  "mp_pass": {
+   "v": 1.05,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "one pass of the brush"
+  },
+  "mj_ahead": {
+   "v": 0.75,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mj_neck": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how wide the paste is at the furnace's end where it comes to the top"
+  },
+  "mt_ahead": {
+   "v": 0.8,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_neck": {
+   "v": 0.5,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how wide the paste is at the furnace's end where it comes to the top"
+  },
+  "mt_down": {
+   "v": 0.55,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "over what length the paste comes down from the sheet's end onto the furnace's top"
+  },
+  "mt_under": {
+   "v": 1,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_fill": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill": {
+   "v": [
+    [
+     0.72,
+     0
+    ],
+    [
+     0.56,
+     0.035
+    ],
+    [
+     0.43,
+     0.15
+    ],
+    [
+     0.325,
+     0.39
+    ],
+    [
+     0.235,
+     0.74
+    ],
+    [
+     0.15,
+     0.96
+    ]
+   ],
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "paste over a screw head: how far out, how high there (1 = its top)"
+  },
+  "mt_hill_core": {
+   "v": 0.24,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how much of a lump's middle keeps its width where there is little room"
+  },
+  "mt_hill_soft": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how round the hollow is where a lump leans on something"
+  },
+  "mt_bare_out": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how far a bare screw head stands out of the paste round it"
+  },
+  "mt_hill_wide_min": {
+   "v": 0.78,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_wide_max": {
+   "v": 1.08,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_odd": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_over_min": {
+   "v": 0.02,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_over_max": {
+   "v": 0.065,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_tail_min": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_tail_max": {
+   "v": 0.7,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_hill_in": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "mt_bare": {
+   "v": 7,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "one head in so many shows through"
+  },
+  "screw_clear": {
+   "v": 0.1,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "free space round a door's screws, as the main session asked for"
+  },
+  "screw_bay": {
+   "v": 0.36,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "door_gap": {
+   "v": 0.04,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "vent_clear": {
+   "v": 0.25,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "slot_clear": {
+   "v": 0.12,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "uc_web": {
+   "v": 2,
+   "how": "printed",
+   "doc": "J1",
+   "page": 86,
+   "note": "as wide as the board is thick"
+  },
+  "uc_leg": {
+   "v": 1,
+   "how": "printed",
+   "doc": "N7",
+   "page": 68
+  },
+  "uc_t": {
+   "v": 0.0248,
+   "how": "printed",
+   "doc": "N7",
+   "page": 68,
+   "note": "26 gauge, .63 mm"
+  },
+  "uc_r": {
+   "v": 0.05,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "uc_lap": {
+   "v": 0.3,
+   "how": "unconfirmed",
+   "doc": "EST"
+  },
+  "uc_wave": {
+   "v": 0.014,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "uc_wave_len": {
+   "v": 5,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "uc_from": {
+   "v": 0.15,
+   "how": "unconfirmed",
+   "doc": "TRY",
+   "note": "how far in from the facing the channel's web begins: it stays behind the paste"
+  },
+  "blank_r": {
+   "v": 0.08,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "blank_shut": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "OWN"
+  },
+  "pb_in": {
+   "v": 0.06,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pb_rail": {
+   "v": 0.6,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pb_face": {
+   "v": 0.36,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pb_wave": {
+   "v": 0.07,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  },
+  "pb_wave_len": {
+   "v": 3,
+   "how": "unconfirmed",
+   "doc": "TRY"
+  }
+ },
+ "parts": [
+  {
+   "part": "plenum",
+   "name": "Supply plenum"
+  },
+  {
+   "part": "ret",
+   "name": "Return"
+  },
+  {
+   "part": "mastic",
+   "name": "Duct mastic"
+  }
+ ],
+ "closeups": [
+  {
+   "name": "supply - taped edge and dusty top",
+   "at": [
+    10,
+    9,
+    10.56
+   ],
+   "from": [
+    14,
+    17,
+    22.5
+   ]
+  },
+  {
+   "name": "supply - cut end, wool and corner seam",
+   "at": [
+    24,
+    7.5,
+    9.5
+   ],
+   "from": [
+    35,
+    13,
+    18
+   ]
+  },
+  {
+   "name": "supply - mastic at the coil joint",
+   "at": [
+    0.8,
+    0,
+    10.56
+   ],
+   "from": [
+    3.8,
+    5,
+    24.5
+   ]
+  },
+  {
+   "name": "supply - collar, mastic ring and threads",
+   "at": [
+    14.5,
+    3.5,
+    11.5
+   ],
+   "from": [
+    8,
+    10,
+    23.5
+   ]
+  },
+  {
+   "name": "supply - hanger strap under the bottom corner",
+   "at": [
+    5,
+    -8.9,
+    10.6
+   ],
+   "from": [
+    9.5,
+    -3,
+    23.6
+   ]
+  },
+  {
+   "name": "supply - inside the cut end, tabs of the collar",
+   "at": [
+    18,
+    -3,
+    8.5
+   ],
+   "from": [
+    32,
+    -0.5,
+    5
+   ]
+  },
+  {
+   "name": "return - cut end and tape",
+   "at": [
+    -12,
+    8,
+    9
+   ],
+   "from": [
+    -23,
+    13,
+    18
+   ]
+  },
+  {
+   "name": "return - strip above the furnace top",
+   "at": [
+    0,
+    8.7,
+    5
+   ],
+   "from": [
+    7,
+    17.5,
+    15
+   ]
+  }
+ ]
+}

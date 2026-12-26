@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3D model</title>
+<!-- The 3D model on a page of its own. It loads nothing from outside this site, keeps nothing on the device, and has its own Home Screen icon:
+     the app's manifest is not linked here, because an icon made from it would open the app. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15171a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="3D model">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+<script>
+/* Light or dark before anything shows, so that nothing flashes. ?theme= goes before the device's own setting. */
+(t => { document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; })(new URLSearchParams(location.search).get('theme'));
+</script>
+<script>
+/* If the page's own script cannot even start, nobody else could say so. After a new build that can happen once, when the device has half of the old files and half
+   of the new ones; by the second try it has them all. */
+addEventListener('error', e => {
+  const page = document.documentElement, note = document.getElementById('note'); if (page.dataset.on || !note || e.target !== window && e.target.type !== 'module') return;
+  page.dataset.error = e.message || 'js/main.js did not load'; note.querySelector('span').textContent = 'Something went wrong'; note.querySelector('small').textContent = page.dataset.error;
+  note.querySelector('b').textContent = 'Load again'; note.className = 'bad'; note.style.pointerEvents = 'auto'; note.hidden = false; note.onclick = () => location.reload(); document.getElementById('wait').className = 'off';
+}, true);
+</script>
+<link rel="stylesheet" href="page.css">
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="view" aria-label="The equipment. Tap a unit to open it, tap a part to pick it."></canvas>
+<div id="over"></div>
+
+<nav id="corner">
+  <button type="button" id="names" aria-label="Names" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="4.6" width="12.6" height="7.2" rx="2.4"/><path d="M11.6 11.8 7.4 16.9"/><circle cx="6" cy="18.6" r="2" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <button type="button" id="menuButton" aria-label="Menu" aria-expanded="false" aria-controls="menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M5 7.4h14M5 12h14M5 16.6h14"/><path class="cross" d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></svg>
+  </button>
+</nav>
+
+<section id="menu" aria-label="Menu" inert>
+  <div role="radiogroup" aria-label="What to look at">
+    <button type="button" role="radio" data-house="unit" aria-checked="true"><span>Furnace and coil</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.6 10.6l3.6 3.6 7.2-8"/></svg></button>
+    <button type="button" role="radio" data-house="attic" aria-checked="false"><span>Houston attic<small>In plain blocks</small></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.6 10.6l3.6 3.6 7.2-8"/></svg></button>
+  </div>
+  <div>
+    <button type="button" role="switch" data-switch="see" aria-checked="false"><span>See-through</span><i aria-hidden="true"></i></button>
+    <button type="button" role="switch" data-switch="speed" aria-checked="false"><span>Speed reading</span><i aria-hidden="true"></i></button>
+  </div>
+  <p id="build"></p>
+</section>
+
+<output id="speed" hidden></output>
+<button type="button" id="note" hidden><i aria-hidden="true"></i><div><span></span><small></small></div><b></b></button>
+<div id="wait" role="progressbar" aria-label="Loading"></div>
+<div id="edge" aria-hidden="true"></div>
+</body>
+</html>

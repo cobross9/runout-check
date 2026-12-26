@@ -1,0 +1,338 @@
+// What every surface looks like: one list of names, the same names the Blender scripts use, and the one shader they all share.
+// One shader for all keeps the iPad's first picture quick: a surface is only numbers and pictures, never a program of its own.
+import * as THREE from 'three';
+
+const HERE = new URL('../surfaces/', import.meta.url).href;
+
+/* c      color under the tint (sRGB); 'job' = the cabinet color of the job
+   r, m   how rough (0 mirror, 1 chalk) and how metallic it is
+   map    [picture, its average color, how much of its pattern shows]: the average becomes c, only the pattern comes from the picture
+   n      [bump picture, how strong]
+   rm     [roughness picture, its average, how much of it shows]
+   tile   inches one picture covers; a picture may name its own at the end of its list, one number or [wide, high];  turn = its grain runs the other way
+   dust   how much dust lies on its upward faces;  smudge = how uneven its shine is;  fins = to the inch, drawn as lines;  glow = how much light goes on through it, as in wool;  low = it mirrors its own walls and what stands over it (a drain pan)
+   wave   how much a thin sheet waves, over a foot or so;  fade = from how far off, in inches, its fine bumps go: they would turn into stripes
+   quilt  duct board's foil only: how many rings of thread to the inch; between its threads it stands up in little pillows, and they glitter */
+const LUMBER = [185, 158, 130], PLY = [198, 170, 131], OSB = [187, 151, 113], GRAY = [160, 160, 160], ZINC = [113, 115, 115];
+export const SURFACES = {
+  paint: { c: 'job', r: .3, m: 0, n: ['wrinkle-n', .27], tile: 3, dust: .34, smudge: .45 },   // baked enamel over a fine wrinkle
+  embossed: { c: 'job', r: .32, m: 0, n: ['wrinkle-n', .26], tile: 3.4, dust: .4, smudge: .4 },   // the coil case's paint, wrinkled deeper
+  galv: { c: '#ccd1d5', r: .26, m: .76, map: ['galv-c', ZINC, .15], n: ['galv-n', .13], rm: ['galv-r', .5, .28], tile: 9, dust: .3, smudge: .5 },
+  galvnew: { c: '#dfe5ea', r: .2, m: .8, map: ['galv-c', ZINC, .85], n: ['galv-n', .1], rm: ['galv-r', .5, .9], tile: 17, dust: .1, smudge: .45, low: 1, wave: .035 },   // the drain pan's, the heater feet's and the blank plate's sheet: zinc scatters light, so it stays gray in the shade too; a warmer color here turns it brown
+  galvold: { c: '#a8b1ba', r: .3, m: .9, map: ['galv-c', ZINC, .25], n: ['galv-n', .4], rm: ['galv-r', .5, .3], tile: 7.5, dust: .3, smudge: .5 },
+  sheet: { c: '#969a9c', r: .32, m: .82, map: ['galv-c', ZINC, 1.0], n: ['galv-n', .28], rm: ['galv-r', .5, .5], tile: 1.6, dust: .5, smudge: .5 },   // bare sheet inside a unit: dull, no crystals to speak of
+  cut: { c: '#d3d7da', r: .42, m: .55, dust: .05, smudge: .1 },   // a bare sheared edge of sheet metal
+  alum: { c: '#d2d6da', r: .35, m: .96, n: ['alum-n', .14], rm: ['alum-r', .47, .5], tile: 9, dust: .3, smudge: .3 },
+  stainless: { c: '#cfc9c2', r: .35, m: .94, rm: ['alum-r', .47, .4], tile: 9, dust: .2, smudge: .4 },
+  zinc: { c: '#d6d9dc', r: .36, m: .82, dust: .08, smudge: .35 },
+  satin: { c: '#ced1d4', r: .45, m: .85, dust: .08, smudge: .35 },      // half dull gray metal: a valve's power head, silver solder
+  steel: { c: '#8b8d90', r: .5, m: .85, dust: .4, smudge: .4 },
+  castalum: { c: '#d2d4d5', r: .5, m: .85, n: ['peel-n', .2], tile: .5, dust: .3, smudge: .2 },
+  diecast: { c: '#b4b6b8', r: .48, m: .85, n: ['peel-n', .2], tile: .25, dust: .25, smudge: .2 },   // small die castings: a gas valve's body
+  black: { c: '#1d1e20', r: .46, m: 0, n: ['foam-n', .12], tile: 4, dust: .5, smudge: .35 },
+  plastic: { c: '#ffffff', r: .42, m: 0, n: ['plastic-n', .4], tile: 12, dust: .35, smudge: .25 },
+  foam: { c: '#34383d', r: .8, m: 0, n: ['foam-n', .5], tile: 5, dust: .4, smudge: .1 },      // the foam round a suction line
+  rubber: { c: '#26272a', r: .78, m: 0, n: ['foam-n', .6], tile: 5, dust: .5, smudge: .1 },
+  wire: { c: '#ffffff', r: .48, m: 0, dust: .25, smudge: .1 },
+  hose: { c: '#ffffff', r: .4, m: 0, dust: .3, smudge: .1 },
+  stub: { c: '#f4f2ee', r: .3, m: .75, n: ['alum-n', .5], rm: ['alum-r', .47, 1.6], tile: 2.3, turn: 1, dust: .03, smudge: 1.3 },   // drawn copper pipe with its color in the tint: fine lines along it, a long uneven glare
+  tube: { c: '#eceef0', r: .35, m: .93, n: ['alum-n', .25], rm: ['alum-r', .47, .7], tile: 4, turn: 1, dust: .1, smudge: .3 },   // drawn aluminum tube
+  copper: { c: '#eab597', r: .30, m: 1, n: ['alum-n', .1], tile: 6, dust: .15, smudge: .5 },
+  copperold: { c: '#b98263', r: .45, m: .95, dust: .2, smudge: .6 },
+  brass: { c: '#e2cb8e', r: .36, m: 1, dust: .15, smudge: .4 },
+  braze: { c: '#a39c90', r: .55, m: .8, n: ['mastic-n', .5], tile: 2, dust: .1, smudge: .5 },
+  fin: { c: '#c6cacd', r: .5, m: .55, dust: 0, smudge: 0, fins: 14 },
+  pcb: { c: '#2c6a49', r: .42, m: 0, dust: .3, smudge: .1 },
+  label: { c: '#ffffff', r: .36, m: 0, n: ['wrinkle-n', .1], tile: 3, dust: .3, smudge: .3 },
+  foil: { c: '#dcdfe1', r: .34, m: .9, n: ['foil-n', .38], tile: 26, dust: .3, smudge: .3 },
+  foiltape: { c: '#e2e5e7', r: .25, m: 1, n: ['foilsoft-n', .3], tile: 13, dust: .2, smudge: .3 },
+  fiber: { c: '#cdbb86', r: .95, m: 0, map: ['fiberboard-c', GRAY, .9], n: ['fiberboard-n', 1.2], tile: 7, dust: .2, smudge: 0 },
+  fluff: { c: '#e6e1d7', r: 1, m: 0, map: ['fiberboard-c', GRAY, .7], n: ['fiberboard-n', 1.6], tile: 6, dust: .1, smudge: 0 },
+  liner: { c: '#3c3d42', r: .9, m: 0, n: ['web-n', .22, 1.6], dust: .1, smudge: 0 },
+  wood: { c: '#d9bd92', r: .72, m: 0, map: ['lumber-c', LUMBER, 1], n: ['lumber-n', .6], rm: ['lumber-r', .68, .5], tile: 19.7, turn: 1, dust: .3, smudge: .1 },
+  osb: { c: '#c6a779', r: .74, m: 0, map: ['osb-c', OSB, 1], n: ['osb-n', .7], rm: ['osb-r', .58, .4], tile: 66, dust: .35, smudge: .1 },
+  plywood: { c: '#cfb085', r: .74, m: 0, map: ['plysheet-c', PLY, 1, [96, 48]], n: ['woodfiber-n', .55, 9], dust: .35, smudge: .1 },   // one whole 4 x 8 ft sheet: u along its 96 inches
+  drywall: { c: '#d8d5cd', r: .8, m: 0, n: ['drywall-n', .6], tile: 36, dust: .3, smudge: 0 },
+  mastic: { c: '#9b9d9e', r: .62, m: 0, n: ['mastic-n', 1.2], rm: ['mastic-r', .51, .6], tile: 9, dust: .2, smudge: .2 },
+  vinyl: { c: '#ffffff', r: .28, m: 0, dust: .1, smudge: .15, clear: .74 },      // the half clear sleeve of a push-on terminal, its color in the tint
+  cloth: { c: '#ffffff', r: .85, m: 0, n: ['web-n', .6, .4], dust: .2, smudge: 0 },      // woven sleeve
+  enamel: { c: '#ffffff', r: .24, m: 0, dust: .15, smudge: .1 },      // plain and glossy: vinyl sleeves, varnished windings
+  porcelain: { c: '#ece8de', r: .35, m: 0, dust: .15, smudge: .1 },
+  glow: { c: '#b9b4ab', r: .8, m: 0, dust: 0, smudge: .2 },
+  gasket: { c: '#55565a', r: .95, m: 0, n: ['fiberboard-n', .5], tile: 5, dust: .2, smudge: 0 },
+  lens: { c: '#d9dedf', r: .14, m: 0, dust: .1, smudge: .5, clear: .26 },      // clear plastic: one looks through it, its gleam stays whole
+  glass: { c: '#9fb3b8', r: .08, m: 0, dust: .2, smudge: .3 },
+  facing: { c: '#e6e8ea', r: .15, m: .97, n: ['facing-n', .26, [7.464, 8]], dust: .05, smudge: .4, wave: .19, fade: 260, quilt: 34 / 7.464 },        // duct board's foil, glass threads under it
+  facetape: { c: '#e6e8ea', r: .13, m: 1, n: ['tape-n', .45, [12, 3]], dust: .2, smudge: .3, wave: .10 },       // foil tape rubbed down; v across it
+  // duct board's cut edge; u along the wall
+  boardwool: { c: '#f0df90', glow: .5, r: .95, m: 0, map: ['boardwool-c', [214, 199, 121], 1.5, [6, 2.5]], n: ['boardwool-n', .42, [6, 2.5]], dust: .06, smudge: 0 },
+  boardmat: { c: '#4a443d', r: .95, m: 0, n: ['boardwool-n', .3, [6, 2.5]], dust: .3, smudge: 0 },           // the dark skin inside
+  jacket: { c: '#d8dadb', r: .20, m: 1, n: ['jacket-n', .4, 17.279], dust: .7, smudge: .3 },             // flex duct's film; twice round 11 inches
+  ductwool: { c: '#ffcdbd', glow: 1, r: 1, m: 0, map: ['ductwool-c', [169, 169, 169], .16, [10, 2.5]], n: ['ductwool-n', .11, [10, 2.5]], dust: 0, smudge: 0 },   // the pink wool in a flex duct, cut; u round the ring
+  flexliner: { c: '#1a1b1d', r: .2, m: 0, n: ['jacket-n', .2, 11.519], dust: .1, smudge: .3 },                                            // its inner film
+  paste: { c: '#bcbdbb', r: .66, m: 0, n: ['paste-n', .16, [30, 4]], dust: .3, smudge: .1 },            // brushed duct mastic; u along the stroke
+  web: { c: '#2b2a25', r: .72, m: 0, n: ['web-n', .8, 1.75], dust: .5, smudge: .1 },                         // woven strap; u along it
+  block: { c: '#ffffff', r: .7, m: 0, dust: 0, smudge: 0 },
+};
+
+const flat = (r, g, b, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+
+export class Surfaces {
+  constructor(renderer) {
+    this.renderer = renderer;
+    this.kept = {};                                   // pictures by name
+    this.white = flat(255, 255, 255, true); this.gray = flat(255, 255, 255); this.level = flat(128, 128, 255);
+    this.job = new THREE.Color('#a9adae');            // the cabinet color of the job
+    this.peek = '';                                   // building only: a line of shader that shows one number instead of the picture
+    /* numbers every surface shares */
+    this.all = {
+      uDirt: { value: this.level },                   // r large uneven shine, g fine dust, b scratches and specks
+      uSky: { value: null }, uSkyDim: { value: .72 }, uPool: { value: new THREE.Vector4(0, 0, 0, 1) }, uBeam: { value: new THREE.Vector2(1, 1) }, uWay: { value: new THREE.Vector3(0, 1, 0) },   // where the lamp hangs and how far off; its beam: see BEAM in js/light.js; the way to it
+      uWhite: { value: new THREE.Vector3(.98, 1, 1.035) },          // evens out the warm attic, as a camera does, so that light gray stays gray
+        // the surroundings, for the soft light, also where a probe does the reflections
+      uDust: { value: new THREE.Color('#a79c8c') }, uDusty: { value: 1 },
+      uBack: { value: new THREE.Color() },            // the page behind, as shown on the screen
+      uEdge: { value: new THREE.Vector4(0, 0, 1e6, 1e6) },   // where the piece of floor fades out: middle x, z and half width, half depth
+      uTouchColor: { value: new THREE.Color('#9fd0ff') },
+      uLamp: { value: new THREE.Vector4(1, 1, 1, .1) }, uLampAxes: { value: new THREE.Matrix3() }, uTurn: { value: 0 },   // the lamp's shadow picture: see lampShadow
+      uPan: { value: new THREE.Vector4(0, 0, 0, 0) }, uOver: { value: new THREE.Vector4(0, 0, 0, 0) },      // the drain pan's walls (x, x, z, z), and the box over it (x, x, its underside, its front)
+      uFew: { value: 0 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth
+    };
+  }
+
+  /** Loads every picture the list names, and the dirt picture. */
+  async load() {
+    const L = new THREE.TextureLoader(), want = new Map();
+    for (const s of Object.values(SURFACES)) for (const k of ['map', 'n', 'rm']) if (s[k]) want.set(s[k][0], k === 'map');
+    want.set('dirt', false);
+    await Promise.all([...want].map(async ([name, srgb]) => {
+      const t = await L.loadAsync(HERE + name + '.webp');
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      this.kept[name] = t;
+    }));
+    this.all.uDirt.value = this.kept.dirt;
+  }
+
+  /** The two materials of one surface on one thing: solid and faded. picture: a label's own picture. */
+  pair(name, thing, picture = null) {
+    const s = SURFACES[name]; if (!s) throw new Error('no surface called ' + name);
+    const tex = (k, spare) => {
+      if (!s[k]) return spare; const own = s[k][k === 'n' ? 2 : 3] ?? s.tile ?? 1, [w, h] = Array.isArray(own) ? own : [own, own], key = s[k][0] + w + 'x' + h + (s.turn ? 't' : '');
+      if (!this.kept[key]) { const t = this.kept[s[k][0]].clone(); t.repeat.set(1 / w, 1 / h); if (s.turn) t.rotation = Math.PI / 2; t.needsUpdate = true; this.kept[key] = t; }
+      return this.kept[key];
+    };
+    const lin = c => { const q = new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); return [q.r, q.g, q.b]; }, b = s.n ? s.n[1] : 0;
+    const tone = picture ? [1, 1, 1, 1] : s.map ? [...lin(s.map[1]), s.map[2]] : [1, 1, 1, 0], rough = [...s.rm ? [s.rm[1], s.rm[2]] : [1, 0], s.wave || 0, s.fade || 1e6];
+    const make = faded => {
+      const m = new THREE.MeshStandardMaterial({
+        color: s.c === 'job' ? this.job : new THREE.Color(s.c), roughness: s.r, metalness: s.m, map: picture || tex('map', this.white), normalMap: tex('n', this.level),
+        roughnessMap: tex('rm', this.gray), normalScale: new THREE.Vector2(b, b), transparent: faded, name: name + (faded ? ' faded' : ''),
+      });
+      const own = { uSurface: { value: new THREE.Vector4(s.dust ?? .3, s.smudge ?? .2, s.fins || s.quilt || 0, s.low ? -1 : s.glow || 0) }, uTone: { value: new THREE.Vector4(...tone) }, uRough: { value: new THREE.Vector4(...rough) } }, fades = faded && name === 'label';
+      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.all, thing.u, own); patch(sh, faded, !!s.fins, !!s.clear); if (fades) { sh.uniforms.uPaint = { value: this.job }; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uPaint;\nvoid main() {').replace('#include <color_fragment>', FADES); } if (this.peek) sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, this.peek + '}'); };
+      m.customProgramCacheKey = () => (faded ? 'f' : 's') + (s.fins ? 'n' : '') + (fades ? 'l' : '') + (s.clear ? 'c' : '');
+      return m;
+    };
+    return { solid: make(false), faded: make(true), clear: s.clear || 1 };
+  }
+}
+
+/** The numbers of one thing the shader needs. */
+export const thingNumbers = () => ({
+  uState: { value: new THREE.Vector4(1, 0, 0, 0) },   // how much of: doors on, doors off, see-through; w = 1 for a part inside
+  uMark: { value: new THREE.Vector4(0, 0, 0, 0) },    // color and strength of its mark
+  uTouch: { value: 0 }, uLit: { value: 0 }, uFade: { value: 0 },
+});
+
+const VERT = `
+invariant gl_Position;      // see depthOnly in light.js
+attribute vec4 aTint;   // color laid over the surface and, in w, how much of the sky reaches this point (from Blender); both as square roots
+attribute vec4 aSoft;   // the same from the page, for everything together: doors on, doors off, see-through
+varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;`;
+
+const FRAG = `
+varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;
+uniform vec4 uPool; uniform vec2 uBeam; uniform vec3 uWay, uWhite; uniform vec4 uSurface, uState, uMark, uEdge, uTone; uniform vec4 uRough; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
+uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn, uFew; uniform vec4 uPan, uOver;
+float skyHere = 1., skyBaked = 1., cloud = .5, lampHere = 0.;
+#define FOIL (uRough.z > .05)      // duct board's facing and the tape on it: nothing else waves that much
+float quilted = 0., afar = 0.; vec2 glint = vec2(1.); vec3 pillow = vec3(0.);      // its pillows: how far they show, how far off they are (0 = close up), how wide and how strong this one glints, which way it looks`;
+
+/* The lamp is not a point: its shadows are sharp where things touch and go soft with distance. First look how far off the things in the way are,
+   then blend over a width that fits. The surface's own slope is taken along, so that nothing shades itself. */
+const LAMP = `
+float within(float a, float b, float x, float w) { return smoothstep(-w, w, x - a) * smoothstep(-w, w, b - x); }
+vec3 lowMirror(vec3 P, vec3 R, vec3 c, float r) {      // the floor of a drain pan mirrors the lit front of the box over it, that box's shaded underside, and its own walls: the lamp comes from the left front
+  float k = .06 + r * .5;
+  if (R.z < -.01 && P.z > uOver.w) { float t = (uOver.w - P.z) / R.z, w = .1 + t * k; vec3 H = P + R * t; c = mix(c, vec3(.52, .51, .49), within(uOver.x, uOver.y, H.x, w) * smoothstep(-w, w, H.y - uOver.z) * smoothstep(-w, w, uOver.z + 17.5 - H.y)); }
+  if (R.y > .01) { float t = (uOver.z - P.y) / R.y, w = .1 + t * k; vec3 H = P + R * t; c = mix(c, vec3(.075, .073, .071), within(uOver.x, uOver.y, H.x, w) * within(0., uOver.w, H.z, w)); }
+  float tx = max(0., (R.x < 0. ? uPan.x - P.x : uPan.y - P.x) / (R.x < 0. ? min(R.x, -.001) : max(R.x, .001))), tz = max(0., (R.z < 0. ? uPan.z - P.z : uPan.w - P.z) / (R.z < 0. ? min(R.z, -.001) : max(R.z, .001)));
+  vec3 X = mix(vec3(.42, .43, .44), vec3(.10, .103, .108), step(R.x, 0.)), Z = mix(vec3(.10, .103, .108), vec3(.24, .245, .25), step(R.z, 0.));
+  float t = min(tx, tz), w = .06 + t * k * .8; return mix(c, mix(X, Z, smoothstep(-w, w, tx - tz)), smoothstep(-w, w, 2. - P.y - R.y * t));
+}
+float lowLight(float y) {      // in the shade most light comes back from the lit floor: more of it low down, and near the lamp's spot
+  vec2 off = vAt.xz - uPool.xz + uPool.w * uWay.xz; return mix(1.4, .5, smoothstep(2., 30., y)) * mix(uBeam.y, 1.12, exp(-dot(off, off) / 3600.)) * (.94 + .12 * cloud);
+}
+vec3 onFoil(vec3 c) {      // foil that mirrors something pale would look like white paint: the brighter, the more it is held back, from far off more so, and what lies on top a little more
+  c *= mix(1., .66, afar); c /= 1. + mix(1.5, .6, afar) * max(0., dot(c, vec3(.2126, .7152, .0722)) - .25); c *= 1. - .3 * smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y);
+  return uSurface.z > 0. ? c * mix(.8, 1., quilted) : c;
+}
+float glitter(vec3 eye) {      // every pillow shows each of the two lamps as one small dot, where it happens to lean the right way
+  vec3 lamp = normalize((viewMatrix * vec4(uPool.xyz - vAt, 0.)).xyz), brow = normalize(vViewPosition + vec3(-3., 7., 0.));
+  vec2 miss = 1. - vec2(dot(pillow, normalize(lamp + eye)), dot(pillow, normalize(brow + eye)));
+  return quilted * glint.y * .002 / glint.x * dot(exp(-miss / glint.x), vec2(lampHere, .7));
+}
+float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w * uPool.w / dot(d, d) * mix(uBeam.x, 1., smoothstep(.74, .99, -dot(normalize(d), uWay))); }      // it hangs near: what is closer to it is brighter, and it shines in a beam
+float lampShadow(sampler2D map, vec4 c) {
+  vec3 p = c.xyz / c.w; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;
+  vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22);
+  vec2 slope = clamp(n.xy / n.z, -4., 4.); float bias = .012 + .008 * length(slope);          // inches
+  float turn = (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn) * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0.;
+  float A = uFew > .5 ? 7. : 12., B = uFew > .5 ? 9. : 20.;
+  for (int j = 0; j < 12; j++) { float i = float(j); if (i >= A) break;      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
+    float r = sqrt((i + .5) / A) * wide, a = i * 2.3999632 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
+    float gap = (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias;
+    if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
+  }
+  float least = max(.045, 1.7 / (uLamp.x * float(textureSize(map, 0).x))), g = 0.;      // never sharper than about two dots of the shadow picture, or they show as steps
+  if (hit < .5) {
+    for (int j = 0; j < 5; j++) { float i = float(j); vec2 o = i < .5 ? vec2(0.) : vec2(cos(i * 1.5707963 + turn), sin(i * 1.5707963 + turn)) * least; g = max(g, (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias); }
+    if (g <= 0.) return 1.; way = g; hit = 1.;
+  }
+  float w = clamp(way / hit * uLamp.w, least, wide), s = 0.;
+  for (int j = 0; j < 20; j++) { float i = float(j); if (i >= B) break;
+    float r = sqrt((i + .5) / B) * w, a = i * 2.3999632 + turn + 1.7; vec2 o = vec2(cos(a), sin(a)) * r;
+    s += step((p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias, 0.);
+  }
+  return s / B;
+}`;
+
+function patch(sh, faded, fins, clear) {
+  const put = (part, at, text, after = true) => {
+    const k = `#include <${at}>`; if (!sh[part].includes(k)) throw new Error('shader has no ' + at);
+    sh[part] = sh[part].replace(k, after ? k + '\n' + text : text + '\n' + k);
+  };
+  put('vertexShader', 'common', VERT);
+  put('vertexShader', 'begin_vertex', 'vTint = aTint; vSoft = aSoft.rgb;');
+  put('vertexShader', 'project_vertex', `vec4 at_ = vec4(transformed, 1.);
+#ifdef USE_INSTANCING
+  at_ = instanceMatrix * at_;
+#endif
+  vAt = (modelMatrix * at_).xyz;`);
+  put('fragmentShader', 'common', FRAG);
+  put('fragmentShader', 'shadowmap_pars_fragment', LAMP);
+  // the lamp's gleam: as wide as the lamp is, not a dot
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'float rough_ = material.roughness; material.roughness = min(1., sqrt(rough_ * rough_ + .05));\n'
+    + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );
+#if UNROLLED_LOOP_INDEX == 0
+  directLight.direction = normalize((viewMatrix * vec4(uPool.xyz - vAt, 0.)).xyz);      // the lamp's light comes from where it hangs
+#endif
+#if UNROLLED_LOOP_INDEX == 1
+  directLight.direction = normalize(vViewPosition + vec3(-3., 7., 0.));      // the lamp on the viewer's forehead: a hand above the eye, so it draws a hot spot and falls off to the sides
+  directLight.color *= mix(.3, 1., smoothstep(.90, .995, normalize(vViewPosition).z));
+#endif`)
+    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, '( lampHere = lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) )') + '\nmaterial.roughness = rough_;\n{ float hot_ = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular *= 1. / (1. + hot_ / 2.);      // as film does: the brightest gleam still keeps its drawing\n  if (uSurface.w < 0.) reflectedLight.directSpecular *= .5 * max(.2, 1. + uTone.w * (texture2D(map, vMapUv).g / uTone.g - 1.));      // new zinc glows softly, and its crystals stay visible in it\n  if (FOIL) reflectedLight.directSpecular *= mix(.8, uSurface.z > 0. ? mix(.4, .35, afar) : .35, smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y));\n  if (quilted > 0.) reflectedLight.directSpecular += glitter(geometryViewDir); }');
+  // the picture's pattern round the surface's own color and roughness
+  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (texture2D(map, vMapUv).rgb / uTone.rgb - 1.));')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/normalScale/g, '( normalScale * mix(1., .25, smoothstep(.75, 1.5, length(vViewPosition) / uRough.w)) * (metalness > .5 ? 1. : 1. - .65 * smoothstep(3., 10., length(fwidth(vNormal)) / max(1e-4, length(fwidth(vAt))))) )'));      // on a tight bend the paint's grain would fray the edge
+  put('fragmentShader', 'lights_fragment_maps', 'if (FOIL) radiance = onFoil(radiance);\nif (uSurface.w < 0. && vAt.y < 1. && vAt.x > uPan.x - .2 && vAt.x < uPan.y + .2 && vAt.z > uPan.z - .2 && vAt.z < uPan.w + .2) { vec3 up_ = transformNormalByInverseViewMatrix(normal, viewMatrix); if (up_.y > .8) radiance = mix(radiance, lowMirror(vAt, reflect(normalize(vAt - cameraPosition), normalize(mix(transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix), up_, .3))), radiance, material.roughness), min(1., uPan.y)); }');
+  // color: the tint
+  put('fragmentShader', 'color_fragment', 'diffuseColor.rgb *= vTint.rgb * vTint.rgb;');
+  // dust on what looks up, and uneven shine; and how much of the sky gets here
+  put('fragmentShader', 'emissivemap_fragment', `
+{
+  skyBaked = vTint.a * vTint.a;
+  float soft = mix(dot(vSoft, uState.xyz) / max(1e-4, uState.x + uState.y + uState.z), 1., .7 * uLit);      // what is picked stands alone: no shade is left of what faded away
+  // inside a cabinet: Blender's number is for doors off; with the doors on almost nothing gets in; seen through, it is lighter all over
+  float baked = mix(skyBaked, pow(max(skyBaked, 1e-3), .55), uState.z);
+  if (uState.w > .5) { baked *= mix(.16, 1., min(1., uState.y + uState.z)); soft = 1.; }
+  skyHere = min(baked, soft);
+  vec3 wn = transformNormalByInverseViewMatrix(normal, viewMatrix);
+  vec3 q = vAt * .031;
+  vec3 k3 = pow(abs(wn), vec3(5.)); k3 /= k3.x + k3.y + k3.z;
+  vec3 big = texture2D(uDirt, q.xz).rgb * k3.y + texture2D(uDirt, q.zy).rgb * k3.x + texture2D(uDirt, q.xy).rgb * k3.z;
+  vec3 fine = texture2D(uDirt, vAt.xz * .19 + .37).rgb;
+  float up = smoothstep(.45, .97, wn.y); cloud = big.r;
+  if (uRough.z > 0.) {      // thin foil never lies flat: slow waves, so that one face runs from bright to dark
+    vec3 a = vAt * .11, slow = sin(vec3(a.x * 2.1 + a.y * 2.7 + a.z, a.z * 2.3 - a.y * 2.2 + a.x * 1.3, a.x * 2.9 - a.z * 1.7 + a.y) + 1.6 * sin(a.yzx * 1.3 + 1.1)), wave = slow * .5 + .22 * sin(slow.zxy * 2.6 + a.zxy * 3.7);
+    if (FOIL) wave += (uSurface.z > 0. ? .05 : .09) * sin(vAt.yzx * .83 + 2.3 * slow.zxy + 1.7 * sin(vAt.zxy * .47));
+    normal = normalize(normal + uRough.z * (viewMatrix * vec4(wave - wn * dot(wave, wn), 0.)).xyz);
+  }
+#ifdef USE_NORMALMAP
+  if (FOIL && uSurface.z > 0.) {
+    // which pillow this is, by the three sets of threads round it (as in the picture facing-n: rings, and two that lean, 1/2 inch apart), and where on it
+    vec2 inch = vNormalMapUv * vec2(7.464, 8.); vec3 cell = vec3(inch.x * uSurface.z, (inch.y + inch.x * .268) * 2., (inch.y - inch.x * .268) * 2.), no = floor(cell), on = cell - no - .5;
+    vec4 own4 = fract(sin(vec4(dot(no, vec3(12.99, 78.23, 37.72)), dot(no, vec3(39.35, 11.14, 83.16)), dot(no, vec3(73.16, 52.24, 9.15)), dot(no, vec3(26.65, 61.53, 47.91)))) * 43758.55);
+    vec2 bulge = vec2(on.x + .5 * (own4.y - .5), on.y + on.z + .5 * (own4.z - .5)) * .35 * (.6 + .8 * own4.x), tip = (own4.xy + own4.zw - 1.) * .21; mat2x3 along = mat2x3(tbn[0], tbn[1]);
+    float dot1 = max(fwidth(cell.x), .5 * fwidth(cell.y));      // one point of the screen, in pillows. From far off each leans less and the foil is duller, or its light and dark patches would break up into hard flecks; and they go before they would flicker
+    quilted = 1. - smoothstep(.35, .8, dot1); afar = smoothstep(.06, .25, dot1); pillow = normalize(normal + along * (bulge + tip));
+    diffuseColor.rgb *= 1. - .3 * afar * smoothstep(.04, .3, length(texture2D(normalMap, vNormalMapUv).xy * 2. - 1.));      // from far off the threads show as darker lines, close up as fine bright ridges
+    glint = vec2(mix(.0002, .0005, afar) + .012 * dot1 * dot1, mix(.3, 2.4, afar) * pow(own4.w, 8.));      // few glint, and those strongly; close up as fine points
+    vec3 toEye = normalize(vViewPosition); float flat1 = 1. - abs(dot(normal, toEye)); flat1 *= flat1;      // seen flat, one sees mostly the slopes that face the eye
+    normal = normalize(normal + mix(.08, .3, afar) * flat1 * toEye + quilted * (1. + mix(-.75, 2. - 1.2 * smoothstep(.75, .95, wn.y), afar) * flat1) * (along * (mix(.07, .18, afar) * bulge + mix(.03, .06, afar) * tip)));
+    roughnessFactor += .09 * afar + .05 * (1. - quilted);
+  }
+#endif
+  vec3 q2 = vAt * .071 + .13, near = texture2D(uDirt, q2.xz).rgb * k3.y + texture2D(uDirt, q2.zy).rgb * k3.x + texture2D(uDirt, q2.xy).rgb * k3.z;
+  float d = uDusty * uSurface.x * up * (.62 + .16 * big.r + .26 * near.r) * mix(.45 + .95 * fine.g, .92, .7 * step(.95, metalnessFactor));      // on bright metal a haze more than grains
+  d += uDusty * uSurface.x * .16 * big.r * (1. - skyBaked);          // a little of it in the corners
+  float own = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), pale = smoothstep(.015, .22, own); d = clamp(d * mix(.42, 1., pale), 0., .85);
+  roughnessFactor = clamp(roughnessFactor * (1. + uSurface.y * (mix(big.r, near.r, .5) - .5) * .9 + uSurface.y * (big.b - .5) * .12), .04, 1.);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(uDust, vec3(.2126, .7152, .0722))), uDust, mix(.35, 1., pale)), d);
+  roughnessFactor = mix(roughnessFactor, .96, min(1., d * mix(1.35, .45, metalnessFactor))); metalnessFactor *= 1. - min(1., d);      // between the grains a dusty metal still mirrors
+}`);
+  if (fins) put('fragmentShader', 'emissivemap_fragment', FINS);
+  // the soft light of the surroundings comes from the sky picture, reflections from the probe nearest by; both held back where the sky cannot get
+  sh.fragmentShader = sh.fragmentShader.replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
+    'vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );',
+    `vec3 bent = normalize(mix(worldNormal, vec3(0., .18, 1.), uState.w * .75 * (1. - skyBaked)));   // inside, light comes in through the door opening
+    vec4 envMapColor = textureLod( uSky, envMapRotation * bent, ENVMAP_MAX_LOD ) * uSkyDim;`));
+  sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `
+{
+  float o = mix(mix(.035, .16, uState.w * min(1., uState.y + uState.z)), 1., skyHere), nv = saturate(dot(geometryNormal, geometryViewDir));
+  reflectedLight.indirectDiffuse *= o;
+  reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * (1. - metalnessFactor) * vec3(1., .96, .9) * mix(.25, .42, smoothstep(.55, .95, material.roughness))
+    * (.78 + .44 * smoothstep(-1., 1., transformNormalByInverseViewMatrix(normal, viewMatrix).y)) * lowLight(vAt.y) * o);      // a white thing in the shade is gray, not brown
+  reflectedLight.indirectDiffuse *= 1. + max(0., uSurface.w);
+  float so = saturate(pow(nv + o, exp2(-16. * material.roughness - 1.)) - 1. + o);
+  reflectedLight.indirectSpecular *= mix(so, 1., uState.w * .35 * min(1., uState.y + uState.z));
+}`);
+  // marks, touch and the picked part's own light, before the picture is toned
+  put('fragmentShader', 'opaque_fragment', `
+{
+  float rim = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 2.2);
+  outgoingLight *= uWhite * (1. + .28 * uLit);
+  float lum = dot(outgoingLight, vec3(.2126, .7152, .0722));
+  outgoingLight = mix(outgoingLight, uMark.rgb * (.37 + .9 * lum), min(1., uMark.w * (.7 + .2 * rim)));      // a flat film, not a shine: amber on a shiny part would pass for brass
+  outgoingLight += uTouchColor * uTouch * (.05 + .3 * rim);
+  ${faded ? `diffuseColor.a = clamp(diffuseColor.a * (1. + ${clear ? '.8' : '2.6'} * rim), 0., 1.);` : ''}
+  ${clear ? 'vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular; float most = min(1., max(shine.r, max(shine.g, shine.b)) * uWhite.g); outgoingLight = (outgoingLight * diffuseColor.a + shine * uWhite * (1. - diffuseColor.a)) / max(1e-3, max(diffuseColor.a, most)); diffuseColor.a = max(diffuseColor.a, most);' : ''}
+}`, false);
+  // the piece of floor fades into the page
+  put('fragmentShader', 'dithering_fragment', `
+{
+  vec2 e = abs(vAt.xz - uEdge.xy) / uEdge.zw; float f = smoothstep(.74, 1., pow(pow(e.x, 4.) + pow(e.y, 4.), .25));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, uBack, f);
+}`);
+}
+
+/* A label that fades takes the paint's color first: strong print would stay as a dark plate on a door that is nearly gone. */
+const FADES = 'diffuseColor.rgb = mix(diffuseColor.rgb, uPaint, smoothstep(0., .8, uFade));\n#include <color_fragment>';
+
+/* Coil fins, 14 to the inch and more, drawn as lines instead of shapes. Up close one looks between them: the far side of each gap shows, dark
+   deeper down. From far away the lines blend into their own average, so nothing shimmers. u runs across the fins. */
+const FINS = `
+{
+  float u = vMapUv.x * uSurface.z, w = fwidth(u);
+  vec3 V = normalize(vViewPosition), dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); vec2 a = dFdx(vMapUv), b = dFdy(vMapUv);
+  vec3 across = normalize(dx * b.y - dy * a.y) * sign(a.x * b.y - a.y * b.x); float vx = dot(V, across), vz = max(.05, dot(V, normal));
+  float slope = vz / max(.02, abs(vx));                         // how deep one sees for each step across
+  float s = fract(u), gap = vx > 0. ? 1. - s : s;               // way to the fin that is hit, in fins
+  float seen = exp(-gap * slope * .55), all = (1. - exp(-slope * .55)) / (slope * .55);
+  float line = .035, each = .7 + .6 * fract(sin(floor(u + .5) * 12.9898) * 43758.5453);                                 // half a fin's edge with its burr, in fins; no two stand alike
+  float edge = 3.2 * clamp((line + .5 * w - min(s, 1. - s)) / max(w, 1e-3), 0., min(1., 2. * line / max(w, 1e-3)));      // a thin bright line, as much of it as falls into this point of the screen
+  float shade = min(1.7, mix(seen * .8 + edge * each, all * .72 + 4.6 * line, smoothstep(.3, .9, w))), dim = min(1., shade);
+  diffuseColor.rgb *= .05 + .95 * shade; skyHere *= .2 + .8 * dim;
+  metalnessFactor *= .4 + .6 * dim;
+}`;
