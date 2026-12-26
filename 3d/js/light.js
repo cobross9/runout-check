@@ -89,16 +89,16 @@ export class Look {
     for (const t of world.things) {
       t.u ||= thingNumbers(); t.u.uState.value.w = 0; t.inner ||= { ...t.u, uState: { value: new THREE.Vector4(1, 0, 0, 1) } }; t.coreU ||= { ...t.inner, uFade: { value: 0 } };
       t.shade ||= { value: 1 }; t.mats ||= {};
-      t.casts ||= shadowMaterial(t.shade);
+      t.casts ||= shadowMaterial(t.shade); if (t.wool) { t.wool.u = t.u; t.wool.wear(this); }
       for (const m of t.meshes) {
         const d = m.userData, inside = !d.outside && (t.kind === 'in' || !!d.inside), core = d.core && t.kind === 'cabinet', key = d.surface + (core ? '|core' : inside ? '|in' : '') + (d.picture ? '|' + d.picture.uuid : '');
         d.pair = t.mats[key] ||= this.surfaces.pair(d.surface, { u: core ? t.coreU : inside ? t.inner : t.u }, d.picture || null);
-        m.material = d.pair.solid; m.castShadow = !d.flat && d.pair.clear === 1; m.receiveShadow = !d.flat; if (d.pair.clear < 1) world.clear = true; m.customDepthMaterial = t.casts; fill(m);
+        m.material = d.cover ? this.depthOnly : d.pair.solid; m.castShadow = !d.flat && !d.cover && d.pair.clear === 1; m.receiveShadow = !d.flat; if (d.pair.clear < 1) world.clear = true; m.customDepthMaterial = t.casts; fill(m);
       }
     }
     this.surfaces.all.uEdge.value.set(...(world.edge || [0, 0, 1e6, 1e6]));
     ['uPan', 'uOver'].forEach((k, i) => this.surfaces.all[k].value.set(...(world.low ? world.low[i] : [0, 0, 0, 0])));
-    this.softly(); this.probes(); this.frameShadow(); this.shadowKey = '';
+    this.softly(); this.probes(); this.frameShadow(); this.shadowKey = ''; this.above();
   }
 
   /**
@@ -119,7 +119,7 @@ export class Look {
         uniforms: { sky: { value: null }, color: { value: t.id === 'floor' ? gray(s.color) : s.color }, dim: { value: 1 - .35 * s.metalness }, sun: { value: new THREE.Vector3() }, way: { value: LAMP } }, vertexShader: PLAIN_V, fragmentShader: PLAIN_F });
       m.material.uniforms.sky.value = this.envMap.texture; m.material.uniforms.sun.value.set(c.r * k, c.g * k, c.b * k); m.visible = !THIN.includes(m.userData.surface) && m.userData.pair.clear === 1;
     }
-    for (const t of W.things) if (t.kind === 'door') t.group.visible = false;
+    for (const t of W.things) { if (t.kind === 'door') t.group.visible = false; if (t.wool) t.wool.group.visible = false; }
     this.room.add(W.group);
     for (const t of parts) {
       t.group.visible = false; t.box.getCenter(at); const p = pm.fromScene(this.room, .03, .3, 1000, { size: 256, position: at }); t.group.visible = true; this.probed.push(p);
@@ -131,9 +131,12 @@ export class Look {
       const c = mid(new THREE.Box3().setFromObject(m)), next = near.reduce((x, y) => mid(x.box).distanceTo(c) <= mid(y.box).distanceTo(c) ? x : y); done.add(q);
       for (const x of [q.solid, q.faded]) { x.envMap = this.probed[parts.indexOf(next)].texture; x.envMapIntensity = SKY * 2.3; x.needsUpdate = true; }
     }
-    this.scene.add(W.group); for (const t of W.things) t.group.visible = true; for (const [m, x, l] of kept) { m.material = x; m.layers.mask = l; m.visible = true; }
+    this.scene.add(W.group); for (const t of W.things) t.group.visible = true; for (const [m, x, l] of kept) { m.material = x; m.layers.mask = l; m.visible = !m.userData.cover; }
     pm.dispose();
   }
+
+  /** The bed of wool gets the soft shadows that were worked out for the rough mesh over it. */
+  above() { for (const t of this.world.things) t.wool?.shade(this.renderer); }
 
   /** The lamp's shadow picture covers exactly what is there. */
   frameShadow() {
@@ -246,9 +249,9 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       const w = W.see.x; for (const s of [t.u.uState.value, t.inner.uState.value]) { s.x = (1 - open) * (1 - w); s.y = open * (1 - w); s.z = w; }
       t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - (t.near ? .15 : .45)) / .5) : 1) * (1 - ease(t.core.x));      // what has faded away behind a picked part throws no shadow on it
       if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
-      const q = 1 - .9 * t.core.x;
+      const q = 1 - .9 * t.core.x; t.wool?.pose(o, t.solid ? 0 : 2);
       for (const mesh of t.meshes) {
-        const p = mesh.userData.pair; if (!p) continue; const v = (mesh.userData.core && t.kind === 'cabinet' ? q : o) * p.clear, solid = v > .998;
+        const p = mesh.userData.pair; if (!p || mesh.userData.cover) continue; const v = (mesh.userData.core && t.kind === 'cabinet' ? q : o) * p.clear, solid = v > .998;
         mesh.material = solid ? p.solid : p.faded; if (!solid) p.faded.opacity = v; mesh.layers.set(solid ? 0 : mesh.userData.cutout ? t.ghost.x ? 8 : 2 : t.kind === 'in' || mesh.userData.core ? t.ghost.x ? 4 : 1 : t.ghost.x ? 6 : w && (t.kind === 'cabinet' || t.kind === 'door') ? 7 : 5); mesh.visible = v >= .004;
       }
     }
@@ -259,14 +262,14 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   lampSees() {
     const r = this.renderer, c = this.camera, S = this.scene, bg = S.background; if (!r.shadowMap.needsUpdate) return;
     S.background = null; r.autoClear = false; r.setRenderTarget(this.speck); c.layers.set(31); r.render(S, c); r.autoClear = true; S.background = bg;      // on layer 31 there is nothing: only the shadow picture is drawn
-    this.sure.make(this.key.shadow.map.depthTexture, this.surfaces.all, (m, to) => this.pass(m, to));
+    this.sure.make(this.key.shadow.map.depthTexture, this.surfaces.all, (m, to) => this.pass(m, to)); for (const t of this.world.things) t.wool?.light(this);
   }
 
   /** One picture on the canvas. fine: for the still picture, with every look into the shadows. */
   draw(fine = false) {
     this.surfaces.all.uFew.value = fine ? 0 : 1;
     const r = this.renderer, c = this.camera, S = this.scene, W = this.world; if (!W) { r.setRenderTarget(null); r.render(S, c); return; }
-    this.lampSees();
+    this.lampSees(); for (const t of W.things) t.wool?.aim(c, this.canvas.height);
     { const e = c.matrixWorld.elements, d = this.brow.position; c.updateMatrixWorld(); for (let k = 0; k < 3; k++) d.setComponent(k, e[8 + k] + .16 * e[4 + k] - .1 * e[k]); const w = THREE.MathUtils.smoothstep(-(e[8] * LAMP.x + e[9] * LAMP.y + e[10] * LAMP.z), -.2, .45); this.brow.intensity = .6 + .9 * w; }      // from just above the eye
     r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     r.setRenderTarget(null); r.autoClear = true; S.background = this.back; c.layers.set(0); r.render(S, c);
@@ -282,7 +285,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       if (n === 4) for (const [q, [o, g]] of lost) q.opacity = 1 - (1 - o) ** (under ? g : 1 - g);
       c.layers.set(n); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null;
       const cut = n !== 5 && n !== 6 ? [] : W.things.flatMap(t => t.solid || t.hidden || t.ghost.x > 0 !== (n === 6) ? [] : t.meshes.filter(m => m.userData.cutout));      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
-      if (cut.length) { for (const m of cut) m.material.colorWrite = false; c.layers.set(n === 5 ? 2 : 8); r.render(S, c); for (const m of cut) m.material.colorWrite = true; c.layers.enable(n); }
+      if (cut.length || n === 5 && W.things.some(t => t.wool && !t.solid && !t.hidden)) { const lay = on => { for (const m of cut) m.material.colorWrite = !on; for (const t of W.things) t.wool?.first(on); }; lay(true); c.layers.set(n === 5 ? 2 : 8); r.render(S, c); lay(false); c.layers.enable(n); }
       r.render(S, c);
       if (under && n === 4) { under = false; const q = r.state.buffers.color; r.clearDepth(); q.setMask(false); q.setLocked(true); c.layers.set(0); if (late) c.layers.enable(2); r.render(S, c); c.layers.set(1); if (late) c.layers.enable(5); S.overrideMaterial = this.depthOnly; r.render(S, c); S.overrideMaterial = null; q.setLocked(false); }      // the depth as it was before it
       }
@@ -357,10 +360,10 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   }
 
   /** After a graphics reset everything that was made on the chip has to be made again. */
-  again() { this.drop(); if (!this.sky) return; this.surroundings(); if (this.world) { if (this.blind) this.softly(); this.probes(); this.shadowKey = ''; this.renderer.shadowMap.needsUpdate = true; this.pose(); } }
+  again() { this.drop(); if (!this.sky) return; this.surroundings(); if (this.world) { if (this.blind) this.softly(); this.probes(); this.above(); this.shadowKey = ''; this.renderer.shadowMap.needsUpdate = true; this.pose(); } }
 
   info() {
-    const i = this.renderer.info; let tris = 0; const seen = new Set(); let bytes = 0; for (const t of this.world?.things || []) for (const m of t.meshes) { tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; if (!seen.has(m.geometry)) { seen.add(m.geometry); for (const a of Object.values(m.geometry.attributes)) bytes += (a.data || a).array.byteLength; if (m.geometry.index) bytes += m.geometry.index.array.byteLength; } }
+    const i = this.renderer.info; let tris = 0; const seen = new Set(); let bytes = 0; for (const t of this.world?.things || []) { if (t.wool) { const w = t.wool.weigh(); tris += w.triangles; bytes += w.bytes; } for (const m of t.meshes) if (!m.userData.cover) { tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; if (!seen.has(m.geometry)) { seen.add(m.geometry); for (const a of Object.values(m.geometry.attributes)) bytes += (a.data || a).array.byteLength; if (m.geometry.index) bytes += m.geometry.index.array.byteLength; } } }
     return { triangles: Math.round(tris), draws: i.render.calls, drawn: i.render.triangles, programs: i.programs.length, textures: i.memory.textures, megabytes: Math.round(bytes / 1e5) / 10 };
   }
 }

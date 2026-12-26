@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Thing } from '../things.js';
 import { SUN, Shape, clamp, deckBox, dice, hills, mix, picture, soft, tone } from './framing.js';
 import { TUFTS } from './tufts.js';
+import { Wool } from './wool.js';
 
 const SIZE = {
   fgSwellAcross: 20, fgSwellHigh: 1.1, fgMottleAcross: 7, fgMottleHigh: .55, edgeRise: 1.4, edgeDip: -2.2, edgeSpill: 3.5,
@@ -60,13 +61,12 @@ const PATCH = Array.from({ length: 16 }, (_, n) => {
 }).flat();
 
 /**
- * Dresses a mesh as wool. Some things of it the shared surfaces do not know, so they are added to this mesh's own two materials when it is first drawn:
+ * Dresses the tufts as wool; the bed itself is made in wool.js. Some things of it the shared surfaces do not know, so they are added to this mesh's own two materials when it is first drawn:
  * - its picture is light, not color: what the lamp and what the attic throw on every fiber was worked out with real fibers, so no bump picture is needed;
  *   how much the ground there leans toward the lamp comes on top of that.
- * - deep (the bed): one looks down between the lumps. For every point of the screen the shader goes along the line of sight until it meets the wool.
  * - what is clear in a tuft's picture is not drawn. Partly covered points of the screen make that soft: a hard outline looks like torn paper.
  */
-function wear(mesh, color, deep, boards, at) {
+function wear(mesh, color) {
   const lamp = THREE.ShaderChunk.lights_physical_pars_fragment
     .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', `bool lamp_ = dot( directLight.direction, normalize( ( viewMatrix * vec4( uPool.xyz - vAt, 0. ) ).xyz ) ) > .9999;      // the other light goes where the eye goes
   float dotNL = ( .62 * dot( nrm_, directLight.direction ) + .19 ) / .81; dotNL = max( 0., dotNL ) * ( lamp_ ? ${n(BRIGHT[0])} : ${n(BRIGHT[1])} ); all_ += dotNL * dot( directLight.color, vec3( .3183 * .2126, .3183 * .7152, .3183 * .0722 ) );
@@ -74,89 +74,14 @@ function wear(mesh, color, deep, boards, at) {
     .replace('reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;', '');
   const up = 'viewMatrix[ 1 ].xyz';
   const sky = THREE.ShaderChunk.lights_fragment_maps.replace('getIBLIrradiance( geometryNormal )', `getIBLIrradiance( normalize( nrm_ + 3. * ${up} ) )`);
-  const look = `
-uniform sampler2D uHigh, uMean, uLaid; uniform float uAway; uniform vec4 uBoards, uMeanAt, uPatch[32]; uniform mat4 projectionMatrix; vec2 ux_, uy_; vec4 ends_; float lod_, much_, f_, d_; vec3 n_; bool one_;
-float in_(vec3 p) { vec4 k = vec4(p.xz - ends_.xy, ends_.zw - p.xz); return min(min(k.x, k.y), min(k.z, k.w)); }      // how far in over the boards
-bool wood_(vec3 p) { return p.y < 0. && in_(p) > 0.; }
-mat2 ta_, tb_; vec2 oa_, ob_;
-vec2 two_(vec2 p) { return (vec2(textureLod(uHigh, ta_ * p + oa_, lod_).r, textureLod(uHigh, tb_ * p + ob_, lod_).r) * 2. - 1.) * ${n(RELIEF)} * much_; }      // both heights there, inches over the middle
-float share_(vec2 h) { return smoothstep(-.34, .34, (f_ - .5) * 2.2 + clamp((h.y - h.x) * .6, -.2, .2)); }
-float lump_(vec2 p) { float r; if (one_) r = (textureLod(uHigh, ta_ * p + oa_, lod_).r * 2. - 1.) * ${n(RELIEF)} * much_; else { vec2 h = two_(p); r = mix(h.x, h.y, share_(h)); } return r; }
-// n_ = which way the wool's middling top looks at p, d_ = how far p lies over that, uv_ = the place in the bed's picture. That one is laid along steep sides and another way in every
-// patch: see farther() and PATCH. Between two patches the higher wool wins, over a strip wide enough that no cliff stands there
-void mean_(vec3 p) {
-  vec2 at = (p.xz - uMeanAt.xy) * uMeanAt.zw; vec4 g = textureLod(uMean, at, 0.), w = textureLod(uLaid, at, 0.); n_ = normalize(vec3(-g.b, 1., -g.a));
-  d_ = (p.y - g.r) * max(n_.y, ${LEAN}); much_ = g.g;
-  uv_ = vec2(p.x + w.g, -p.z - w.b) / ${BED.toFixed(1)}; f_ = fract(w.r); one_ = abs(f_ - .5) > .245; int k = 2 * (int(floor(w.r)) + 8) + (f_ > .745 ? 2 : 0);
-  ta_ = mat2(uPatch[k].xy, uPatch[k].zw); oa_ = uPatch[k + 1].xy; if (!one_) { tb_ = mat2(uPatch[k + 2].xy, uPatch[k + 2].zw); ob_ = uPatch[k + 3].xy; }
-}
-float over_(vec3 p) { mean_(p); return d_ - lump_(uv_); }      // how far p lies over the wool
-void main() {`;
-  const into = `
-  ux_ = dFdx(vMapUv); uy_ = dFdy(vMapUv); lod_ = max(0., .25 * log2(max(1e-12, dot(ux_, ux_) * dot(uy_, uy_))) + log2(400. * ${n(SMOOTH)}));
-  {
-    vec3 V = normalize(cameraPosition - vAt), at_ = vAt, last, close; mean_(at_);
-    ends_ = uBoards + .2 * vec4(step(0., V.xz), -step(0., -V.xz));      // looked at from over the boards the wool goes on under their cut edge, or a line of what lies behind it would show there
-    float down = max(dot(V, n_), .26);
-    float e, h, least = 9., gap = 9., wide = ${BED.toFixed(1)} * sqrt(max(dot(ux_, ux_), dot(uy_, uy_)));      // so many inches one point of the screen covers here
-    bool done = false, past = false; at_ += V * clamp((${n(LIFT)} - d_) / down, 0., 3.); last = close = at_;      // from where the highest lumps begin
-    for (int i = 0; i < 64; i++) {
-      past = wood_(at_); if (past) break;      // down on the boards
-      e = over_(at_); if (e <= 0.) { done = true; break; }
-      if (e < gap) { gap = e; close = at_; }
-      least = min(least, d_); last = at_;
-      at_ -= V * max(max(.03 + .01 * float(i), .6 * wide), (.5 + .015 * float(i)) * e);      // bolder and bolder: a line that only skims the wool must get past it too
-    }
-    if (past) for (int i = 0; i < 5; i++) {      // between the last step and the wood there may still be wool: missed now and then, its outline there would be a saw
-      vec3 m = .5 * (last + at_); if (wood_(m)) { at_ = m; continue; }
-      e = over_(m); if (e <= 0.) { at_ = m; done = true; past = false; break; }
-      last = m; if (e < gap) { gap = e; close = m; }
-    }
-    if (!done) {      // it went over a crest and away, or never came near any. But a thin crest may lie between two steps: so once more in short ones round where it came nearest
-      past = past || d_ > least + .25 || gap > .1; h = max(.05, wide); at_ = close + V * .7;
-      if (gap < .3) for (int i = 0; i < 28; i++) {
-        if (wood_(at_)) break; e = over_(at_); if (e <= 0.) { done = true; past = false; break; }
-        if (e < gap) { gap = e; close = at_; } last = at_; at_ -= V * h;
-      }
-    }
-    if (done) for (int i = 0; i < 5; i++) { vec3 m = .5 * (last + at_); if (over_(m) <= 0.) at_ = m; else last = m; if (distance(last, at_) < .3 * wide) break; }
-    else {
-      if (past) for (int i = 0; i < 4; i++) {
-        vec3 on = close - V * h; float p = over_(close + V * h), m = wood_(on) ? 9. : over_(on);
-        if (p < gap && p < m) { gap = max(0., p); close += V * h; } else if (m < gap) { gap = max(0., m); close -= V * h; } h *= .5;
-      }
-      at_ = close;
-    }
-    mean_(at_); nrm_ = normalize((viewMatrix * vec4(n_, 0.)).xyz); hit_ = at_;
-    vec4 clip = projectionMatrix * viewMatrix * vec4(at_ - V * uAway, 1.); gl_FragDepth = clamp(clip.z / clip.w * .5 + .5, 0., 1.);
-    vec2 ua = ta_ * uv_ + oa_; vec3 c = textureGrad(map, ua, ta_ * ux_, ta_ * uy_).rgb; float high = textureLod(uHigh, ua, 3.6).r;
-    if (!one_) { vec2 ub = tb_ * uv_ + ob_; float w = share_(two_(uv_)); c = mix(c, textureGrad(map, ub, tb_ * ux_, tb_ * uy_).rgb, w); high = mix(high, textureLod(uHigh, ub, 3.6).r, w); } light_ = c.r; attic_ = c.g;
-    // the tops of whole clumps stand in more light than what lies between them
-    float big = 1. + ${n(CLUMPS)} * (high * 2. - 1.); light_ *= big; attic_ *= big;
-    // over the boards the wool ends along its own fibers where it gets thin, and against their side where it is lower than the wood
-    float thin = clamp(1.3 - attic_ / ${n(MIDDLE[1])}, 0., 1.);
-    e = in_(at_) - ${n(RIM)};      // and no single tops of lumps show where the wool as a whole lies hardly higher than the wood
-    if (e > 0.) {
-      float low = 1. - smoothstep(-.02, .22, textureLod(uMean, (at_.xz - uMeanAt.xy) * uMeanAt.zw, 0.).r);
-      cut_ *= smoothstep(0., .05, at_.y - .015 - .15 * thin - .12 * low * smoothstep(0., .3, e));
-    }
-    // over a crest its fibers stand out, too fine to be seen one by one: the picture goes on there and gets thinner. off = how far beside the outline, in inches of the screen
-    float off = gap * clamp(wide / max(1e-5, length(vec2(dFdx(gap), dFdy(gap)))), 1., 5.);
-    if (past) {
-      vec2 on = ua + ta_ * vec2(-V.x, V.z) * off / (max(.15, length(V.xz)) * ${BED.toFixed(1)});
-      float hair = mix(.02, .11, smoothstep(-.03, .16, light_ - textureLod(map, ua, 4.).r)), one = textureGrad(map, on, ta_ * ux_, ta_ * uy_).r - textureLod(map, on, 4.).r;
-      cut_ *= pow(clamp(1. - off / hair, 0., 1.), 1.6) * clamp(.75 + 5. * one, 0., 1.);
-    }
-  }`;
   const changes = [
     ['#include <lights_physical_pars_fragment>', lamp], ['#include <lights_fragment_maps>', sky],
-    ['void main() {', deep ? look : 'void main() {'],
-    ['{ map_ = texture2D(map, vMapUv).rgb / uTone.rgb; diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (map_ - 1.)); }', deep ? into : `
+    ['{ map_ = texture2D(map, vMapUv).rgb / uTone.rgb; diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (map_ - 1.)); }', `
   { vec4 c = texture2D(map, vMapUv, vMapUv.y > 1. ? 1.2 : 0.); nrm_ = normalize(vNormal); light_ = vMapUv.x > 1. ? c.b : c.r; attic_ = c.g; cut_ = c.a; }`],
     ['#include <alphatest_fragment>', 'cut_ = smoothstep(.05, .95, cut_);\n#ifdef ALPHA_TO_COVERAGE\nif (cut_ < .1) discard; diffuseColor.a *= cut_;\n#else\nif (cut_ < .5) discard;\n#endif\n'],      // apart from how far it is faded
     ['uDusty * uSurface.x', '0.'],                                                              // dust sinks into it
     // a tuft beside the bed is not shaded by it: that is only the mesh the bed is drawn on
-    ['skyHere = min(baked, soft);', `skyHere = mix(1., min(baked, ${deep ? 'soft' : 'max(soft, .6)'}), .6);`],
+    ['skyHere = min(baked, soft);', 'skyHere = mix(1., min(baked, max(soft, .6)), .6);'],
     // and white wool evens out the lamp's warm color. sky_ = how much of the attic's light the shared surface gives, one number instead of three:
     // it has a lower limit for each color, and where only one of them is reached, flat patches with sharp outlines would show
     ['vec3 totalDiffuse =', `float sky_ = reflectedLight.indirectDiffuse.g / max(1e-4, diffuseColor.g);
@@ -165,26 +90,21 @@ void main() {`;
   { float k = 1. / (1. + ${n(GLARE[1])} * max(0., all_ + sky_ * ${n(BRIGHT[1])} - ${n(GLARE[0])})); reflectedLight.directDiffuse *= k; reflectedLight.indirectDiffuse *= k; }      // close to the lamp it does not burn out: an eye gets used to white
   normal = normalize(vViewPosition);      // the shared surface gives what is faded a light rim: on wool that would be bright spots on every crest
   vec3 totalDiffuse =`],
-    ['#include <common>', '#include <common>\nfloat light_ = 1., attic_ = 1., all_ = 0., cut_ = 1.; vec3 nrm_; vec2 uv_;'],
+    ['#include <common>', '#include <common>\nfloat light_ = 1., attic_ = 1., all_ = 0., cut_ = 1.; vec3 nrm_;'],
   ];
   mesh.userData.picture = color; mesh.userData.cutout = true;
   Object.defineProperty(mesh, 'castShadow', { get: () => false, set() {} });                    // it throws no hard shadows
-  const own = deep ? { uAway: { value: 0 }, uHigh: { value: bedHigh }, uMean: { value: deep.mean }, uLaid: { value: deep.laid }, uPatch: { value: PATCH }, uMeanAt: { value: new THREE.Vector4(...at) }, uBoards: { value: new THREE.Vector4(...boards) } } : {};
-  mesh.onBeforeRender = (r, scene, cam, shape, now) => {
-    if (deep) own.uAway.value = now.colorWrite ? 0 : .1;      // faded, its depth is laid first, and that a little deeper: worked out twice it is not quite the same twice, and a point that comes out deeper would be a hole
+  mesh.onBeforeRender = () => {
     const pair = mesh.userData.pair; if (!pair || pair.wool) return; pair.wool = true;
     for (const m of [pair.solid, pair.faded]) {
       const was = m.onBeforeCompile, key = m.customProgramCacheKey;
-      m.normalMap = null; m.color.setScalar(1); m.customProgramCacheKey = () => key() + 'wool' + !!deep;
+      m.normalMap = null; m.color.setScalar(1); m.customProgramCacheKey = () => key() + 'wool';
       if (!m.transparent) Object.assign(m, { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });      // the canvas stays solid, or the page behind it would shine through at every rim while something moves
       m.onBeforeCompile = (s, r) => {
-        was(s, r); Object.assign(s.uniforms, own);
+        was(s, r);
         for (const [from, to] of changes) {
           if (!s.fragmentShader.includes(from)) throw new Error('wool: no ' + from); s.fragmentShader = s.fragmentShader.replaceAll(from, () => to);
         }
-        // the shared surface asks vAt for the place: how much light falls there, how far the picture has faded. Here that is where the wool was met, not where the mesh is.
-        // Only its patterns of dust (vAt * so much) stay with the mesh: wool shows none, and looked up in jumps they would cost time
-        if (deep) s.fragmentShader = s.fragmentShader.replace(/\bvAt\b(?!(\.xz)? \* )/g, 'hit_').replace('varying vec3 hit_;', 'varying vec3 vAt; vec3 hit_;').replace('void main() {', 'void main() {\n  hit_ = vAt;');
       };
       m.needsUpdate = true;
     }
@@ -450,5 +370,8 @@ export function insulation(world, L, app) {
   const table = (a, w, h) => {
     const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
   };
-  floor.add(wear(S.mesh(), bed, { mean: table(half4, W, N), laid: table(lies4, A, B) }, boards, at), 'fluff'); if (T.k) floor.add(wear(T.mesh(), tufts, null, boards, at), 'fluff');
+  const cover = S.mesh(), maps = { mean: table(half4, W, N), laid: table(lies4, A, B) }, v4 = a => ({ value: new THREE.Vector4(...a) }); floor.add(cover, 'fluff'); cover.userData.cover = true;      // a rough cover over it: never drawn, only its shade is worked out (softly() in js/light.js), and it is what the units mirror
+  floor.wool = new Wool({ cover, tint: TIP, how: { BRIGHT, MIDDLE, KEEN, CLUMPS, GLARE, RELIEF, SMOOTH, LIFT, LEAN, RIM, BED }, own: { uBed: { value: bed }, uHigh: { value: bedHigh }, uMean: { value: maps.mean }, uLaid: { value: maps.laid }, uPatch: { value: PATCH }, uMeanAt: v4(at), uBoards: v4(boards) },
+    at: { x: P.x, z: P.z, mid, in: HIDE, far, height, there: (x, z, w, h) => { for (let a = x; a <= x + w; a += g) for (let b = z; b <= z + h; b += g) if (height(a, b) > -RELIEF) return true; return false; } } });
+  floor.group.add(floor.wool.group); if (T.k) floor.add(wear(T.mesh(), tufts), 'fluff');
 }

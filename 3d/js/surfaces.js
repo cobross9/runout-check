@@ -168,7 +168,36 @@ vec3 map_ = vec3(1.); vec2 bump_ = vec2(0.);      // what the two pictures say h
 float quilted = 0., afar = 0.; vec2 glint = vec2(1.); vec3 pillow = vec3(0.);      // its pillows: how far they show, how far off they are (0 = close up), how wide and how strong this one glints, which way it looks`;
 
 /* The lamp is not a point: its shadows are sharp where things touch and go soft with distance. First look how far off the things in the way are,
-   then blend over a width that fits. The surface's own slope is taken along, so that nothing shades itself. */
+   then blend over a width that fits. The surface's own slope is taken along, so that nothing shades itself. AT_POINTS: worked out for the points of a shape (js/live/wool.js),
+   not for every dot of the screen: more looks, always the same ones. */
+export const SHADOW = `${SURE}
+#ifdef AT_POINTS
+const int AWAY_ = 24, ROUND_ = 64; float turn_() { return 0.; } float few_(float a, float b) { return b; }
+#else
+const int AWAY_ = 12, ROUND_ = 20; float turn_() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn; } float few_(float a, float b) { return uFew > .5 ? a : b; }
+#endif
+float lampShadow(sampler2D map, vec3 p, vec2 slope) {      // p = the place in the lamp's picture
+  if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.; float bias = .012 + .008 * length(slope);          // inches
+  float sure = surely(p, slope, bias); if (sure >= 0.) return sure;
+  float turn = turn_() * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0., A = few_(7., float(AWAY_)), B = few_(9., float(ROUND_));
+  if (sure > -1.5) for (int j = 0; j < AWAY_; j++) { float i = float(j); if (i >= A) break;      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
+    float r = sqrt((i + .5) / A) * wide, a = i * 2.3999632 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
+    float gap = (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias;
+    if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
+  }
+  float least = max(.045, 1.7 / (uLamp.x * float(textureSize(map, 0).x))), g = 0.;      // never sharper than about two dots of the shadow picture, or they show as steps
+  if (hit < .5) {
+    for (int j = 0; j < 5; j++) { float i = float(j); vec2 o = i < .5 ? vec2(0.) : vec2(cos(i * 1.5707963 + turn), sin(i * 1.5707963 + turn)) * least; g = max(g, (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias); }
+    if (g <= 0.) return 1.; way = g; hit = 1.;
+  }
+  float w = clamp(way / hit * uLamp.w, least, wide), s = 0.;
+  for (int j = 0; j < ROUND_; j++) { float i = float(j); if (i >= B) break;
+    float r = sqrt((i + .5) / B) * w, a = i * 2.3999632 + turn + 1.7; vec2 o = vec2(cos(a), sin(a)) * r;
+    s += step((p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias, 0.);
+  }
+  return s / B;
+}`;
+
 const LAMP = `
 float within(float a, float b, float x, float w) { return smoothstep(-w, w, x - a) * smoothstep(-w, w, b - x); }
 vec3 lowMirror(vec3 P, vec3 R, vec3 c, float r) {      // the floor of a drain pan mirrors the lit front of the box over it, that box's shaded underside, and its own walls: the lamp comes from the left front
@@ -192,31 +221,8 @@ float glitter(vec3 eye) {      // every pillow shows each of the two lamps as on
   return quilted * glint.y * .002 / glint.x * dot(exp(-miss / glint.x), vec2(lampHere, .7));
 }
 float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w * uPool.w / dot(d, d) * mix(uBeam.x, 1., smoothstep(.74, .99, -dot(normalize(d), uWay))); }      // it hangs near: what is closer to it is brighter, and it shines in a beam
-${SURE}
-float lampShadow(sampler2D map, vec4 c) {
-  vec3 p = c.xyz / c.w; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;
-  vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22);
-  vec2 slope = clamp(n.xy / n.z, -4., 4.); float bias = .012 + .008 * length(slope);          // inches
-  float sure = surely(p, slope, bias); if (sure >= 0.) return sure;
-  float turn = (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn) * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0.;
-  float A = uFew > .5 ? 7. : 12., B = uFew > .5 ? 9. : 20.;
-  if (sure > -1.5) for (int j = 0; j < 12; j++) { float i = float(j); if (i >= A) break;      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
-    float r = sqrt((i + .5) / A) * wide, a = i * 2.3999632 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
-    float gap = (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias;
-    if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
-  }
-  float least = max(.045, 1.7 / (uLamp.x * float(textureSize(map, 0).x))), g = 0.;      // never sharper than about two dots of the shadow picture, or they show as steps
-  if (hit < .5) {
-    for (int j = 0; j < 5; j++) { float i = float(j); vec2 o = i < .5 ? vec2(0.) : vec2(cos(i * 1.5707963 + turn), sin(i * 1.5707963 + turn)) * least; g = max(g, (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias); }
-    if (g <= 0.) return 1.; way = g; hit = 1.;
-  }
-  float w = clamp(way / hit * uLamp.w, least, wide), s = 0.;
-  for (int j = 0; j < 20; j++) { float i = float(j); if (i >= B) break;
-    float r = sqrt((i + .5) / B) * w, a = i * 2.3999632 + turn + 1.7; vec2 o = vec2(cos(a), sin(a)) * r;
-    s += step((p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias, 0.);
-  }
-  return s / B;
-}`;
+${SHADOW}
+float lampShadow(sampler2D map, vec4 c) { vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22); return lampShadow(map, c.xyz / c.w, clamp(n.xy / n.z, -4., 4.)); }`;
 
 function patch(sh, faded, fins, clear, kind) {
   const put = (part, at, text, after = true) => {
