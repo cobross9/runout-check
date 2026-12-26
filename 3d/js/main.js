@@ -132,10 +132,20 @@ function listen() {
   for (const k of ['touchstart', 'touchmove', 'contextmenu', 'dblclick', 'selectstart', 'dragstart']) on(k, e => { if (e.cancelable) e.preventDefault(); });   // the browser's own scrolling, zooming, text picking and long-press menu
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && e.detail === 0) b.id === 'note' ? saidDo() : act(b); });              // the keyboard: a finger never comes in here
   on('keydown', e => { if (e.key !== 'Escape') return; if (menuOpen) { showMenu(false); $('menuButton').focus(); } else back(); });
-  night.addEventListener('change', () => { if (['light', 'dark'].includes(ask.get('theme'))) return; page.dataset.theme = night.matches ? 'dark' : 'light'; look.theme(night.matches); wake(); });
+  night.addEventListener('change', () => dusk(HOLDS));
   const eye = new ResizeObserver(turned); eye.observe(canvas); eye.observe($('edge'), { box: 'border-box' });                // the safe edges can come later than the size
-  document.addEventListener('visibilitychange', () => { if (document.hidden) fingers.drop(); else { if (lost) missed(); wake(); newer(); } });
-  addEventListener('pageshow', e => { if (e.persisted) { wake(); newer(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) fingers.drop(); else { if (lost) missed(); wake(); dusk(50); newer(); } });
+  addEventListener('pageshow', e => { if (e.persisted) { wake(); dusk(50); newer(); } });
+}
+
+/* Light or dark goes by the device. But when the page goes out of sight, an iPad turns it light and dark once to take its pictures for the app switcher, and what goes along with that can stay
+   behind: the bar with the time and the battery was light over the dark page. So a change counts only once it has held for a moment, and only while the page is in sight. */
+const HOLDS = 500, THEME = ['light', 'dark'].find(t => t === ask.get('theme')); let later = 0;
+function dusk(ms) { clearTimeout(later); later = setTimeout(() => { if (document.hidden) return; const t = THEME || (night.matches ? 'dark' : 'light'); if (t !== page.dataset.theme) { page.dataset.theme = t; look.theme(t === 'dark'); wake(); } bar(); }, ms); }
+/** The bar with the time and the battery in the page's color. Older iPads take it from the theme-color line; newer ones from what is fixed along the page's upper edge, and they look there again only when something like that comes or goes. */
+function bar() {
+  const strip = document.body.appendChild(document.createElement('i')); strip.className = 'bar'; document.querySelector('meta[name=theme-color]').content = getComputedStyle(page).getPropertyValue('--page').trim();
+  frames(2).then(() => strip.remove());
 }
 
 const GONE = 'The picture was lost.', missed = () => setTimeout(() => { if (lost && !document.hidden) fail(GONE); }, 4000);

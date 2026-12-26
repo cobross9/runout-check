@@ -92,6 +92,8 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 #wait.off{display:none}
 @keyframes turn{to{transform:rotate(1turn)}}
 @keyframes come{to{opacity:1}}
+/* there for two pictures only, each time the page comes into sight or turns light or dark: see bar() in js/main.js */
+.bar{position:fixed;left:0;top:0;width:100%;height:16px;background:var(--page);pointer-events:none;z-index:9}
 /* never shown: tells js/main.js how much the device keeps free at its edges */
 #edge{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 @media (prefers-reduced-motion:reduce){#menu i,#menu i::before{transition:none}#wait{animation:turn 2.4s linear infinite,come .01s .4s forwards}}
