@@ -3,6 +3,7 @@
 // three.js still draws the full screen steps and the surroundings; both go on side by side, because the painter turns every switch through three's own list of them.
 import * as THREE from 'three';
 import { DEPTH, GRAINS, INK, LINES, LOTS, PAGE, PLACE, SEEN, corners, dots } from './dots.js';
+import { FAINT, canBeFaint, faintCorners, faintDots } from './faint.js';
 import { shine } from './shine.js';
 
 const NUMBERS = ['position', 'normal', 'uv', 'aTint', 'aSoft', 'aRim', 'tile'], BLOCKS = ['Page', 'List', 'Lamp'];      // what a corner can have, and the blocks of numbers: each always in the same place
@@ -36,14 +37,14 @@ export class Painter {
     for (const s of q.parts) gl.deleteShader(s); q.parts = []; BLOCKS.forEach((b, i) => { const at = gl.getUniformBlockIndex(q.made, b); if (at !== gl.INVALID_INDEX) gl.uniformBlockBinding(q.made, at, i); });
     this.r.state.useProgram(q.made); q.thing = gl.getUniformLocation(q.made, 'uThing'); for (const [n, k] of Object.entries(q.places)) { const at = gl.getUniformLocation(q.made, n); if (at) gl.uniform1i(at, k); } q.ready = true;
   }
-  /** The program of a surface, solid or faded. */
-  of(pair, faded) {
-    const k = faded ? 'faded' : 'solid', q = pair[k]; if (q && this.programs.get(q.name) === q) return q;
-    const { dress, text } = pair, name = `${pair.key}${faded ? ' faded' : ''}`; return pair[k] = this.program(name, () => corners(dress || {}), () => dots({ ...text, faded, many: this.S.names.length }, dress), dress);
+  /** The program of a surface. k: 'solid', 'faded', or 'faint' = the short one for what is faded almost to nothing (js/faint.js). */
+  of(pair, k) {
+    const q = pair[k]; if (q && this.programs.get(q.name) === q) return q;
+    const { dress } = pair, text = { ...pair.text, faded: k !== 'solid', many: this.S.names.length }, short = k === 'faint'; return pair[k] = this.program(`${pair.key} ${k}`, () => short ? faintCorners(text) : corners(dress || {}), () => short ? faintDots(text, dress) : dots(text, dress), dress);
   }
   plain(k) { return this.program(k, ...{ depth: [() => PLACE, () => DEPTH], ink: [() => PLACE, () => INK], casts: [() => SEEN, () => DEPTH], grains: [() => SEEN, () => GRAINS] }[k]); }
   /** Asks for all there will ever be. */
-  make(pairs) { for (const k of ['depth', 'ink', 'casts', 'grains']) this.plain(k); for (const p of pairs) { this.of(p, false); this.of(p, true); } for (const p of pairs) { if (p.picture) this.handle(p.picture); for (const t of Object.values(p.dress?.pictures || {})) this.handle(t); } }
+  make(pairs) { for (const k of ['depth', 'ink', 'casts', 'grains']) this.plain(k); for (const p of pairs) { this.of(p, 'solid'); this.of(p, 'faded'); if (canBeFaint(p.text, p.dress)) this.of(p, 'faint'); } for (const p of pairs) { if (p.picture) this.handle(p.picture); for (const t of Object.values(p.dress?.pictures || {})) this.handle(t); } }
 
   // ------------------------------------------------------------------------------------------------ shapes and numbers
   /** A row's shapes on the chip. */
@@ -103,9 +104,9 @@ export class Painter {
    * farther back; 'ink' = one color, added to what is there; 'casts' = as the lamp sees it. strong(piece): how much of it is left; color: the ink's.
    */
   draw(runs, way, strong = null, color = null) {
-    if (!runs.length) return; const { gl, r, now } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), dressed = way === 'solid' || way === 'faded' || way === 'behind'; let row = null, pair = null, mode = null, first = true;
+    if (!runs.length) return; const { gl, r, now } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), dressed = way === 'solid' || way === 'faded' || way === 'behind'; let row = null, pair = null, mode = null, first = true; const quick = way === 'faded' && this.S.all.uFew.value > 0;
     for (const { p, set, start, end } of runs) {
-      const full = dressed || way === 'place' && p.d.cutout, cut = p.d.cutout && (way === 'solid' || way === 'place'), k = strong ? strong(p) : 1, q = full ? this.of(p.pair, way === 'faded' || way === 'behind') : this.plain(way === 'place' ? 'depth' : way === 'casts' && k < 1 ? 'grains' : way);
+      const full = dressed || way === 'place' && p.d.cutout, cut = p.d.cutout && (way === 'solid' || way === 'place'), k = strong ? strong(p) : 1, q = full ? this.of(p.pair, way === 'faded' || way === 'behind' ? quick && k <= FAINT && canBeFaint(p.pair.text, p.pair.dress) ? 'faint' : 'faded' : 'solid') : this.plain(way === 'place' ? 'depth' : way === 'casts' && k < 1 ? 'grains' : way);
       if (!q.ready) { this.open(q); if (!q.ready) return; } r.state.useProgram(q.made); const m = HOW[cut ? way + 'Cut' : way]; if (m !== mode) { r.state.setMaterial(m, false); mode = m; }
       if (full) { if (first) { this.shared(); first = false; } if (p.pair !== pair) { this.own(p.pair); if (this.loose) { this.shared(); this.own(p.pair); } pair = p.pair; } if (p.d.dress?.numbers && q.numbers !== p.d.dress) { q.numbers = p.d.dress; for (const [n, v] of Object.entries(q.numbers.numbers)) gl.uniform4fv(gl.getUniformLocation(q.made, n), v); } }
       const v = this.row(set); if (v !== row) { gl.bindVertexArray(v.vao); row = v; }

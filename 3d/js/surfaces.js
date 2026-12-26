@@ -99,7 +99,7 @@ export class Surfaces {
       uBack: { value: new THREE.Color() },            // the page behind, as shown on the screen
       uEdge: { value: new THREE.Vector4(0, 0, 1e6, 1e6) },   // where the piece of floor fades out: middle x, z and half width, half depth
       uTouchColor: { value: new THREE.Color('#9fd0ff') },
-      uLamp: { value: new THREE.Vector4(1, 1, 1, .1) }, uLampAxes: { value: new THREE.Matrix3() }, uToLamp: { value: new THREE.Matrix4() }, uLamps: { value: null }, uTurn: { value: 0 },   // the lamp's shadow picture: see lampShadow
+      uLamp: { value: new THREE.Vector4(1, 1, 1, .1) }, uLampAxes: { value: new THREE.Matrix3() }, uToLamp: { value: new THREE.Matrix4() }, uLamps: { value: null }, uTurn: { value: 0 }, uCast: { value: new THREE.Vector4(0, 0, 1, 1) },   // the lamp's shadow picture: see lampShadow; and the part of it where anything throws a shadow
       ...nothing(),                                   // where its light is certain without looking: see js/sure.js
       uPan: { value: new THREE.Vector4(0, 0, 0, 0) }, uOver: { value: new THREE.Vector4(0, 0, 0, 0) },      // the drain pan's walls (x, x, z, z), and the box over it (x, x, its underside, its front)
       uFew: { value: 0 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth
@@ -166,7 +166,7 @@ export class Surfaces {
   /** What js/paint.js has to know of one surface, and of all that go with it. picture: a label's own picture. rooms: what it mirrors inside a unit. dress: what js/live lays over it (then nothing else goes with it). */
   pair(name, { picture = null, rooms = null, dress = null } = {}) {
     const s = SURFACES[name], q = this.sort(name), me = this.kind(name, picture, !!rooms), L = (dress ? [name] : [...this.used].filter(x => this.kind(x, picture, !!rooms) === me)).map(x => SURFACES[x]), text = { inside: !!rooms, picture: !!picture, fades: name === 'label', fins: !!s.fins, clear: !!s.clear, ...kinds(s) };
-    return { name, text, dress, picture, rooms, clear: s.clear || 1, stacks: { map: q.map + '|map', n: q.base + '|n', rm: q.base + '|rm' }, has: ['map', 'n', 'rm'].reduce((n, k, i) => n + (L.some(x => x[k]) ? 1 << i : 0), 0), key: ['dots', ...Object.keys(text).filter(k => text[k])].join(' ') + (dress ? ' + ' + dress.name : '') };
+    return { name, text, dress, picture, rooms, clear: s.clear || 1, stacks: { map: q.map + '|map', n: q.base + '|n', rm: q.base + '|rm' }, has: ['map', 'n', 'rm'].reduce((n, k, i) => n + (L.some(x => x[k]) ? 1 << i : 0), dress?.faint || L.some(x => x.m * (x.n?.[1] || 0) > .25) ? 8 : 0), key: ['dots', ...Object.keys(text).filter(k => text[k])].join(' ') + (dress ? ' + ' + dress.name : '') };
   }
 }
 

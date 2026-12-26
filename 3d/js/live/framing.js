@@ -254,7 +254,7 @@ const USED = {
   sky: 'sky = max(mix(sky, 1., .55 * smoothstep(.2, .7, sky)) * (1. - .36 * used_.b - .38 * used_.b * used_.b * used_.b), .7 * (1. - top_));',
   total: 'direct *= 1. - .72 * used_.b;',
 };
-const usedWood = (mesh, used, fiber) => { mesh.userData.dress = { name: 'used', ...USED, pictures: { uUsed: used.map, uFiber: fiber }, numbers: { uDeck: [used.x, used.z, 1 / used.wide, 1 / used.long] } }; return mesh; };
+const usedWood = (mesh, used, fiber) => { mesh.userData.dress = { name: 'used', faint: true, ...USED, pictures: { uUsed: used.map, uFiber: fiber }, numbers: { uDeck: [used.x, used.z, 1 / used.wide, 1 / used.long] } }; return mesh; };
 
 /**
  * The deck: four pieces of plywood. It lies on the frame, so the sheets are never higher than y = 0 where something stands on them; they sag a hair between

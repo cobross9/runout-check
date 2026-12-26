@@ -259,8 +259,20 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   /** The lamp's shadow picture, when something in its light has moved, and from it the small one that tells where its light is certain. */
   lampSees() {
     if (!this.lampNew) return; this.lampNew = false; const { camera, shadow } = this.key, shade = p => p.t.shade.value;
-    this.painter.cast(this.runs.list(p => p.casts && shade(p) > 0, (a, b) => shade(a) === shade(b), { whole: true, all: true }), camera, shadow, shade);
+    const casts = p => p.casts && shade(p) > 0; this.painter.cast(this.runs.list(casts, (a, b) => shade(a) === shade(b), { whole: true, all: true }), camera, shadow, shade); this.reach(casts);
     this.sure.make(shadow, this.surfaces.all, (m, to) => this.pass(m, to)); for (const t of this.world.things) t.wool?.light(this);
+  }
+
+  /** The part of the shadow picture in which anything throws a shadow: beside it no dot has to look. With a part picked that is nearly everywhere, because what is faded throws none. */
+  reach(casts) {
+    const box = this.seenBox(this.runs.pieces.filter(casts), this.key.matrix), L = this.surfaces.all.uLamp.value, w = 27 * L.w, C = this.surfaces.all.uCast.value;      // 27: a hair more than lampShadow looks round itself (WIDE in js/sure.js)
+    if (box) C.set(Math.max(0, box.min.x - w * L.x), Math.max(0, box.min.y - w * L.y), Math.min(1, box.max.x + w * L.x), Math.min(1, box.max.y + w * L.y)); else C.set(2, 2, -2, -2);
+  }
+  /** The rectangle some pieces fill in a picture taken with that matrix; null when there are none. Behind the eye there is no such thing: then it is the whole picture. */
+  seenBox(pieces, matrix) {
+    if (!pieces.length) return null; const out = new THREE.Box2(), v = new THREE.Vector4(), e = matrix.elements; for (const p of pieces) {
+      const g = p.t.group.position, { min, max } = p.box; for (let i = 0; i < 8; i++) { v.set((i & 1 ? max.x : min.x) + g.x, (i & 2 ? max.y : min.y) + g.y, (i & 4 ? max.z : min.z) + g.z, 1); const w = e[3] * v.x + e[7] * v.y + e[11] * v.z + e[15]; if (w < 1e-3) return out.set({ x: -1, y: -1 }, { x: 1, y: 1 }); v.applyMatrix4(matrix); out.expandByPoint({ x: v.x / w, y: v.y / w }); }
+    } return out;
   }
 
   /** From where one looks, and the two lamps. The one on the viewer's forehead hangs a hand above the eye, and is stronger where the work lamp does not help. */
@@ -329,7 +341,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     const paint = L => { for (const t of L) for (const [k, ch] of ['lit', 'warn', 'ghost'].entries()) if (t[ch].x > .01 && (t.id !== 'hx' || !k)) { const x = t[ch].x * (1 - t.fade.x) * bare(t); show((q, p) => q === t && (t.kind !== 'in' || !wire(p)), ink.setRGB(k === 0 ? x : 0, k === 1 ? x : 0, k === 2 ? x : 0)); } };
     // an open unit's parts show their lines through each other, but not through a wall; what stands outside is hidden by both
     show((t, p) => t.kind !== 'in' && solid.includes(t) && !wire(p)); paint(on.filter(t => t.kind === 'in')); const out = on.filter(t => t.kind !== 'in'); if (out.length) { show(t => t.kind === 'in' && solid.includes(t)); paint(out); }
-    if (any) r.render(this.none, this.camera); return any;      // three.js smooths its rims at the end of a picture of its own, so it draws an empty one. None of them in view: there is nothing to draw a line round
+    if (any) { r.render(this.none, this.camera); this.marked = this.seenBox(R.pieces.filter(p => p.on && !p.out && on.includes(p.t)), (this.M ||= new THREE.Matrix4()).multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); } return any;      // three.js smooths its rims at the end of a picture of its own, so it draws an empty one. None of them in view: there is nothing to draw a line round
   }
   edges() {
     const r = this.renderer, w = this.mask.width, h = this.mask.height;
@@ -338,7 +350,9 @@ void main(){vec3 c=min(texture(t,u).rgb,1.),hi=c,lo=c;for(int i=0;i<12;i++){floa
 vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.r*.55+A*e.g+M*e.b)/max(.001,e.r*.55+e.g+e.b);o=vec4(col*k,k)*.95;}`,
       { t: { value: null }, px: { value: new THREE.Vector2() }, A: { value: new THREE.Color() }, M: { value: new THREE.Color() }, L: { value: new THREE.Color() }, wide: { value: 1 } }, true);
     const U = this.edgeMat.uniforms; U.t.value = this.mask.texture; U.px.value.set(1 / w, 1 / h); U.wide.value = 1.1 * r.getPixelRatio() / 2; for (const [k, n] of [['A', 'attn'], ['M', 'missing'], ['L', 'lit']]) U[k].value.copy(this.colors[n]).convertLinearToSRGB();
-    this.pass(this.edgeMat, null);
+    /* only where the marked things are, and a little round them: this step looks thirteen times for every dot */
+    const { min, max } = this.marked, W = this.canvas.width, H = this.canvas.height, q = r.getPixelRatio(), x = Math.max(0, (min.x + 1) / 2 * W - 8), y = Math.max(0, (min.y + 1) / 2 * H - 8);
+    r.setScissor(x / q, y / q, (Math.min(W, (max.x + 1) / 2 * W + 8) - x) / q, (Math.min(H, (max.y + 1) / 2 * H + 8) - y) / q); r.setScissorTest(true); this.pass(this.edgeMat, null); r.setScissorTest(false);
   }
 
   pass(m, to) { const r = this.renderer; this.quad.material = m; r.setRenderTarget(to); r.render(this.flat, this.flatCam); }

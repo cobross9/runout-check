@@ -8,10 +8,10 @@ export const LINES = 7;                      // so many lots of four numbers a s
 /* The numbers all surfaces share go over in one block, those of a thing with every run: which lot of four, and where in it. The programs call them by their names */
 export const PAGE = {
   uPool: [0], uEdge: [1], uLamp: [2], uPan: [3], uOver: [4], uWay: [5, 'xyz'], uSkyDim: [5, 'w'], uWhite: [6, 'xyz'], uDusty: [6, 'w'], uDust: [7, 'xyz'], uTurn: [7, 'w'], uBack: [8, 'xyz'], uFew: [8, 'w'], uTouchColor: [9, 'xyz'], uSkies: [9, 'w'],
-  uBeam: [10, 'xy'], uSideLeft: [10, 'zw'], uSides: [11], uLampAxes: [12, 3], uEye: [15, 'xyz'], uBright: [15, 'w'], uAxis: [16, 'xyz'], uAbove: [17, 'xyz'], uKey: [18, 'xyz'], uBrow: [19, 'xyz'], uPaint: [20, 'xyz'], uToLamp: [21, 4],
+  uBeam: [10, 'xy'], uSideLeft: [10, 'zw'], uSides: [11], uLampAxes: [12, 3], uEye: [15, 'xyz'], uBright: [15, 'w'], uAxis: [16, 'xyz'], uAbove: [17, 'xyz'], uKey: [18, 'xyz'], uBrow: [19, 'xyz'], uPaint: [20, 'xyz'], uToLamp: [21, 4], uCast: [24],
 };
 export const THING = { uState: [0, 'xyz'], uTouch: [0, 'w'], uMark: [1], uLit: [2, 'x'], uFade: [2, 'y'], uHas: [2, 'z'], uAway: [3, 'xyz'], uFaint: [3, 'w'] };
-const LOTS = 24;
+const LOTS = 25;
 const names = (block, of) => Object.entries(of).map(([k, [i, at]]) => `#define ${k} ${at === 3 ? `mat3(${block}[${i}].xyz, ${block}[${i + 1}].xyz, ${block}[${i + 2}].xyz)` : at === 4 ? `mat3x4(${block}[${i}], ${block}[${i + 1}], ${block}[${i + 2}])` : `${block}[${i}]${at ? '.' + at : ''}`}`).join('\n');
 
 export const HEAD = `#version 300 es
@@ -21,10 +21,10 @@ uniform vec4 uThing[4];                                                      // 
 ${names('uAll', PAGE)}
 ${names('uThing', THING)}`;
 
-/** Film's curve and the screen's own, for a color named v. */
-export const film = v => `${v} = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * (${v} * uBright); ${v} = (${v} * (${v} + .0245786) - .000090537) / (${v} * (.983729 * ${v} + .4329510) + .238081);
+/** Film's curve and the screen's own, for a color named v. short: without the straight piece at the dark end. */
+export const film = (v, short = false) => `${v} = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * (${v} * uBright); ${v} = (${v} * (${v} + .0245786) - .000090537) / (${v} * (.983729 * ${v} + .4329510) + .238081);
   ${v} = clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * ${v}, 0., 1.);
-  ${v} = mix(pow(${v}, vec3(.41666)) * 1.055 - .055, ${v} * 12.92, vec3(lessThanEqual(${v}, vec3(.0031308))));`;
+  ${short ? `${v} = max(vec3(0.), pow(${v}, vec3(.41666)) * 1.055 - .055);` : `${v} = mix(pow(${v}, vec3(.41666)) * 1.055 - .055, ${v} * 12.92, vec3(lessThanEqual(${v}, vec3(.0031308))));`}`;
 
 /* What a corner hands on to the dots costs an iPad twice: it is kept for all corners before the first dot is drawn. So only this goes over: where it is, which way it looks, its tint, where it lies
    on its picture, its soft light, and one number that says which line of the list and which surroundings are its own. All the rest every dot works out from these. */
@@ -49,11 +49,13 @@ const spin = a => `mat2(${Math.cos(a)}, ${Math.sin(a)}, ${-Math.sin(a)}, ${Math.
 export const SHADOW = `${SURE}
 #ifdef AT_POINTS
 const int AWAY_ = 24, ROUND_ = 64; float turn_() { return 0.; } float few_(float a, float b) { return b; }
+#elif defined(PALE)
+const int AWAY_ = 4, ROUND_ = 5; float turn_() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn; } float few_(float a, float b) { return b; }
 #else
 const int AWAY_ = 12, ROUND_ = 20; float turn_() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn; } float few_(float a, float b) { return uFew > .5 ? a : b; }
 #endif
 float lampShadow(sampler2D map, vec3 p, vec2 slope) {      // p = the place in the lamp's picture
-  if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.; float lean = length(slope), bias = .012 + .008 * lean;          // inches
+  if (p.x < uCast.x || p.y < uCast.y || p.x > uCast.z || p.y > uCast.w || p.z > 1.) return 1.; float lean = length(slope), bias = .012 + .008 * lean;          // inches
   float sure = surely(p, slope, lean, bias); if (sure >= 0.) return sure;
   float turn = turn_() * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0., A = few_(7., float(AWAY_)), B = few_(9., float(ROUND_)); vec2 first = vec2(cos(turn), sin(turn)), d = first; const mat2 on = ${spin(2.3999632)};      // every look goes a fixed part of a turn farther round
   if (sure > -1.5) for (int j = 0; j < AWAY_; j++) { float i = float(j); if (i >= A) break;      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
@@ -75,13 +77,13 @@ float lampShadow(sampler2D map, vec3 p, vec2 slope) {      // p = the place in t
 }`;
 
 /* What it mirrors: the attic, or inside a unit the surroundings of that part. Duct board's foil and new zinc have an attic of their own */
-const MIRROR = { inside: `uniform samplerCube uRoom1, uRoom2, uRoom3, uRoom4, uRoom5, uRoom6, uRoom7;
+export const MIRROR = { inside: `uniform samplerCube uRoom1, uRoom2, uRoom3, uRoom4, uRoom5, uRoom6, uRoom7;
 vec3 mirror(vec3 d, float l, int room) {
   if (room < 4) { if (room < 2) return room < 1 ? textureLod(uSky, d, l).rgb : textureLod(uRoom1, d, l).rgb; return room < 3 ? textureLod(uRoom2, d, l).rgb : textureLod(uRoom3, d, l).rgb; }
   if (room < 6) return room < 5 ? textureLod(uRoom4, d, l).rgb : textureLod(uRoom5, d, l).rgb; return room < 7 ? textureLod(uRoom6, d, l).rgb : textureLod(uRoom7, d, l).rgb;
 }`, waves: 'uniform samplerCube uFoil;\nvec3 mirror(vec3 d, float l, int room) { return textureLod(uFoil, d, l).rgb; }', open: 'vec3 mirror(vec3 d, float l, int room) { return textureLod(uSky, d, l).rgb; }' };
 
-const LOW = `
+export const LOW = `
 float within(float a, float b, float x, float w) { return smoothstep(-w, w, x - a) * smoothstep(-w, w, b - x); }
 vec3 lowMirror(vec3 P, vec3 R, vec3 c, float r) {      // the floor of a drain pan mirrors the lit front of the box over it, that box's shaded underside, and its own walls: the lamp comes from the left front
   float k = .06 + r * .5;
