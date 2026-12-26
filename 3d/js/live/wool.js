@@ -9,7 +9,7 @@ const ROOT = 20, LEAF = 4, CELL = 2.5;                         // inches: the pi
 const FINE = 1.35, FIELD = 1.8, PALE = 1.6, BANK = 1;              // how far apart its points lie, by the smallest thing the height picture still shows there (three dots of the screen): over the boards, where one sees its edge, and beside them; so many times that far once it has faded
 const SKIM = 6;                                                // inches: a line of sight that skims the wool may go into the rough mesh over it so far before it meets it
 const THIN = .16;                                              // inches: over the boards, across the wood's edge, no farther apart than that
-const DROP = .3, WALL = 9;                                     // a tile's rim hangs down so far, so that no slit shows beside a neighbor with other points; and so far at the outer rim, where all is the page's color
+const DROP = .3, WALL = 22;                                    // a tile's rim hangs down so far, so that no slit shows beside a neighbor with other points; and so far at the outer rim, where all is the page's color: past the ceiling board under it, or that would show as a pale strip when one looks at it from outside
 const CELLS = 4;                                               // inches: the squares of the coarse picture of how high the rough mesh over it reaches
 const HAIR = .14, WIDE = 3;                                    // so high over the wool its single fibers still show, against the boards behind them; the points of the shape on which they are looked for lie so many times as far apart
 const n = v => v.toFixed(4);
