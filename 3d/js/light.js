@@ -386,15 +386,16 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   }
 
   make() { this.painter.make(this.pairs.values()); for (const t of this.world.things) t.wool?.make(this.painter); }
-  /** Draws every state once, so that nothing has to be made at the first touch. */
+  /** Draws every state once, so that nothing has to be made at the first touch: every program in every way it is ever used. */
   warm() {
     const W = this.world, keep = []; for (const t of W.things) for (const n of t.numbers()) keep.push([n, n.x, n.to, n.v]); for (const u of Object.values(W.units)) keep.push([u.open, u.open.x, u.open.to, u.open.v]);
     this.painter.pictures(this.pairs.values());
-    for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); if (v) this.draw(true); }
+    for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); if (v) { this.behind(true, true); this.draw(true); } }      // behind: Apple's chips build a program once more for a step without color
+    { const all = x => { for (const t of W.things) t.fade.x = x; this.pose(); }; all(1); this.draw(); all(0); }      // as faded as behind a picked part: for that the short programs are there (js/faint.js), and the insulation's for close by
     { const t = W.things.find(t => t.kind === 'rest' && t.name); if (t) { t.warn.x = 1; this.pose(); this.draw(); t.warn.x = 0; } }      // a mark while everything stands solid: the only time the mask gets a depth step
-    this.behind(false, false);      // Apple's chips build a program once more for a step without color
+    this.behind(false, false);
     for (const k of [1, 2, 4]) this.renderer.initRenderTarget(this.masked(k));
-    this.still(0); this.still(1);
+    this.still(0); this.still(1); this.behind(false, false);
     for (const [n, x, to, s] of keep) { n.x = x; n.to = to; n.v = s; } this.pose(); this.draw();
     const gl = this.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
