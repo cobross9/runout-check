@@ -54,13 +54,13 @@
       return { ...base, words: U.kicker('Check first' + (two() ? ', System ' + o.n : '')) + U.h(x.name) + U.p(RC.call.words(o.s, a.why)) + U.lines(few.map(t => RC.call.words(o.s, t))) + U.links([more ? U.link(more + ' more to look at', { act: 'allLines:' + key }) : '', U.link('See the numbers', { go: numbers })]) };
     }
     const m = marked(o), says = m ? started(o.s) : !a || a.gauge ? '' : a.say || a.why;
-    return { ...base, words:
+    return { ...base, picture: base.picture + A.photoButton(x, o.s), words:
       U.titled(U.kicker(place(o, x)), U.link('Change', { go: `#/about/${x.key}/change` }), true) + U.h(x.name) + (x.reads ? U.p(x.reads, 'for-customer') : '')
       + (a && a.gauge ? U.btn('reading', { go: numbers }, `<span class="reading-big"><span><b>${U.esc(a.gauge.value)}</b> of ${U.esc(a.gauge.of)} µF</span><em>See the numbers</em></span>${gauge(a.gauge)}`) : says ? U.btn('reading', { go: numbers }, `<span class="reading-says">${U.say(RC.call.words(o.s, says))}</span><em>See the numbers</em>`) : '')
       + (a && a.lead ? U.p(a.lead, 'strong') : '')
       + recommend(o, x) };
   };
-  const recommend = (o, x) => { const n = x.rec, p = n ? RC.pics.line(n, o.s, x.part) : ''; return U.btn('recommend' + (p ? '' : ' no-pic'), { go: `#/about/${x.key}/recommend` }, (p ? U.img(p) : '') + `<span>${n ? `<small>${x.same ? 'You recommend, like last time' : 'You recommend'}</small>${U.say(RC.call.words(o.s, n))}` : 'Pick what to recommend'}</span>${U.icon('next')}`); };
+  const recommend = (o, x) => { const n = x.rec, p = n ? RC.pics.line(n, o.s, x.part) : ''; return U.btn('recommend' + (p ? '' : ' no-pic'), { go: `#/about/${x.key}/recommend` }, (p ? U.img(p, '', true) : '') + `<span>${n ? `<small>${x.same ? 'You recommend, like last time' : 'You recommend'}</small>${U.say(RC.call.words(o.s, n))}` : 'Pick what to recommend'}</span>${U.icon('next')}`); };
   // a compressor marked by hand goes with its amps, once what it pulled to start was read
   const marked = o => o.x && !o.a && o.x.mark === 'Compressor' && o.s.did.comp && C.val(o.s, 'startAmps') ? RC.answers.get(o.s, 'comp') : null;
   const started = s => { const l = C.val(s, 'lra'); return `It pulled ${C.val(s, 'startAmps')} amps to start.` + (l ? ` Its nameplate LRA is ${l}.` : ''); };

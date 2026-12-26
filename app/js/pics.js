@@ -10,21 +10,28 @@
     'New compressor': 'compressor', 'Repair the second stage': 'compressor', 'New filter drier': 'filter-drier', 'New evaporator coil': 'evaporator-coil', 'Evaporator coil cleaning': 'evaporator-coil',
     'New metering device': 'evaporator-coil', 'Repair the sensing bulb': 'evaporator-coil',
     // where it goes, a gas furnace or an air handler
-    'Blower cleaning': 'fur', 'New blower motor': 'fur', 'Set the blower speed': 'fur', 'Set the gas pressure': 'fur', 'New gas valve': 'fur', 'New igniter': 'fur', 'Flame sensor cleaning': 'fur'
+    'Blower cleaning': 'fur', 'New blower motor': 'fur', 'Set the blower speed': 'fur',
+    // only a furnace has these
+    'Set the gas pressure': 'gas-furnace', 'New gas valve': 'gas-furnace', 'New igniter': 'gas-furnace', 'Flame sensor cleaning': 'gas-furnace'
   };
   const OLD = { 'New capacitor': 'capacitor-failing', 'New blower capacitor': 'capacitor-single-failing', 'New inducer capacitor': 'capacitor-single-failing', 'New contactor': 'contactor-worn', 'New filter': 'filter-dirty' };
-  const PART = { 'Refrigerant': 'refrigerant', 'Compressor': 'compressor', 'Run capacitor': 'capacitor-new', 'Blower capacitor': 'capacitor-single-new', 'Inducer capacitor': 'capacitor-single-new', 'Contactor': 'contactor-new', 'Drain': 'float-switch' };
+  const PART = { 'Refrigerant': 'refrigerant', 'Compressor': 'compressor', 'Run capacitor': 'capacitor-new', 'Blower capacitor': 'capacitor-single-new', 'Inducer capacitor': 'capacitor-single-new', 'Contactor': 'contactor-new', 'Drain': 'float-switch',
+    'Return duct': 'duct-joint-sealed', 'Igniter': 'gas-furnace', 'Flame sensor': 'gas-furnace', 'Gas valve': 'gas-furnace' };
   const handler = s => !!s && !!s.units.in && s.units.in.kind === 'ah';
   const group = (g, s) => g === 'fur' ? (handler(s) ? 'air-handler' : 'gas-furnace') : g === 'coil' ? 'evaporator-coil' : g === 'duct' ? 'duct-joint-sealed' : g === 'ret' ? 'filter-new' : 'outdoor-unit';
   const part = (p, s) => PART[p] || group((RC.words.PARTS[p] || {}).in, s);
-  const line = (n, s, p) => LINE[n] === 'fur' ? group('fur', s) : LINE[n] || (n && !RC.words.LINES[n] && p ? part(p, s) : '');
+  // the technician's own photo of a new part leads over the drawing
+  const line = (n, s, p) => { const id = RC.photos.own(n); return id ? '@' + id : drawn(n, s, p); };
+  const drawn = (n, s, p) => LINE[n] === 'fur' ? group('fur', s) : LINE[n] || (n && !RC.words.LINES[n] && p ? part(p, s) : '');
   RC.pics = {
     handler, group, part, line, old: n => OLD[n] || '',
-    // the picture of something found: a check-first shows its check, a worn part shows the worn one, the rest show what fixes it
+    // the picture of something found: a photo of it leads. Without one a check-first shows the part it's about, a worn part shows the worn
+    // one, and the rest show what fixes it
     found: (x, s) => {
-      if (x.open) return RC.checks.LIST[x.checks[0]].pic;
+      const photo = RC.photos.of(x, s); if (photo) return '@' + photo.id;
+      if (x.open) return part(x.part, s);
       const worn = /^(part:|weak|dead|swell|plugged)/.test(x.id), fix = x.recs[x.recs[0] === '' ? 1 : 0] || '';
-      return worn && OLD[fix] || line(x.rec, s, x.part) || part(x.part, s);
+      return worn && OLD[fix] || drawn(x.rec, s, x.part) || part(x.part, s);
     }
   };
 })(window.RC = window.RC || {});

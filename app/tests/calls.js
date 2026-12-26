@@ -1,28 +1,9 @@
 // Taps through whole calls the way a technician would, at the phone's and the iPad's size, and checks what each page says and what goes
 // into the call. For Claude's checks only; no part of the app. Needs Playwright.
 //   node app/tests/calls.js [part of a name]
-const { chromium } = require('playwright'), { serve } = require('./serve');
-const PHONE = { viewport: { width: 384, height: 638 }, screen: { width: 384, height: 854 }, isMobile: true, hasTouch: true }, IPAD = { viewport: { width: 1376, height: 893 }, screen: { width: 1376, height: 1032 }, isMobile: true, hasTouch: true };
-const plain = t => t.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim(); // a page keeps words with a dash together with an invisible character
+const { chromium } = require('playwright'), { serve } = require('./serve'), { open, run } = require('./tap');
 const ODD = 'New "45/5" can | <b>440 V</b> & cover: today';
 
-const open = async (b, url, size) => {
-  const c = await b.newContext({ ...size, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage(), errors = []; p.setDefaultTimeout(4000);
-  p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await p.goto(url + 'app/'); await p.waitForSelector('.page'); await p.evaluate(() => { RC.app.guard = 0; });
-  const layer = async () => await p.locator('.card').count() ? '.card ' : '.page ', settle = () => p.waitForFunction(() => !RC.app.busy && !RC.nav.moving());
-  const h = {
-    p, errors, at: () => p.evaluate(() => location.hash), call: () => p.evaluate(() => JSON.parse(JSON.stringify(RC.app.call))), text: async () => plain(await p.locator(await layer()).innerText()),
-    // the thing with exactly these words on it, or starting with them
-    tap: async (t, i = 0) => { await settle(); const l = await layer(), all = p.locator(`${l}button`), n = await all.count(); let at = -1, k = 0; for (const exact of [true, false]) { for (let j = 0; j < n && at < 0; j++) { const s = plain(await all.nth(j).innerText()), a = await all.nth(j).getAttribute('aria-label') || ''; if ((exact ? s === t || a === t : s.startsWith(t)) && k++ === i) at = j; } if (at >= 0) break; k = 0; } if (at < 0) throw new Error(`there's no "${t}" on ${await h.at()}: ${await h.text()}`); await all.nth(at).tap(); await settle(); },
-    big: async want => { await settle(); const b = p.locator(await layer() === '.card ' ? '.card .big' : '.page .foot > .big'); if (want) h.is((await b.innerText()).trim(), want, 'the big button'); await b.tap(); await settle(); },
-    keys: async t => { const l = await layer(); for (const k of String(t)) await p.locator(`${l}.key:text-is("${k}")`).tap(); }, type: async (label, t) => p.locator(`${await layer()}.field[data-in="${label}"]`).fill(t),
-    title: () => p.locator('.page .h').first().innerText(), page: async (hash, title) => { h.is(await h.at(), hash, 'the page'); if (title) h.is(await h.title(), title, 'its title'); },
-    has: async (...list) => { const t = await h.text(); for (const x of list) if (!t.includes(x)) throw new Error(`${await h.at()} doesn't say "${x}": ${t}`); }, not: async (...list) => { const t = await h.text(); for (const x of list) if (t.includes(x)) throw new Error(`${await h.at()} says "${x}": ${t}`); },
-    is: (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what} is ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); }, close: () => c.close()
-  };
-  return h;
-};
 const number = async (h, t) => { await h.keys(t); await h.big('Next'); }, plate = async (h, m = 'EL16XC1-048-230A04') => { await h.tap('Condenser'); await h.tap('Type it'); await h.type('plate:model', m); await h.type('plate:rla', '20'); await h.type('plate:lra', '110'); await h.big('Use it'); };
 const cap = async (h, a = '45', b = '41.5') => { await h.tap('Capacitor'); await h.tap('Compressor'); await number(h, a); await number(h, b); }, more = async h => { await h.p.evaluate(() => RC.nav.go('#/found')); await h.tap('Check something else'); };
 
@@ -101,8 +82,6 @@ const CALLS = {
 };
 
 (async () => {
-  const only = process.argv[2], s = await serve(), b = await chromium.launch(); let bad = 0;
-  const jobs = [['phone', PHONE], ['iPad', IPAD]].flatMap(([n, size]) => Object.entries(CALLS).filter(([t]) => !only || t.includes(only)).map(([name, f]) => async () => { const h = await open(b, s.url, size); try { await f(h); if (h.errors.length) throw new Error(h.errors.join(' ')); console.log(`ok      ${n}, ${name}`); } catch (e) { bad++; console.log(`FAILED  ${n}, ${name}: ${String(e.message).split('\n').slice(0, 4).join(' ').slice(0, 700)}`); } await h.close(); }));
-  await Promise.all([0, 1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); }));
+  const s = await serve(), b = await chromium.launch(), bad = await run(CALLS, size => open(b, s.url, size), { only: process.argv[2] });
   await b.close(); await s.stop(); process.exitCode = bad ? 1 : 0;
 })();

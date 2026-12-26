@@ -295,6 +295,40 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .strip img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .strip b { display: block; padding: 0 5px; font-weight: 500; font-size: 11.5px; line-height: 1.15; text-align: center; overflow: hidden; max-height: 100%; }
 
+.tools { display: flex; flex-wrap: wrap; gap: 0 24px; }
+
+/* ---- photos. A drawing stands in its place, a photo fills it */
+.one.whole-photo { inset: 0; }
+:is(.one, .slider, .still, .strip, .item, .recommend, .adds, .slot-pic) img.photo { object-fit: cover; object-position: 50% 50%; padding: 0; }
+.thing-pic img.photo { top: 6%; height: 94%; object-fit: cover; object-position: 50% 50%; border-radius: 14px; }
+:is(.band, .bundle) img.photo { height: 80%; object-fit: cover; border-radius: 10px; }
+.item img.photo { border-radius: 8px; }
+/* with a photo on either side, each of the two fills its own side of the line */
+.slider.panes > img { clip-path: none; }
+.slider.panes > img:first-child { left: var(--at); right: auto; width: calc(100% - var(--at)); }
+.slider.panes > img + img { width: var(--at); }
+.my-photo { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 16px; border-radius: 12px; background: rgba(255, 255, 255, .92); font-weight: 500; font-size: 16px; line-height: 1; }
+.needs { display: flex; flex-direction: column; }
+.need { display: flex; align-items: center; gap: 14px; }
+.need > button:last-child { flex: 1; min-width: 0; min-height: 56px; padding: 6px 0; display: flex; align-items: center; gap: 12px; font-weight: 500; font-size: 18px; line-height: 1.25; color: var(--link); }
+.need svg { flex: 0 0 auto; }
+.shots { display: flex; flex-wrap: wrap; gap: 8px; }
+.shot-small { flex: 0 0 auto; width: 84px; height: 63px; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--pit); }
+.shot-small[aria-current='true'] { border-color: var(--dot); }
+.shot-small img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* the customer's page: your reading, or the new one */
+.faces { position: absolute; left: 18px; top: 18px; max-width: calc(100% - 36px); display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, .92); }
+.faces > button { flex: 0 1 auto; min-width: 0; min-height: 44px; padding: 0 15px; border-radius: 9px; font-weight: 500; font-size: 16px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.faces > button:first-child { flex-shrink: 0; }
+.faces > button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+.slots { display: flex; flex-wrap: wrap; gap: 20px; }
+.slot { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.slot b { font-size: 19px; }
+.slot-pic { width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; background: var(--pit); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.slot-pic.full { background: var(--table); }
+.slot-pic img { width: 100%; height: 100%; object-fit: contain; padding: 5%; }
+.slot-pick { min-height: 54px; padding: 0 20px; border-radius: var(--r); background: var(--chip); font-weight: 600; font-size: 18px; }
+
 /* ---- small windows */
 .sheet { position: absolute; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 20px 20px max(20px, env(safe-area-inset-bottom, 0px)); background: rgba(20, 28, 36, .55); animation: show .2s ease-out; }
 .sheet.high { align-items: flex-start; }
@@ -506,6 +540,12 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
   .how.light > span { display: block; }
 
   .ways > button { min-height: 62px; gap: 3px; padding: 0 2px; font-size: 15px; }
+  .my-photo { right: 8px; top: 8px; bottom: auto; width: 46px; padding: 0; justify-content: center; }
+  .my-photo > span { display: none; }
+  .need > button:last-child { min-height: 50px; font-size: 17px; }
+  .faces { left: 8px; top: 8px; max-width: calc(100% - 16px); }
+  .faces:not(:only-child) { max-width: calc(100% - 70px); }
+  .faces > button { padding: 0 11px; font-size: 14.5px; }
   .saids { gap: 0 22px; }
   .said { min-height: 44px; font-size: 16px; }
   .said b { font-size: 17.5px; }

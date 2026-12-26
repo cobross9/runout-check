@@ -83,9 +83,9 @@
   // once it has the model, that's what it says until it has the serial too
   const tell = (r, t) => show({ says: settled(r.T, 'model') ? 'Got the model. Now the serial' : t });
 
-  // ---- one frame, read. The box with some of what's around it is kept for the close-up
+  // ---- one frame, read. The box is kept with what's around it, about as tall as it's wide, so the close-up fills the picture
   const cut = (v, g) => {
-    const m = .2, x = Math.max(0, g.x - g.w * m), y = Math.max(0, g.y - g.h * m), w = Math.min(v.videoWidth, g.x + g.w * (1 + m)) - x, h = Math.min(v.videoHeight, g.y + g.h * (1 + m)) - y, c = document.createElement('canvas');
+    const mx = g.w * .2, x = Math.max(0, g.x - mx), w = Math.min(v.videoWidth, g.x + g.w + mx) - x, my = Math.max(g.h * .2, (w * 1.15 - g.h) / 2), y = Math.max(0, g.y - my), h = Math.min(v.videoHeight, g.y + g.h + my) - y, c = document.createElement('canvas');
     c.width = Math.round(w); c.height = Math.round(h); c.getContext('2d').drawImage(v, x, y, w, h, 0, 0, c.width, c.height);
     return { src: c, box: [(g.x - x) / w, (g.y - y) / h, (g.x + g.w - x) / w, (g.y + g.h - y) / h] };
   };

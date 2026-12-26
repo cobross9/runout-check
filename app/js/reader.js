@@ -146,10 +146,12 @@
     // what has to show: the model and the serial, with room for their labels on the left, and the RLA and LRA when that doesn't make them
     // small. The picture itself goes on past it, and fades out
     const both = more(around(main), 5.5, 1.8, 1.1), full = around([both, ...S.amps.map(b => more(b, .8, .8, .9))]), all = full.w < 1.35 * both.w && full.h < .75 * full.w ? full : both;
-    const cut = (x0, y0, x1, y1) => { const x = Math.max(0, x0), y = Math.max(0, y0); return { x, y, w: Math.min(view.width, x1) - x, h: Math.min(view.height, y1) - y }; };
-    const need = cut(all.x, all.y, all.x + all.w, all.y + all.h), mx = need.w * .8, my = Math.max(need.h * 2, need.w * .5), R = cut(need.x - mx, need.y - my, need.x + need.w + mx, need.y + need.h + my);
     // the same way js/label.js turned it: the box, turned, the slope taken out, brought to size, and lines that fanned out made level
     const { src, box } = rep.from, x0 = box[0] * src.width, y0 = box[1] * src.height, bw = (box[2] - box[0]) * src.width, bh = (box[3] - box[1]) * src.height, side = rep.turn % 180, s = view.width / (side ? bh : bw);
+    // how far the photo goes past the box that was read, on the left, top, right and bottom, the way it's turned
+    const past = [x0, y0, src.width - x0 - bw, src.height - y0 - bh].map(v => v * s), [l, t, r, b] = [0, 1, 2, 3].map(i => past[(i - rep.turn / 90 + 4) % 4]);
+    const cut = (x0, y0, x1, y1) => { const x = Math.max(-l, x0), y = Math.max(-t, y0); return { x, y, w: Math.min(view.width + r, x1) - x, h: Math.min(view.height + b, y1) - y }; };
+    const need = cut(all.x, all.y, all.x + all.w, all.y + all.h), mx = need.w * .8, my = Math.max(need.h * 2, need.w * .5), R = cut(need.x - mx, need.y - my, need.x + need.w + mx, need.y + need.h + my);
     const fan = rep.log.map(l => l.match(/^turn (\d+) ×([\d.]+): .*fan out (-?[\d.]+)° to (-?[\d.]+)°/)).find(m => m && Number(m[1]) === rep.turn && Math.abs(m[2] - s) < .011), tan = d => Math.tan(d * Math.PI / 180), at = (all.y + all.h / 2) / view.height;
     const m = fan ? tan(fan[3]) + (tan(fan[4]) - tan(fan[3])) * at : 0, k = Math.min(3, 1800 / R.w, 1400 / R.h), c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = Math.max(8, Math.round(R.w * k)); c.height = Math.max(8, Math.round(R.h * k));

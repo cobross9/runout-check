@@ -1,6 +1,6 @@
 // The end of a call and what comes after it: finishing, the next house, putting a call back. And the other small windows.
 (RC => {
-  const A = RC.app, U = RC.ui, C = RC.checks, W = RC.words, S = RC.store, P = RC.pages, D = RC.acts, I = RC.inputs, V = RC.windows;
+  const A = RC.app, U = RC.ui, C = RC.checks, W = RC.words, S = RC.store, L = RC.lessons, P = RC.pages, D = RC.acts, I = RC.inputs, V = RC.windows;
 
   // ---- finish
   D.finish = () => { A.now.sheet = { kind: 'finish' }; A.hold(); };
@@ -16,7 +16,7 @@
     A.call = RC.call.fresh(); A.now = { ...A.blank(), learnt };
     RC.nav.restart('#/next');
   };
-  const known = () => { const M = A.learned; return ['last', 'words', 'rec', 'own', 'price'].some(k => Object.keys(M[k]).length); };
+  const known = () => { const M = A.learned; return ['last', 'words', 'rec', 'own', 'price', 'pics'].some(k => Object.keys(M[k]).length) || L.at.n; };
   P.next = () => {
     if (!RC.call.empty(A.call)) return { to: '#/call' };
     const n = A.now.learnt;
@@ -26,7 +26,7 @@
   D.startNext = async () => { RC.nav.back('#/call'); if (A.newer) { A.keep(); await S.waiting(); location.reload(); } };
 
   // ---- what it learned
-  D.learned = () => { A.now.sheet = { kind: 'learned' }; A.hold(); };
+  D.learned = () => { sure = false; L.at.says = ''; A.now.sheet = { kind: 'learned' }; A.hold(); };
   V.learned = () => {
     const M = A.learned, app = f => f.startsWith('first:') ? RC.answers.FIRST[f.slice(6)].name : RC.call.spec(f).name, nm = f => (M.words[f] || {}).name || app(f);
     const got = [
@@ -34,12 +34,25 @@
       ...Object.keys(M.rec).map(f => [nm(f), M.rec[f] ? 'You recommend: ' + M.rec[f] : 'You recommend nothing', 'rec', f]),
       ...Object.keys(M.last).map(f => [app(f), 'You said it was: ' + (M.last[f].name || nm(M.last[f].id)), 'last', f]),
       ...Object.keys(M.own).flatMap(f => M.own[f].filter(t => t !== M.rec[f]).map(t => [nm(f), 'You added: ' + t, 'own', f + '|' + t])),
-      ...Object.keys(M.price).map(n => [n, 'Your price: $' + M.price[n], 'price', n])
-    ];
-    return { title: 'What it learned from you', wide: 560, words: (got.length ? `<div>${got.map(([a, b, box, k]) => `<div class="memory"><div><b>${U.say(a)}</b><span>${U.say(b)}</span></div>${U.link('Forget', { act: `forget:${box}:${k}` }, 'quiet')}</div>`).join('')}</div>` : U.p('Nothing yet. It learns when you finish a call.')) + (got.length > 1 ? U.link('Forget all of it', { act: 'forgetAll' }, 'quiet') : '') + U.link('Done', { act: 'shut' }, 'quiet') };
+      ...Object.keys(M.price).map(n => [n, 'Your price: $' + M.price[n], 'price', n]),
+      ...Object.keys(M.pics).map(n => [n, 'Your own photo', 'pics', n])
+    ], n = L.at.n;
+    return { title: 'What it learned from you', wide: 560, words: (got.length ? `<div>${got.map(([a, b, box, k]) => `<div class="memory"><div><b>${U.say(a)}</b><span>${U.say(b)}</span></div>${U.link('Forget', { act: `forget:${box}:${k}` }, 'quiet')}</div>`).join('')}</div>` : n ? '' : U.p('Nothing yet. It learns when you finish a call.')) + (got.length > 1 ? U.link('Forget all of it', { act: 'forgetAll' }, 'quiet') : '')
+      + (n ? `<div class="memory"><div><b>Plates you fixed</b><span>${n === 1 ? 'One lesson' : n + ' lessons'} for the plate reader</span></div>${U.link('Export', { act: 'outLessons' })}${U.link(sure ? 'Tap again to delete' : 'Delete', { act: 'cutLessons' }, 'quiet')}</div>` : '') + U.p(L.at.says) + U.link('Done', { act: 'shut' }, 'quiet') };
   };
-  D.forget = (box, ...rest) => { const k = rest.join(':'), M = A.learned; if (box === 'own') { const i = k.indexOf('|'), f = k.slice(0, i), t = k.slice(i + 1); M.own[f] = M.own[f].filter(x => x !== t); if (!M.own[f].length) delete M.own[f]; } else delete M[box][k]; A.keepLearned(); A.draw(); };
-  D.forgetAll = () => { A.learned = RC.call.nothing(); A.keepLearned(); A.draw(); };
+  // the lessons for the plate reader. Delete takes a second tap, as in the live app: they can't be had back
+  let sure = false, calm = 0;
+  D.outLessons = async () => {
+    try { const o = await L.out(); L.at.says = !o || o.how === 'cancelled' ? '' : o.how === 'shared' ? `Exported as ${o.name}` : `Saved to this device’s Downloads as ${o.name}`; } catch (e) { L.at.says = 'The export didn’t finish. Nothing is lost.'; }
+    A.draw();
+  };
+  D.cutLessons = async () => {
+    clearTimeout(calm); if (!sure) { sure = true; calm = setTimeout(() => { sure = false; A.draw(); }, 4000); return A.draw(); }
+    sure = false; try { await L.clear(); L.at.says = ''; } catch (e) { L.at.says = 'They couldn’t be deleted. Try again.'; } A.draw();
+  };
+  const unpic = ids => RC.photos.drop(ids); // their pictures go with them
+  D.forget = (box, ...rest) => { const k = rest.join(':'), M = A.learned; if (box === 'pics') unpic([M.pics[k]]); if (box === 'own') { const i = k.indexOf('|'), f = k.slice(0, i), t = k.slice(i + 1); M.own[f] = M.own[f].filter(x => x !== t); if (!M.own[f].length) delete M.own[f]; } else delete M[box][k]; A.keepLearned(); A.draw(); };
+  D.forgetAll = () => { unpic(Object.values(A.learned.pics)); A.learned = RC.call.nothing(); A.keepLearned(); A.draw(); };
 
   // ---- put a call back
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], day0 = t => new Date(t).setHours(0, 0, 0, 0);
@@ -58,7 +71,7 @@
     };
   };
   D.delOn = () => { del = !del; A.draw(); };
-  D.delCall = async id => { try { await S.done.take(id); A.done = await S.done.all(); } catch (e) { return A.stuck(e); } if (!A.done.length) del = false; A.draw(); };
+  D.delCall = async id => { const x = A.done.find(y => y.id === id); try { await S.done.take(id); A.done = await S.done.all(); } catch (e) { return A.stuck(e); } if (x) RC.photos.drop(RC.photos.list(x.call).map(p => p.id)); if (!A.done.length) del = false; A.draw(); };
   D.putBack = async id => {
     const x = A.done.find(y => y.id === id); if (!x) return;
     A.call = JSON.parse(JSON.stringify(x.call)); A.now = A.blank();
@@ -72,10 +85,12 @@
   A.stuck = e => { A.trouble = e && e.name === 'QuotaExceededError' ? 'full' : 'other'; if (RC.nav.here() !== '#/full') RC.nav.go('#/full'); else A.draw(); };
   P.full = () => {
     if (!A.trouble) return { to: RC.nav.before() && RC.nav.before() !== '#/full' ? RC.nav.before() : '#/call' };
-    const who = { phone: 'This phone', iPad: 'This iPad', device: 'This device' }[S.device()];
-    return { name: 'full', title: 'Not saved', step: 0, back: RC.nav.before() || '#/call', picture: U.one('outdoor-unit'), words: U.kicker('Not saved') + U.h(who + (A.trouble === 'full' ? ' is out of room' : ' isn’t saving')) + U.p('Your last change didn’t save. Everything before it did.'), foot: U.big('Try again', { act: 'tryAgain' }) };
+    const who = { phone: 'This phone', iPad: 'This iPad', device: 'This device' }[S.device()], n = A.unsaved.count(), base = { name: 'full', title: 'Not saved', step: 0, back: RC.nav.before() || '#/call', picture: U.one('outdoor-unit') };
+    if (A.trouble === 'picture') return { ...base, title: 'Try another one', words: U.kicker(A.unsaved.says()) + U.h('Try another one'), foot: U.big('Go back', { act: 'up', dim: true }) };
+    const photo = A.trouble.startsWith('photo') && n;
+    return { ...base, words: U.kicker('Not saved') + U.h(who + (/full$/.test(A.trouble) ? ' is out of room' : ' isn’t saving')) + U.p(!photo ? 'Your last change didn’t save. Everything before it did.' : n === 1 ? 'Your last photo didn’t save. Everything before it did.' : `Your last ${n} photos didn’t save. Everything before them did.`) + (photo ? U.link(n === 1 ? 'Go on without it' : 'Go on without them', { act: 'up' }) : ''), foot: U.big('Try again', { act: 'tryAgain' }) };
   };
-  D.tryAgain = async () => { if (A.off) return location.reload(); A.keep(); if (await S.waiting()) { A.trouble = ''; D.up(); } };
+  D.tryAgain = async () => { if (A.off) return location.reload(); A.keep(); if (await S.waiting() && await A.unsaved.again()) { A.trouble = ''; D.up(); } else A.draw(); };
 
   // ---- several readings said or pasted in one go, looked over before they go in
   V.say = sheet => {

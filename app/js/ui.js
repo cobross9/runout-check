@@ -26,7 +26,11 @@
   const btn = (cls, o, inside, more) => `<button type="button"${cls ? ` class="${cls}"` : ''}${tap(o)}${more || ''}>${inside}</button>`;
   const ui = {
     esc, say, tap, btn, icon: n => ICONS[n],
-    img: (n, alt) => `<img src="pictures/${n}.webp" alt="${esc(alt || '')}" draggable="false">`,
+    // a drawing by its name, or a photo by @ and its id. small is for rows and thumbnails
+    img: (n, alt, small) => {
+      if (n[0] !== '@') return `<img src="pictures/${n}.webp" alt="${esc(alt || '')}" draggable="false">`;
+      const u = RC.photos.src(n.slice(1), small); return `<img class="photo"${u ? ` src="${u}"` : ''} alt="${u ? esc(alt || 'Your photo') : ''}" draggable="false">`;
+    },
     h: t => `<h1 class="h" tabindex="-1">${say(t)}</h1>`,
     kicker: t => `<p class="kicker">${say(t)}</p>`,
     p: (t, cls) => t ? `<p class="p${cls ? ' ' + cls : ''}">${say(t)}</p>` : '',
@@ -35,7 +39,7 @@
     titled: (first, link, over) => link ? `<div class="titled${over ? ' over' : ''}">${first}${link}</div>` : first,
     links: list => { const l = list.filter(Boolean); return l.length ? `<div class="links">${l.join('')}</div>` : ''; },
     big: (t, o) => btn('big' + (o.dim ? ' dim' : ''), o, (o.icon ? ICONS[o.icon] : '') + say(t)),
-    one: n => `<div class="one">${ui.img(n)}</div>`,
+    one: n => `<div class="one${n[0] === '@' ? ' whole-photo' : ''}">${ui.img(n)}</div>`,
     // rows to tap: { t, m (a small line under it), go or act, on, pen }
     rows: (list, two) => `<div class="rows${two ? ' two' : ''}">${list.map(r => btn('row' + (r.on ? ' on' : ''), r, `<span>${say(r.t)}${r.m ? `<small>${say(r.m)}</small>` : ''}</span>${r.pen ? `<span class="pen">${ICONS.pen}</span>` : ICONS.next}`, r.on === undefined ? '' : ` aria-pressed="${!!r.on}"`)).join('')}</div>`,
     lines: list => list.length ? `<div class="lines">${list.map(t => `<p>${say(t)}</p>`).join('')}</div>` : '',

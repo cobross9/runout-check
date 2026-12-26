@@ -3,10 +3,10 @@
   const C = RC.checks, W = RC.words, uniq = a => a.filter((x, i) => x && a.indexOf(x) === i), TIERS = Object.keys(W.TIERS), PARTS = Object.keys(W.PARTS);
   const system = () => ({ units: {}, v: {}, skip: {}, did: {}, marks: {}, left: {}, fixes: {} });
   const blank = () => TIERS.map((t, i) => ({ id: 'o' + (i + 1), t, it: [] }));
-  const fresh = () => ({ v: 1, id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), made: Date.now(), changed: 0, name: '', addr: '', why: '', at: 0, sys: [system()], os: blank(), keys: [], touched: false, rec: 'o2' });
-  const nothing = () => ({ last: {}, words: {}, rec: {}, own: {}, price: {} }); // what it learned
+  const fresh = () => ({ v: 1, id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), made: Date.now(), changed: 0, name: '', addr: '', why: '', at: 0, sys: [system()], os: blank(), keys: [], touched: false, rec: 'o2', photos: [] });
+  const nothing = () => ({ last: {}, words: {}, rec: {}, own: {}, price: {}, pics: {} }); // what it learned. pics: their own photo of a new part
   const used = s => ['units', 'v', 'did', 'marks'].some(k => Object.keys(s[k]).length);
-  const empty = call => !call.name && !call.addr && !call.why && call.sys.length === 1 && !used(call.sys[0]);
+  const empty = call => !call.name && !call.addr && !call.why && !(call.photos || []).length && call.sys.length === 1 && !used(call.sys[0]);
 
   // On a heat pump the outdoor unit isn't always the condenser, so its names follow. The technician's own words never change.
   const hp = t => String(t).replace(/\b([Cc])ondenser (coil|fan)/g, (m, c, w) => (c === 'C' ? 'Outdoor ' : 'outdoor ') + w).replace(/\b([Cc])ondenser\b/g, (m, c) => c === 'C' ? 'Heat pump' : 'heat pump');

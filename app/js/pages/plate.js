@@ -230,12 +230,13 @@
     // the one that was opened to fix has been looked at. A near miss that nobody has looked at yet comes first
     if (RC.nav.here().startsWith('#/plate/')) looked(A.now.fix);
     if (d.got.ask.length) return RC.nav.back('#/read/' + d.key);
-    if (x.asks) return RC.nav.go('#/same/' + d.key); 
+    if (x.asks) return RC.nav.go('#/same/' + d.key);
     use(d, x, sameUnit(d, x.old));
   };
   // the same unit again: what this plate didn't give stays. Without a model on one of the two, a different serial says it's another one
   const sameUnit = (d, old) => !!old && (clean(old.model) === clean(d.model) || (!old.model || !d.model.trim()) && (!old.serial || !d.serial.trim() || clean(old.serial) === clean(d.serial)));
-  const use = (d, x, same) => putUnit(A.part(d.key).n, made(d, x, same ? x.old : null));
+  // what was fixed is a lesson for the reader. It's taken now, before the picture of the plate goes, and saved after the unit is in
+  const use = (d, x, same) => { const lessons = M && M.key === d.key ? RC.lessons.from(M.rep, d.got, d) : []; putUnit(A.part(d.key).n, made(d, x, same ? x.old : null)); RC.lessons.keep(lessons); };
 
   // ---- the model was changed by hand, and it isn't the one that's on the call: the same unit, or another one?
   P.same = key => {

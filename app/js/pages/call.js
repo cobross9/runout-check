@@ -11,7 +11,7 @@
   D.system = (i, to) => { A.change(c => { c.at = Number(i); }, true); RC.nav.swap(to === 'check' ? '#/check/' + (Number(i) + 1) : '#/call'); };
 
   P.call = () => {
-    const call = A.call, si = call.at, s = call.sys[si], n = si + 1, L = A.list(), list = places(s), none = list.filter(p => !s.units[p]).length, empty = bare(call), read = C.taken(s).length, gaps = C.missing(s).length;
+    const call = A.call, si = call.at, s = call.sys[si], n = si + 1, L = A.list(), list = places(s), none = list.filter(p => !s.units[p]).length, empty = bare(call), read = C.taken(s).length, gaps = C.missing(s).length, photos = RC.photos.list(call).length;
     const thing = p => {
       const u = s.units[p];
       return `<div class="thing${u ? '' : ' none'}${A.now.lit === n + '.' + p ? ' new' : ''}">${U.btn('thing-go', { go: `#/unit/${n}.${p}` }, `<span class="thing-pic">${U.img(A.picAt(s, p))}</span><span class="thing-kind">${A.kindAt(s, p)}</span><b class="thing-name">${U.say(u ? RC.plate.line(u) : 'None yet')}</b>`)}`
@@ -25,7 +25,7 @@
     return {
       name: 'call', title: call.name || 'New call', step: 0,
       picture: `<div class="things${list.length > 2 ? ' many' : ''}${none > 1 ? ' few' : ''}">${list.map(thing).join('')}</div>`,
-      words: who + A.which('call') + `<div class="facts">${fact('Readings', read ? read + (read === 1 ? ' reading' : ' readings') : 'None yet', read ? `#/readings/${n}` : `#/check/${n}`, gaps ? gaps + ' missing' : '')}${fact('Marked', marked ? marked[0].toUpperCase() + marked.slice(1) : 'Nothing yet', `#/marked/${n}`)}</div>` + back
+      words: who + A.which('call') + `<div class="facts">${fact('Readings', read ? read + (read === 1 ? ' reading' : ' readings') : 'None yet', read ? `#/readings/${n}` : `#/check/${n}`, gaps ? gaps + ' missing' : '')}${fact('Marked', marked ? marked[0].toUpperCase() + marked.slice(1) : 'Nothing yet', `#/marked/${n}`)}${fact('Photos', photos ? photos + (photos === 1 ? ' photo' : ' photos') : 'None yet', '#/photos')}</div>` + back
         + (blank ? `<p class="version">Version ${A.version}${A.ready ? '. Ready with no signal' : ''}</p>` : ''),
       foot: empty ? U.big('Scan a plate', { go: `#/scan/${n}.any`, icon: 'scan' }) : nothingRead(call) ? U.big('Take the readings', { go: `#/check/${n}` }) : U.big('Looks right', { go: first ? A.gapPage(first) : '#/found' })
     };

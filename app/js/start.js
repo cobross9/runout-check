@@ -37,10 +37,11 @@
   for (const n of ['pointerup', 'pointercancel']) root.addEventListener(n, () => { held = null; });
 
   // ---- a photo from the device. One hidden field for all of them, outside the page, so drawing never takes it away while it's open.
-  // o: { camera (straight to the camera), many }
+  // o: { camera (straight to the camera), either (the camera or a photo that's there already), many }. An iPad asks which one. Android's own
+  // picker only has the photos that are there already, so there it's the camera; Photos has a button for each
   const file = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true }); document.body.append(file);
   let picked = null;
-  A.pick = (o, then) => { picked = then; file.multiple = !!o.many; if (o.camera) file.setAttribute('capture', 'environment'); else file.removeAttribute('capture'); file.value = ''; file.click(); };
+  A.pick = (o, then) => { picked = then; file.multiple = !!o.many; if (o.camera || o.either && /Android/i.test(navigator.userAgent)) file.setAttribute('capture', 'environment'); else file.removeAttribute('capture'); file.value = ''; file.click(); };
   file.addEventListener('change', () => { const list = [...file.files], then = picked; picked = null; if (list.length && then) then(list); });
 
   // ---- the box around a plate, drawn or pulled with a finger
@@ -81,7 +82,8 @@
   };
   (async () => {
     const kept = await open();
-    S.on((full, e) => { if (full) A.stuck(e); else A.trouble = ''; });
+    // while a photo is being put in, the photo is what goes back out (js/photos.js)
+    S.on((full, e) => { if (!full) A.trouble = ''; else if (!A.adding) A.stuck(e); });
     try { RC.nav.start(A.off ? '#/full' : take(kept), isNew => A.moved(isNew), () => { if (!A.now.sheet) return false; RC.acts.shut(); return true; }); }
     catch (e) {
       console.error(e);
@@ -90,7 +92,7 @@
       // the call itself can't be shown: it's put aside whole, and a new one starts
       catch (e2) { if (kept) await S.save('aside', kept); A.call = RC.call.fresh(); A.now = A.blank(); RC.nav.swap('#/call'); }
     }
-    S.keep();
+    S.keep(); RC.photos.tidy(); RC.lessons.count().then(() => A.draw());
     // The same app open twice on this device: the one that comes back to the front takes over what the other one saved.
     document.addEventListener('visibilitychange', async () => {
       if (document.hidden || A.off || S.failed()) return;
@@ -98,7 +100,7 @@
         await S.waiting();
         const x = await S.load('call'), theirs = x && x.by && x.by !== S.me;
         if (theirs) { A.learned = { ...A.learned, ...(await S.load('learned') || {}) }; A.recent = await S.load('recent') || A.recent; }
-        A.done = await S.done.all();
+        A.done = await S.done.all(); RC.photos.tidy();
         if (theirs) RC.nav.swap(take(x) || '#/call'); else A.draw();
       } catch (e) { /* the next change says so if it can't save */ }
     });

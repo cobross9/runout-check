@@ -25,12 +25,14 @@ for (const m of [...code.map(read).join('\n').matchAll(/'([a-z]+(?:-[a-z]+)+)'/g
 
 // ---- what must never be in here
 for (const f of ['index.html', 'manifest.webmanifest', 'css/app.css', 'sw.js', ...code]) {
-  const t = bare(read(f)), no = (re, what) => { const m = t.match(re); if (m) say(`${f}: ${what}: ${m[0].slice(0, 60)}`); };
+  // the lessons file has the live app's name and kind, so the tool on the laptop reads it. It's a file that goes out, nothing is saved under it
+  const t = f === 'js/lessons.js' ? bare(read(f)).replace(/kind: 'runout-lessons'|`runout-lessons-\$/g, '') : bare(read(f)), no = (re, what) => { const m = t.match(re); if (m) say(`${f}: ${what}: ${m[0].slice(0, 60)}`); };
   no(/['"`]runout-/, 'a saved name of the live app'); no(/https?:\/\/(?!www\.w3\.org)[^\s'"`)]+/, 'an address outside'); no(/\bManual [DJ]\b|\bACCA\b|\bASHRAE\b/i, 'a book it can’t name'); no(/70 ?(?:%|percent)|0?\.15 to 0?\.35/, 'a line from Manual D');
   no(/\beval\(|new Function|innerHTML\s*=(?!\s*html\b)/, 'code made from text'); no(/caches\.match/, 'a look through every app’s copies'); no(/localStorage/, 'storage it doesn’t use');
 }
-for (const m of bare(code.map(read).join('\n') + sw).matchAll(/(?:indexedDB\.open|caches\.open|sessionStorage\.\w+)\(([^,)]+)/g)) if (!/^(NAME|CACHE|KEY|READER|engine \? READER : CACHE)$/.test(m[1].trim())) say('something is saved under ' + m[1]);
-for (const [f, re] of [['js/store.js', /NAME = 'rc2-/], ['js/nav.js', /KEY = 'rc2-/], ['sw.js', /CACHE = 'rc2-/], ['sw.js', /READER = 'rc2-/]]) if (!re.test(read(f))) say(f + ': its saved name doesn’t start with rc2-');
+for (const m of bare(code.map(read).join('\n') + sw).matchAll(/(?:indexedDB\.open|caches\.open|sessionStorage\.\w+)\(([^,)]+)/g)) if (!/^(name|CACHE|KEY|READER|engine \? READER : CACHE)$/.test(m[1].trim())) say('something is saved under ' + m[1]);
+for (const m of read('js/store.js').matchAll(/\bbase\(([^,)]+)/g)) if (!/^'rc2-/.test(m[1])) say('js/store.js: a database called ' + m[1]);
+for (const [f, re] of [['js/store.js', /base\('rc2-app'/], ['js/nav.js', /KEY = 'rc2-/], ['sw.js', /CACHE = 'rc2-/], ['sw.js', /READER = 'rc2-/]]) if (!re.test(read(f))) say(f + ': its saved name doesn’t start with rc2-');
 for (const f of all) {
   if (/\.(pdf|zip|docx?|xlsx?|heic|jpe?g|mp4|mov)$/i.test(f)) say(`${f} doesn't belong here`);
   if (/\.(webp|png)$/.test(f)) { const b = fs.readFileSync(path.join(APP, f)); if (/EXIF|XMP |<x:xmpmeta|GPS/.test(b.toString('latin1'))) say(`${f} still holds a camera's notes`); }
