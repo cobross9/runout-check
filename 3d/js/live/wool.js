@@ -106,13 +106,13 @@ export class Wool {
     this.mats = { field: {}, over: {}, hair: {} }; for (const k in this.mats) for (const w of k === 'hair' ? ['solid', 'faded'] : ['solid', 'faded', 'depth']) this.mats[k][w] = make(k, w);
     for (const k in this.mats) this.sets[k] ||= (() => {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.grid.P); g.setIndex(this.grid.I); g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
-      const mesh = new THREE.Mesh(g, this.mats[k].solid), s = { mesh, g, n: 0 }; this.room(s, 256); mesh.frustumCulled = false; mesh.userData.wool = true; mesh.visible = false; mesh.renderOrder = k === 'hair' ? 8 : k === 'over' ? 7 : 6;      // after everything else
+      const mesh = new THREE.Mesh(g, this.mats[k].solid), s = { mesh, g, n: 0 }; this.room(s, 2048); mesh.frustumCulled = false; mesh.userData.wool = true; mesh.visible = false; mesh.renderOrder = k === 'hair' ? 8 : k === 'over' ? 7 : 6;      // after everything else
       this.group.add(mesh); return s;
     })();
     this.was = null;
   }
-  /** Room for so many tiles. */
-  room(s, many) { const old = s.t, t = s.t = new THREE.InstancedBufferAttribute(new Float32Array(4 * many), 4); t.setUsage(THREE.DynamicDrawUsage); if (old) t.array.set(old.array); s.g.setAttribute('tile', t); if (old) s.g.dispose(); }
+  /** Room for so many tiles. The three parts of the bed share their grid: nothing of it is let go when one of them needs more room, or the others would lose it too. */
+  room(s, many) { const old = s.t, t = s.t = new THREE.InstancedBufferAttribute(new Float32Array(4 * many), 4); t.setUsage(THREE.DynamicDrawUsage); if (old) t.array.set(old.array); s.g.setAttribute('tile', t); delete s.g._maxInstanceCount; }
 
   /** The rough mesh over it as pictures seen from above: the shade it got from everything round it (softly() in js/light.js), and how high it lies and which way it leans. Where there is none it counts as far below. */
   shade(r) {
