@@ -66,17 +66,18 @@
   };
 
   // ---- the log. Every thing that isn't what it was at the last look was changed on this device since. Not counted as anyone's change:
-  // options nobody has touched yet (the app makes them, so they're noted with count 0, until something is typed for one of their lines), and
-  // what only went away with the line or the option it belongs to
+  // options nobody has touched yet (the app makes them, so they're noted with count 0), and what only went away with the line or the option
+  // it belongs to. When something is typed for one of those lines, the line counts too, so it comes along with it. A 1 at the end says that's
+  // the only reason: nobody put the line there by hand
   const gone = (call, k) => { const [kind, i, x] = JSON.parse(k); return TYPED.includes(kind) ? !lines(call).some(named(i, x)) : /line|cut/.test(kind) && !option(call, i); };
   const next = (log, dev, now = Date.now()) => log.seen[dev] = Math.max(now, (log.seen[dev] || 0) + 1);
   const stamp = (call, dev, now) => {
     const T = things(call), log = call.log = call.log || { seen: {}, at: {} }; let n = 0;
     const typed = k => { const [kind, , s, l] = JSON.parse(k); return kind === 'line' && TYPED.some(w => T.has(key(w, s, l))); };
     for (const k of new Set([...T.keys(), ...Object.keys(log.at)])) {
-      const t = text(k, T.get(k)); if (t === (log.at[k] ? log.at[k][0] : '') && !(t && !log.at[k][2] && call.touched && typed(k))) continue;
+      const t = text(k, T.get(k)), as = t === (log.at[k] ? log.at[k][0] : ''); if (as && !(t && !log.at[k][2] && call.touched && typed(k))) continue;
       if (!t && gone(call, k)) delete log.at[k];
-      else if (call.touched || !OPTIONS.test(k)) log.at[k] = [t, dev, n = n || next(log, dev, now)];
+      else if (call.touched || !OPTIONS.test(k)) log.at[k] = [t, dev, n = n || next(log, dev, now), ...(as ? [1] : [])];
       else if (t) log.at[k] = [t, '', 0];
       else delete log.at[k];
     }
@@ -153,16 +154,18 @@
     } else if (theirs.touched) {
       // what was typed for a line here, and not seen over there, keeps the line here
       const dear = l => TYPED.some(w => { const k = key(w, l.s, l.n); return A.has(k) && !known(k) && !same(k); }), parts = id => at('line', 'cut').filter(k => JSON.parse(k)[1] === id);
+      // a line that only counts because of what was typed for it: that's what dear is about, and with the same typed over there it can go
+      const knew = k => known(k) || a.at[k][3] === 1;
       for (const k of at('option').filter(news)) {
         const [, id] = JSON.parse(k), x = option(call, id), y = option(theirs, id), last = x && !call.os.some(o => o !== x && o.t === x.t);
-        if (!same(k) && (!known(k) || !y && (last || x.it.some(dear) || parts(id).some(q => a.at[q] && !known(q))))) stay(k);
+        if (!same(k) && (!known(k) || !y && (last || x.it.some(dear) || parts(id).some(q => !knew(q))))) stay(k);
         else { take(k, y); if (!x && y) for (const q of parts(id)) if (b.at[q]) a.at[q] = b.at[q]; }
       }
       const two = id => A.has(key('option', id)) && B.has(key('option', id)) && option(call, id);
       for (const k of at('line', 'cut').filter(news)) {
         const [kind, id, s, n] = JSON.parse(k), x = two(id); if (!x) continue;
         const l = x.it.find(kind === 'line' ? named(s, n) : y => y.k === s), off = kind === 'line' ? !B.has(k) : B.has(k);
-        if (same(k) || known(k) && !(off && l && dear(l))) take(k, kind === 'line' && option(theirs, id).it.find(named(s, n))); else stay(k);
+        if (same(k) || knew(k) && !(off && l && dear(l))) take(k, kind === 'line' && option(theirs, id).it.find(named(s, n))); else stay(k);
       }
       K.settle(call, M);
       // A price or words that were typed over there bring their line along when it isn't on any option here

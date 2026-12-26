@@ -83,23 +83,26 @@
   // new problem's line joins the same tier. A line is on an option only once. cut: the problems whose line was taken off this option by hand.
   // It stays off until it's added again. (Versions 1 to 3 didn't note them: there it's what was offered, and isn't on it.)
   const twin = l => m => m.n === l.n && m.s === l.s;
+  // The same line is the same on every option. So one that's on the call already comes on another option as it is there, with its price and
+  // the words that were typed for it, and not with what was learned
+  const as = (call, l) => { const m = call.os.flatMap(o => o.it).find(twin(l)); return m ? { ...m, k: l.k, p: m.p || m.typed ? m.p : l.p } : l; };
   const merge = (call, L, M) => {
     const want = offer(L, M), at = k => L.find(x => x.key === k && x.rec);
     const os = call.os.map(o => {
       // one that was added by hand is the one that stays
       const due = ((want.find(y => y.t === o.t) || {}).it || []).filter(l => l.k), own = o.it.filter(l => !l.k), it = [], put = l => { if (!it.some(twin(l)) && !(l.k && own.some(twin(l)))) it.push(l); };
       const cut = o.cut || due.filter(l => call.keys.includes(l.k) && !o.it.some(m => m.k === l.k || twin(l)(m))).map(l => l.k);
-      for (const l of o.it) if (!l.k) put(l); else if (at(l.k)) put(at(l.k).rec !== l.n ? line(M, at(l.k).rec, at(l.k)) : l);
-      for (const l of due) if (!cut.includes(l.k)) put(l);
+      for (const l of o.it) if (!l.k) put(l); else if (at(l.k)) put(at(l.k).rec !== l.n ? as(call, line(M, at(l.k).rec, at(l.k))) : l);
+      for (const l of due) if (!cut.includes(l.k)) put(as(call, l));
       return { ...o, it, cut };
     });
-    // the same line costs the same on every option, so one without a price takes the other one's
+    // one without a price takes the other one's
     const all = os.flatMap(o => o.it); for (const l of all) if (!l.p) { const m = all.find(x => x.p && twin(l)(x)); if (m) { l.p = m.p; if (m.typed) l.typed = 1; } }
     return os;
   };
   // by hand: a line comes off one option, or goes on it
   const cutLine = (call, o, i, learned) => { const l = o.it[i]; call.touched = true; if (o.cut) o.cut = uniq([...o.cut, l.k, ...problems(call, learned).filter(x => x.rec === l.n && x.si === l.s).map(x => x.key)]); o.it.splice(i, 1); };
-  const addLine = (call, o, l) => { call.touched = true; if (o.cut) o.cut = o.cut.filter(k => k !== l.k); o.it.push(l); };
+  const addLine = (call, o, l) => { call.touched = true; if (o.cut) o.cut = o.cut.filter(k => k !== l.k); o.it.push(as(call, l)); };
   const settle = (call, learned) => {
     const M = know(call, learned), L = problems(call, M);
     call.os = call.touched ? merge(call, L, M) : offer(L, M);

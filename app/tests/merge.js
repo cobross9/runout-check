@@ -21,10 +21,11 @@ const play = game => {
   function K0(H, d, n) { const c = RC.call.fresh(); for (let i = 0; i < n; i++) { H.change(c, d.M); G.stamp(c, d.me); } return c; }
   const word = (d, k, t) => { d.cur[k] = { id: ++writes, t, by: d.n }; d.know.add(writes); };
   // the history: every thing that isn't what it was gets a new number, made by this device. 0 is the app's own, on options nobody touched
-  // yet, until something is typed for that line
+  // yet, until something is typed for that line (only: that's the one reason it has a number)
   const look = d => {
+    for (const o of d.call.os) for (const l of o.it) if (d.call.os.some(q => q.it.some(m => m.n === l.n && m.s === l.s && plain({ ...m, k: 0 }) !== plain({ ...l, k: 0 })))) wrong('the same line isn’t the same on two options', d.n, l.n);
     G.stamp(d.call, d.me); const t = texts(d.call);
-    for (const k of new Set([...Object.keys(t), ...Object.keys(d.cur)])) { const now = t[k] || '', [x, , s, n] = parts(k); if (now === (d.cur[k] ? d.cur[k].t : '') && !(now && d.cur[k].id === 0 && d.call.touched && x === 'line' && ['price', 'is', 'does'].some(w => t[JSON.stringify([w, s, n])]))) continue; if (!now && gone(d.call, k)) delete d.cur[k]; else if (d.call.touched || !ON.test(kind(k))) word(d, k, now); else if (now) d.cur[k] = { id: 0, t: now, by: '' }; else delete d.cur[k]; }
+    for (const k of new Set([...Object.keys(t), ...Object.keys(d.cur)])) { const now = t[k] || '', [x, , s, n] = parts(k); if (now === (d.cur[k] ? d.cur[k].t : '') && !(now && d.cur[k].id === 0 && d.call.touched && x === 'line' && ['price', 'is', 'does'].some(w => t[JSON.stringify([w, s, n])]))) continue; if (!now && gone(d.call, k)) delete d.cur[k]; else if (d.call.touched || !ON.test(kind(k))) { const only = now === (d.cur[k] ? d.cur[k].t : ''); word(d, k, now); if (only) d.cur[k].only = 1; } else if (now) d.cur[k] = { id: 0, t: now, by: '' }; else delete d.cur[k]; }
     d.open = Object.fromEntries((d.call.asks || []).flatMap(q => q.k.filter(k => d.open[k]).map(k => [k, d.open[k]])));
   };
   // what's new to send: nothing right after sending, and something once something was changed by hand
@@ -43,7 +44,7 @@ const play = game => {
     const before = copy(d.call), t0 = texts(d.call), t1 = texts(f.call), x = G.join(d.call, f, d.me, d.M), t2 = texts(x.call), qs = new Set((x.call.asks || []).flatMap(q => q.k));
     if (plain(d.call) !== plain(before)) wrong('adding what’s new changed the call that was handed in');
     came += x.came.length; asked += x.asks.length; for (const q of x.asks) kinds[kind(q.k[0])] = (kinds[kind(q.k[0])] || 0) + 1;
-    const newOver = k => { const b = was.cur[k]; return !!b && b.id > 0 && (!d.know.has(b.id) || d.open[k] === b.id); }, seenThere = k => { const a = d.cur[k]; return !a || theirs.has(a.id) && was.open[k] !== a.id; };
+    const newOver = k => { const b = was.cur[k]; return !!b && b.id > 0 && (!d.know.has(b.id) || d.open[k] === b.id); }, seenThere = k => { const a = d.cur[k]; return !a || theirs.has(a.id) && was.open[k] !== a.id || !!a.only && !dear(...parts(k).slice(2)); };
     const story = k => { const a = d.cur[k], b = was.cur[k]; if (!newOver(k) && !(b && b.id > 0 && !a)) return 'here'; if ((a ? a.t : '') === b.t) return 'same'; return seenThere(k) ? 'theirs' : 'both'; };
     const touched = f.call.touched && d.call.touched, dear = (s, n) => ['price', 'is', 'does'].some(w => { const k = JSON.stringify([w, s, n]); return t0[k] && !seenThere(k) && t0[k] !== t1[k]; }), brought = (id, s, n) => opt(f.call, id) && opt(f.call, id).it.some(l => l.s === s && l.n === n) && ['price', 'is', 'does'].some(w => { const k = JSON.stringify([w, s, n]); return t1[k] && newOver(k); });
     for (const k of new Set([...Object.keys(t0), ...Object.keys(t1), ...Object.keys(d.cur), ...Object.keys(was.cur)])) {

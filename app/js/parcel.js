@@ -107,7 +107,7 @@
   };
 
   const DEV = /^d[a-z0-9]{8,30}$/, count = n => Number.isInteger(n) && n > 0, thing = k => { try { return k.length < 25000 && Array.isArray(JSON.parse(k)); } catch (e) { return false; } };
-  const cleanLog = l => ({ seen: box((l || {}).seen, (d, n) => DEV.test(d) && count(n)), at: box((l || {}).at, (k, d) => thing(k) && Array.isArray(d) && typeof d[0] === 'string' && (DEV.test(d[1]) && count(d[2]) || d[1] === '' && d[2] === 0), d => d.slice(0, 3)) });
+  const cleanLog = l => ({ seen: box((l || {}).seen, (d, n) => DEV.test(d) && count(n)), at: box((l || {}).at, (k, d) => thing(k) && Array.isArray(d) && typeof d[0] === 'string' && (DEV.test(d[1]) && count(d[2]) || d[1] === '' && d[2] === 0), d => d[3] === 1 ? d.slice(0, 4) : d.slice(0, 3)) });
 
   // ---- opening one. Hands back { app, dev, by, at, call, log, asked, own, photo: id => { bytes, w, h } }, or throws a code:
   //   none (there's no call in it), old (the live app made it), newer, cut (only a part of it is there), broken, read (the device can't open it)

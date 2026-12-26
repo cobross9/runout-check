@@ -23,8 +23,9 @@ const inBox = h => h.p.evaluate(() => { const b = document.querySelector('.box')
 // ---- with the camera: [the plate in front of it, what's checked]
 const CAMERA = {
   'a condenser, from the empty call': ['condenser', async (h, o) => {
-    await h.big('Scan a plate'); await h.page('#/scan/1.any', 'Fit the plate in the box'); await h.p.waitForFunction(() => RC.camera.at.on); await o.pic('scan'); await got(h); await o.pic('read');
-    await h.page('#/read/1.any', 'Lennox ML14XC1-036'); await h.has('Read from the plate', 'ML14XC1-036-230A02', '5819C04512', '16.7 A', '79 A', '3 ton condenser, R-410A, made in 2019'); h.is(await off(h), true, 'the camera being off');
+    // on the phone that's the yellow button, for any unit. On the iPad it's on the unit
+    const phone = await h.p.evaluate(() => RC.store.phone()); if (phone) { await h.big('Scan a plate'); await h.page('#/scan/1.any', 'Fit the plate in the box'); } else { await h.has('Open the call from my phone'); await h.tap('Scan plate'); await h.page('#/scan/1.out', 'Fit the plate in the box'); } await h.p.waitForFunction(() => RC.camera.at.on); await o.pic('scan'); await got(h); await o.pic('read');
+    await h.page(phone ? '#/read/1.any' : '#/read/1.out', 'Lennox ML14XC1-036'); await h.has('Read from the plate', 'ML14XC1-036-230A02', '5819C04512', '16.7 A', '79 A', '3 ton condenser, R-410A, made in 2019'); h.is(await off(h), true, 'the camera being off');
     h.is((await h.call()).sys[0].units, {}, 'the units before Use it'); h.is(await h.p.locator('.near img').count() > 0 && await h.p.locator('.ring').count() >= 3, true, 'the close-up with its rings');
     await h.big('Use it'); await h.page('#/call'); const c = await h.call(); h.is(c.sys[0].units.out, { kind: 'ac', model: 'ML14XC1-036-230A02', serial: '5819C04512', rla: '16.7', lra: '79', refr: '410' }, 'the condenser');
     // RLA and LRA off a plate aren't readings

@@ -43,7 +43,7 @@ const pretend = async ([seed, make, HOUSE]) => {
     for (let i = Math.floor(r() * (on ? 6 : 25)); i >= 0; i--) H.change(c, M); while (RC.call.empty(c)) H.change(c, M, 'unit'); G.stamp(c, DEV); HAS.set(c.id, c);
     const f = (await F.make({ call: c, learned: M, dev: DEV, by: RC.store.phone() ? 'iPad' : 'phone', at: Date.now(), app: 4, photo: async id => await RC.store.photos.get(id).catch(() => null) || made, pic: () => ({ px: 30, w: 64, h: 48, up: 36, bytes: made.bytes }), had: new Map() })).file; if (OLD.length > 5) OLD.shift(); OLD.push(f); return f;
   };
-  A.pickFile = then => { if (r() < .1) return; const job = (async () => { await wait(); then([await sends()]); await wait(); })(); JOBS.add(job); job.catch(e => window.__errs.push('the other device: ' + e.stack)).finally(() => JOBS.delete(job)); };
+  A.pickFile = then => { if (r() < .1) return; const job = (async () => { await wait(); await then([await sends()]); await wait(); })(); JOBS.add(job); job.catch(e => window.__errs.push('the other device: ' + e.stack)).finally(() => JOBS.delete(job)); };
   const m = navigator.mediaDevices, ask = m.getUserMedia.bind(m); window.STREAMS = []; m.getUserMedia = async o => { const s = await ask(o); STREAMS.push(s); return s; };
 };
 
@@ -91,12 +91,12 @@ const play = async ([n, seed, make]) => {
   // what's still under way comes to its end
   for (const t = performance.now(); performance.now() - t < 9000 && (JOBS.size || /Adding |Reading the plate|Reading your picture|Reading it/.test(document.querySelector('.page').innerText));) await new Promise(ok => setTimeout(ok, 20));
   if (JOBS.size) return fail('a photo never got in'); if (errs.length) return fail(errs.join(' | '));
-  await RC.store.waiting(); const here = RC.nav.here(), live = STREAMS.filter(s => s.getTracks().some(t => t.readyState === 'live')).length; if (live > (here.startsWith('#/scan/') ? 1 : 0)) return fail(live + ' cameras are on, and it’s on ' + here);
+  await RC.store.waiting(); const live = STREAMS.filter(s => s.getTracks().some(t => t.readyState === 'live')).length; if (live > (RC.nav.here().startsWith('#/scan/') ? 1 : 0)) return fail(live + ' cameras are on, and it’s on ' + RC.nav.here());
   // every photo that a call or the technician's own parts name is there, both copies of it
   const named = [...[A.call, ...A.done.map(x => x.call)].flatMap(c => (c.photos || []).map(p => p.id)), ...Object.values(A.learned.pics)], kept = (await RC.store.photos.names()).map(String), gone = named.filter(id => !kept.includes(id) || !kept.includes(id + '.s')); if (gone.length) return fail('photos that are gone: ' + gone.join(', ')); if (kept.length / 2 > new Set(named).size) return fail(kept.length / 2 - new Set(named).size + ' photos nobody names');
   // only in memory, so it's not there any more after opening the app again: what the last picture or the last paste left to say, and a picture beside a number
-  const text = document.querySelector('.page').innerText, loose = !!A.now.note || !!document.querySelector('.beside') || /nothing to paste yet|Nothing was pasted|Pasting is turned off/.test(text);
-  return { seen, loose, call: JSON.stringify(A.call), here, text: document.querySelector('.page').innerText, photos: named.length, lessons: await RC.store.lessons.count(), got: !!(A.now.plate && A.now.plate.got) };
+  const here = RC.nav.here(), text = document.querySelector('.page').innerText, loose = !!A.now.note || !!document.querySelector('.beside') || /nothing to paste yet|Nothing was pasted|Pasting is turned off/.test(text);
+  return { seen, loose, call: JSON.stringify(A.call), here, text, photos: named.length, lessons: await RC.store.lessons.count(), got: !!(A.now.plate && A.now.plate.got) };
 };
 
 (async () => {

@@ -234,7 +234,7 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **Typing.** A number stays beside the call until Next puts it in. Back drops it, and closing the app keeps it. The keyboard's Next goes to the next field, and its Done presses the big button.
 - **Tapping.** The big button ignores a second tap in the first 0.3 seconds of a new page, and nothing counts while the browser is still going back. The device's Back closes an open window first.
 - **Found.** More than 3 problems are laid out in rows of 3 (4 of them two by two). When the steps don't fit at 44 wide on the phone, the problems share one tap at the top that opens Found.
-- **Options.** At most 6. "+ Another mid-range" copies the one it's on, right after it. A price goes on the same line in every option of that system, and on another system's line of the same name only when that one has none. Changed words go to the same line in every option. With nothing on the options yet, Options opens the page that changes them.
+- **Options.** At most 6. (When the phone and the iPad both added some, a call can have more. They all stay, and slide sideways when they don't fit.) "+ Another mid-range" copies the one it's on, right after it. A price goes on the same line in every option of that system, and on another system's line of the same name only when that one has none. Changed words go to the same line in every option. With nothing on the options yet, Options opens the page that changes them.
 - **A capacitor's bar** is what it measured over what it's rated for. The mark is at 94 %, or at 106 % for one that reads high.
 - **A compressor marked by hand**, once its starting amps are typed, says what it pulled to start and opens the amps check's numbers.
 - **Units.** With a model it doesn't know, the first choice (Condenser, Gas furnace) starts picked.
@@ -278,7 +278,7 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 
 - **Sent** means the share menu took it. The app can't know whether it arrived. A share menu that was closed again isn't sent, and neither is a file that only got to Downloads, so that call stays on the phone until it's sent or deleted.
 - **A dot on Send** says something is new since, and the window lists it. What was only skipped isn't something new.
-- **The file** is made as soon as the window opens, because a share menu only opens right at a tap. A name in letters the PDF's own fonts don't have is drawn on the page.
+- **The file** is made as soon as the window opens, because a share menu only opens right at a tap. A name in letters the PDF's own fonts don't have is drawn on the page. Android's share menu takes nothing over 50 MB, so a bigger file goes to Downloads.
 - **A photo that's gone from the device** doesn't go along. The window says so, and it stays on the other device.
 - **Both ways.** A finished call on the iPad has Send this call too, and the phone's empty call has a quiet Open a call. The iPad has no Send at the top right.
 - **What's new** has a row for each kind of thing, also for what was taken out. On the phone a call with two or three systems shows one unit for each.
@@ -287,7 +287,7 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **A customer that was typed before the call came** isn't another call. The one from the phone joins it, unless its customer is somebody else.
 - **The same call, finished here already,** comes back with what's new in it. With nothing new it says so and offers Put it back.
 - **Photos that don't fit:** the page says so, with Try again and Use it without the photos. The same file brings them later.
-- **A phone that's out of room** offers Send this call on that page, because that saves the call.
+- **A device that's out of room** offers Send this call on that page. Sending needs no room, so that's the way to save the call.
 - **What the other one learned** counts on that call only. This device learns it when the call is finished here, and only where it has nothing of its own yet.
 
 ## Know this before testing on a device

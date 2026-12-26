@@ -86,6 +86,14 @@ const CALLS = {
     await h.tap('+ Another mid-range'); h.is((await h.call()).os.map(o => o.t), ['eco', 'mid', 'mid', 'prem'], 'the options'); await h.has('Mid-range 2'); await h.tap('Remove Mid-range 2'); h.is((await h.call()).os.map(o => o.t), ['eco', 'mid', 'prem'], 'the options after taking it off'); await h.tap('Done editing'); await h.page('#/options');
     // what was changed by hand stays when another problem comes in
     const lines = (await h.call()).os.map(o => o.it.length); await more(h); await h.tap('Condenser'); await h.tap('Contactor'); await h.tap('Needs attention'); const now = (await h.call()).os.map(o => o.it.length); h.is(now.every((n, i) => n >= lines[i]), true, 'nothing being taken off'); h.is((await h.call()).os.some(o => o.it.length > lines[0]), true, 'the new problem being on the options');
+  },
+  // the price it has on this call and the changed words come along, and not what was learned from another call
+  async 'a line that another option has already'(h) {
+    const where = async t => { const os = (await h.call()).os, o = os.find(x => x.t === t), j = o.it.findIndex(l => l.n === 'Surge protector'); return j < 0 ? null : { id: o.id, at: `#/line/${o.id}/${j}`, j, l: o.it[j] }; }, go = async to => { await h.p.evaluate(x => RC.nav.go(x), to); await h.page(to); };
+    await plate(h); await h.big('Take the readings'); await cap(h); await h.big('Show the customer'); await h.big('See the options'); await h.p.evaluate(() => { RC.app.learned.price['Surge protector'] = '195'; });
+    const prem = await where('prem'); h.is([!!prem, await where('mid')], [true, null], 'the surge protector being on the premium option only');
+    await go(prem.at + '/words'); await h.type('line:does', 'Takes the hit from a bad storm.'); await go('#/options/edit'); await h.p.evaluate(x => RC.acts.price(x.id, x.j), prem); await h.keys('240'); await h.big('Done');
+    await h.p.evaluate(() => RC.acts.choose(RC.app.call.os.find(o => o.t === 'mid').id)); await h.tap('Add something'); await h.tap('Surge protector'); const mid = await where('mid'); h.is(mid && [mid.l.p, mid.l.does], ['240', 'Takes the hit from a bad storm.'], 'the line on the mid-range option'); await go(mid.at); await h.has('Takes the hit from a bad storm.', '$240');
   }
 };
 
