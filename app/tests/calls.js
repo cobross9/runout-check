@@ -23,12 +23,12 @@ const open = async (b, url, size) => {
   };
   return h;
 };
-const number = async (h, t) => { await h.keys(t); await h.big('Next'); }, plate = async (h, m = 'EL16XC1-048-230A04') => { await h.big('Type the plate'); await h.type('plate:model', m); await h.type('plate:rla', '20'); await h.type('plate:lra', '110'); await h.big('Use it'); };
+const number = async (h, t) => { await h.keys(t); await h.big('Next'); }, plate = async (h, m = 'EL16XC1-048-230A04') => { await h.tap('Condenser'); await h.tap('Type it'); await h.type('plate:model', m); await h.type('plate:rla', '20'); await h.type('plate:lra', '110'); await h.big('Use it'); };
 const cap = async (h, a = '45', b = '41.5') => { await h.tap('Capacitor'); await h.tap('Compressor'); await number(h, a); await number(h, b); }, more = async h => { await h.p.evaluate(() => RC.nav.go('#/found')); await h.tap('Check something else'); };
 
 const CALLS = {
   async 'a whole call'(h) {
-    await h.has('New call', 'Version 1'); await h.tap('New call'); await h.big('Skip this one'); await h.tap('New call'); await h.type('who:name', 'Test Customer'); await h.type('who:addr', '123 Sample St'); await h.tap('No cooling'); await h.big('Use it'); await h.has('Test Customer', '123 Sample St', 'No cooling');
+    await h.has('New call', 'Version ' + await h.p.evaluate(() => RC.app.version), 'Scan a plate'); await h.tap('New call'); await h.big('Skip this one'); await h.tap('New call'); await h.type('who:name', 'Test Customer'); await h.type('who:addr', '123 Sample St'); await h.tap('No cooling'); await h.big('Use it'); await h.has('Test Customer', '123 Sample St', 'No cooling');
     await plate(h); await h.has('Lennox EL16XC1', '4 ton'); await h.big('Take the readings'); await cap(h); await h.page('#/about/1.cap', 'Compressor capacitor is weak');
     // pressures, with one number skipped and filled in from the call page
     await more(h); await h.tap('Pressures'); await h.page('#/ask/1.cool/suction'); for (const n of ['118', '', '85', '51', '92']) if (n) await number(h, n); else await h.big('Skip this one'); await h.has('TXV or piston?'); await h.tap('TXV'); await h.has('Need both pressures');
@@ -65,10 +65,10 @@ const CALLS = {
     await h.tap('Starting amps'); await h.page('#/fix/1.comp/startAmps'); for (let i = 0; i < 3; i++) await h.p.locator('.page .key').last().tap(); await number(h, '98'); await h.page('#/about/1.compressor/numbers'); await h.has('98'); await h.tap('Hide them'); await h.page('#/about/1.compressor'); await h.has('It pulled 98 amps to start.');
   },
   async 'a unit put in, changed and taken off'(h) {
-    await plate(h); await cap; await h.tap('Gas furnace'); await h.has('What’s inside?'); await h.tap('Type the plate'); await h.type('plate:model', 'CBA25UHV-048'); await h.has('Lennox CBA25UHV'); await h.big('Use it'); await h.has('Air handler'); await h.not('Evaporator coil'); h.is(Object.keys((await h.call()).sys[0].units), ['out', 'in'], 'the units');
-    await h.tap('Change the plate', 1); await h.type('plate:model', 'ML180UH090P48C'); await h.big('Use it'); await h.has('Gas furnace', 'Evaporator coil'); await h.tap('Gas furnace'); await h.tap('Change the plate'); await h.type('plate:model', ''); await h.type('plate:serial', ''); await h.big('Take it off'); await h.page('#/call'); h.is(Object.keys((await h.call()).sys[0].units), ['out'], 'the units after taking one off'); await h.has('None yet');
+    await plate(h); await h.tap('Gas furnace'); await h.has('What’s inside?', 'Scan plate', 'From a photo'); await h.tap('Type it'); await h.type('plate:model', 'CBA25UHV-048'); await h.has('Lennox CBA25UHV'); await h.big('Use it'); await h.has('Air handler'); await h.not('Evaporator coil'); h.is(Object.keys((await h.call()).sys[0].units), ['out', 'in'], 'the units');
+    await h.tap('Air handler'); await h.tap('Type it'); await h.type('plate:model', 'ML180UH090P48C'); await h.big('Use it'); await h.has('Gas furnace', 'Evaporator coil'); await h.tap('Gas furnace'); await h.tap('Type it'); await h.type('plate:model', ''); await h.type('plate:serial', ''); await h.big('Take it off'); await h.page('#/call'); h.is(Object.keys((await h.call()).sys[0].units), ['out'], 'the units after taking one off'); await h.has('None yet');
     // Back leaves what was typed out of the call
-    await h.tap('Condenser'); await h.tap('Change the plate'); await h.type('plate:model', 'ZZ1'); await h.tap('Back'); await h.tap('Back'); h.is((await h.call()).sys[0].units.out.model, 'EL16XC1-048-230A04', 'the model after Back');
+    await h.tap('Condenser'); await h.tap('Type it'); await h.type('plate:model', 'ZZ1'); await h.tap('Back'); await h.tap('Back'); h.is((await h.call()).sys[0].units.out.model, 'EL16XC1-048-230A04', 'the model after Back');
   },
   async 'talking instead of tapping'(h) {
     await plate(h); await h.big('Take the readings'); await h.tap('Capacitor'); await h.tap('Compressor'); await h.tap('Say it'); await h.type('said', 'forty five'); await h.has('45µF'); await h.big('Next'); await h.tap('Say it'); await h.type('said', '41.5 microfarads'); await h.big('Next'); await h.page('#/about/1.cap', 'Compressor capacitor is weak'); h.is([(await h.call()).sys[0].v.capRated, (await h.call()).sys[0].v.capMeasured], ['45', '41.5'], 'what was said');
@@ -89,7 +89,7 @@ const CALLS = {
   },
   async 'two systems in one house'(h) {
     await plate(h); await h.big('Take the readings'); await cap(h); await h.tap('Call'); await h.not('System 1'); await h.tap('Condenser'); await h.tap('This house has another system'); await h.page('#/call'); await h.has('System 1', 'System 2', 'None yet'); h.is((await h.call()).at, 1, 'the system on the screen');
-    await h.p.locator('.thing .pill').first().tap(); await h.type('plate:model', '24ACC636A003'); await h.big('Use it'); await h.has('Carrier'); await h.tap('Readings'); await h.has('What are you checking?', 'System 2'); await h.tap('Capacitor'); await h.has('System 2'); await h.tap('Condenser fan'); await number(h, '5'); await number(h, '3.9'); await h.has('System 2'); await h.tap('Found'); await h.page('#/found', 'Found 2 problems'); await h.has('System 1', 'System 2');
+    await h.tap('Condenser'); await h.tap('Type it'); await h.type('plate:model', '24ACC636A003'); await h.big('Use it'); await h.has('Carrier'); await h.tap('Readings'); await h.has('What are you checking?', 'System 2'); await h.tap('Capacitor'); await h.has('System 2'); await h.tap('Condenser fan'); await number(h, '5'); await number(h, '3.9'); await h.has('System 2'); await h.tap('Found'); await h.page('#/found', 'Found 2 problems'); await h.has('System 1', 'System 2');
     await h.tap('Options'); await h.has('System 1', 'System 2'); h.is([...new Set((await h.call()).os[1].it.map(l => l.s))].length, 2, 'the systems on one option'); await h.tap('Call'); await h.tap('System 1'); await h.has('Lennox EL16XC1');
   },
   async 'the options, changed by hand'(h) {

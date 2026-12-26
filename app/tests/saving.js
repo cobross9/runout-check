@@ -130,7 +130,7 @@ const TESTS = {
     try {
       const c = await b.newContext(PHONE); let p = await open(c, s.url); await p.waitForFunction(() => RC.app.ready, null, { timeout: 15000 }); await p.evaluate(() => caches.open('runout-v205')); await plate(p); await p.evaluate(() => RC.store.waiting()); await p.close();
       v = 2; p = await open(c, s.url); must(await p.evaluate(() => RC.app.version) === '1', 'it mixed two versions'); await p.waitForFunction(() => RC.app.newer, null, { timeout: 15000 }); must((await call(p)).sys[0].units.out, 'the call is gone'); await p.close();
-      p = await open(c, s.url); must(await p.evaluate(() => RC.app.version) === '2', 'the newer one didn’t come'); must((await call(p)).sys[0].units.out, 'the call is gone after it'); const names = (await p.evaluate(() => caches.keys())).sort().join(', '); must(names === 'rc2-app-2, runout-v205', 'kept copies: ' + names); must(!p.errors.length, p.errors.join(' ')); await c.close();
+      p = await open(c, s.url); must(await p.evaluate(() => RC.app.version) === '2', 'the newer one didn’t come'); must((await call(p)).sys[0].units.out, 'the call is gone after it'); const names = (await p.evaluate(() => caches.keys())).sort().join(', '); must(names === 'rc2-app-2, rc2-reader-1, runout-v205', 'kept copies: ' + names); must(!p.errors.length, p.errors.join(' ')); await c.close();
     } finally { await s.stop(); }
   }
 };

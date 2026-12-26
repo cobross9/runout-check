@@ -50,10 +50,12 @@
 
     // ---- drawing
     draw() {
-      const at = RC.nav.here(), [name, ...rest] = at.slice(2).split('/').map(decodeURIComponent), p = Object.hasOwn(P, name) ? P[name](...rest) : null;
+      const here = RC.nav.here(), [name, ...rest] = here.slice(2).split('/').map(decodeURIComponent), p = Object.hasOwn(P, name) ? P[name](...rest) : null;
       if (!p) return RC.nav.swap(name === 'call' ? '#/found' : '#/call');
       if (p.to) return RC.nav.swap(p.to);
       page = p;
+      // a page that goes from one thing to the next (reading a plate, then what it read) says so with 'on'
+      const at = here + (p.on ? '|' + p.on : '');
       const steps = ['#/call', '#/found', ...A.list().map(x => '#/about/' + x.key), '#/options'], names = i => i === 0 ? 'Call' : i === 1 ? 'Found' : i === steps.length - 1 ? 'Options' : A.list()[i - 2].name, lit = Math.min(p.step, steps.length - 1);
       const last = steps.length - 1, step = (go, i) => U.btn('step' + (i <= lit ? ' done' : ''), { go }, '<span></span>', ` aria-label="${U.esc(names(i))}"${i === lit ? ' aria-current="step"' : ''}`);
       // more steps than fit at 44 wide: the problems share one tap, and it opens the list of them
@@ -66,6 +68,7 @@
       document.title = p.title && p.name !== 'call' ? p.title + ' - Runout Check' : 'Runout Check';
       A.edges();
       const key = at + '|' + (w ? s.kind : ''); if (key !== shown) { shown = key; A.settle(); }
+      if (p.after) p.after(); // drawn: the camera can start in it. It runs every time the page is drawn
     },
     // a soft edge at the bottom of a page or window that goes on below
     edges() { for (const el of document.querySelectorAll('.words, .card-in, .compare')) el.classList.toggle('more', el.scrollHeight - el.clientHeight - el.scrollTop > 6); },

@@ -14,6 +14,10 @@
     x: svg('18 18', 18, 18, 2, '<path d="M4 4 14 14M14 4 4 14"/>'),
     slide: svg('26 18', 26, 18, 2.4, '<path d="M8 2 2 9 8 16M18 2 24 9 18 16"/>'),
     del: svg('26 20', 26, 20, 2.2, '<path d="M8.5 2H22a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8.5L2 10Z"/><path d="M12.5 7l6 6M18.5 7l-6 6"/>'),
+    scan: svg('34 34', 22, 22, 2.8, '<path d="M4 11V7a3 3 0 0 1 3-3h4M23 4h4a3 3 0 0 1 3 3v4M30 23v4a3 3 0 0 1-3 3h-4M11 30H7a3 3 0 0 1-3-3v-4M9 17h16"/>'),
+    picture: svg('34 34', 22, 22, 2.8, '<rect x="4" y="6" width="26" height="22" rx="3"/><path d="M5 25l7.5-8 5.5 5.5 4-3.5 7 6.5"/><circle cx="22.5" cy="13" r="2" fill="currentColor"/>'),
+    camera: svg('34 34', 22, 22, 2.8, '<path d="M4 10.5a3 3 0 0 1 3-3h4l2.4-3.5h7.2L23 7.5h4a3 3 0 0 1 3 3V26a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z"/><circle cx="17" cy="17.5" r="5.5"/>'),
+    light: svg('24 24', 22, 22, 2, '<path d="M7 2.5h10v4l-2.8 4V20a1.5 1.5 0 0 1-1.5 1.5h-1.4A1.5 1.5 0 0 1 9.8 20v-9.5L7 6.5ZM7 6h10M12 13v2.5"/>'),
     play: '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2.8v14.4L17 10Z"/></svg>',
     stop: '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="1.5"/></svg>'
   };
@@ -30,12 +34,13 @@
     // a heading, or a small line, with a link at its right end
     titled: (first, link, over) => link ? `<div class="titled${over ? ' over' : ''}">${first}${link}</div>` : first,
     links: list => { const l = list.filter(Boolean); return l.length ? `<div class="links">${l.join('')}</div>` : ''; },
-    big: (t, o) => btn('big' + (o.dim ? ' dim' : ''), o, say(t)),
+    big: (t, o) => btn('big' + (o.dim ? ' dim' : ''), o, (o.icon ? ICONS[o.icon] : '') + say(t)),
     one: n => `<div class="one">${ui.img(n)}</div>`,
     // rows to tap: { t, m (a small line under it), go or act, on, pen }
     rows: (list, two) => `<div class="rows${two ? ' two' : ''}">${list.map(r => btn('row' + (r.on ? ' on' : ''), r, `<span>${say(r.t)}${r.m ? `<small>${say(r.m)}</small>` : ''}</span>${r.pen ? `<span class="pen">${ICONS.pen}</span>` : ICONS.next}`, r.on === undefined ? '' : ` aria-pressed="${!!r.on}"`)).join('')}</div>`,
     lines: list => list.length ? `<div class="lines">${list.map(t => `<p>${say(t)}</p>`).join('')}</div>` : '',
-    chips: list => `<div class="chips">${list.map(c => btn('chip' + (c.on ? ' on' : ''), c, say(c.t), ` aria-pressed="${!!c.on}"`)).join('')}</div>`,
+    chipsIn: list => list.map(c => btn('chip' + (c.on ? ' on' : ''), c, say(c.t), ` aria-pressed="${!!c.on}"`)).join(''),
+    chips: list => `<div class="chips">${ui.chipsIn(list)}</div>`,
     field: (label, name, value, o) => `<label class="label${o && o.wide ? ' wide' : ''}">${esc(label)}<input type="text" class="field" data-in="${name}" value="${esc(value)}" autocomplete="off" enterkeyhint="${o && o.last ? 'done' : 'next'}" ${o && o.set || 'autocapitalize="words"'}${o && o.focus ? ' data-focus' : ''}></label>`,
     // the number keys. minus takes the point's place
     keys: minus => `<div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', minus ? '−' : '.', '0', '⌫'].map(k => btn('key', { act: 'key:' + (k === '⌫' ? 'del' : k === '−' ? 'minus' : k) }, k === '⌫' ? ICONS.del : k, { '⌫': ' aria-label="Delete"', '.': ' aria-label="Point"', '−': ' aria-label="Minus"' }[k] || '')).join('')}</div>`,

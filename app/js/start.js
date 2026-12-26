@@ -36,6 +36,18 @@
   root.addEventListener('pointermove', e => { if (held) drag(e); });
   for (const n of ['pointerup', 'pointercancel']) root.addEventListener(n, () => { held = null; });
 
+  // ---- a photo from the device. One hidden field for all of them, outside the page, so drawing never takes it away while it's open.
+  // o: { camera (straight to the camera), many }
+  const file = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true }); document.body.append(file);
+  let picked = null;
+  A.pick = (o, then) => { picked = then; file.multiple = !!o.many; if (o.camera) file.setAttribute('capture', 'environment'); else file.removeAttribute('capture'); file.value = ''; file.click(); };
+  file.addEventListener('change', () => { const list = [...file.files], then = picked; picked = null; if (list.length && then) then(list); });
+
+  // ---- the box around a plate, drawn or pulled with a finger
+  root.addEventListener('pointerdown', e => { const el = e.target.closest('[data-box]'); if (!el || !A.box.down(el, e)) return; try { el.setPointerCapture(e.pointerId); } catch (x) { /* it's gone already */ } });
+  root.addEventListener('pointermove', e => A.box.move(e));
+  for (const n of ['pointerup', 'pointercancel']) root.addEventListener(n, e => A.box.up(e));
+
   // ---- the iPad's keyboard covers the page. Fit the page above it, so the big button and the field stay in view.
   const view = window.visualViewport, fit = () => {
     const up = view.scale === 1 && innerHeight - view.height > 100;

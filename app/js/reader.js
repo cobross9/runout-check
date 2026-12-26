@@ -59,8 +59,11 @@
     };
   })().catch(e => { engine = null; throw e; });
 
-  // ---- one reading. Every whole look at the plate is kept beside it, because js/label.js says what it read and not where
-  const read = async (src, box, o) => {
+  // ---- one reading. Every whole look at the plate is kept beside it, because js/label.js says what it read and not where. They go one
+  // after the other: the looks of two at once would get mixed up. One that isn't wanted any more is stopped with its signal.
+  let line = Promise.resolve();
+  const read = (src, box, o) => { const p = line.then(() => { if (o && o.signal && o.signal.aborted) throw { code: 'cancelled' }; return one(src, box, o); }); line = p.catch(() => {}); return p; };
+  const one = async (src, box, o) => {
     await load();
     const looks = []; let rep;
     RCLabel.hook(async (cv, how, run) => { const w = cv.width, r = await run(); if (how.startsWith(RCLabel.P.psm + '|')) looks.push({ cv, w, r }); return r; });
@@ -69,6 +72,11 @@
     if (!o || o.words !== 'live') await amps(rep, o && o.signal);
     return rep;
   };
+
+  // The camera reads the plate several times. What those reads agree on (got) is shown over the one it's shown from (base)
+  const over = async (base, got, signal) => { const rep = { ...base, ...got }; rep.spots = where(rep); return amps(rep, signal); };
+  // the pictures of a reading that's done with: the big ones, and the strip of each line unless it's still wanted
+  const free = (rep, keep = []) => { if (rep) for (const c of [rep.view, ...['model', 'serial', 'rla', 'lra', 'refr'].flatMap(k => [rep[k], rep.near && rep.near[k]]).map(f => f && f.strip)]) if (c && !keep.includes(c)) c.width = c.height = 0; };
 
   // ---- where the lines are that it read, in the upright picture it read them from (rep.view)
   const far = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; };
@@ -82,7 +90,7 @@
   };
   const where = rep => {
     // the spot in any look that comes nearest to what was read. None that's near: no ring, rather than a wrong one
-    const line = (r, sort) => {
+    const spot = (r, sort) => {
       if (!r) return null;
       const want = [r.read, r.cut && r.cut.read, r.v].map(clean).filter(Boolean); let best = null;
       for (const tk of rep.tk) {
@@ -92,7 +100,7 @@
       return best && best.box;
     };
     const near = rep.near || {};
-    return { model: line(rep.model || near.model, 'M'), serial: line(rep.serial || near.serial, 'S'), amps: ampsAt(rep) };
+    return { model: spot(rep.model || near.model, 'M'), serial: spot(rep.serial || near.serial, 'S'), amps: ampsAt(rep) };
   };
 
   // ---- RLA and LRA. The ring goes from the word to its number; one ring when they're on the same line
@@ -134,10 +142,12 @@
   // ---- the close-up: that part of the photo itself, in color, turned upright and level, with a ring around each line that was read
   const close = rep => {
     const S = rep.spots, main = [S.model, S.serial].filter(Boolean); if (!main.length) return null;
-    const view = rep.view, h = Math.max(...main.map(b => b.h)), whole = around([...main, ...S.amps]), rings = [...main, ...(whole.h < 7.5 * h ? S.amps : [])], all = around(rings);
-    // what has to show: the lines with room for their labels on the left. The picture itself goes on past it, and fades out
+    const view = rep.view, h = Math.max(...main.map(b => b.h)), rings = [...main, ...S.amps], more = (b, l, r, y) => ({ x: b.x - l * h, y: b.y - y * h, w: b.w + (l + r) * h, h: b.h + 2 * y * h });
+    // what has to show: the model and the serial, with room for their labels on the left, and the RLA and LRA when that doesn't make them
+    // small. The picture itself goes on past it, and fades out
+    const both = more(around(main), 5.5, 1.8, 1.1), full = around([both, ...S.amps.map(b => more(b, .8, .8, .9))]), all = full.w < 1.35 * both.w && full.h < .75 * full.w ? full : both;
     const cut = (x0, y0, x1, y1) => { const x = Math.max(0, x0), y = Math.max(0, y0); return { x, y, w: Math.min(view.width, x1) - x, h: Math.min(view.height, y1) - y }; };
-    const need = cut(all.x - 5.5 * h, all.y - 1.1 * h, all.x + all.w + 1.8 * h, all.y + all.h + 1.1 * h), mx = need.w * .8, my = Math.max(need.h * 2, need.w * .5), R = cut(need.x - mx, need.y - my, need.x + need.w + mx, need.y + need.h + my);
+    const need = cut(all.x, all.y, all.x + all.w, all.y + all.h), mx = need.w * .8, my = Math.max(need.h * 2, need.w * .5), R = cut(need.x - mx, need.y - my, need.x + need.w + mx, need.y + need.h + my);
     // the same way js/label.js turned it: the box, turned, the slope taken out, brought to size, and lines that fanned out made level
     const { src, box } = rep.from, x0 = box[0] * src.width, y0 = box[1] * src.height, bw = (box[2] - box[0]) * src.width, bh = (box[3] - box[1]) * src.height, side = rep.turn % 180, s = view.width / (side ? bh : bw);
     const fan = rep.log.map(l => l.match(/^turn (\d+) ×([\d.]+): .*fan out (-?[\d.]+)° to (-?[\d.]+)°/)).find(m => m && Number(m[1]) === rep.turn && Math.abs(m[2] - s) < .011), tan = d => Math.tan(d * Math.PI / 180), at = (all.y + all.h / 2) / view.height;
@@ -151,7 +161,7 @@
   };
 
   RC.reader = {
-    knows, FAMILIES, load, read, amps, close, far, clean,
+    knows, FAMILIES, load, read, over, free, amps, close, far, clean,
     here: () => !!window.RCLabel, open: f => RCLabel.load(f), stop: () => { if (window.RCLabel) RCLabel.stop(); }
   };
 })(window.RC = window.RC || {});

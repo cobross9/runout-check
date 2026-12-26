@@ -88,7 +88,7 @@
     ['lennox', 'coil', '', 'C33 C35 CH33 CH23 CR33 CX34'] // older ones, in the design's list
   ].flatMap(([brand, kind, meter, list]) => list.split(' ').map(p => ({ brand, kind, meter, p }))).sort((a, b) => b.p.length - a.p.length);
 
-  const BRANDS = { lennox: 'Lennox', carrier: 'Carrier', trane: 'Trane', amstd: 'American Standard', goodman: 'Goodman', amana: 'Amana', rheem: 'Rheem', ruud: 'Ruud', bryant: 'Bryant', payne: 'Payne', york: 'York', daikin: 'Daikin' };
+  const BRANDS = { lennox: 'Lennox', carrier: 'Carrier', trane: 'Trane', amstd: 'American Standard', goodman: 'Goodman', amana: 'Amana', rheem: 'Rheem', ruud: 'Ruud', bryant: 'Bryant', payne: 'Payne', york: 'York', daikin: 'Daikin', heil: 'Heil', tempstar: 'Tempstar' };
   // brands that write their serial numbers the same way
   const SERIAL = { carrier: 'carrier', bryant: 'carrier', payne: 'carrier', trane: 'trane', amstd: 'trane', goodman: 'goodman', amana: 'goodman', daikin: 'goodman', rheem: 'rheem', ruud: 'rheem', lennox: 'lennox' };
   const clean = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -136,13 +136,16 @@
   const KINDS = { ac: 'Condenser', hp: 'Heat pump', furnace: 'Gas furnace', ah: 'Air handler', coil: 'Evaporator coil' };
   const PLACE = { ac: 'out', hp: 'out', furnace: 'in', ah: 'in', coil: 'coil' };
   const kept = new Map();
-  // Everything the plate says. unit: { kind, model, serial }. place: the page it's typed on (out, in or coil)
+  // Everything the plate says. unit: { kind, model, serial }, and when it was read off a plate, brand and refr: the brand word and the
+  // refrigerant printed on it. place: the page it's typed on (out, in or coil)
   const read = (unit, place) => {
-    const key = [unit.model, unit.serial, unit.kind, place].join('|');
+    const key = [unit.model, unit.serial, unit.kind, unit.brand, unit.refr, place].join('|');
     if (kept.has(key)) return kept.get(key);
     const q = clean(unit.model), at = place || PLACE[unit.kind] || '', c = q.length < 5 ? {} : chart(unit.model), p = q.length < 5 ? null : pattern(q, at === 'out'), fam = q.length < 5 ? null : FAMILIES.find(f => q.startsWith(f.p));
     const kind = c.kind || p && p.kind || fam && fam.kind || '', o = { ...(p || {}), kind: kind || unit.kind || '', sure: !!kind };
-    o.brand = p && p.brand || c.brand || fam && fam.brand || '';
+    // the model's brand leads, and the refrigerant printed on the plate does (src/label/12-onto-the-card.js)
+    o.brand = p && p.brand || c.brand || fam && fam.brand || unit.brand || '';
+    if (unit.refr) o.refr = unit.refr;
     o.meter = c.meter || fam && fam.kind === o.kind && fam.meter || '';
     if (o.kind === 'coil' && !o.tons && fam) o.tons = coilTons(q, fam.p);
     if (o.kind === 'furnace') delete o.tons;
@@ -152,6 +155,16 @@
     kept.set(key, o);
     return o;
   };
+  // Does the model's pattern say one kind of unit and its maker's chart another? One misread letter can make a condenser a furnace, so a
+  // plate that was read decides nothing then, and the technician says what it is (src/label/05-kind-of-unit.js)
+  const torn = model => {
+    const q = clean(model), kind = q.length < 5 ? '' : (pattern(q, false) || {}).kind || (FAMILIES.find(f => q.startsWith(f.p)) || {}).kind || '', d = kind && typeof NOM !== 'undefined' && NOM.decode(model);
+    if (!d) return false;
+    const can = d.kind ? [d.kind] : Object.values((NOM.L.find(l => l.id === d.id) || { kind: [0, {}] }).kind[1]);
+    return can.length > 0 && !can.includes(kind);
+  };
+  // The refrigerant printed on a plate, as this app keeps it (src/equipment/04-brand-and-serial.js)
+  const refr = t => { const s = String(t || '').toUpperCase(); return /454/.test(s) ? '454' : /410/.test(s) ? '410' : /407/.test(s) ? '407' : /R-?32\b/.test(s) ? '32' : /R-?22\b/.test(s) ? '22' : ''; };
   // The front of a model number, as far as the patterns know it: EL16XC1-048 out of EL16XC1-048-230A04, ML180UH090 out of ML180UH090P48C
   const short = model => {
     const q = clean(model), p = pattern(q, false), btu = p && p.kbtu ? [...q.slice(0, p.span).matchAll(new RegExp('0?' + p.kbtu, 'g'))].pop() : null, n = btu && btu.index > 2 ? btu.index + btu[0].length : p ? p.span : 0; let j = 0, out = '';
@@ -163,7 +176,7 @@
   const big = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 
   RC.plate = {
-    KINDS, PLACE, read, name, year, clean, pattern,
+    KINDS, PLACE, read, name, year, clean, pattern, torn, refr,
     place: unit => PLACE[unit.kind] || '',
     // One line for the call: Lennox EL16XC1-048, 4 ton. Lennox ML180UH090, 80 %
     line: unit => { const i = read(unit), t = unit.kind === 'furnace' ? i.afue && i.afue + ' %' : i.tons && i.tons + ' ton'; return name(unit) + (t ? ', ' + t : ''); },
