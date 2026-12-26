@@ -87,12 +87,12 @@ export const MANY = NAMES.length;
 /* What is too small to be seen from there need not be worked out while something moves. NEAR: at up to so many dots of the screen to the inch that is the single grains of the dust and the single fibers of the boards;
    FLAT: and the bumps of these: a dot of the screen is wider than one of them. All others keep theirs at any distance: foil, tape, sheet metal and knots in wood are nothing without them */
 const NEAR = 32, FLAT = { paint: 24, embossed: 24, label: 24 };
-/** The switches of the shared program, uHas: 1 = it has a picture, 2 = bumps, 4 = a shine picture, 8 = its bumps count even when it is nearly gone, 16 = what is for a near eye only. */
-export const ALL = 31;
+/** The switches of the shared program, uHas: 1 = it has a picture, 2 = bumps, 4 = a shine picture, 16 = what is for a near eye only. */
+export const ALL = 23;
 /** Bare metal: it mirrors, so the way it looks may not be off by a hair. */
 export const bare = name => SURFACES[name].m > .5;
 /** Which of them a surface needs where an inch of it takes so many dots. */
-export const needs = (name, dots) => 13 | (dots > (FLAT[name] || 0) ? 2 : 0) | (dots > NEAR ? 16 : 0);
+export const needs = (name, dots) => 5 | (dots > (FLAT[name] || 0) ? 2 : 0) | (dots > NEAR ? 16 : 0);
 
 export class Surfaces {
   constructor(renderer) {
@@ -195,7 +195,7 @@ export class Surfaces {
   /** What js/paint.js has to know of one surface, and of all that go with it. picture: its own, if it has one, a label or a nail's head. Each stays by itself, in its own odd size, with the smaller steps the chip makes of just that: side by side on one sheet they took 17 strokes less, but far off the smallest print looked cleaner than in build 1. rooms: what it mirrors inside a unit. dress: what js/live lays over it (then nothing else goes with it). */
   pair(name, { picture = null, rooms = null, dress = null } = {}) {
     const s = SURFACES[name], q = this.sort(name), me = this.kind(name, picture, !!rooms), label = name === 'label', L = (dress ? [name] : [...this.used].filter(x => this.kind(x, picture, !!rooms) === me)).map(x => SURFACES[x]), text = { inside: !!rooms, picture: !!picture, fades: label, fins: !!s.fins, clear: !!s.clear, ...kinds(s), dull: L.every(x => !x.m) && (!!dress || label || !!s.clear || !rooms && !picture) };      // dull: no metal among them, as far as that is worth a program of its own
-    return { name, text, dress, picture, rooms, clear: s.clear || 1, stacks: { map: q.map + '|map', n: q.base + '|n', rm: q.base + '|rm' }, has: ['map', 'n', 'rm'].reduce((n, k, i) => n + (L.some(x => x[k]) ? 1 << i : 0), dress?.faint || L.some(x => x.m * (x.n?.[1] || 0) > .25) ? 24 : 16), key: ['dots', ...Object.keys(text).filter(k => text[k])].join(' ') + (dress ? ' + ' + dress.name : '') };
+    return { name, text, dress, picture, rooms, clear: s.clear || 1, stacks: { map: q.map + '|map', n: q.base + '|n', rm: q.base + '|rm' }, has: ['map', 'n', 'rm'].reduce((n, k, i) => n + (L.some(x => x[k]) ? 1 << i : 0), 16), key: ['dots', ...Object.keys(text).filter(k => text[k])].join(' ') + (dress ? ' + ' + dress.name : '') };
   }
 }
 

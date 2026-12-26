@@ -46,7 +46,7 @@ void main() {
 
 /* The lamp is not a point: its shadows are sharp where things touch and go soft with distance. First look how far off the things in the way are,
    then blend over a width that fits. The surface's own slope is taken along, so that nothing shades itself. AT_POINTS: worked out for the points of a shape (js/live/wool.js),
-   not for every dot of the screen: more looks, always the same ones. PALE: for what is faded almost to nothing (js/faint.js), a few less. */
+   not for every dot of the screen: more looks, always the same ones. MOVING: for a program that is used only while something moves (js/faint.js): without the part for the still picture. */
 export const ROUNDS = 4, GOLD = .61803399;      // the rounds of looks in one sharp picture; and from one round to the next this part of a turn
 const TURN = 2.3999632, OTHER = 1.7, spin = a => `mat2(${Math.cos(a)}, ${Math.sin(a)}, ${-Math.sin(a)}, ${Math.cos(a)})`;      // every look goes a fixed part of a turn farther round; the second ones begin at another place than the first
 /* While something moves it is always the same number of looks. Then it is known beforehand where each falls, as part of the width: across, up and straight. So a look is one line, and the chip has a third of the work */
@@ -67,17 +67,13 @@ float lampShadow(sampler2D map, vec3 p, vec2 slope) {      // p = the place in t
   float sure = surely(p, slope, lean, bias); if (sure >= 0.) return sure;
   float turn = turn_() * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0., gap, g = 0., s = 0., least = max(.045, 1.7 / (uLamp.x * float(textureSize(map, 0).x))); vec2 first = vec2(cos(turn), sin(turn));      // least: never sharper than about two dots of the shadow picture, or they show as steps
 #ifndef AT_POINTS
-#ifndef PALE
+#ifndef MOVING
   if (uFew > .5)
 #endif
   {      // while something moves. go: the width across and up in the lamp's picture; rise: how much the surface rises along them; at: how deep it lies
     vec2 a = first * wide, b = vec2(-a.y, a.x), rise = vec2(dot(slope, a), dot(slope, b)); vec4 go = vec4(a * uLamp.xy, b * uLamp.xy); float at = p.z * uLamp.z - bias;
     if (sure > -1.5) {
-#ifdef PALE
-${away(4)}
-#else
 ${away(7)}
-#endif
     }
     if (hit < .5) {      // nothing: and close by, does anything touch it?
       vec2 r = rise * (least / wide); vec4 o = go * (least / wide); g = at - textureLod(map, p.xy, 0.).r * uLamp.z;
@@ -86,14 +82,10 @@ ${away(7)}
       if (g <= 0.) return 1.; way = g; hit = 1.;
     }
     float w = clamp(way / hit * uLamp.w, least, wide) / wide; rise *= w; go *= w;
-#ifdef PALE
-${round(5)}
-#else
 ${round(9)}
-#endif
   }
 #endif
-#ifndef PALE
+#ifndef MOVING
   float A = float(AWAY_), B = float(ROUND_), sum = 0.; const mat2 on = ${spin(TURN)};
   for (int k = 0; k < ROUNDS_; k++) {      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
     vec2 d = first; way = hit = g = s = 0.;

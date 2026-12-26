@@ -1,6 +1,6 @@
-// What a surface looks like that is faded almost to nothing, while something moves. At so little of its strength nobody can tell how finely its light was worked out, so part of that
-// is done for its corners only, and every dot has little more than half the work of js/dots.js. The still picture takes the full program again: so no patch may be brighter or darker here
-// than there by more than a step or so of the screen's 255, or it would show at the moment the picture comes to rest.
+// What a surface looks like that is faded almost to nothing, while something moves. At so little of its strength part of its light can be worked out for its corners only, and its dirt and its
+// shine more plainly. The still picture takes the full program again: so no patch may be brighter or darker here than there by more than a step or so of the screen's 255, or it would show at
+// the moment the picture comes to rest. And its grain has to be the same: fresh eyes told the two apart by the bumps of bare sheet metal, though that was a step or two of the 255 as well.
 import { HEAD, LOW, MIRROR, SHADOW, film, list } from './dots.js';
 
 export const FAINT = .24;                    // what is stronger than that takes the full program
@@ -32,7 +32,7 @@ export function faintDots({ inside, picture, fades, waves, foil, low, dull, many
 ${list(many)}
 uniform sampler2D uDirt, uShine, uLamps; uniform samplerCube uSky; uniform sampler2DArray uBumps; ${picture ? 'uniform sampler2D uPicture;' : 'uniform sampler2DArray uColors;'}
 in vec3 vNormal, vAt; in float vLow; in vec4 vTint, vPlace, vLight; out vec4 dot_;
-#define PALE
+#define MOVING
 ${SHADOW}
 ${inside ? MIRROR.inside : waves ? MIRROR.waves : MIRROR.open}
 ${on(low, LOW)}
@@ -46,9 +46,9 @@ void main() {
   ${of('tinted')}
   ${of('sky')}
   // the dirt picture laid on from one side alone: how uneven the dust lies, and the shine
-  vec3 q = abs(N0); vec2 on = q.y > max(q.x, q.z) ? vAt.xz : q.x > q.z ? vAt.zy : vAt.xy; float big = texture(uDirt, on * .031).r, near = texture(uDirt, on * .071 + .13, 1.2).r, pale = smoothstep(.015, .22, dot(col, vec3(.2126, .7152, .0722)));
-  d = min(.85, d * (.74 + .2 * big + .32 * near) * mix(.42, 1., pale)); col = mix(col, uDust1 + uDust2 * pale, d); rough = mix(clamp(rough * (1. + b.y * .45 * (big + near - 1.)), .04, 1.), .96, min(1., d * mix(1.35, .45, metal))); metal *= 1. - d; vec3 nx = dFdx(N0), ny = dFdy(N0);
-  if ((int(uHas) & 8) > 0) {      // crumpled foil would mirror as a plate does without its bumps, and plywood would lose its fine grain
+  vec3 q = abs(N0); vec2 on = q.y > max(q.x, q.z) ? vAt.xz : q.x > q.z ? vAt.zy : vAt.xy; vec3 dirt = texture(uDirt, on * .031).rgb; float big = dirt.r, near = texture(uDirt, on * .071 + .13).r, pale = smoothstep(.015, .22, dot(col, vec3(.2126, .7152, .0722)));
+  d = min(.85, d * (.74 + .2 * big + .32 * near) * mix(.42, 1., pale)); col = mix(col, uDust1 + uDust2 * pale, d); rough = mix(clamp(rough * (1. + b.y * (.45 * (big + near - 1.) + .12 * (dirt.b - .5))), .04, 1.), .96, min(1., d * mix(1.35, .45, metal))); metal *= 1. - d; vec3 nx = dFdx(N0), ny = dFdy(N0);
+  if ((int(uHas) & 2) > 0) {      // its bumps, however faint it is: without them bare sheet metal loses its grain and foil mirrors as a plate does, and that can be seen
     vec4 c = uList[i].c; vec3 ax = dFdx(vAt), ay = dFdy(vAt); vec2 uvN = c.x < 0. ? vec2(-c.x * p.y, -c.y * p.x) : p * c.xy; vec3 m = texture(uBumps, vec3(uvN, c.z)).xyz * 2. - 1.; vec2 sx = dFdx(uvN), sy = dFdy(uvN);
     vec3 u = cross(ay, N0), v = cross(N0, ax), T = u * sx.x + v * sy.x, B = u * sx.y + v * sy.y; m.xy *= b.w * flat_; N = normalize((T * m.x + B * m.y) * inversesqrt(max(1e-30, max(dot(T, T), dot(B, B)))) + N0 * m.z);
   }
