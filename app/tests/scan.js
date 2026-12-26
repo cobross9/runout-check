@@ -54,7 +54,7 @@ const CAMERA = {
   }],
   'leaving what it read, and a reload in the middle': ['condenser', async (h, o) => {
     await h.tap('Condenser'); await h.tap('Scan plate'); await got(h); await h.tap('Don’t use it'); await h.page('#/unit/1.out'); h.is((await h.call()).sys[0].units, {}, 'the units');
-    await h.tap('Scan plate'); await got(h); await h.p.evaluate(() => RC.store.waiting()); await h.p.reload(); await h.p.waitForSelector('.saids'); await h.has('Lennox ML14XC1-036', '5819C04512'); await o.pic('after a reload'); await h.big('Use it'); await h.page('#/call'); h.is((await unit(h, 'out')).serial, '5819C04512', 'the serial');
+    await h.tap('Scan plate'); await got(h); await h.p.evaluate(() => RC.store.waiting()); await h.p.reload(); await h.p.waitForSelector('.saids'); await h.p.evaluate(() => { RC.app.guard = 0; }); await h.has('Lennox ML14XC1-036', '5819C04512'); await o.pic('after a reload'); await h.big('Use it'); await h.page('#/call'); h.is((await unit(h, 'out')).serial, '5819C04512', 'the serial');
   }],
   'the same unit again': ['condenser', async (h, o) => {
     await h.p.evaluate(() => { RC.app.call.sys[0].units.out = { kind: 'ac', model: 'EL16XC1-048-230A04', serial: '5818C01234', rla: '20', lra: '110' }; RC.app.change(() => {}); });

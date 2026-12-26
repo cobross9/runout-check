@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), fs = require('fs'), os = require('os
 const KEEP = process.env.PICTURES, MB = 1048576;
 const UNITS = { out: { kind: 'ac', model: 'EL16XC1-048-230A04', serial: '5818C01234', rla: '20', lra: '110' }, in: { kind: 'furnace', model: 'ML180UH090P48C', serial: '' }, coil: { kind: 'coil', model: 'CX35-48C-6F', serial: '' } };
 // a weak capacitor, and a compressor that struggles to start and pulled 104 amps
-const HURT = { units: UNITS, did: { cap: 1, comp: 1 }, v: { capRated: '45', capMeasured: '41.5', amps: '16', startAmps: '104' }, marks: { Compressor: 'It struggles to start' } };
+const HURT = { units: UNITS, did: { cap: 1, comp: 1 }, v: { capRated: '45', capMeasured: '41.5', amps: '16', startAmps: '104' }, marks: { Compressor: 'Needs attention' }, fixes: { 'p:Compressor': { id: 'start' } } };
 const house = (h, ...sys) => h.p.evaluate(x => { const A = RC.app; A.call = Object.assign(RC.call.fresh(), { name: 'Test Customer', sys: x.map(y => Object.assign(RC.call.system(), y)) }); A.now = A.blank(); A.change(() => {}); RC.nav.swap('#/call'); return RC.store.waiting(); }, sys);
 const go = async (h, at) => { await h.p.evaluate(x => RC.nav.go(x), at); await h.p.waitForFunction(x => location.hash === x && !RC.nav.moving(), at); };
 // everything in rc2-photos: { name: { type, w, h, bytes as text } }
@@ -64,7 +64,7 @@ const STORIES = {
     // the next house: theirs is gone from the call, the new one is on the options again
     await h.p.evaluate(() => RC.acts.finish()); await h.big('Start a new house'); await h.big('Start the next call'); await house(h, HURT); await go(h, await line()); await shown(h, own); h.is(await named(h), [], 'photos on the next call'); await h.has('Your photos');
     // off again in What it learned: its drawing is back, and the picture is off the device
-    await h.p.evaluate(() => RC.acts.learned()); await h.has('New capacitor', 'Your own photo'); await h.tap('Forget'); h.is(await learned(h), {}, 'what it knows'); await h.tap('Done'); await h.p.waitForFunction(id => !document.querySelector('.picture img.photo') && RC.store.photos.names().then(l => !l.includes(id)), own); await h.has('Use my own photo');
+    await h.p.evaluate(() => RC.acts.learned()); await h.has('New capacitor', 'Your own photo'); await h.p.locator('.card [data-act="forget:pics:New capacitor"]').tap(); h.is(await learned(h), {}, 'what it knows'); await h.tap('Done'); await h.p.waitForFunction(id => !document.querySelector('.picture img.photo') && RC.store.photos.names().then(l => !l.includes(id)), own); await h.has('Use my own photo');
   },
   async 'photos go away with their call'(h, o) {
     const phone = await h.p.evaluate(() => RC.store.phone()); await house(h, HURT); await go(h, '#/about/1.cap'); await pick(h, [file(await o.shot('worn'))], () => h.tap('Use my photo')); const [id] = await named(h);
