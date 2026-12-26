@@ -21,6 +21,9 @@ const bad = [], same = (what, got, want) => { if (JSON.stringify(got) !== JSON.s
     return r;
   };
   for (const [size, o] of [['1080 across', { width: 1080 }], ['1440 across', { width: 1440 }], ['720, sent on', { width: 720, jpeg: 75 }], ['540, sent on', { width: 540, jpeg: 65 }]]) for (const kind in MAKE) for (let i = 0; i < N; i++) await one(`${kind}, ${size}`, kind, MAKE[kind](), o);
+  // a tiny one, sent on more than once: it may miss a number, and what it does read is right
+  let there = 0, got = 0; for (const width of [430, 360]) for (const kind in MAKE) for (let i = 0; i < N; i++) { const v = { ...MAKE[kind](), whole: false }, full = S.works(kind, v), r = await read(await S.tool(b, kind, v, { high: 1900, width, jpeg: 70 })); n++; there += GIVES[kind].length; for (const k in r ? r.v : {}) { got++; same(`${kind}, ${width}, tiny: ${k}`, r.v[k], f1(full[k])); } }
+  if (got < .85 * there) bad.push(`the tiny ones gave only ${got} of ${there} numbers`);
   // a box with dashes, LINK TOOL or SELECT has no number, and the rest still counts
   for (const none of ['--', '- - -', '---', 'LINK TOOL', 'SELECT', '']) for (const [kind, part] of [['cool'], ['split'], ['cap', 'measured'], ['cap', 'rated']]) { const v = MAKE[kind](), k = part || rnd.pick(GIVES[kind]); if (kind === 'cap') Object.assign(v, { cursor: false, [k]: none, variation: none }); else { const w = S.works(kind, v); for (const x of OWN[kind]) v[x] = w[x]; v[k] = none; } if (v.whole) v.whole = false; await one(`${kind} with ${none || 'nothing'} for ${k}`, kind, v, { width: 1080 }); }
   // numbers under zero, and the screen's own math not fitting: superheat, subcooling, Delta T, the variation, and the size from the amps and the volts

@@ -191,16 +191,20 @@
   // was made smaller when it was sent, and an iPad's. The page gets a moment in between
   const sized = (cv, w) => {
     const h = Math.max(1, Math.round(cv.height * w / cv.width)), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
-    c.width = w; c.height = Math.min(4200, h); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(cv, 0, 0, w, h); return c;
+    c.width = w; c.height = Math.min(4200, h); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, w, h); return c;
   };
+  // how much one look gave. A capacitor's measured size says as much as its amps and volts together, and a little better
+  const much = ({ kind, v }) => kind === 'cap' ? (v.rated ? 2 : 0) + (v.measured ? 2 : v.amps && v.volts ? 1.5 : .5) : Object.keys(v).length;
   const scan = async (cv, want) => {
-    const W = cv.width, H = cv.height, sizes = [1189, 860, 620, 1500]; if (W > 1600) sizes.push(Math.min(W, 2752));
+    const W = cv.width, H = cv.height, sizes = [1189, 860, 620, 1500]; if (W > 1600) sizes.push(Math.min(W, 2752)); let best = null;
     for (const w of sizes) {
       await new Promise(ok => setTimeout(ok, 0));
-      const c = sized(cv, w), r = read(c, want), cut = c.height / Math.max(1, Math.round(H * w / W)); c.width = c.height = 0;
-      if (r) { r.part = [r.part[0], r.part[1] * cut, r.part[2], r.part[3] * cut]; r.marks = r.marks.map(m => [m[0], m[1] * cut, m[2], m[3] * cut]); return { ...r, size: w }; }
+      const c = sized(cv, w), r = read(c, want), cut = c.height / Math.max(1, Math.round(H * w / W)); c.width = c.height = 0; if (!r) continue;
+      if (!best || much(r) > much(best)) best = { ...r, part: [r.part[0], r.part[1] * cut, r.part[2], r.part[3] * cut], marks: r.marks.map(m => [m[0], m[1] * cut, m[2], m[3] * cut]), size: w };
+      // that's it, but a tiny picture or a capacitor without its rated size may show more at another size
+      if (W >= 540 && !(best.kind === 'cap' && !best.v.rated)) break;
     }
-    return null;
+    return best;
   };
 
   // ---- the refrigerant. All the print on the screen that isn't the name of a reading, dark and light, one piece under the other on white and
