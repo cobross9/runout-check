@@ -44,8 +44,8 @@
   };
   P.options = part => part === 'edit' ? editing() : A.call.os.some(o => o.it.length) ? compare() : { to: '#/options/edit' };
   const byHand = fn => A.change(c => { c.touched = true; fn(c); });
-  D.cutLine = (id, i) => byHand(c => { c.os.find(o => o.id === id).it.splice(Number(i), 1); });
-  D.another = () => { const on = chosen(), id = 'o' + Date.now().toString(36); A.now.foc = id; byHand(c => { c.os.splice(c.os.findIndex(o => o.id === on.id) + 1, 0, { id, t: on.t, it: on.it.map(l => ({ ...l })) }); }); };
+  D.cutLine = (id, i) => byHand(c => RC.call.cutLine(c, c.os.find(o => o.id === id), Number(i), A.learned));
+  D.another = () => { const on = chosen(), id = 'o' + Date.now().toString(36); A.now.foc = id; byHand(c => { c.os.splice(c.os.findIndex(o => o.id === on.id) + 1, 0, { ...JSON.parse(JSON.stringify(on)), id }); }); };
   D.cutOption = () => { const on = chosen(); A.now.foc = A.call.os.find(o => o.t === on.t && o !== on).id; byHand(c => { c.os = c.os.filter(o => o.id !== on.id); }); };
 
   // ---- add something: what was recommended first, then the usual extras
@@ -58,7 +58,7 @@
     const card = l => { const inIt = o.it.some(l.k ? twin(l) : m => m.n === l.n), p = pic(l); return U.btn(inIt ? 'on' : '', inIt ? { act: 'none' } : { act: `addLine:${o.id}:${l.s}:${l.k}:${l.n}` }, `<span>${p ? U.img(p, '', true) : ''}</span><b>${U.say(nameIn(l))}</b>${l.k ? which(l) : ''}${inIt ? '<small>Added</small>' : l.k ? '<small>You recommend this</small>' : ''}`); };
     return { title: 'Add to ' + nameOf(o), wide: 920, words: `<div class="adds">${list.map(card).join('')}</div>` + U.link('Cancel', { act: 'shut' }, 'quiet') };
   };
-  D.addLine = (id, s, k, ...n) => { const name = n.join(':'); A.now.sheet = null; byHand(c => { c.os.find(o => o.id === id).it.push({ n: name, p: A.learned.price[name] || '', k, s: Number(s) }); }); };
+  D.addLine = (id, s, k, ...n) => { const name = n.join(':'); A.now.sheet = null; byHand(c => RC.call.addLine(c, c.os.find(o => o.id === id), { n: name, p: RC.call.know(c, A.learned).price[name] || '', k, s: Number(s) })); };
 
   // ---- a price. It goes on the same line in every option, and it's kept for next time. The other system's line with the same name
   //      takes it too, but only when it has none yet.

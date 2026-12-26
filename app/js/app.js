@@ -9,11 +9,12 @@
   let list = null, page = null, shown = '', moved = 0;
 
   const A = RC.app = {
+    me: '', // this device's name, for telling who changed what on a call that's on two of them (js/merge.js)
     version: document.querySelector('meta[name="version"]').content, ready: false, newer: false, off: false, busy: false, trouble: '', guard: 300,
     call: RC.call.fresh(), learned: RC.call.nothing(), recent: [], done: [], now: blank(), blank, leave: [], event: null,
 
-    // ---- changing and saving. Every change is saved right away, together with the page it was made on.
-    change(fn, quiet) { fn(A.call); RC.call.settle(A.call, A.learned); A.call.changed = Date.now(); A.keep(); if (!quiet) A.draw(); },
+    // ---- changing and saving. Every change is noted, and saved right away, together with the page it was made on.
+    change(fn, quiet) { if (!A.call.log) RC.merge.stamp(A.call, A.me); fn(A.call); RC.call.settle(A.call, A.learned); RC.merge.stamp(A.call, A.me); A.call.changed = Date.now(); A.keep(); if (!quiet) A.draw(); },
     hold() { A.keep(); A.draw(); },
     keep() { list = null; if (A.off) return; S.save('call', { by: S.me, call: A.call, place: RC.nav.here(), now: Object.fromEntries(DRAFTS.map(k => [k, A.now[k]])) }); },
     keepLearned() { list = null; if (!A.off) S.save('learned', A.learned); },

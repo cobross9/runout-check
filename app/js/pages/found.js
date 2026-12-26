@@ -85,7 +85,7 @@
   };
 
   // ---- change it: what's wrong, or for a check-first, what was found
-  const nameOf = (id, s, x) => (A.learned.words[id] || {}).name || RC.call.words(s, RC.call.spec(id, x && x.missing).name);
+  const nameOf = (id, s, x) => (RC.call.know(A.call, A.learned).words[id] || {}).name || RC.call.words(s, RC.call.spec(id, x && x.missing).name);
   const change = (key, o) => {
     const x = o.x; if (!x) return { to: '#/about/' + key };
     const last = x.last, says = x.mark ? 'What you marked' : 'What the readings say', mine = last && last.name ? [{ t: last.name, m: 'What you picked last time', act: 'lastWords' }] : [];

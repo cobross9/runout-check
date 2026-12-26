@@ -91,8 +91,14 @@
   };
   const take = x => { if (!x || !x.call) return ''; A.call = x.call; A.now = { ...A.blank(), ...(x.now || {}) }; return x.place || ''; };
   const open = async () => {
+    A.me = 'd' + [...crypto.getRandomValues(new Uint8Array(16))].map(b => (b % 36).toString(36)).join('');
     for (let i = 0; ; i++) {
-      try { const [call, learned, recent, done] = [await S.load('call'), await S.load('learned'), await S.load('recent'), await S.done.all()]; if (learned) A.learned = { ...A.learned, ...learned }; if (recent) A.recent = recent; A.done = done; return call; }
+      try {
+        const [call, learned, recent, done, me] = [await S.load('call'), await S.load('learned'), await S.load('recent'), await S.done.all(), await S.load('me')];
+        if (learned) A.learned = { ...A.learned, ...learned }; if (recent) A.recent = recent; A.done = done;
+        if (me) A.me = me; else S.save('me', A.me);
+        return call;
+      }
       // what's saved can't be read: nothing gets written over it
       catch (e) { if (i > 2) { A.off = true; A.trouble = 'other'; return null; } await new Promise(ok => setTimeout(ok, 250)); }
     }

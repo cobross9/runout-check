@@ -1,5 +1,5 @@
 // Everything stays on this device, in this app's own storage. Nothing the live app saved is read, changed or deleted.
-//   rc2-app     now      the call on the screen with where it was left, what the app learned, and the last models used
+//   rc2-app     now      the call on the screen with where it was left, what the app learned, the last models used, and this device's name
 //               done     finished calls that can still be put back
 //   rc2-photos  photos   each photo twice, its bigger copy under its name and the small one under name.s
 //               lessons  what was fixed on a plate, for training the reader

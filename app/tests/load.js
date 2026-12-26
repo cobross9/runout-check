@@ -6,7 +6,7 @@ exports.APP = APP; exports.LIVE = LIVE; exports.read = read;
 
 // This app: runs the files given (paths inside app/) and hands back RC
 exports.app = (...files) => {
-  const window = {}, ctx = vm.createContext({ window, console, setTimeout, clearTimeout, Date, URL });
+  const window = {}, ctx = vm.createContext({ window, console, setTimeout, clearTimeout, Date, URL, crypto, TextEncoder, TextDecoder, Blob, File });
   window.window = window;
   for (const f of files) vm.runInContext(read(path.join(APP, f)), ctx, { filename: 'app/' + f });
   return ctx.window.RC;

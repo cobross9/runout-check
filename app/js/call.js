@@ -14,6 +14,10 @@
   // How big the system is: its outdoor unit, then its coil or air handler
   const tons = s => ['out', 'coil', 'in'].map(p => s.units[p] && s.units[p].kind !== 'furnace' ? Number(RC.plate.read(s.units[p], p).tons) || 0 : 0).find(Boolean) || 0;
 
+  // A call from the other device brings along what it shows because that device had learned it: their words, what they recommend, and prices
+  // (call.from). They count on this call, ahead of what this device learned, and behind what's changed on the call itself.
+  const know = (call, M) => !call.from ? M : { ...M, words: { ...M.words, ...call.from.words }, rec: { ...M.rec, ...call.from.rec }, price: { ...M.price, ...call.from.price } };
+
   // ---- everything that needs something, on every system: problems first found by a reading, then parts marked by hand.
   // Each one: key (the system and the check or part), si (which system), checks, part, open (a check-first with no answer yet),
   // id, f (what the app would call it, for learning), name, reads, rec, recs, others, last, and the answer behind it (a).
@@ -23,8 +27,8 @@
     const p = id.slice(5), x = W.PARTS[p];
     return { name: p + (missing ? ' is missing' : ' needs attention'), reads: x.reads, part: p, rec: x.rec, also: x.could };
   };
-  const found = (call, M) => call.sys.flatMap((s, si) => {
-    const list = [];
+  const found = (call, L) => call.sys.flatMap((s, si) => {
+    const list = [], M = know(call, L);
     for (const c of C.taken(s)) {
       const a = RC.answers.get(s, c);
       if (a.kind !== 'fault' && a.kind !== 'check') continue;
@@ -76,17 +80,25 @@
     return make([fix, all, has(all, best) ? all : [...all, best]]);
   };
   // Options changed by hand are never made over: lines of a problem that's gone leave, a changed recommendation is swapped, and a
-  // new problem's line joins the same tier.
+  // new problem's line joins the same tier. A line is on an option only once. cut: the problems whose line was taken off this option by hand.
+  // It stays off until it's added again. (Versions 1 to 3 didn't note them: there it's what was offered, and isn't on it.)
+  const twin = l => m => m.n === l.n && m.s === l.s;
   const merge = (call, L, M) => {
-    const want = offer(L, M), at = l => L.find(x => x.key === l.k);
+    const want = offer(L, M), at = k => L.find(x => x.key === k && x.rec);
     return call.os.map(o => {
-      const it = o.it.filter(l => !l.k || (at(l) && at(l).rec)).map(l => l.k && at(l).rec !== l.n ? line(M, at(l).rec, at(l)) : l);
-      for (const x of L) if (x.rec && !call.keys.includes(x.key)) { const l = ((want.find(y => y.t === o.t) || {}).it || []).find(y => y.k === x.key); if (l && !it.some(y => y.n === l.n && y.s === l.s)) it.push(l); }
-      return { ...o, it };
+      // one that was added by hand is the one that stays
+      const due = ((want.find(y => y.t === o.t) || {}).it || []).filter(l => l.k), own = o.it.filter(l => !l.k), it = [], put = l => { if (!it.some(twin(l)) && !(l.k && own.some(twin(l)))) it.push(l); };
+      const cut = o.cut || due.filter(l => call.keys.includes(l.k) && !o.it.some(m => m.k === l.k || twin(l)(m))).map(l => l.k);
+      for (const l of o.it) if (!l.k) put(l); else if (at(l.k)) put(at(l.k).rec !== l.n ? line(M, at(l.k).rec, at(l.k)) : l);
+      for (const l of due) if (!cut.includes(l.k)) put(l);
+      return { ...o, it, cut };
     });
   };
-  const settle = (call, M) => {
-    const L = problems(call, M);
+  // by hand: a line comes off one option, or goes on it
+  const cutLine = (call, o, i, learned) => { const l = o.it[i]; call.touched = true; if (o.cut) o.cut = uniq([...o.cut, l.k, ...problems(call, learned).filter(x => x.rec === l.n && x.si === l.s).map(x => x.key)]); o.it.splice(i, 1); };
+  const addLine = (call, o, l) => { call.touched = true; if (o.cut) o.cut = o.cut.filter(k => k !== l.k); o.it.push(l); };
+  const settle = (call, learned) => {
+    const M = know(call, learned), L = problems(call, M);
     call.os = call.touched ? merge(call, L, M) : offer(L, M);
     call.keys = L.filter(x => x.rec).map(x => x.key);
     if (!call.os.some(o => o.id === call.rec)) call.rec = (call.os.find(o => o.t === 'mid') || call.os[0]).id;
@@ -94,23 +106,39 @@
   };
   const money = p => Number(p) || 0, total = o => o.it.reduce((a, l) => a + money(l.p), 0);
 
+  // ---- what goes along to the other device: what the call shows because it was learned here. Nothing else that was learned leaves.
+  // Options that were changed by hand stay as they are, so what their lines are for goes along even when it's the app's own idea. And every
+  // price that's on them, for a line that only gets on the other one's options later
+  const usual = id => { const P = !id || id.startsWith('first:') ? { rec: [] } : spec(id); return P.ask ? '' : P.rec[0] || ''; };
+  const shows = (call, learned) => {
+    const M = know(call, learned), f = { words: {}, rec: {}, price: {} };
+    for (const x of problems(call, M)) {
+      const fix = call.sys[x.si].fixes[x.k] || {};
+      if (x.id && M.words[x.id] && (fix.name === undefined || fix.reads === undefined)) f.words[x.id] = M.words[x.id];
+      if (fix.rec === undefined && (call.touched || M.rec[x.learnKey] !== undefined)) f.rec[x.learnKey] = x.rec;
+    }
+    for (const o of call.os) for (const l of o.it) if (l.p) f.price[l.n] = l.p;
+    return ['words', 'rec', 'price'].some(b => Object.keys(f[b]).length) ? f : null;
+  };
+
   // ---- what it learns from a call when it's finished. Hands back how many things were new.
   const learn = (call, M) => {
-    let n = 0; const put = (box, k, v) => { if (JSON.stringify(M[box][k]) !== JSON.stringify(v)) { M[box][k] = v; n++; } };
+    let n = 0; const said = new Set(), put = (box, k, v) => { said.add(box + '|' + k); if (JSON.stringify(M[box][k]) !== JSON.stringify(v)) { M[box][k] = v; n++; } }, unput = (box, k) => { said.add(box + '|' + k); if (M[box][k] !== undefined) { delete M[box][k]; n++; } };
     for (const x of problems(call, M)) {
       const s = call.sys[x.si], fix = s.fixes[x.k] || {}, isCheck = !!x.first;
       if (fix.id && fix.id !== x.f) put('last', x.f, { id: fix.id });
       else if (isCheck && !fix.id && fix.name) put('last', x.f, { name: fix.name, reads: fix.reads || '' });
-      if (x.id && (fix.name || fix.reads !== undefined)) { if (x.name === x.app.name && x.reads === x.app.reads) { if (M.words[x.id]) { delete M.words[x.id]; n++; } } else put('words', x.id, { name: x.name, reads: x.reads }); }
+      if (x.id && (fix.name || fix.reads !== undefined)) { if (x.name === x.app.name && x.reads === x.app.reads) unput('words', x.id); else put('words', x.id, { name: x.name, reads: x.reads }); }
       if (fix.rec !== undefined) {
-        const P = x.id ? spec(x.id, x.missing) : { rec: [], ask: true }, usual = P.ask ? '' : P.rec[0] || '';
-        if (fix.rec === usual) { if (M.rec[x.learnKey] !== undefined) { delete M.rec[x.learnKey]; n++; } } else put('rec', x.learnKey, fix.rec);
+        if (fix.rec === usual(x.id)) unput('rec', x.learnKey); else put('rec', x.learnKey, fix.rec);
         if (fix.rec && !W.LINES[fix.rec]) M.own[x.learnKey] = uniq([fix.rec, ...(M.own[x.learnKey] || [])]);
       }
     }
     for (const o of call.os) for (const l of o.it) if (l.typed && l.p) put('price', l.n, l.p);
+    // what came along from the other device's memory only fills in what this one didn't know yet
+    for (const b of ['words', 'rec', 'price']) for (const [k, v] of Object.entries((call.from || {})[b] || {})) if (M[b][k] === undefined && !said.has(b + '|' + k) && !(b === 'rec' && v === usual(k))) { put(b, k, v); if (b === 'rec' && v && !W.LINES[v]) M.own[k] = uniq([v, ...(M.own[k] || [])]); }
     return n;
   };
 
-  RC.call = { fresh, system, nothing, empty, used, hp, words, tons, found, problems, offer, settle, total, money, learn, spec, partSlug, PART_OF, uniq, TIERS, MOST: 6 };
+  RC.call = { fresh, system, nothing, empty, used, hp, words, tons, know, shows, found, problems, offer, settle, cutLine, addLine, total, money, learn, spec, partSlug, PART_OF, uniq, TIERS, MOST: 6 };
 })(window.RC = window.RC || {});
