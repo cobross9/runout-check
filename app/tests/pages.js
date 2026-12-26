@@ -1,13 +1,15 @@
 // Opens every page at the phone's and the iPad's size with made-up calls, and checks that nothing is cut off, covered, wider than the
 // screen, squeezed to a sliver, too small to tap (44 by 44), or a tap that leads nowhere. For Claude's checks only; no part of the app. Needs Playwright.
-//   node app/tests/pages.js [phone|ipad|ipadtouch|small|tall|sideways|standing|half|typing|ipadtyping]     the sizes to look at; none = phone and iPad
+//   node app/tests/pages.js [phone|phonefull|ipad|ipadtouch|small|tall|sideways|standing|half|typing|ipadtyping]     the sizes to look at; none = phone and iPad
+//   phonefull is the owner's phone without Chrome's bars. What are you checking? has to fit on that without scrolling
 //   PICTURES=<folder outside the repo> node app/tests/pages.js   also keeps a picture of every page
 //   JUST='photo|plate' node app/tests/pages.js   only the pages with that in their name, to look at a few again quickly
+//   PART=1/2 and PART=2/2 node app/tests/pages.js standing   every other page, so the two halves of a size can run at the same time
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), { serve } = require('./serve'), { APPLE } = require('./tap');
-const SIZES = { phone: [384, 638, true], ipad: [1376, 893], ipadtouch: [1376, 893, true], small: [360, 560, true], tall: [430, 780, true], sideways: [832, 304, true], standing: [1032, 1237], half: [688, 893],
+const SIZES = { phone: [384, 638, true], phonefull: [384, 745, true], ipad: [1376, 893], ipadtouch: [1376, 893, true], small: [360, 560, true], tall: [430, 780, true], sideways: [832, 304, true], standing: [1032, 1237], half: [688, 893],
   // with the on-screen keyboard up. Android makes the page itself shorter; on an iPad the app does (js/start.js, fit).
   typing: [384, 338, true], ipadtyping: [1376, 893] }, TYPING = { typing: 338, ipadtyping: 470 };
-const KEEP = process.env.PICTURES, JUST = process.env.JUST ? new RegExp(process.env.JUST) : null;
+const KEEP = process.env.PICTURES, JUST = process.env.JUST ? new RegExp(process.env.JUST) : null, [NTH, OF] = (process.env.PART || '1/1').split('/').map(Number);
 
 // ---- made-up calls. Each page is an address, with what's on the screen while it's open.
 const AC = { kind: 'ac', model: 'EL16XC1-048-230A04', serial: '5818C01234', rla: '20', lra: '110' }, HP = { kind: 'hp', model: 'EL16XP1-048-230A04', serial: '', rla: '20', lra: '110' }, FU = { kind: 'furnace', model: 'ML180UH090P48C', serial: '' }, AH = { kind: 'ah', model: 'CBA25UHV-048', serial: '' }, COIL = { kind: 'coil', model: 'CX35-48C-6F', serial: '' };
@@ -147,13 +149,13 @@ const type = high => {
 (async () => {
   const sizes = process.argv.slice(2).filter(x => SIZES[x]), s = await serve(), b = await chromium.launch(); let failed = 0;
   const one = async size => {
-    const [width, height, isMobile] = SIZES[size], log = [], long = []; let pages = 0;
+    const [width, height, isMobile] = SIZES[size], log = [], long = []; let pages = 0, nth = 0;
     const c = await b.newContext({ viewport: { width, height }, screen: isMobile && width > height ? { width: height + 60, height: width } : { width, height: height + 60 }, isMobile: !!isMobile, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage(), errors = [];
     p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); if (!isMobile || Math.min(width, height) >= 600) await p.addInitScript(APPLE);
     await p.goto(s.url + 'app/'); await p.waitForSelector('.page'); await p.evaluate(() => document.fonts.ready); await p.evaluate(`window.look = ${look}; window.typeIn = ${type}; (${pretend})()`);
     // puts a call on the screen and opens an address, then maybe does one more thing (then runs in the page)
     const page = async (name, sys, go, o = {}, then = '') => {
-      if (JUST && !JUST.test(name)) return;
+      if (JUST && !JUST.test(name) || nth++ % OF !== NTH - 1) return;
       const t0 = Date.now(), got = await p.evaluate(async ([sys, go, o, then, high]) => {
         const A = RC.app; A.now = A.blank(); A.trouble = '';
         if (sys) { A.call = Object.assign(RC.call.fresh(), { name: 'Test Customer', addr: '123 Sample St', why: 'No cooling', sys: sys.map(x => Object.assign(RC.call.system(), JSON.parse(JSON.stringify(x)))) }, o); if (!sys.length) A.call.sys = [RC.call.system()]; A.change(() => {}, true); }
@@ -170,14 +172,15 @@ const type = high => {
       if (got.at !== go && !then) got.bad.push('it went to ' + got.at);
       if (got.bad.length) { failed++; log.push(`  ${name} (${go}): ${got.bad.join('; ')}`); }
       if (got.scrolls) long.push(`${name} ${got.scrolls}`);
+      if (got.scrolls && size === 'phonefull' && /^tests,/.test(name) && !/six systems/.test(name)) { failed++; log.push(`  ${name} doesn't fit: ${got.scrolls} too much`); }
       if (KEEP) { fs.mkdirSync(KEEP, { recursive: true }); await p.screenshot({ path: path.join(KEEP, `${size}-${name.replace(/[^a-z0-9]+/gi, '-')}.png`) }); }
     };
     const none = { name: '', addr: '', why: '' };
     // ---- the call
     await page('empty call', [], '#/call', none);
     await page('empty call with one to put back', [], '#/call', none, `A.done = [{ id: 'a', at: Date.now() - 864e5, sent: false, call: { name: 'Sample Two', addr: '456 Sample Ave' } }]; A.ready = true; A.draw();`);
-    await page('put a call back', null, '#/back');
-    await page('put a call back, delete', null, '#/back', {}, `D.delOn();`);
+    const ONE = `A.done = [{ id: 'a', at: Date.now() - 864e5, sent: false, call: { name: 'Sample Two', addr: '456 Sample Ave' } }]; RC.nav.go('#/back');`;
+    await page('put a call back', [], '#/call', none, ONE); await page('put a call back, delete', [], '#/call', none, ONE + ' D.delOn();');
     await p.evaluate(() => { RC.app.done = []; });
     await page('call, a plate', [{ units: { out: AC } }], '#/call'); await page('call, full', [FULL], '#/call'); await page('call, heat pump', [{ units: { out: HP, in: AH } }], '#/call');
     await page('call, a long name', [FULL], '#/call', LONG); await page('call, two systems', [FULL, { units: { out: AC } }], '#/call', { at: 1 }); await page('call, six systems', [FULL, FULL, FULL, FULL, FULL, FULL], '#/call');
@@ -220,7 +223,19 @@ const type = high => {
     for (const [t, first] of [['none yet', ''], ['all three', `await snap('cap'); await snap('Run capacitor', 0, 1200, 1600); await mine('New capacitor');`]]) await page('window, your photos, ' + t, [FULL], '#/options', {}, `${first} ${line('New capacitor')} D.yourPhotos(o.id, i);`); await page('window, your photos, a line of its own', [FULL], '#/options/edit', {}, `D.add(); const add = document.querySelector('.adds button[data-act^="addLine"][data-act$="Surge protector"]'); D.addLine(...add.dataset.act.split(':').slice(1)); ${line('Surge protector')} D.yourPhotos(o.id, i);`);
     await p.evaluate(() => { RC.app.learned.pics = {}; });
     // ---- checking
-    await page('what are you checking', [{ units: { out: HP } }], '#/check/1'); await page('what are you checking, six systems', [FULL, FULL, FULL, FULL, FULL, FULL], '#/check/2'); await page('which motor', [FULL], '#/check/1/cap');
+    // heating and cooling with every pair of units, nothing taken yet, then with a mark on each test, on one system, two and six. And with Put it back
+    const TOOK = { did: { cap: 1, capb: 1, cool: 1, comp: 1, split: 1, air: 1, zone: 1, heat: 1, flame: 1, ignite: 1, press: 1, strips: 1, rise: 1, gas: 1 }, v: { ...FULL.v, capbRated: '10', capbMeasured: '8', zoneExtra: 'none', heatSuction: '75', heatHead: '340', heatOutdoor: '38', gasReturn: '68', gasSupply: '118', riseFrom: '35', riseTo: '65', flame: '0.9', ohms: 'OL', fuel: 'ng', manifold: '3.5', inlet: '4.2', kit: '9.6', kitVolts: '240', kitAmps: '20', gasDial: '1', gasSeconds: '45' } };
+    const outAgain = (at, n, id) => `RC.nav.go('#/about/${n}.${id}/numbers'); await new Promise(ok => setTimeout(ok, 10)); D.readingOut(); for (let i = 0; RC.nav.moving() || RC.nav.here() !== '${at}'; i++) { if (i > 400) throw new Error('it stays on ' + RC.nav.here()); await new Promise(ok => setTimeout(ok, 5)); } A.draw(); if (!A.undo) throw new Error('nothing to put back');`;
+    for (const side of ['heat', 'cool']) for (const [t, out, inn] of [['nothing yet', null, null], ['a condenser and a furnace', AC, FU], ['a condenser and an air handler', AC, AH], ['a heat pump', HP, null], ['a heat pump and an air handler', HP, AH], ['a heat pump and a furnace', HP, FU]]) {
+      const units = { ...(out ? { out } : {}), ...(inn ? { in: inn } : {}) }, name = `tests, ${side}, ${t}`, last = side === 'heat' ? 'rise' : 'cool';
+      await page(name, [{ units }], '#/check/1', { side }); await page(name + ', all taken', [{ units, ...TOOK }], '#/check/1', { side }); await page(name + ', two systems', [{ units, ...TOOK }, { units }], '#/check/1', { side }); await page(name + ', six systems', [{ units }, { units, ...TOOK }, { units }, { units }, { units }, { units }], '#/check/2', { side });
+      await page(name + ', put it back', [{ units, ...TOOK }], '#/check/1', { side }, outAgain('#/check/1', 1, last)); await page(name + ', two systems, put it back', [{ units, ...TOOK }, { units }], '#/check/1', { side }, outAgain('#/check/1', 1, last));
+      await page(`which motor, ${side}, ${t}`, [{ units, ...TOOK }], '#/check/1/cap', { side }); await page(`which motor, ${side}, ${t}, two systems, put it back`, [{ units, ...TOOK }, { units }], '#/check/1/cap', { side }, outAgain('#/check/1/cap', 1, 'cap'));
+    }
+    for (const [t, sys] of [['', [{ units: { out: HP, in: FU } }]], [', two systems, all taken', [{ units: { out: HP, in: FU }, ...TOOK }, { units: { out: HP } }]]]) await page('more tests' + t, sys, '#/check/1/more', { side: 'heat' }); await page('more tests, put it back', [{ units: { out: HP, in: FU }, ...TOOK }, { units: {} }], '#/check/1/more', { side: 'heat' }, outAgain('#/check/1/more', 1, 'flame'));
+    for (const [t, at, id] of [['readings', '#/readings/1', 'cap'], ['found', '#/found', 'cap'], ['the call', '#/call', 'cap']]) for (const two of [0, 1]) await page(`put it back, ${t}${two ? ', two systems' : ''}`, [FULL, ...(two ? [FULL] : [])], at, two ? LONG : {}, outAgain(at, 1, id));
+    await page('put it back, a unit', [FULL], '#/call', {}, `RC.nav.go('#/unit/1.out'); await new Promise(ok => setTimeout(ok, 10)); D.unitOff('1.out'); for (let i = 0; RC.nav.moving() || RC.nav.here() !== '#/call'; i++) { if (i > 400) throw new Error('it stays'); await new Promise(ok => setTimeout(ok, 5)); } A.draw();`);
+    await page('zones behind the airflow, taken', [{ units: { out: AC, in: FU }, did: { zone: 1 }, v: { zoneExtra: 'none' } }, { units: {} }], '#/ask/1.air/supply'); await page('it reads OL', [{ units: { out: AC, in: FU } }], '#/ask/1.ignite/ohms', {}, 'D.readsOL();'); await page('two that clash', [{ ...FULL, v: { ...FULL.v, head: '269.1', outdoor: '89' } }], '#/about/1.cool'); await page('two that clash, two systems', [FULL, { ...FULL, v: { ...FULL.v, head: '269.1', outdoor: '89' } }], '#/about/2.cool');
     const asks = await p.evaluate(() => Object.keys(RC.checks.LIST).flatMap(id => { const s = { ...RC.call.system(), units: { out: { kind: 'hp', model: '' } } }, all = Object.keys(RC.checks.FIELDS); const f = new Set(); for (let i = 0; i < 40; i++) { s.v = {}; for (const k of all) if (Math.random() < .5) s.v[k] = RC.checks.FIELDS[k].choices ? RC.checks.FIELDS[k].choices[0][0] : '60'; RC.checks.flow(s, id).forEach(x => f.add(x)); } return [...f].map(x => [id, x, RC.checks.isHP(s) ? 1 : 0]); }));
     for (const [id, f] of asks) await page(`ask ${id} ${f}`, [{ units: { out: { kind: 'hp', model: 'ZZ9948A1', serial: '', rla: '', lra: '' } } }], `#/ask/1.${id}/${f}`);
     await page('ask, a long number', [{ units: { out: AC }, did: { gas: 1 }, v: { gasInput: '120000' } }], '#/ask/1.gas/gasInput'); await page('ask, talking', [FULL], '#/ask/1.cap/capRated', {}, 'D.talk();');
@@ -229,31 +244,32 @@ const type = high => {
     const GAS = { units: { out: AC, in: FU } }, PUMP = { units: { out: HP, in: AH } }, L = '#/check/1', from = (name, sys, list, then = '') => page('a picture, ' + name, sys, L, {}, `await picked('1', '', [${list}]); ${then}`), WAS = { ...FULL, v: { ...FULL.v, suction: '121', head: '340.5', suctionLine: '49', liquidLine: '95', returnAir: '80', wetBulb: '70', supplyAir: '61', supplyWet: '58' } };
     await from('reading', [GAS], `'never'`); await from('reading the second', [GAS], `COOL, 'never'`, 'D.usePicture();');
     await from('pressures', [GAS], 'COOL'); await from('pressures, no refrigerant yet', [GAS], `['cool', COOL[1], null]`); await from('pressures, was', [WAS], 'COOL'); await from('pressures, another refrigerant, not sure', [WAS, WAS], `['cool', COOL[1], 'R-404A', false], AIR, CAP`); await from('pressures, no chart', [GAS], `['cool', COOL[1], 'R-404A', false]`);
-    await from('a heat pump', [PUMP], 'COOL'); await from('a heat pump, not sure, two systems', [{ ...PUMP, did: { heat: 1, cool: 1 }, v: { suction: '121', head: '340' } }, PUMP], `['cool', COOL[1], '22', false], AIR`); for (const run of ['cool', 'heat']) await from('a heat pump, ' + run, [PUMP], 'COOL', `D.itRuns('${run}');`);
+    await from('a heat pump', [PUMP], 'COOL'); await from('a heat pump, not sure, two systems', [{ ...PUMP, did: { heat: 1, cool: 1 }, v: { suction: '121', head: '340' } }, PUMP], `['cool', COOL[1], '22', false], AIR`); for (const side of ['cool', 'heat']) await page('a picture, a heat pump, ' + side, [PUMP], L, { side }, `await picked('1', '', [COOL]);`);
     await from('a capacitor', [WAS], 'CAP'); await from('a capacitor, two systems, not sure', [WAS, WAS], `['cap', CAP[1], '', false], AIR`); await from('a capacitor, picked', [WAS], 'CAP', `D.forMotor('cap');`); await from('a capacitor, amps and volts', [WAS], 'UNDER', `D.forMotor('cap');`);
     await from('air', [GAS], 'AIR'); await from('air, was', [WAS], 'AIR'); await from('air, under zero', [GAS], `['split', { returnAir: '-14.2', supplyAir: '-18.6', wetBulb: '-15.1', supplyWet: '-19.9' }, '', false]`); await from('heat on', [WAS], 'WARM'); await from('heat on, a heat pump', [PUMP], `['split', { returnAir: '68.2', supplyAir: '117.4', wetBulb: '55.1', supplyWet: '71.9' }]`);
-    for (const shape of ['wide', 'tall', 'long']) { await from(`can’t read, ${shape}`, [GAS], `'${shape}'`); await from(`can’t read, ${shape}, two systems`, [PUMP, PUMP], `'${shape}', '${shape}'`); await from(`beside Which motor, ${shape}`, [WAS], `'${shape}'`, `D.itShows('cap');`); await from(`beside the numbers, ${shape}`, [WAS], `'${shape}'`, `D.itShows('cool');`); await from(`beside a heat pump’s numbers, ${shape}`, [{ ...PUMP, did: { heat: 1 }, v: { heatSuction: '118', heatHead: '332', heatOutdoor: '35', heatReturn: '68' } }], `'${shape}'`, `D.itShows('heat');`); }
+    for (const shape of ['wide', 'tall', 'long']) { await from(`can’t read, ${shape}`, [GAS], `'${shape}'`); await from(`can’t read, ${shape}, more tests`, [GAS], `'${shape}'`, 'D.showMore();'); await from(`can’t read, ${shape}, two systems`, [PUMP, PUMP], `'${shape}', '${shape}'`); await from(`beside Which motor, ${shape}`, [WAS], `'${shape}'`, `D.itShows('cap');`); await from(`beside the numbers, ${shape}`, [WAS], `'${shape}'`, `D.itShows('cool');`); await from(`beside a heat pump’s numbers, ${shape}`, [{ ...PUMP, did: { heat: 1 }, v: { heatSuction: '118', heatHead: '332', heatOutdoor: '35', heatReturn: '68' } }], `'${shape}'`, `D.itShows('heat');`); }
     await from('won’t open', [GAS], `'photo'`); await from('won’t open, the next one', [GAS], `AIR, 'photo', 'photo'`, 'D.usePicture();'); await page('a picture, won’t open, for a number', [GAS], '#/ask/1.cool/suction', {}, `await picked('1.cool', 'ask/suction', ['photo']);`);
     const number = (name, sys, at, list, then = '') => { const [, how, key, f] = at.split('/'); return page('a picture, ' + name, sys, at, {}, `await picked('${key}', '${how}/${f}', [${list}]); ${then}`); };
-    await number('without the number', [GAS], '#/ask/1.cool/head', `['cool', { suction: '118.0', suctionLine: '51.0', liquidLine: '92.0' }, '22']`); await number('for the rise, the cooling’s on', [WAS], '#/ask/1.gas/gasReturn', 'AIR'); await number('for its capacitor', [WAS, WAS], '#/fix/2.cap/capMeasured', 'CAP'); await number('for the blower’s capacitor', [GAS], '#/ask/1.capb/capbMeasured', 'UNDER');
+    await number('without the number', [GAS], '#/ask/1.cool/head', `['cool', { suction: '118.0', suctionLine: '51.0', liquidLine: '92.0' }, '22']`); await number('for the rise, the cooling’s on', [WAS], '#/ask/1.rise/gasReturn', 'AIR'); await number('for its capacitor', [WAS, WAS], '#/fix/2.cap/capMeasured', 'CAP'); await number('for the blower’s capacitor', [GAS], '#/ask/1.capb/capbMeasured', 'UNDER');
     for (const [id, f] of asks) if (await p.evaluate(f => RC.checks.shown(f), f)) for (const shape of ['wide', 'long']) await number(`beside ${id} ${f}, ${shape}`, [WAS, { ...PUMP, v: {}, did: {} }], `#/${id === 'heat' ? 'ask/2' : 'fix/1'}.${id}/${f}`, `'${shape}'`);
     await number('beside one that’s missing', [WAS, { ...PUMP, did: { cool: 1 }, v: { suction: '118' } }], '#/missing/2.cool/head', `'tall'`); await number('beside it, talking', [WAS], '#/fix/1.cap/capRated', `'wide'`, 'D.talk();');
     await from('the next question', [GAS], 'COOL', 'D.usePicture();'); await page('a picture, the next question, two systems', [WAS, { units: {} }], '#/check/2', {}, `await picked('2', '', [['split', { returnAir: '76.4', wetBulb: '64.1' }]]); D.usePicture();`); await page('a picture, still missing, two systems', [WAS, { units: {} }], '#/check/2', {}, `await picked('2', '', [COOL, AIR]); D.usePicture(); await new Promise(ok => setTimeout(ok, 60)); D.usePicture();`); await from('the answer', [WAS], 'AIR', 'D.usePicture();');
     // the part of the screen that stays with a capacitor
     await page('a screen that stays, the customer', [FULL], '#/show/1.cap', {}, `await clip('cap'); ${`for (const o of A.call.os) for (const l of o.it) l.p = '1285'; A.draw();`}`); await page('a screen that stays, with their part', [FULL], '#/show/1.cap', {}, `await clip('cap'); await snap('Run capacitor');`); await page('a screen that stays, photos', [FULL], '#/photos', {}, `await clip('cap'); await snap('Attic'); await clip('capb');`); await page('a screen that stays, by itself', [FULL], '#/photos', {}, `const id = await clip('cap'); RC.nav.go('#/photo/' + id);`); await page('a screen that stays, the problem', [FULL], '#/about/1.cap', {}, `await clip('cap');`); await page('a screen that stays, your photos', [FULL], '#/options', {}, `await clip('cap'); ${line('New capacitor')} D.yourPhotos(o.id, i);`);
-    for (const g of ['out', 'fur', 'coil', 'duct', 'ret']) await page('parts ' + g, [FULL], '#/parts/1.' + g);
-    for (const part of await p.evaluate(() => Object.keys(RC.words.PARTS).map(x => [RC.words.PARTS[x].in, RC.call.partSlug(x)]))) await page('part ' + part[1], [FULL], `#/part/1.${part[0]}/${part[1]}`);
+    for (const g of ['out', 'fur', 'coil', 'duct', 'ret']) await page('parts ' + g, [FULL], '#/parts/1.' + g); await page('parts fur, an air handler', [{ units: { out: HP, in: AH } }], '#/parts/1.fur');
+    for (const part of await p.evaluate(() => Object.keys(RC.words.PARTS).map(x => [RC.words.PARTS[x].in, RC.call.partSlug(x)]))) await page('part ' + part[1], [part[1] === 'heat-strips' ? { units: { out: HP, in: AH } } : FULL], `#/part/1.${part[0]}/${part[1]}`);
     // ---- found, and every answer there is, with every page behind it
     await page('found nothing', [{ units: { out: AC } }], '#/found');
     for (const [n, list] of [[1, []], [2, ['Compressor']], [3, ['Compressor', 'Contactor']], [4, ['Compressor', 'Contactor', 'Filter']], [6, ['Compressor', 'Contactor', 'Filter', 'Igniter', 'Drain']], [10, ['Compressor', 'Contactor', 'Filter', 'Igniter', 'Drain', 'Blower', 'Fan motor', 'Condenser coil', 'Gas valve']]]) await page('found ' + n, [{ ...FULL, did: { ...FULL.did, air: 0 }, marks: marks(...list) }], '#/found');
-    await page('a marked compressor', [{ ...FULL, marks: marks('Compressor') }], '#/about/1.compressor'); await page('a marked compressor, numbers', [{ ...FULL, marks: marks('Compressor') }], '#/about/1.compressor/numbers');
+    await page('a marked compressor', [{ ...FULL, marks: marks('Compressor') }], '#/about/1.compressor'); await page('a marked compressor, numbers', [{ ...FULL, marks: marks('Compressor') }], '#/about/1.comp/numbers');
+    await page('found, a long list that’s fine', [{ ...FULL, did: { ...FULL.did, cap: 0 } }, FULL], '#/found');
     await page('found on two systems', [FULL, { ...FULL, marks: marks('Compressor', 'Contactor') }], '#/found');
     const kinds = await p.evaluate(() => {
-      const R = n => Math.random() * n, C = RC.checks, got = {}, hp = { kind: 'hp', model: 'EL16XP1-048-230A04', serial: '', rla: '20', lra: '110' }, range = { suction: [60, 190], head: [180, 520], outdoor: [70, 110], suctionLine: [30, 90], liquidLine: [70, 120], returnAir: [68, 88], wetBulb: [55, 75], supplyAir: [45, 90], supplyWet: [44, 70], rla: [15, 25], amps: [6, 30], lra: [90, 130], startAmps: [60, 130], supply: [.02, .6], ret: [.05, .6], filter: [.05, .4], coil: [.05, .5], gasSeconds: [25, 60], gasReturn: [65, 72], gasSupply: [90, 150], heatSuction: [40, 120], heatHead: [250, 420], heatOutdoor: [10, 60], heatReturn: [65, 75], zoneSet: [.4, .7], zoneSupply: [.05, .7], zoneReturn: [.05, .4], zoneAir: [40, 60] };
+      const R = n => Math.random() * n, C = RC.checks, got = {}, hp = { kind: 'hp', model: 'EL16XP1-048-230A04', serial: '', rla: '20', lra: '110' }, range = { suction: [60, 190], head: [180, 520], outdoor: [70, 110], suctionLine: [30, 90], liquidLine: [70, 120], returnAir: [68, 88], wetBulb: [55, 75], supplyAir: [45, 90], supplyWet: [44, 70], rla: [15, 25], amps: [6, 30], lra: [90, 130], startAmps: [60, 130], supply: [.02, .6], ret: [.05, .6], filter: [.05, .4], coil: [.05, .5], gasSeconds: [25, 60], gasReturn: [65, 72], gasSupply: [90, 150], heatSuction: [40, 120], heatHead: [250, 420], heatOutdoor: [10, 60], heatReturn: [65, 75], zoneSet: [.4, .7], zoneSupply: [.05, .7], zoneReturn: [.05, .4], zoneAir: [40, 60], flame: [0, 5], ohms: [20, 110], manifold: [2.8, 4.2], inlet: [3, 15], kit: [5, 20], kitVolts: [205, 245], kitAmps: [1, 90] }, IN = { strips: { kind: 'ah', model: 'CBA25UHV-048', serial: '' }, rise: { kind: 'furnace', model: 'ML180UH090P48C', serial: '' }, press: { kind: 'furnace', model: 'GMEC960803BNAA', serial: '' } };
       for (let i = 0; i < 5000; i++) for (const id of Object.keys(C.LIST)) {
-        const s = RC.call.system(); s.units.out = hp; s.did[id] = 1;
+        const s = RC.call.system(); s.units.out = hp; if (IN[id]) s.units.in = IN[id]; s.did[id] = 1;
         for (const f in range) if (Math.random() < .9) s.v[f] = (range[f][0] + R(range[f][1] - range[f][0])).toFixed(range[f][1] < 2 ? 2 : 0);
-        Object.assign(s.v, { gasInput: '90000', gasDial: '1', riseFrom: '40', riseTo: '70', zoneExtra: ['bypass', 'dump', 'none'][Math.floor(R(3))], meter: Math.random() < .5 ? 'txv' : 'piston' });
+        Object.assign(s.v, { gasInput: '90000', gasDial: '1', riseFrom: '40', riseTo: '70', fuel: 'ng', ...(id === 'ignite' && i % 5 === 0 ? { ohms: 'OL' } : {}), zoneExtra: ['bypass', 'dump', 'none'][Math.floor(R(3))], meter: Math.random() < .5 ? 'txv' : 'piston' });
         for (const c of Object.keys(C.CAPS)) { s.v[c + 'Rated'] = '45'; if (Math.random() < .9) s.v[c + 'Measured'] = (30 + R(22)).toFixed(1); }
         const a = RC.answers.get(s, id), k = id + ' ' + a.kind + ' ' + (a.id || a.name); if (!got[k]) got[k] = { id, kind: a.kind, sys: s };
       }
@@ -261,7 +277,7 @@ const type = high => {
     });
     for (const [k, { id, kind, sys }] of kinds) {
       const at = '#/about/1.' + id, x = kind === 'fault' || kind === 'check';
-      await page(k, [sys], at); if (!(id === 'heat')) await page(k + ', numbers', [sys], at + '/numbers');
+      await page(k, [sys], at); await page(k + ', numbers', [sys], at + '/numbers'); await page(k + ', numbers, two systems', [FULL, sys], `#/about/2.${id}/numbers`);
       if (x) await page(k + ', change', [sys], at + '/change');
       if (kind === 'fault') { await page(k + ', recommend', [sys], at + '/recommend'); await page(k + ', show', [sys], '#/show/1.' + id, {}, `for (const o of A.call.os) for (const l of o.it) l.p = '1285'; A.draw();`); }
     }

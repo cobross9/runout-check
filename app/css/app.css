@@ -527,6 +527,9 @@ div.value { padding-right: 17px; } /* the ones it worked out have no arrow, and 
   .things.in-rows .thing-go { padding: 7px 3px 0; }
   .things.in-rows .thing-name { margin-top: 5px; font-size: 14px; min-height: 34px; }
   .many-found .words { max-height: calc((100dvh - 44px) * .44 - 32px); }
+  /* a long list of what's fine scrolls before it squeezes the pictures. And Put it back takes its room from the words, not from the picture */
+  .p-found:not(.many-found) .words { max-height: min(calc((100dvh - 44px) * .78 - 74px), calc(100dvh - 289px)); }
+  .page:not(.no-pic-phone):not(.many-found):has(> .foot > .undo) .words { max-height: calc((100dvh - 44px) * .78 - 174px); }
   .pill { top: 6px; min-height: 44px; padding: 0 10px 0 8px; gap: 6px; font-size: 14px; }
   .pill svg { width: 19px; height: 19px; }
   .pill.small { right: 3px; width: 46px; background: none; }
@@ -565,7 +568,7 @@ div.value { padding-right: 17px; } /* the ones it worked out have no arrow, and 
   .fine { flex-direction: row; flex-wrap: wrap; gap: 0 16px; }
   .fine > button { min-height: 44px; font-size: 15px; }
 
-  .p-about .words, .p-read .words { margin-top: -10px; padding-bottom: 0; max-height: calc((100dvh - 44px) * .78 - 64px); }
+  .p-about .words, .p-read .words, .p-ask:has(.titled.over) .words { margin-top: -10px; padding-top: 10px; padding-bottom: 0; max-height: calc((100dvh - 44px) * .78 - 64px); }
   .p-about.no-pic-phone .words { margin-top: 0; padding-top: 0; max-height: none; }
 
   .reading-big b { font-size: 31px; }
@@ -672,9 +675,13 @@ div.value { padding-right: 17px; } /* the ones it worked out have no arrow, and 
   .page.show.no-pic { grid-template: 'words' minmax(0, 1fr) 'foot' auto / minmax(0, 1fr); }
   .page.options { grid-template: 'top' 44px 'compare' minmax(0, 1fr) 'foot' auto / minmax(0, 1fr); }
   .picture, .show .picture { margin: 0; }
-  .words, .p-about .words, .p-read .words, .many-found .words, .page.show .words { max-height: none; margin-top: 0; margin-bottom: 6px; }
+  .words, .p-about .words, .p-read .words, .p-ask:has(.titled.over) .words, .many-found .words, .page.show .words { max-height: none; margin-top: 0; margin-bottom: 6px; }
+  .p-found:not(.many-found) .words, .page:not(.no-pic-phone):not(.many-found):has(> .foot > .undo) .words { max-height: none; }
   .p-about .words, .p-read .words { padding-top: 10px; }
   .big { height: 50px; }
+  .foot:has(> .undo) { display: flex; align-items: center; }
+  .foot > .undo { margin: 0; }
+  .foot > .undo ~ .big { flex: 1; width: auto; }
   .thing-pic { min-height: 40px; }
   .band { display: none; }
 }

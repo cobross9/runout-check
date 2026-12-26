@@ -17,7 +17,7 @@ const STORIES = {
   async 'the numbers, changed, and Done'(h) {
     // from the answer
     await house(h, WEAK); await go(h, '#/found'); await h.tap('Compressor capacitor is weak'); await h.page('#/about/1.cap'); await see(h); await h.page('#/about/1.cap/numbers', 'Compressor capacitor is weak'); await h.has('Tap a number to change it.', 'Take this reading out', 'Done'); await h.not('Hide them'); h.is(await values(h), { 'Rated size': '45 µF', 'Measured size': '41.5 µF', Measured: '41.5 µF', Strength: '92 %' }, 'its numbers');
-    await h.tap('Measured size'); await h.page('#/fix/1.cap/capMeasured'); await number(h, '44.6'); await h.page('#/about/1.cap/numbers', 'Compressor capacitor looks right'); await h.big('Done'); await h.page('#/about/1.cap', 'Compressor capacitor looks right');
+    await h.tap('Measured size'); await h.page('#/fix/1.cap/capMeasured'); await number(h, '44.6'); await h.page('#/about/1.cap/numbers', 'Compressor capacitor is good'); await h.big('Done'); await h.page('#/about/1.cap', 'Compressor capacitor is good');
     // from the tests, the readings and Found: back to each of them
     await go(h, '#/check/1'); await h.tap('Capacitor'); await h.tap('Compressor'); await h.page('#/about/1.cap/numbers'); await h.big('Done'); await h.page('#/check/1/cap'); await go(h, '#/readings/1'); await h.tap('Compressor capacitor'); await h.page('#/about/1.cap/numbers'); await h.tap('Rated size'); await number(h, '45'); await h.big('Done'); await h.page('#/readings/1');
     // Back does the same as Done
