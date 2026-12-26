@@ -258,6 +258,8 @@ function slices({ pts, I, n: corners, min, max }) {
   return L.filter(b => b.max[0] >= b.min[0]);
 }
 
+const THUMB = 400;                   // ms a finger has rested at the very edge before it is taken for the thumb of the hand that holds the iPad
+
 /**
  * The fingers, the mouse and the trackpad on the model. What they do to the view is done here; what is there and what a tap means is asked for:
  * ask.touch(x, y) lights up what is there and gives it back, ask.off() puts that out, ask.tap(what), ask.moved() wants a new picture.
@@ -304,7 +306,9 @@ export class Fingers {
   }
 
   /** Is the one finger there the thumb of the hand that holds the iPad? It has rested at the very edge for a while: no half of a pinch, and no tap when it lifts. */
-  thumb(time) { const [x, y] = this.from, { w, h } = this.stage; return !this.moved && time - this.since > 400 && Math.min(x, y, w - x, h - y) < 28; }
+  thumb(time) { const [x, y] = this.from, { w, h } = this.stage; return !this.moved && time - this.since > THUMB && Math.min(x, y, w - x, h - y) < 28; }
+  /** How many ms until no finger is at work any more: 0 with none there, or with that thumb alone; endless as long as one is there. */
+  busy(time) { return !this.on.size ? 0 : this.on.size > 1 || !this.thumb(Infinity) ? Infinity : Math.max(0, THUMB + 1 - (time - this.since)); }
 
   /** The page went out of sight: no finger counts any more. */
   drop() { for (const id of [...this.on.keys()]) this.up({ pointerId: id, type: 'pointercancel', timeStamp: 0 }); }

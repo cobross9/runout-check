@@ -103,7 +103,7 @@ export class Surfaces {
       uCell: { value: new THREE.Vector2(1, 1) }, uRim: { value: new THREE.Vector2(0, 0) },      // how many inches one square of js/sure.js is wide and high; and 1 by the half sizes in uEdge
       ...nothing(),                                   // where its light is certain without looking: see js/sure.js
       uPan: { value: new THREE.Vector4(0, 0, 0, 0) }, uOver: { value: new THREE.Vector4(0, 0, 0, 0) },      // the drain pan's walls (x, x, z, z), and the box over it (x, x, its underside, its front)
-      uFew: { value: 0 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth
+      uFew: { value: 1 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth. In a still picture: less than 0, see SHIFTS in js/light.js
       uEye: { value: new THREE.Vector3() }, uAxis: { value: new THREE.Vector3() }, uAbove: { value: new THREE.Vector3() },      // the eye, what lies straight behind it, and from it to the lamp on the viewer's forehead
       uKey: { value: new THREE.Vector3() }, uBrow: { value: new THREE.Vector3() }, uSkies: { value: 1 }, uBright: { value: 1 }, uPaint: { value: this.job },      // both lamps, how strong the attic's light is, how long the picture is lit
     };

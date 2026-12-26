@@ -16,7 +16,10 @@ const SOFT = 160;                                              // how many direc
 const LAMP_SIZE = .085, LAMP_DOTS = 4096;                       // its half width by its distance: how fast its shadows go soft; so many points across is its shadow picture
 const LAMP_D = 66, BEAM = [.3, .4];                             // how far off it hangs, in inches; how much of its light is left beside its beam, and of the light that comes back from the floor far from its spot
 const SKY = 2.8;                                               // how strong the attic's light is
-const PICTURES = 32;                                           // how many shifted pictures make the sharp one
+/* The sharp picture at rest is the middle of these. Each lies a little beside a dot's own middle (the first two numbers, in dots): with the four samples the chip takes of every dot they are 32,
+   spread evenly, and two and two lie opposite each other, so that the picture does not move while it gets sharp. And each looks past the edges of the lamp in other directions (the last two: where
+   in its ring a look lies, and how far all are turned), chosen so that every one looks where the others leave a gap: else a fine pattern would stay in the soft shadows. More would only cost warmth */
+const SHIFTS = [[-.1836, -.0556, .0625, 0], [.1914, .0556, .8125, .7831], [-.0586, .3889, .4375, .3274], [.0664, -.3889, .6875, .1211], [-.3086, -.2778, .3125, .4713], [.3164, .2778, .9375, .2043], [-.4648, .1667, .5625, .6519], [.4414, -.1667, .1875, .9106]], PICTURES = SHIFTS.length;
 const ROOMS = 7;                                               // so many parts inside a unit mirror surroundings of their own: a program can hold sixteen pictures, and it has nine others
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = Math.floor(i / b); } return x; };
 
@@ -290,9 +293,9 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
 
   bed(way) { for (const t of this.world.things) t.wool?.draw(this.painter, way === 'depth' ? way : t.wool.way); }
 
-  /** One picture on the canvas. fine: for the still picture, with every look into the shadows. */
+  /** One picture on the canvas. fine: for the still picture, with more looks into the shadows; as one of SHIFTS, those looks lie as it says. */
   draw(fine = false) {
-    this.surfaces.all.uFew.value = fine ? 0 : 1; const r = this.renderer, c = this.camera, W = this.world, P = this.painter, R = this.runs; if (!W) { r.setRenderTarget(null); this.clear(); return; }
+    const [, , mid = .5, turn = 0] = fine.length ? fine : []; this.surfaces.all.uFew.value = fine ? -mid : 1; this.surfaces.all.uTurn.value = turn; const r = this.renderer, c = this.camera, W = this.world, P = this.painter, R = this.runs; if (!W) { r.setRenderTarget(null); this.clear(); return; }
     this.lampSees(); this.eye(); for (const t of W.things) t.wool?.aim(c, this.canvas.height);
     P.look(c); R.look(c); r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     const alike = (a, b) => a.v === b.v && same(a.u, b.u), any = () => true, left = p => p.v;      // what can go in one run: what is equally strong, marked and lit
@@ -365,7 +368,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
     const F = 'uniform sampler2D t;uniform float k;in vec2 u;out vec4 o;void main(){o=vec4(texture(t,u).rgb*k,1.);}';
     this.addMat ||= flat(F, { t: { value: null }, k: { value: 1 } }, true); this.showMat ||= flat(F, { t: { value: null }, k: { value: 1 } });
     if (i === 0) { r.setRenderTarget(this.sum); this.clear(0, 0); }
-    this.surfaces.all.uTurn.value = i * .61803399 % 1; c.setViewOffset(w, h, halton(i + 1, 2) - .5, halton(i + 1, 3) - .5, w, h); this.draw(true); c.clearViewOffset(); this.surfaces.all.uTurn.value = 0;
+    const [x, y] = SHIFTS[i]; c.setViewOffset(w, h, x, y, w, h); this.draw(SHIFTS[i]); c.clearViewOffset();
     r.setRenderTarget(null); r.copyFramebufferToTexture(this.copy);
     this.addMat.uniforms.t.value = this.copy; this.addMat.uniforms.k.value = 1 / PICTURES; this.pass(this.addMat, this.sum);
     this.showMat.uniforms.t.value = this.sum.texture; this.showMat.uniforms.k.value = PICTURES / (i + 1); this.pass(this.showMat, null);

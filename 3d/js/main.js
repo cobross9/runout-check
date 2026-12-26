@@ -17,38 +17,47 @@ const canvas = $('view'), night = matchMedia('(prefers-color-scheme: dark)'), ME
 let look, picker, stage, flow, labels, fingers, world = null, house = '', loading = 0;
 
 // ---------------------------------------------------------------------------------------------------- the loop
-let raf = 0, last = 0, stale = false, sharp = 0, resting = false, held = false, lost = false, drawn = 0;
+const CALM = 300;                    // ms: the picture is sharpened once it has stood still for so long and no finger was on the screen. Who taps and turns a lot would only pay for sharp pictures nobody sees
+let raf = 0, last = 0, stale = 0, sharp = 0, resting = false, held = false, lost = false, drawn = 0, calm = 0, soon = 0;      // stale: 1 the letters have to be placed anew, 2 the picture has to be drawn anew
 
 /** Something changed: a new picture at the next screen refresh. Whatever was being sharpened is dropped. */
-function wake() { stale = true; resting = false; if (!raf && !held && !lost && world) raf = requestAnimationFrame(frame); }
+function wake() { stale = 2; resting = false; next(); }
+function next() { clearTimeout(soon); if (!raf && !held && !lost && world) raf = requestAnimationFrame(frame); }
 
-/** One screen refresh: every number moves on, then one picture. When nothing moves any more the picture is sharpened step by step, and then the page rests. */
+/** One screen refresh: every number moves on, then one picture. While only names glide to their places the picture under them stays. When all has been still for a moment the picture is sharpened step by step, and then the page rests: nothing asks for another one until something changes. */
 function frame(now) {
-  raf = 0; const begun = performance.now(), h = last ? Math.min(.05, Math.max(.001, (now - last) / 1000)) : 1 / 60;
-  if (step(h) || stale) { stale = false; sharp = 0; keepUp(last ? now - last : 0); picture(h); finished(); if (MEASURE) note(now, begun); if (last) pace(now - last); }
-  else {
-    if (!sharp && labels.rest(look.camera) || moving()) stale = true;
-    else if (look.grain(1), !look.still(sharp++)) { last = 0; resting = true; if (loading === 0) page.dataset.ready = '1'; pace(0); return; }
+  raf = 0; const begun = performance.now(), h = last ? Math.min(.05, Math.max(.001, (now - last) / 1000)) : 1 / 60, what = Math.max(step(h), stale);
+  if (what) {
+    stale = 0; if (what > 1) { sharp = 0; calm = now + CALM; keepUp(last ? now - last : 0, now); picture(h); finished(); } else letters();
+    if (MEASURE) note(now, begun); if (last) pace(now - last);
+  } else if (!sharp && labels.rest(look.camera) || moving()) stale = 1;
+  else if (!sharp && Math.max(calm - now, fingers.busy(now)) > 0) {      // not yet. While a finger rests on the screen nothing is asked for: when it moves or goes, it wakes the page
+    last = 0; const busy = fingers.busy(now); if (busy < 1e6) soon = setTimeout(next, Math.max(calm - now, busy)); return;
   }
+  else { look.grain(1); if (!look.still(sharp++)) { last = 0; resting = true; if (loading === 0) page.dataset.ready = '1'; pace(0); return; } }
   last = now; raf ||= requestAnimationFrame(frame);                     // one is enough: while a spin runs out, js/stage.js has asked for the next picture already
 }
 
 /**
- * A device that cannot keep up draws a little coarser while something moves; at rest the picture is always as sharp as the screen. Where even the
- * coarsest does not help, something else holds it back (a battery saver allows 30 pictures a second): then it goes back to sharp and stays there.
+ * A device that cannot keep up draws one small step coarser while something moves; at rest the picture is always as sharp as the screen. A few seconds later the next movement is tried
+ * at full sharpness again. When that comes too early it waits twice as long before the next try, so that the sharpness does not go up and down. And where the step is no help, something
+ * else holds the device back (a battery saver allows 30 pictures a second): then it stays sharp.
  */
-const GRAIN = [1, .82, .67, .55]; let grain = 0, spans = [], first = 0;
-function keepUp(ms) {
-  if (ms > 0 && ms < 250 && grain >= 0) spans.push(ms);
+const COARSE = .85, SLOW = 20, WAIT = 4000, LONG = 60000; let grain = 1, spans = [], slow = 0, since = -LONG, wait = WAIT, never = 0;
+function keepUp(ms, now) {
+  if (!ms && grain < 1 && now - since > wait) { grain = 1; since = now; spans = []; }
+  if (ms > 0 && ms < 250) spans.push(ms);
   if (spans.length === 24) {
-    const mean = spans.reduce((s, x) => s + x) / 24; spans = []; if (!grain) first = mean;
-    if (mean > 20) grain = grain < GRAIN.length - 1 ? grain + 1 : mean > .85 * first ? -1 : grain;
+    const mean = spans.reduce((s, x) => s + x) / 24; spans = [];
+    if (grain < 1) { if (mean > .92 * slow) { grain = 1; never = now + LONG; } }
+    else if (mean > SLOW && now > never) { grain = COARSE; slow = mean; wait = now - since < 3000 ? Math.min(LONG, 2 * wait) : WAIT; since = now; }
   }
-  look.grain(GRAIN[Math.max(0, grain)]);
+  look.grain(grain);
 }
 
 /** Everything where it is now, h seconds after the last picture. The doors are placed after pose(), which has places of its own for them. */
-function picture(h) { stage.place(h); look.pose(); flow.place(); look.draw(); labels.draw(look.camera, stage.aim()); drawn++; }
+function picture(h) { stage.place(h); look.pose(); flow.place(); look.draw(); letters(); drawn++; }
+function letters() { labels.draw(look.camera, stage.aim()); }
 
 /** Everything there at once, without any motion. */
 function arrive() { settle(); stage.arrive(); settle(); wake(); }
@@ -132,7 +141,7 @@ function listen() {
 const GONE = 'The picture was lost.', missed = () => setTimeout(() => { if (lost && !document.hidden) fail(GONE); }, 4000);
 /** The device may take the graphics away at any time and give them back, also while the page still loads. The renderer puts itself right first: it listened first. */
 function guard() {
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0; missed(); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); clearTimeout(soon); raf = 0; missed(); });
   canvas.addEventListener('webglcontextrestored', () => { lost = false; if (page.dataset.error === GONE) { delete page.dataset.error; $('note').hidden = true; } look.again(); wake(); });
 }
 
@@ -157,7 +166,7 @@ async function load(id) {
     if (old) { old.empty(); drop(old.see); }
     for (const b of $('menu').querySelectorAll('[data-house]')) b.setAttribute('aria-checked', b.dataset.house === id);
     $('menu').querySelector('[data-switch=see]').hidden = !Object.keys(next.units).length;      // plain blocks have no cabinet to look into
-    grain = 0; spans = []; stage.place(); look.warm(); labels.warm(true); $('menu').classList.add('warm'); await frames(3); labels.warm(false); $('menu').classList.remove('warm');   // every state is drawn once now, so that nothing has to be made at the first touch
+    grain = 1; spans = []; stage.place(); look.warm(); labels.warm(true); $('menu').classList.add('warm'); await frames(3); labels.warm(false); $('menu').classList.remove('warm');   // every state is drawn once now, so that nothing has to be made at the first touch
   } finally { loading--; if (mine === turn) $('wait').classList.add('off'); }
   if (mine === turn) arrive();
 }
@@ -199,7 +208,7 @@ function setSpeed(on) { $('speed').hidden = !on; $('menu').querySelector('[data-
 function pace(ms) { if ($('speed').hidden) return; if (ms) { gaps.push(ms); if (gaps.length > 120) gaps.shift(); } const now = performance.now(); if (!ms || now - readAt > 500) { readAt = now; read(); } }
 function read() {
   const i = look.info(), n = gaps.length, whole = x => Math.round(x).toLocaleString('en-US'), all = gaps.reduce((s, g) => s + g, 0);
-  $('speed').textContent = [n > 5 ? `${whole(1000 * n / all)} pictures a second` : 'Move the view to measure', ...n > 5 ? [`longest wait ${whole(Math.max(...gaps))} ms`] : [], ...grain > 0 ? [`${whole(100 * GRAIN[grain])} % sharp while moving`] : [], `${whole(i.triangles)} triangles`, `${whole(i.draws)} draws`, `${whole(i.megabytes)} MB of shapes`].join('  \u00b7  ');
+  $('speed').textContent = [n > 5 ? `${whole(1000 * n / all)} pictures a second` : 'Move the view to measure', ...n > 5 ? [`longest wait ${whole(Math.max(...gaps))} ms`] : [], ...grain < 1 ? [`${whole(100 * grain)} % sharp while moving`] : [], `${whole(i.triangles)} triangles`, `${whole(i.draws)} draws`, `${whole(i.megabytes)} MB of shapes`].join('  \u00b7  ');
 }
 
 // ---------------------------------------------------------------------------------------------------- the start
@@ -234,7 +243,7 @@ function door() {
     spot: id => grid(picker.rect(T(id)), 14, (x, y) => picker.under(x, y, flow.st) === T(id)), spotIn: id => grid(picker.rect(T(id)), 20, (x, y) => picker.under(x, y, flow.st) === T(id)),
     away: () => grid([0, 0, picker.w, picker.h], 20, (x, y) => { const t = picker.under(x, y, flow.st); return !t || !t.unit && (flow.st.open || !t.name); }),
     choice: v => { const c = labels.card, b = c.rows.find(b => b.dataset.v === v); return [c.x + b.offsetLeft + b.offsetWidth / 2, c.y + b.offsetTop + b.offsetHeight / 2]; }, card: () => flow.picked ? [labels.card.x, labels.card.y, labels.card.w, labels.card.h, labels.card.side] : null,
-    tapId: id => tap(id === 'away' ? null : T(id)), see: setSee, names: setNames, menu: showMenu, load, hold(on) { held = on; if (on) { cancelAnimationFrame(raf); raf = 0; } else wake(); },
+    tapId: id => tap(id === 'away' ? null : T(id)), see: setSee, names: setNames, menu: showMenu, load, hold(on) { held = on; if (on) { cancelAnimationFrame(raf); clearTimeout(soon); raf = 0; } else wake(); },
     go(ms) { for (let left = ms; left > 0; left -= 16) { const h = Math.min(16, left) / 1000; step(h); if (left > 16) stage.place(h); else picture(h); } }, wake,
   };
 }

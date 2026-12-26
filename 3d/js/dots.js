@@ -50,18 +50,20 @@ void main() {
 const spin = a => `mat2(${Math.cos(a)}, ${Math.sin(a)}, ${-Math.sin(a)}, ${Math.cos(a)})`;
 export const SHADOW = `${SURE}
 #ifdef AT_POINTS
-const int AWAY_ = 24, ROUND_ = 64; float turn_() { return 0.; } float few_(float a, float b) { return b; }
+const int AWAY_ = 24, ROUND_ = 64; const float mid_ = .5; float turn_() { return 0.; } float few_(float a, float b) { return b; }
 #elif defined(PALE)
-const int AWAY_ = 4, ROUND_ = 5; float turn_() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn; } float few_(float a, float b) { return b; }
+const int AWAY_ = 4, ROUND_ = 5; const float mid_ = .5; float turn_() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn; } float few_(float a, float b) { return b; }
 #else
-const int AWAY_ = 12, ROUND_ = 20; float turn_() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn; } float few_(float a, float b) { return uFew > .5 ? a : b; }
+const int AWAY_ = 16, ROUND_ = 40;      // so many looks for the still picture; few_: while something moves
+#define mid_ (uFew > .5 ? .5 : -uFew)
+float turn_() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) + uTurn; } float few_(float a, float b) { return uFew > .5 ? a : b; }
 #endif
 float lampShadow(sampler2D map, vec3 p, vec2 slope) {      // p = the place in the lamp's picture
   if (p.x < uCast.x || p.y < uCast.y || p.x > uCast.z || p.y > uCast.w || p.z > 1.) return 1.; float lean = length(slope), bias = .012 + .008 * lean;          // inches
   float sure = surely(p, slope, lean, bias); if (sure >= 0.) return sure;
   float turn = turn_() * 6.2831853, wide = 26. * uLamp.w, way = 0., hit = 0., A = few_(7., float(AWAY_)), B = few_(9., float(ROUND_)); vec2 first = vec2(cos(turn), sin(turn)), d = first; const mat2 on = ${spin(2.3999632)};      // every look goes a fixed part of a turn farther round
   if (sure > -1.5) for (int j = 0; j < AWAY_; j++) { float i = float(j); if (i >= A) break;      // whole numbers and a fixed end: Safari guards every other loop with a write to memory
-    float r = sqrt((i + .5) / A) * wide; vec2 o = d * r; d = on * d;
+    float r = sqrt((i + mid_) / A) * wide; vec2 o = d * r; d = on * d;
     float gap = (p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias;
     if (gap > r * .35 / uLamp.w * .5) { way += gap; hit += 1.; }
   }
@@ -72,7 +74,7 @@ float lampShadow(sampler2D map, vec3 p, vec2 slope) {      // p = the place in t
   }
   float w = clamp(way / hit * uLamp.w, least, wide), s = 0.; d = ${spin(1.7)} * first;
   for (int j = 0; j < ROUND_; j++) { float i = float(j); if (i >= B) break;
-    float r = sqrt((i + .5) / B) * w; vec2 o = d * r; d = on * d;
+    float r = sqrt((i + mid_) / B) * w; vec2 o = d * r; d = on * d;
     s += step((p.z - textureLod(map, p.xy + o * uLamp.xy, 0.).r) * uLamp.z + dot(slope, o) - bias, 0.);
   }
   return s / B;
