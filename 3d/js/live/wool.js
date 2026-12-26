@@ -79,8 +79,16 @@ export class Wool {
     };
     piece(x[0], x[1], z[0], b, false); piece(x[0], a, b, d, false); piece(c, x[1], b, d, false); piece(x[0], x[1], d, z[1], false);
     piece(a, c, b, b + deep, true); piece(a, a + deep, b + deep, d - deep, true); piece(c - deep, c, b + deep, d - deep, true); piece(a, c, d - deep, d, true);
-    return L.filter(([x, z, w, h, over]) => this.shows(x, z, w, h) && (!over || there(x, z, w, h)));
+    return L.filter(([x, z, w, h, over]) => this.shows(x, z, w, h) && (!over || there(x, z, w, h))).map(([x, z, w, h, over]) => this.part(x, z, w, h, over));
   }
+  /** One piece, with what can be known of it whatever the eye does: how far it has faded into the page (whole: nowhere all the way), and how high its lumps reach. */
+  part(x, z, w, h, over = false) {
+    const { at, across, deep, hills } = this, gone = this.gone(x, z, w, h), i1 = Math.min(across - 1, Math.floor((x + w - at.x[0]) / CELL)), j1 = Math.min(deep - 1, Math.floor((z + h - at.z[0]) / CELL)); let top = -9;
+    for (let j = Math.max(0, Math.floor((z - at.z[0]) / CELL)); j <= j1; j++) for (let i = Math.max(0, Math.floor((x - at.x[0]) / CELL)); i <= i1; i++) top = Math.max(top, hills[j * across + i]);
+    return { x, z, w, h, over, top, pale: THREE.MathUtils.smoothstep(gone, .74, 1), whole: [[x, z], [x + w, z], [x, z + h], [x + w, z + h]].every(p => at.far(...p) < 1), kids: {} };
+  }
+  /** And what it falls into, cut p and q times. */
+  parts(n, p, q) { return n.kids[2 * p + q] ||= Array.from({ length: p * q }, (_, k) => [n.x + n.w / p * (k % p), n.z + n.h / q * Math.floor(k / p), n.w / p, n.h / q]).filter(k => this.shows(...k)).map(k => this.part(...k)); }
   /** Has not all of this piece faded into the page? */
   shows(x, z, w, h) { return this.gone(x, z, w, h) < 1; }
   gone(x, z, w, h) { const [a, b] = this.at.mid; return this.at.far(a < x ? x : a > x + w ? x + w : a, b < z ? z : b > z + h ? z + h : b); }
@@ -122,7 +130,7 @@ export class Wool {
     this.lit ||= new THREE.WebGLRenderTarget(...this.size, { format: THREE.RedFormat, depthBuffer: false, generateMipmaps: false }); o.uLit.value = this.lit.texture;
     this.asks ||= new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...look.surfaces.all, ...o }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; precision highp sampler2D; precision highp usampler2D;
 #define AT_POINTS
-uniform sampler2D uLies, uMean, uLamps; uniform vec4 uCoverAt, uMeanAt, uLamp; uniform mat4 uLampAt; uniform mat3 uLampAxes; out vec4 lit;
+uniform sampler2D uLies, uMean, uLamps; uniform vec4 uCoverAt, uMeanAt, uLamp, uSides; uniform vec2 uSideLeft; uniform mat4 uLampAt; uniform mat3 uLampAxes; out vec4 lit;
 ${SHADOW}
 void main() {
   vec2 at = gl_FragCoord.xy / vec2(textureSize(uLies, 0)); vec4 c = textureLod(uLies, at, 0.); vec3 C = vec3(uCoverAt.xy + at / uCoverAt.zw, c.r).xzy;
@@ -147,32 +155,37 @@ void main() {
     for (const [k, l] of [['uKey', look.key], ['uBrow', look.brow]]) o[k].value.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity);
     const e = (this.P ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, now = [...cam.matrixWorld.elements, dot, cam.aspect, this.fine, this.v > .3 ? 1 : 0]; if (this.was && now.every((v, i) => v === this.was[i])) return; this.was = now;
     const F = []; for (const [i, s] of [[0, 1], [0, -1], [1, 1], [1, -1]]) F.push([e[3] + s * e[i], e[7] + s * e[4 + i], e[11] + s * e[8 + i], e[15] + s * e[12 + i] + .02 * e[15]]);
-    const { low, high, steep, across, deep, at, sets } = this, fine = this.fine * (this.v > .3 ? 1 : PALE), out = (x, z, w, h) => { for (const [a, b, c, d] of F) if (a * (a > 0 ? x + w : x) + b * (b > 0 ? high : low) + c * (c > 0 ? z + h : z) + d < 0) return true; return false; };
+    const { low, high, steep, across, deep, at, sets, hills } = this, { max, min, floor } = Math, fine = this.fine * (this.v > .3 ? 1 : PALE), X = at.x[0], Z = at.z[0];
+    const seen = (x, z, w, h) => { let all = 2; for (const [a, b, c, d] of F) { const m = a * x + b * low + c * z + d, u = a * w, v = b * (high - low), t = c * h; if (m + max(u, 0) + max(v, 0) + max(t, 0) < 0) return 0; if (m + min(u, 0) + min(v, 0) + min(t, 0) < 0) all = 1; } return all; };      // 0 = the eye does not see it, 2 = it sees all of it
     for (const k in sets) sets[k].n = 0;
     const put = (s, x, z, w, h) => { if (4 * s.n >= s.t.array.length) this.room(s, 2 * s.n); const t = s.t.array, i = 4 * s.n++; t[i] = x; t[i + 1] = z; t[i + 2] = w; t[i + 3] = h; };
-    const cut = (s, x, z, w, h, gx, gz = gx) => { const p = Math.max(1, Math.ceil(w / (M * gx) - .2)), q = Math.max(1, Math.ceil(h / (M * gz) - .2)); w /= p; h /= q; for (let j = 0; j < q; j++) for (let i = 0; i < p; i++) if (p * q === 1 || !out(x + i * w, z + j * h, w, h) && this.shows(x + i * w, z + j * h, w, h)) put(s, x + i * w, z + j * h, w, h); };
-    /* how far apart its points lie: as far as three dots of the screen reach there, on the ground that is seen most squarely; farther where it fades into the page */
-    const gap = (x, z, w, h) => {
-      let a = E.x - x - w / 2, b = E.y - 1, c = E.z - z - h / 2; const D = Math.hypot(a, b, c); a /= D; b = Math.max(0, b / D); c /= D; let m = 0;
-      const l = Math.min(SKIM, .6 / Math.max(.05, b)), u = a * l, v = c * l, i1 = Math.min(across - 1, Math.floor((x + w + Math.max(0, u) - at.x[0]) / CELL)), j1 = Math.min(deep - 1, Math.floor((z + h + Math.max(0, v) - at.z[0]) / CELL));
-      for (let j = Math.max(0, Math.floor((z + Math.min(0, v) - at.z[0]) / CELL)); j <= j1; j++) for (let i = Math.max(0, Math.floor((x + Math.min(0, u) - at.x[0]) / CELL)); i <= i1; i++) { const k = 4 * (j * across + i); m = Math.max(m, (a > 0 ? steep[k] : -steep[k + 1]) * a + (c > 0 ? steep[k + 2] : -steep[k + 3]) * c); }
-      const pale = THREE.MathUtils.smoothstep(this.gone(x, z, w, h), .74, 1); return fine * Math.max(3 * D * dot / Math.sqrt(Math.min(1, Math.max(.04, b + BANK * m))), .025) / (1 - .7 * pale);
+    const cut = (s, { x, z, w, h, whole }, all, gx, gz) => {
+      const p = max(1, Math.ceil(w / (M * gx) - .2)), q = max(1, Math.ceil(h / (M * gz) - .2)); if (p * q === 1) return put(s, x, z, w, h); w /= p; h /= q;
+      for (let j = 0; j < q; j++) for (let i = 0; i < p; i++) if ((all || seen(x + i * w, z + j * h, w, h)) && (whole || this.shows(x + i * w, z + j * h, w, h))) put(s, x + i * w, z + j * h, w, h);
     };
-    const walk = (x, z, w, h, s) => {
-      if (out(x, z, w, h) || s === sets.hair && !lands(x, z, w, h)) return;
-      const g = gap(x, z, w, h) * (s === sets.hair ? WIDE : 1), near = Math.hypot(Math.max(x - E.x, 0, E.x - x - w), Math.max(z - E.z, 0, E.z - z - h), E.y - 1), big = v => v > M * g * 1.2 && v > LEAF && v > .1 * near, p = big(w) ? 2 : 1, q = big(h) ? 2 : 1;
-      if (p * q > 1) { for (let j = 0; j < q; j++) for (let i = 0; i < p; i++) if (this.shows(x + w / p * i, z + h / q * j, w / p, h / q)) walk(x + w / p * i, z + h / q * j, w / p, h / q, s); return; }
-      const [gx, gz] = s === sets.over ? thin(x, z, w, h, g) : [g, g]; cut(s, x, z, w, h, gx, gz);
+    /* how far apart its points lie: as far as three dots of the screen reach there, on the ground that is seen most squarely; farther where it fades into the page. room: when it is bigger than that it is cut up in any case, and nothing more is asked */
+    const gap = (n, room) => {
+      const { x, z, w, h } = n; let a = E.x - x - w / 2, b = E.y - 1, c = E.z - z - h / 2; const D = Math.sqrt(a * a + b * b + c * c); a /= D; b = max(0, b / D); c /= D; let m = 0;
+      const most = fine * max(3 * D * dot, .025) / (1 - .7 * n.pale); if (room > most / .2) return most / .2;
+      const l = min(SKIM, .6 / max(.05, b)), u = a * l, v = c * l, i0 = max(0, floor((x + min(0, u) - X) / CELL)), i1 = min(across - 1, floor((x + w + max(0, u) - X) / CELL)), j1 = min(deep - 1, floor((z + h + max(0, v) - Z) / CELL)), p = a > 0 ? 0 : 1, q = c > 0 ? 2 : 3, a_ = Math.abs(a), c_ = Math.abs(c);
+      for (let j = max(0, floor((z + min(0, v) - Z) / CELL)); j <= j1; j++) for (let k = 4 * (j * across + i0), end = 4 * (j * across + i1); k <= end; k += 4) { const t = steep[k + p] * a_ + steep[k + q] * c_; if (t > m) m = t; }
+      return fine * max(3 * D * dot / Math.sqrt(min(1, max(.04, b + BANK * m))), .025) / (1 - .7 * n.pale);
+    };
+    const walk = (n, s, all) => {
+      const { x, z, w, h } = n; if (!all) { const k = seen(x, z, w, h); if (!k) return; all = k > 1; } if (s === sets.hair && !lands(n)) return;
+      const u = x > E.x ? x - E.x : E.x > x + w ? E.x - x - w : 0, v = z > E.z ? z - E.z : E.z > z + h ? E.z - z - h : 0, near = max(LEAF, .1 * Math.sqrt(u * u + v * v + (E.y - 1) * (E.y - 1))), wide = s === sets.hair ? WIDE : 1, room = v => v > near ? v / (M * 1.2 * wide) : 0;
+      const a = room(w), b = room(h), g = gap(n, a && b ? min(a, b) : 0), p = a > g ? 2 : 1, q = b > g ? 2 : 1;
+      if (p * q > 1) { for (const k of this.parts(n, p, q)) walk(k, s, all); return; }
+      const [gx, gz] = s === sets.over ? thin(x, z, w, h, g) : [g * wide, g * wide]; cut(s, n, all, gx, gz);
     };
     /* over the boards the wool gets thin within an inch: there they lie closer, across the wood's edge */
-    const thin = (x, z, w, h, g) => { const o = this.own.uBoards.value, side = Math.min(x + w / 2 - o.x, o.z - x - w / 2) < Math.min(z + h / 2 - o.y, o.w - z - h / 2), f = Math.min(g, THIN); return side ? [f, g] : [g, f]; };
+    const thin = (x, z, w, h, g) => { const o = this.own.uBoards.value, side = min(x + w / 2 - o.x, o.z - x - w / 2) < min(z + h / 2 - o.y, o.w - z - h / 2), f = min(g, THIN); return side ? [f, g] : [g, f]; };
     /* single fibers show where a line of sight passes close over the wool and comes down on the boards: from the highest lump in this piece, seen from here, where would that be? */
-    const [a, b, c, d] = o.uBoards.value.toArray(), lands = (x, z, w, h) => {
-      let top = -9; const i1 = Math.min(across - 1, Math.floor((x + w - at.x[0]) / CELL)), j1 = Math.min(deep - 1, Math.floor((z + h - at.z[0]) / CELL)); for (let j = Math.max(0, Math.floor((z - at.z[0]) / CELL)); j <= j1; j++) for (let i = Math.max(0, Math.floor((x - at.x[0]) / CELL)); i <= i1; i++) top = Math.max(top, this.hills[j * across + i]);
-      if ((top += HAIR) <= 0) return false; const t = top / Math.max(1, E.y - top), u0 = x + (x - E.x) * t, u1 = x + w + (x + w - E.x) * t, v0 = z + (z - E.z) * t, v1 = z + h + (z + h - E.z) * t;
-      return Math.max(x + w, u0, u1) > a && Math.min(x, u0, u1) < c && Math.max(z + h, v0, v1) > b && Math.min(z, v0, v1) < d;
+    const [a, b, c, d] = o.uBoards.value.toArray(), lands = ({ x, z, w, h, top }) => {
+      if ((top += HAIR) <= 0) return false; const t = top / max(1, E.y - top), u0 = x + (x - E.x) * t, u1 = x + w + (x + w - E.x) * t, v0 = z + (z - E.z) * t, v1 = z + h + (z + h - E.z) * t;
+      return max(x + w, u0, u1) > a && min(x, u0, u1) < c && max(z + h, v0, v1) > b && min(z, v0, v1) < d;
     };
-    for (const [x, z, w, h, over] of this.roots) { walk(x, z, w, h, over ? sets.over : sets.field); if (this.v > .3) walk(x, z, w, h, sets.hair); }
+    for (const n of this.roots) { walk(n, n.over ? sets.over : sets.field, false); if (this.v > .3) walk(n, sets.hair, false); }
     for (const k in sets) { const s = sets[k]; s.mesh.visible = s.n > 0; s.g.instanceCount = s.n; if (s.n) { s.t.clearUpdateRanges(); s.t.addUpdateRange(0, 4 * s.n); s.t.needsUpdate = true; } }
   }
   /** How much there is to draw, and how much it takes to keep. */

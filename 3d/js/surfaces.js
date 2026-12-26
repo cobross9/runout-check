@@ -80,6 +80,17 @@ export const SURFACES = {
 };
 
 const NAMES = Object.keys(SURFACES), LINES = 7;      // so many lots of four numbers a surface has in the list
+/* the numbers all surfaces share go over in one block, and those of a thing in another: which lot of four, and where in it. The shader goes on calling them by their names */
+const BLOCK = { uPool: [0], uEdge: [1], uLamp: [2], uPan: [3], uOver: [4], uWay: [5, 'xyz'], uSkyDim: [5, 'w'], uWhite: [6, 'xyz'], uDusty: [6, 'w'], uDust: [7, 'xyz'], uTurn: [7, 'w'], uBack: [8, 'xyz'], uFew: [8, 'w'], uTouchColor: [9, 'xyz'], uBeam: [10, 'xy'], uSideLeft: [10, 'zw'], uSides: [11], uLampAxes: [12, 3] };
+const THING = { uState: [0], uTouch: [0, 'w'], uMark: [1], uLit: [2, 'x'], uFade: [2, 'y'] };
+const names_ = (block, of) => Object.entries(of).map(([k, [i, at]]) => `#define ${k} ${at === 3 ? `mat3(${block}[${i}].xyz, ${block}[${i + 1}].xyz, ${block}[${i + 2}].xyz)` : `${block}[${i}]${at ? '.' + at : ''}`}`).join('\n');
+/** Writes numbers into their block; true when one of them is another than before. */
+function pack(to, of, from) {
+  let news = false; const put = (i, v) => { if (to[i] !== v) { to[i] = Math.fround(v); if (to[i] !== was[i]) news = true; } }, was = pack.was; was.set(to);
+  for (const k in of) { const [i, at] = of[k], v = from[k].value, j = 4 * i; if (typeof v === 'number') put(j + 'xyzw'.indexOf(at), v); else if (at === 3) for (let c = 0; c < 9; c++) put(j + 4 * Math.floor(c / 3) + c % 3, v.elements[c]); else { const o = at === 'zw' ? 2 : 0; if (v.isColor) { put(j, v.r); put(j + 1, v.g); put(j + 2, v.b); } else { put(j + o, v.x); put(j + o + 1, v.y); if (v.z !== undefined) put(j + 2, v.z); if (v.w !== undefined && k !== 'uState') put(j + 3, v.w); } } }
+  return news;
+}
+pack.was = new Float32Array(64);
 
 export class Surfaces {
   constructor(renderer) {
@@ -87,7 +98,7 @@ export class Surfaces {
     this.kept = {};                                   // pictures by name
     this.stacks = {};                                 // and by size, on the graphics chip: see lay
     this.none = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); this.none.needsUpdate = true;
-    this.list = { value: new Float32Array(4 * LINES * NAMES.length), version: 0, sent: new WeakMap() }; this.texts = {};
+    this.list = { value: new Float32Array(4 * LINES * NAMES.length), version: 0, sent: new WeakMap() }; this.block = { value: new Float32Array(60), version: 0, sent: new WeakMap() }; this.texts = {};
     this.job = new THREE.Color('#a9adae');            // the cabinet color of the job
     this.peek = '';                                   // building only: a line of shader that shows one number instead of the picture
     /* numbers every surface shares */
@@ -106,6 +117,9 @@ export class Surfaces {
       uFew: { value: 0 },                             // 1 while something moves: fewer looks into the shadow picture, so that motion stays smooth
     };
   }
+
+  /** Before every picture: the shared numbers as they are now. */
+  now() { if (pack(this.block.value, BLOCK, this.all)) this.block.version++; }
 
   /** Loads every picture the list names, and the dirt picture. */
   async load() {
@@ -169,7 +183,7 @@ export class Surfaces {
       const m = new THREE.MeshStandardMaterial({ map: picture, transparent: faded, name: name + (faded ? ' faded' : '') }), fades = faded && name === 'label', key = (faded ? 'f' : 's') + (rooms ? 'i' : '') + (fades ? 'l' : '') + (s.clear ? 'c' : '') + letters(s);
       m.customProgramCacheKey = () => key;
       m.onBeforeCompile = sh => {
-        Object.assign(sh.uniforms, this.all, thing.u, rooms, { uList: this.once(m), uHas: { value: has }, uColors: stack(q.map + '|map'), uBumps: stack(q.base + '|n'), uShines: stack(q.base + '|rm') }); if (fades) sh.uniforms.uPaint = { value: this.job };
+        Object.assign(sh.uniforms, this.all, thing.u, rooms, { uList: this.once(m, this.list), uAll: this.once(m, this.block), uHas: { value: has }, uColors: stack(q.map + '|map'), uBumps: stack(q.base + '|n'), uShines: stack(q.base + '|rm') }); if (fades) sh.uniforms.uPaint = { value: this.job };
         const text = this.texts[key + !!picture + this.peek] ||= (() => {      // written once for all that share it
           patch(sh, { faded, fins: !!s.fins, clear: !!s.clear, kind: kinds(s), picture: !!picture, inside: !!rooms }); let f = sh.fragmentShader; if (fades) f = f.replace('void main() {', 'uniform vec3 uPaint;\nvoid main() {').replace('#include <color_fragment>', FADES);
           return [sh.vertexShader, this.peek ? f.replace(/}\s*$/, this.peek + '}') : f];
@@ -180,9 +194,9 @@ export class Surfaces {
     };
     return { solid: make(false), faded: make(true), clear: s.clear || 1 };
   }
-  /** The list hardly ever changes, and a program keeps it: it goes over once to each, not with every material that is taken up. */
-  once(material) {
-    const list = this.list, mine = () => this.renderer.properties.get(material).currentProgram; return { get value() { list.sent.set(mine(), list.version); return list.value; }, get needsUpdate() { return list.sent.get(mine()) !== list.version; } };
+  /** The list hardly ever changes, the shared numbers at most once a picture, and a program keeps them: they go over once to each, not with every material that is taken up. */
+  once(material, box) {
+    const mine = () => this.renderer.properties.get(material).currentProgram; return { get value() { box.sent.set(mine(), box.version); return box.value; }, get needsUpdate() { return box.sent.get(mine()) !== box.version; } };
   }
 }
 
@@ -190,8 +204,9 @@ export class Surfaces {
 export const thingNumbers = () => ({
   uState: { value: new THREE.Vector4(1, 0, 0, 0) },   // how much of: doors on, doors off, see-through
   uMark: { value: new THREE.Vector4(0, 0, 0, 0) },    // color and strength of its mark
-  uTouch: { value: 0 }, uLit: { value: 0 }, uFade: { value: 0 },
+  uTouch: { value: 0 }, uLit: { value: 0 }, uFade: { value: 0 }, uThing: { value: new Float32Array(12) },      // all of them once more, as they go over: see packThing
 });
+export const packThing = u => pack(u.uThing.value, THING, u);
 
 /* Some surfaces need more than the others: WAVES a thin sheet that does not lie flat; FOIL duct board's facing and the tape on it; QUILT the facing alone; LOW what mirrors its own
    walls. The shader of the others is made without that: a chip that has less to keep in mind does more points at once. MAP, BUMPS, GRAIN: which pictures there are. */
@@ -205,7 +220,8 @@ invariant gl_Position;      // see depthOnly in light.js
 attribute vec4 aTint;   // color laid over the surface and, in w, how much of the sky reaches this point (from Blender); both as square roots
 attribute vec4 aSoft;   // the same from the page, for everything together: doors on, doors off, see-through; w = which surroundings, for a part inside
 attribute float aWhat;  // which surface
-uniform vec4 uState; uniform float uLit;
+uniform vec4 uThing[3];
+${names_('uThing', THING)}
 varying vec4 vTint, vPlace; varying vec3 vAt;`;
 const PLACE = `vTint = aTint;
   vPlace = vec4(uv, mix(dot(aSoft.rgb, uState.xyz) / max(1e-4, uState.x + uState.y + uState.z), 1., .7 * uLit), aWhat * 8. + floor(aSoft.a * 255. + .5));      // what is picked stands alone: no shade is left of what faded away`;
@@ -215,28 +231,19 @@ const FRAG = `
 #define vUv vNormalMapUv
 #define FACES (dot(geometryNormal, directLight.direction) > 0.)      // what looks away from the lamp gets no light from it, whatever stands between
 varying vec4 vTint, vPlace; varying vec3 vAt;
-uniform vec4 uList[${LINES * NAMES.length}]; uniform vec3 uHas; uniform sampler2DArray uColors, uBumps, uShines;      // the list of all surfaces, which pictures there are, and their stacks
+uniform vec4 uList[${LINES * NAMES.length}], uAll[15], uThing[3]; uniform vec3 uHas; uniform sampler2D uDirt; uniform samplerCube uSky;      // the list of all surfaces, the numbers they share, those of the thing, and which pictures there are
+${names_('uAll', BLOCK)}
+${names_('uThing', THING)}
 vec4 uSurface, uTone, uRough; vec3 layer_; vec2 vMapUv, vNormalMapUv, vRoughnessMapUv, normalScale; int room_ = 0; float gain_ = 1.;      // what its line says; inside a unit metal has a little more to mirror
 #ifdef USE_MAP
 uniform mat3 mapTransform;
 #endif
 #ifdef INSIDE
-const float inside_ = 1.; uniform samplerCube uRoom1, uRoom2, uRoom3, uRoom4, uRoom5, uRoom6, uRoom7;
+const float inside_ = 1.;
 #else
-const float inside_ = 0.; uniform samplerCube uFoil;
+const float inside_ = 0.;
 #endif
-uniform vec4 uPool; uniform vec2 uBeam; uniform vec3 uWay, uWhite; uniform vec4 uState, uMark, uEdge; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
-uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn, uFew; uniform vec4 uPan, uOver;
-/* What it mirrors: the attic, or inside a unit the surroundings of that part. Duct board's foil and new zinc have an attic of their own */
-vec3 mirror_(vec3 d, float l) {
-#ifdef INSIDE
-  vec3 c; if (room_ < 4) { if (room_ < 2) { if (room_ < 1) c = textureLod(uSky, d, l).rgb; else c = textureLod(uRoom1, d, l).rgb; } else if (room_ < 3) c = textureLod(uRoom2, d, l).rgb; else c = textureLod(uRoom3, d, l).rgb; }
-  else if (room_ < 6) { if (room_ < 5) c = textureLod(uRoom4, d, l).rgb; else c = textureLod(uRoom5, d, l).rgb; } else if (room_ < 7) c = textureLod(uRoom6, d, l).rgb; else c = textureLod(uRoom7, d, l).rgb;
-  return c;
-#else
-  if (WAVES) return textureLod(uFoil, d, l).rgb; return textureLod(uSky, d, l).rgb;
-#endif
-}
+vec3 mirror_(vec3 d, float l);
 float skyHere = 1., skyBaked = 1., cloud = .5, lampHere = 0.;
 vec3 dirt(vec3 q, vec3 a, vec3 b, vec3 k) {      // the dirt picture laid on from above, from the left and from the front, each as much as the surface looks that way
   vec3 c = vec3(0.); if (k.y > 0.) c += k.y * textureGrad(uDirt, q.xz, a.xz, b.xz).rgb; if (k.x > 0.) c += k.x * textureGrad(uDirt, q.zy, a.zy, b.zy).rgb; if (k.z > 0.) c += k.z * textureGrad(uDirt, q.xy, a.xy, b.xy).rgb; return c;
@@ -311,6 +318,28 @@ float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w * uPool.w / dot(d, d
 ${SHADOW}
 float lampShadow(sampler2D map, vec4 c) { vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22); return lampShadow(map, c.xyz / c.w, clamp(n.xy / n.z, -4., 4.)); }`;
 
+/* The pictures not all programs have come after those that all have: so these lie in the same place for every program, and stay there from one to the next */
+const OWN = `
+uniform sampler2DArray uBumps, uShines, uColors;      // the stacks
+#ifdef USE_MAP
+uniform sampler2D map;
+#endif
+#ifdef INSIDE
+uniform samplerCube uRoom1, uRoom2, uRoom3, uRoom4, uRoom5, uRoom6, uRoom7;
+#else
+uniform samplerCube uFoil;
+#endif
+/* What it mirrors: the attic, or inside a unit the surroundings of that part. Duct board's foil and new zinc have an attic of their own */
+vec3 mirror_(vec3 d, float l) {
+#ifdef INSIDE
+  vec3 c; if (room_ < 4) { if (room_ < 2) { if (room_ < 1) c = textureLod(uSky, d, l).rgb; else c = textureLod(uRoom1, d, l).rgb; } else if (room_ < 3) c = textureLod(uRoom2, d, l).rgb; else c = textureLod(uRoom3, d, l).rgb; }
+  else if (room_ < 6) { if (room_ < 5) c = textureLod(uRoom4, d, l).rgb; else c = textureLod(uRoom5, d, l).rgb; } else if (room_ < 7) c = textureLod(uRoom6, d, l).rgb; else c = textureLod(uRoom7, d, l).rgb;
+  return c;
+#else
+  if (WAVES) return textureLod(uFoil, d, l).rgb; return textureLod(uSky, d, l).rgb;
+#endif
+}`;
+
 /** The statement that lays on its picture: where another file puts something of its own in its place, it asks for this one. */
 export const PICTURE = '{ map_ = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= map_; }';
 
@@ -322,7 +351,7 @@ function patch(sh, { faded, fins, clear, kind, picture, inside }) {
   const swap = (part, from, to) => { if (!sh[part].includes(from)) throw new Error('shader has no ' + from); sh[part] = sh[part].replace(from, () => to); };
   for (const [part, L] of [['vertexShader', ['varying vec3 vViewPosition;', 'vViewPosition = - mvPosition.xyz;', '#include <uv_pars_vertex>', '#include <uv_vertex>', '#include <shadowmap_pars_vertex>', '#include <shadowmap_vertex>', '#include <worldpos_vertex>']], ['fragmentShader', ['#include <uv_pars_fragment>']]]) for (const x of L) swap(part, x, '');
   for (const x of ['varying vec3 vViewPosition;', 'uniform vec3 diffuse;', 'uniform float roughness;', 'uniform float metalness;']) swap('fragmentShader', x, x.replace(/uniform |varying /, ''));      // worked out in start_
-  swap('fragmentShader', '#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvec4 vDirectionalShadowCoord') + '\n' + LAMP);
+  swap('fragmentShader', '#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvec4 vDirectionalShadowCoord') + '\n' + LAMP + OWN);
   swap('fragmentShader', 'void main() {', 'void main() {\n\tstart_();');
   put('vertexShader', 'common', VERT);
   put('vertexShader', 'begin_vertex', PLACE);
@@ -331,6 +360,7 @@ function patch(sh, { faded, fins, clear, kind, picture, inside }) {
   at_ = instanceMatrix * at_;
 #endif
   vAt = (modelMatrix * at_).xyz;`);
+  swap('fragmentShader', '#include <map_pars_fragment>', '');      // see OWN
   put('fragmentShader', 'common', Object.entries(kind).map(([k, on]) => `#define ${k} ${on}`).join('\n') + (inside ? '\n#define INSIDE' : '') + '\n' + FRAG);
   // the lamp's gleam: as wide as the lamp is, not a dot
   sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'float rough_ = material.roughness; material.roughness = min(1., sqrt(rough_ * rough_ + .05));\n'

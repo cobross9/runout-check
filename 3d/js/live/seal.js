@@ -101,7 +101,8 @@ function bristles() {
 const DRY = [
   ['vertexShader', '#include <common>', '#include <common>\nattribute vec2 aRim; varying vec2 vRim;'],
   ['vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvRim = aRim;'],
-  ['fragmentShader', '#include <common>', '#include <common>\nvarying vec2 vRim; uniform sampler2D uBrush; uniform vec4 uDry; float high_ = 0.;'],
+  ['fragmentShader', '#include <common>', '#include <common>\nvarying vec2 vRim; float high_ = 0.;'],
+  ['fragmentShader', 'void main() {', 'uniform sampler2D uBrush; uniform vec4 uDry;\nvoid main() {'],
   ['fragmentShader', '#include <alphamap_fragment>', `{
   vec2 q = vMapUv, p = q / uDry.xy; vec3 pass = texture2D(uBrush, p).rgb, two = texture2D(uBrush, vec2(p.x + .37, p.y * 1.7 + p.x + .2)).rgb;
   float torn = smoothstep(.3, .85, texture2D(uBrush, vec2(p.x, q.y < 0. ? .13 : .61)).a);

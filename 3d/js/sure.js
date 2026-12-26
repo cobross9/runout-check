@@ -12,11 +12,11 @@ const small = () => { const t = new THREE.DataTexture(new Uint16Array([65535, 65
 /** What the shared shader needs of it, before there is a shadow picture: nothing is certain. */
 export const nothing = () => ({ uSure: { value: small() }, uSureFar: { value: small() }, uSides: { value: new THREE.Vector4() }, uSideLeft: { value: new THREE.Vector2() } });
 
-/* For the shared shader. uSure: x = what sticks out most toward the lamp round that square; y and z = the same over one that looks straight up or straight to the front;
+/* For the shared shader, which also gives it uSides and uSideLeft. uSure: x = what sticks out most toward the lamp round that square; y and z = the same over one that looks straight up or straight to the front;
    w = how far off the farthest is.    uSureFar: only what lies farther off than the first of the many looks, and each thing the less the farther off it is: over a surface that faces the lamp, one that
    looks up, one to the front, one to the left. 1 = the lamp shines there, 0 = it does not, -2 = only what touches it can still be in the way, -1 = look closer. */
 export const SURE = `
-uniform highp usampler2D uSure, uSureFar; uniform vec4 uSides; uniform vec2 uSideLeft;
+uniform highp usampler2D uSure, uSureFar;
 float surely(vec3 p, vec2 slope, float bias) {
   vec2 at = p.xy * ${ACROSS}., mid = (floor(at) + .5 - at) / (${ACROSS}. * uLamp.xy); ivec2 c = ivec2(at);
   vec4 q = (vec4(texelFetch(uSure, c, 0)) ${READ}) * uLamp.z; float z = p.z * uLamp.z - bias, lean = length(slope), wide = ${WIDE}. * uLamp.w;

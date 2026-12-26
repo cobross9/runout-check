@@ -2,7 +2,7 @@
 // Everything on the canvas is drawn here. Order: solid things, then only the nearest faded surface, then the marks' edges.
 import * as THREE from 'three';
 import { HDRLoader } from '../../vendor/three/loaders/HDRLoader.js';
-import { Surfaces, thingNumbers } from './surfaces.js';
+import { Surfaces, packThing, thingNumbers } from './surfaces.js';
 import { Sure } from './sure.js';
 import { Runs, HERE } from './runs.js';
 import { ease } from './motion.js';
@@ -90,7 +90,7 @@ export class Look {
     this.world = world; world.group.updateMatrixWorld(true); if (world.job) this.surfaces.job.set(world.job);
     const S = this.surfaces; S.lay(world.things.flatMap(t => t.meshes.map(m => m.userData.surface))); this.rooms();
     for (const t of world.things) {
-      t.u ||= thingNumbers(); t.coreU ||= { ...t.u, uFade: { value: 0 } }; t.shade ||= { value: 1 }; t.mats ||= {};
+      t.u ||= thingNumbers(); t.coreU ||= { ...t.u, uFade: { value: 0 }, uThing: { value: new Float32Array(12) } }; t.shade ||= { value: 1 }; t.mats ||= {};
       t.casts ||= shadowMaterial(t.shade); if (t.wool) { t.wool.u = t.u; t.wool.wear(this); this.scene.add(t.wool.group); }
       for (const m of t.meshes) {
         const d = m.userData, core = coreOf(t, d), within = core || insideOf(t, d), own = m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender;
@@ -249,8 +249,8 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       let o = 1 - .9 * t.fade.x; if (t.kind === 'door') o *= 1 - ease((open - (t.near ? .15 : .45)) / .5); o *= 1 - .74 * t.ghost.x * (1 - t.fade.x * .6); o = Math.max(o, .3 * t.touch.x);
       t.solid = o > .998; t.hidden = o < .004;
       t.u.uTouch.value = t.touch.x; t.u.uLit.value = t.lit.x; t.u.uFade.value = t.fade.x; t.coreU.uFade.value = t.core.x;
-      const A = t.warn.x * (t.kind === 'in' ? Math.max(open, W.see.x) : 1), M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.film || this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x) * (1 + 1.2 * M)); } else m.w = 0;      // what is missing is a red film, what needs attention a tint
-      const w = W.see.x; t.u.uState.value.set((1 - open) * (1 - w), open * (1 - w), w);
+      const A = t.warn.x * (t.kind === 'in' ? Math.max(open, W.see.x) : 1), M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.film || this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x) * (1 + 1.2 * M)); } else m.set(0, 0, 0, 0);      // what is missing is a red film, what needs attention a tint
+      const w = W.see.x; t.u.uState.value.set((1 - open) * (1 - w), open * (1 - w), w, 0); packThing(t.u); packThing(t.coreU);
       t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - (t.near ? .15 : .45)) / .5) : 1) * (1 - ease(t.core.x));      // what has faded away behind a picked part throws no shadow on it
       if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
       const q = 1 - .9 * t.core.x; t.wool?.pose(o, t.solid ? 0 : 2);
@@ -276,7 +276,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     const r = this.renderer, c = this.camera, S = this.scene, W = this.world; if (!W) { r.setRenderTarget(null); r.render(S, c); return; }
     this.lampSees(); for (const t of W.things) t.wool?.aim(c, this.canvas.height);
     { const e = c.matrixWorld.elements, d = this.brow.position; c.updateMatrixWorld(); for (let k = 0; k < 3; k++) d.setComponent(k, e[8 + k] + .16 * e[4 + k] - .1 * e[k]); const w = THREE.MathUtils.smoothstep(-(e[8] * LAMP.x + e[9] * LAMP.y + e[10] * LAMP.z), -.2, .45); this.brow.intensity = .6 + .9 * w; }      // from just above the eye
-    r.info.reset(); const R = this.runs; R.look(c); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
+    this.surfaces.now(); r.info.reset(); const R = this.runs; R.look(c); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     const solid = p => p.pair.solid, faded = p => { p.pair.faded.opacity = p.v; return p.pair.faded; }, depth = () => this.depthOnly, alike = (a, b) => a.v === b.v && same(a.u, b.u), any = () => true;      // what can go in one run: what is equally strong, marked and lit
     r.setRenderTarget(null); r.autoClear = true; S.background = this.back; R.lay(p => p.on && p.solid, solid, alike); c.layers.set(0); c.layers.enable(HERE); r.render(S, c);
     const bed = W.things.some(t => t.wool && !t.solid && !t.hidden); let used = bed ? 36 : 0; for (const p of R.pieces) if (p.on && !p.solid) used |= 1 << p.layer;
@@ -395,4 +395,4 @@ function shadowMaterial(shade) {
 const insideOf = (t, d) => !d.outside && (t.kind === 'in' || !!d.inside), coreOf = (t, d) => !!d.core && t.kind === 'cabinet';
 
 /** Do two things look the same just now: open as far, as much marked, touched, lit and faded? */
-const same = (a, b) => a === b || a.uTouch.value === b.uTouch.value && a.uLit.value === b.uLit.value && a.uFade.value === b.uFade.value && a.uState.value.equals(b.uState.value) && a.uMark.value.w === b.uMark.value.w && (!a.uMark.value.w || a.uMark.value.equals(b.uMark.value));
+const same = (a, b) => { if (a === b) return true; const p = a.uThing.value, q = b.uThing.value; for (let i = 0; i < 12; i++) if (p[i] !== q[i]) return false; return true; };
