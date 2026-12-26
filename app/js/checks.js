@@ -203,6 +203,8 @@
     shown: f => /^(suction|head|suctionLine|liquidLine|returnAir|wetBulb|supplyAir|supplyWet|startAmps|heatSuction|heatHead|heatReturn|gasReturn|gasSupply|cap[fbi]?(Rated|Measured|Amps|Volts))$/.test(f),
     // the numbers still missing, over every check that was started, in order
     missing: s => Object.keys(LIST).filter(id => s.did[id]).flatMap(id => RC.checks.gaps(s, id).map(f => ({ check: id, field: f }))),
+    // the questions before this one that were left blank
+    skipped: (s, id, f) => { for (const x of FLOW[id](s)) { if (x === f) return; if (!has(s.v[x])) s.skip[id + '.' + x] = 1; } },
     // one answer goes in: typed, picked or left blank. A check counts as taken once something was typed for it.
     put: (s, id, f, value) => {
       const to = LENT[f] && !has(s.v[f]) && has(get(s, f)) ? LENT[f][1] : f; // the same number, under the name of the test that asked first

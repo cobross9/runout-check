@@ -15,7 +15,7 @@
     undo: null, // the call as it was before something was taken off it, for Put it back
 
     // ---- changing and saving. Every change is noted, and saved right away, together with the page it was made on.
-    change(fn, quiet) { if (!A.call.log) RC.merge.stamp(A.call, A.me); fn(A.call); RC.call.settle(A.call, A.learned); RC.merge.stamp(A.call, A.me); A.call.changed = Date.now(); A.keep(); if (!quiet) A.draw(); },
+    change(fn, quiet) { A.undo = null; if (!A.call.log) RC.merge.stamp(A.call, A.me); fn(A.call); RC.call.settle(A.call, A.learned); RC.merge.stamp(A.call, A.me); A.call.changed = Date.now(); A.keep(); if (!quiet) A.draw(); },
     // A reading or a unit comes off the call. Until something else is tapped, the page it goes back to offers to put it back: then the
     // whole call is what it was before
     takeOff(fn, to) { const call = JSON.parse(JSON.stringify(A.call)); A.change(fn, true); A.undo = { call, stay: true }; if (to === RC.nav.here()) A.draw(); else RC.nav.back(to); },

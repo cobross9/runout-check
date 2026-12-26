@@ -91,8 +91,10 @@
   // Next, or Skip this one: it goes in and the next question comes up, or the answer they add up to
   D.answered = () => {
     const { at, how, key, f, s, si, n, id } = spot(), before = C.flow(s, id), all = how === 'missing' ? A.gaps() : [], v = A.now.num && A.now.num.at === at ? A.now.num.v : undefined; let warm = false;
-    // the plate already says it and nothing else was picked: there's nothing to put in
-    if (v !== undefined || C.has(s.v[f]) || !C.has(C.get(s, f))) A.change(() => { C.put(s, id, f, v); warm = id === 'split' && C.toRise(s); }, true);
+    // the plate already says it and nothing else was picked: there's nothing to put in. A test only counts as taken with its first number, so
+    // what was skipped before that one is noted together with it
+    const first = how === 'ask' && !s.did[id];
+    if (v !== undefined || C.has(s.v[f]) || !C.has(C.get(s, f))) A.change(() => { C.put(s, id, f, v); if (first && s.did[id]) C.skipped(s, id, f); warm = id === 'split' && C.toRise(s); }, true);
     A.now.num = null; if (C.has(v)) A.typedFrom(si, id, f);
     if (warm) return risen(si, n);
     if (how === 'fix') return A.more(n, id) || RC.nav.back(numbersOf(si, id));

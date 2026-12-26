@@ -508,6 +508,9 @@ div.value { padding-right: 17px; } /* the ones it worked out have no arrow, and 
   .p-check .stack { padding-top: 18px; }
   .p-check .stack:has(> .which:first-child) { padding-top: 5px; }
   .p-check .h + .which { margin: 12px 0 2px; }
+  /* two systems and Put it back on one page: a little closer, so it still fits without scrolling */
+  .p-check:has(> .foot > .undo) .stack:has(> .which:first-child) > .row.add { min-height: 50px; }
+  .p-check:has(> .foot > .undo) .stack:has(> .which:first-child) > .h2 { margin-top: 8px; }
   .rows.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
   .chip { min-height: 44px; padding: 0 13px; font-size: 16px; }
   .pair { gap: 8px 14px; }
