@@ -17,15 +17,16 @@ export class Runs {
   constructor() { this.group = new THREE.Group(); this.sets = []; this.pieces = []; this.pool = []; this.shown = 0; }
 
   /**
-   * Lays the shapes of a world in their row. kind(thing, mesh): what can go together has the same. Every piece knows its thing and mesh, where it lies in the row, and
-   * the box round it. A shape with more numbers to a corner than the others goes in a second row, with those like it.
+   * Lays the shapes of a world in their row. Every mesh says in its userData what it can go together with (kind), which surface it has (line) and what it mirrors (room): the
+   * last two are written to each of its corners. Every piece knows its thing and mesh, where it lies in the row, and the box round it. A shape with more numbers to a corner
+   * than the others goes in a second row, with those like it.
    */
-  make(world, kind) {
+  make(world) {
     this.empty(); const units = Object.keys(world.units), rows = new Map();
     world.things.forEach((t, i) => {
       const at = t.unit ? 1 + 3 * units.indexOf(t.unit) + ['cabinet', 'door', 'in'].indexOf(t.kind) : 0; t.pieces = [];
       for (const m of t.meshes) if (!m.userData.cover) {
-        const more = Object.keys(m.geometry.attributes).filter(k => !['position', 'normal', 'uv', 'aTint', 'aSoft'].includes(k)).sort().join(), p = { t, m, d: m.userData, pair: m.userData.pair, kind: kind(t, m), at, i, n: m.geometry.attributes.position.count, count: m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count };
+        const more = Object.keys(m.geometry.attributes).filter(k => !['position', 'normal', 'uv', 'aTint', 'aSoft'].includes(k)).sort().join(), p = { t, m, d: m.userData, pair: m.userData.pair, kind: m.userData.kind, at, i, n: m.geometry.attributes.position.count, count: m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count };
         t.pieces.push(p); if (!rows.has(more)) rows.set(more, []); rows.get(more).push(p);
       }
     });
@@ -47,10 +48,11 @@ export class Runs {
       if (a.uv) { const uv = reader(a.uv); for (let i = 0, j = 2 * from; i < p.n; i++, j += 2) { U[j] = uv(i, 0); U[j + 1] = uv(i, 1); } }
       if (a.aTint) { const tint = reader(a.aTint); for (let i = 0, j = 4 * from; i < p.n; i++) for (let k = 0; k < 4; k++, j++) T[j] = Math.round(tint(i, k) * 255); }
       else { const c = new THREE.Color(m.userData.tint || '#ffffff'), s = [c.r, c.g, c.b].map(x => Math.round(Math.sqrt(x) * 255)); for (let i = 0, j = 4 * from; i < p.n; i++, j += 4) { T.set(s, j); T[j + 3] = 255; } }      // its own color, or white
+      for (let i = 4 * from + 3, end = i + 4 * p.n; i < end; i += 4) { N[i] = p.d.line; S[i] = p.d.room; }
       const ix = g.index?.array; for (let i = 0; i < p.count; i++) { const j = turned && i % 3 ? i + 3 - 2 * (i % 3) : i; I[p.start + i] = from + (ix ? ix[j] : j); }
       p.set = set;
     }
-    const g = set.g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(I, 1)); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('aTint', new THREE.BufferAttribute(T, 4, true)); g.setAttribute('aSoft', new THREE.BufferAttribute(S, 4, true));
+    const g = set.g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(I, 1)); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(set.B = new THREE.InterleavedBuffer(N, 4), 3, 0, true)); g.setAttribute('aWhat', new THREE.InterleavedBufferAttribute(set.B, 1, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('aTint', new THREE.BufferAttribute(T, 4, true)); g.setAttribute('aSoft', new THREE.BufferAttribute(S, 4, true));
     for (const k of more) { const size = L[0].m.geometry.attributes[k].itemSize, A = new Float32Array(size * n); for (const p of L) { const f = reader(p.m.geometry.attributes[k]); for (let i = 0, j = size * p.from; i < p.n; i++) for (let u = 0; u < size; u++) A[j++] = f(i, u); } g.setAttribute(k, new THREE.BufferAttribute(A, size)); }
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.sets.push(set); this.pieces.push(...L);
   }
@@ -87,7 +89,7 @@ export class Runs {
     m.matrixAutoUpdate = m.matrixWorldAutoUpdate = m.frustumCulled = false; m.receiveShadow = true; m.onBeforeRender = part; m.onBeforeShadow = part; this.group.add(m); return m;
   }
 
-  weigh() { let triangles = 0, bytes = 0; for (const { g, I } of this.sets) { triangles += I.length / 3; bytes += I.byteLength; for (const a of Object.values(g.attributes)) bytes += a.array.byteLength; } return { triangles, bytes }; }
+  weigh() { let triangles = 0, bytes = 0; for (const { g, I } of this.sets) { triangles += I.length / 3; bytes += I.byteLength; for (const a of new Set(Object.values(g.attributes).map(a => a.array))) bytes += a.byteLength; } return { triangles, bytes }; }
   empty() { for (const { g } of this.sets) g.dispose(); this.sets = []; this.pieces = []; for (const m of this.pool) m.visible = false; this.shown = 0; }
 }
 const still = g => !g.position.x && !g.position.y && !g.position.z;

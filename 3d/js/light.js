@@ -16,6 +16,7 @@ const LAMP_SIZE = .085;                                        // its half width
 const LAMP_D = 66, BEAM = [.3, .4];                             // how far off it hangs, in inches; how much of its light is left beside its beam, and of the light that comes back from the floor far from its spot
 const SKY = 2.8;                                               // how strong the attic's light is
 const PICTURES = 32;                                           // how many shifted pictures make the sharp one
+const ROOMS = 7;                                               // so many parts inside a unit mirror surroundings of their own: a shader can hold sixteen pictures, and it has nine others
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = Math.floor(i / b); } return x; };
 
 export class Look {
@@ -62,7 +63,7 @@ export class Look {
     for (const [w, d] of [[30, [.17, -.02, 1]], [26, [-.30, 0, 1]], [40, [-.95, 0, .8]], [40, [.8, 0, .7]]]) sheet(w, 700, d, 205, '#fff', .012);                  // and dark uprights between them: bare metal runs from nearly black to nearly white
     const pm = new THREE.PMREMGenerator(this.renderer), mirror = (old, lit) => { old?.dispose(); roof.value = lit; return pm.fromScene(room, .012, 1, 1000, { size: 256 }); };      // a touch soft, so that the grain of the roof boards does not streak the foil
     this.foilMap = mirror(this.foilMap, .4); this.envMap = mirror(this.envMap, 0); pm.dispose();
-    this.scene.environment = this.envMap.texture; this.surfaces.all.uSky.value = this.envMap.texture;
+    this.scene.environment = this.surfaces.all.uSky.value = this.envMap.texture; this.surfaces.all.uFoil.value = this.foilMap.texture;
   }
 
   /** Light or dark page. The attic stays; a light page needs a brighter picture. */
@@ -87,21 +88,38 @@ export class Look {
   use(world) {
     for (const t of this.world?.things || []) if (t.wool) this.scene.remove(t.wool.group);
     this.world = world; world.group.updateMatrixWorld(true); if (world.job) this.surfaces.job.set(world.job);
+    const S = this.surfaces; S.lay(world.things.flatMap(t => t.meshes.map(m => m.userData.surface))); this.rooms();
     for (const t of world.things) {
-      t.u ||= thingNumbers(); t.u.uState.value.w = 0; t.inner ||= { ...t.u, uState: { value: new THREE.Vector4(1, 0, 0, 1) } }; t.coreU ||= { ...t.inner, uFade: { value: 0 } };
-      t.shade ||= { value: 1 }; t.mats ||= {};
+      t.u ||= thingNumbers(); t.coreU ||= { ...t.u, uFade: { value: 0 } }; t.shade ||= { value: 1 }; t.mats ||= {};
       t.casts ||= shadowMaterial(t.shade); if (t.wool) { t.wool.u = t.u; t.wool.wear(this); this.scene.add(t.wool.group); }
       for (const m of t.meshes) {
-        const d = m.userData, inside = !d.outside && (t.kind === 'in' || !!d.inside), core = d.core && t.kind === 'cabinet', key = d.surface + (core ? '|core' : inside ? '|in' : '') + (d.picture ? '|' + d.picture.uuid : '');
-        d.pair = t.mats[key] ||= this.surfaces.pair(d.surface, { u: core ? t.coreU : inside ? t.inner : t.u }, d.picture || null); d.pair.key = key; if (d.pair.clear < 1) world.clear = true;
-        if (m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) { m.onBeforeRender(); d.pair.key += '|' + (d.dress || t.id); }      // some surfaces of js/live change their materials to their own taste
+        const d = m.userData, core = coreOf(t, d), within = core || insideOf(t, d), own = m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender;
+        d.line = S.line(d.surface); d.kind = S.kind(d.surface, d.picture, within) + (within ? t.unit : '') + (own ? '|' + (d.dress || t.id + d.surface) : '');
+        d.pair = t.mats[d.kind + (core ? '|core' : '')] ||= S.pair(d.surface, { u: core ? t.coreU : t.u }, { picture: d.picture, rooms: within ? world.units[t.unit]?.rooms || {} : null, alone: own }); if (d.pair.clear < 1) world.clear = true;
+        if (own) m.onBeforeRender();      // some surfaces of js/live change their materials to their own taste
       }
     }
-    this.runs.make(world, (t, m) => m.userData.pair.key + (/\|(core|in)\b/.test(m.userData.pair.key) ? '|' + t.id : ''));      // each part inside has surroundings of its own: see probes
-    for (const p of this.runs.pieces) { const { t, d, pair } = p; p.u = d.core && t.kind === 'cabinet' ? t.coreU : !d.outside && (t.kind === 'in' || d.inside) ? t.inner : t.u; p.inside = !d.outside && (t.kind === 'in' || !!d.inside); p.casts = !d.flat && pair.clear === 1 && !d.shadeless; }
+    this.runs.make(world); for (const p of this.runs.pieces) { const { t, d, pair } = p; p.u = coreOf(t, d) ? t.coreU : t.u; p.inside = insideOf(t, d); p.casts = !d.flat && pair.clear === 1 && !d.shadeless; }
     this.surfaces.all.uEdge.value.set(...(world.edge || [0, 0, 1e6, 1e6]));
     ['uPan', 'uOver'].forEach((k, i) => this.surfaces.all[k].value.set(...(world.low ? world.low[i] : [0, 0, 0, 0])));
     this.softly(); this.probes(); this.frameShadow(); this.shadowKey = ''; this.above();
+  }
+
+  /** Which surroundings what stands inside a unit mirrors: every part there has its own, seven to a unit at most. 0 = the open attic. */
+  rooms() {
+    const W = this.world, mid = o => o.getCenter(new THREE.Vector3()), next = (c, L) => L.reduce((x, y) => mid(x.box).distanceTo(c) <= mid(y.box).distanceTo(c) ? x : y), bare = d => this.surfaces.look(d.surface).metalness >= .4;
+    for (const u of Object.values(W.units)) {
+      u.rooms ||= Object.fromEntries(Array.from({ length: ROOMS }, (_, i) => ['uRoom' + (i + 1), { value: null }])); const L = W.things.filter(t => t.kind === 'in' && t.meshes.length && t.unit === u.id);
+      u.parts = L.slice(0, ROOMS); L.forEach((t, i) => t.room = 1 + (i < ROOMS ? i : u.parts.indexOf(next(mid(t.box), u.parts))));
+    }
+    for (const t of W.things) {
+      const near = W.units[t.unit]?.parts || [], first = {}, key = d => d.surface + (coreOf(t, d) ? '|core' : '') + (d.picture?.uuid || '');
+      for (const m of t.meshes) {      // bare sheet of the cabinet itself that stands inside, like the wall behind the burners: what the part next to it mirrors
+        const d = m.userData; d.room = t.kind === 'in' && !d.outside ? t.room : 0;
+        if (t.kind === 'cabinet' && !d.outside && (d.inside || d.core) && near.length && bare(d)) first[key(d)] ||= next(mid(new THREE.Box3().setFromObject(m)), near).room;
+      }
+      if (t.kind === 'cabinet') for (const { userData: d } of t.meshes) if (coreOf(t, d) || insideOf(t, d)) d.room = first[key(d)] || 0;
+    }
   }
 
   /**
@@ -110,29 +128,19 @@ export class Look {
    * that picture is drawn plainly, by one small program. What is thin and close is left out: one red wire near the middle would fill half of it.
    */
   probes() {
-    const W = this.world, parts = W.things.filter(t => t.kind === 'in' && t.meshes.length);
-    for (const p of this.probed || []) p.dispose(); this.probed = [];
-    for (const t of W.things) for (const k of ['facing', 'facetape', 'galvnew']) if (t.mats[k]) for (const m of [t.mats[k].solid, t.mats[k].faded]) { m.envMap = this.foilMap.texture; m.envMapIntensity = SKY; m.needsUpdate = true; }
-    if (!parts.length) return;
+    const W = this.world, parts = Object.values(W.units).flatMap(u => u.parts); for (const p of this.probed || []) p.dispose(); this.probed = []; if (!parts.length) return;
     const pm = new THREE.PMREMGenerator(this.renderer), at = new THREE.Vector3(), c = this.key.color, k = this.key.intensity / Math.PI / SKY;
     const gray = q => q.clone().lerp(new THREE.Color().setScalar(.2126 * q.r + .7152 * q.g + .0722 * q.b), .9);      // the wood's own color would turn bare sheet into cardboard
-    const plain = {}, dress = (t, s) => plain[(t.id === 'floor') + s.name] ||= new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, toneMapped: false,
-      uniforms: { sky: { value: this.envMap.texture }, color: { value: t.id === 'floor' ? gray(s.color) : s.color }, dim: { value: 1 - .35 * s.metalness }, sun: { value: new THREE.Vector3(c.r * k, c.g * k, c.b * k) }, way: { value: LAMP } }, vertexShader: PLAIN_V, fragmentShader: PLAIN_F });
-    const covers = new THREE.Group(); for (const t of W.things) for (const m of t.meshes) if (m.userData.cover) covers.add(new THREE.Mesh(m.geometry, dress(t, m.userData.pair.solid)));
+    const looks = this.surfaces.names.map(n => this.surfaces.look(n === 'tuft' ? 'fluff' : n)), plain = (floor, line = 0) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, toneMapped: false, defines: { MANY: looks.length },
+      uniforms: { sky: { value: this.envMap.texture }, colors: { value: looks.map(s => (floor ? gray(s.color) : s.color.clone()).multiplyScalar(1 - .35 * s.metalness)) }, line: { value: line }, sun: { value: new THREE.Vector3(c.r * k, c.g * k, c.b * k) }, way: { value: LAMP } }, vertexShader: PLAIN_V, fragmentShader: PLAIN_F });
+    const wood = plain(true), others = plain(false), dress = p => p.t.id === 'floor' ? wood : others, used = [wood, others];
+    const covers = new THREE.Group(); for (const t of W.things) for (const m of t.meshes) if (m.userData.cover) { used.push(plain(t.id === 'floor', m.userData.line)); covers.add(new THREE.Mesh(m.geometry, used.at(-1))); }
     this.room.add(this.runs.group, covers); this.runs.look(null);
     for (const t of parts) {
-      this.runs.lay(p => p.t !== t && p.t.kind !== 'door' && !THIN.includes(p.d.surface) && p.pair.clear === 1, p => dress(p.t, p.pair.solid), (a, b) => dress(a.t, a.pair.solid) === dress(b.t, b.pair.solid), { layer: 0 });
-      t.box.getCenter(at); const p = pm.fromScene(this.room, .03, .3, 1000, { size: 256, position: at }); this.probed.push(p);
-      for (const [key, q] of Object.entries(t.mats)) if (key.includes('|in')) for (const m of [q.solid, q.faded]) { m.envMap = p.texture; m.envMapIntensity = SKY * (m.metalness > .4 ? 2.3 : 1); m.needsUpdate = true; }
+      this.runs.lay(p => p.t !== t && p.t.kind !== 'door' && !THIN.includes(p.d.surface) && p.pair.clear === 1, dress, (a, b) => dress(a) === dress(b), { whole: true, layer: 0 });
+      t.box.getCenter(at); const p = pm.fromScene(this.room, .03, .3, 1000, { size: 256, position: at }); this.probed.push(p); W.units[t.unit].rooms['uRoom' + t.room].value = p.texture;
     }
-    this.room.remove(covers); this.scene.add(this.runs.group); for (const k in plain) plain[k].dispose();
-    const done = new Set(), mid = o => o.getCenter(new THREE.Vector3());
-    for (const t of W.things) if (t.kind === 'cabinet') for (const m of t.meshes) {      // bare sheet of the cabinet itself that stands inside, like the wall behind the burners: what the part next to it mirrors
-      const d = m.userData, q = d.pair, near = parts.filter(p => p.unit === t.unit); if (d.outside || !(d.inside || d.core) || q.solid.metalness < .4 || done.has(q) || !near.length) continue;
-      const c = mid(new THREE.Box3().setFromObject(m)), next = near.reduce((x, y) => mid(x.box).distanceTo(c) <= mid(y.box).distanceTo(c) ? x : y); done.add(q);
-      for (const x of [q.solid, q.faded]) { x.envMap = this.probed[parts.indexOf(next)].texture; x.envMapIntensity = SKY * 2.3; x.needsUpdate = true; }
-    }
-    pm.dispose();
+    this.room.remove(covers); this.scene.add(this.runs.group); for (const m of used) m.dispose(); pm.dispose();
   }
 
   /** The bed of wool gets the soft shadows that were worked out for the rough mesh over it. */
@@ -205,8 +213,8 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     }
     r.setRenderTarget(null); r.setClearColor(0, was); r.autoClear = auto;
     const a = new Uint16Array(W * H * 4), f = THREE.DataUtils.fromHalfFloat; r.readRenderTargetPixels(out, 0, 0, W, H, a);
-    const read = (at, c, s) => {
-      for (let i = 0, k = at * 4; i < c; i++, k += 4) { const full = f(a[k + 3]); for (let j = 0; j < 3; j++) { let x = full > 1e-3 ? f(a[k + j]) / full : .5; if (j === 2) x = (x + f(a[k]) / Math.max(full, 1e-3)) / 2; s[i * 4 + j] = Math.max(0, Math.min(255, 255 * x + .5)); } s[i * 4 + 3] = 255; } return s;
+    const read = (at, c, s) => {      // the fourth number stays: it says what the point mirrors
+      for (let i = 0, k = at * 4; i < c; i++, k += 4) { const full = f(a[k + 3]); for (let j = 0; j < 3; j++) { let x = full > 1e-3 ? f(a[k + j]) / full : .5; if (j === 2) x = (x + f(a[k]) / Math.max(full, 1e-3)) / 2; s[i * 4 + j] = Math.max(0, Math.min(255, 255 * x + .5)); } } return s;
     };
     for (const p of lit) read(p.set.at + p.from, p.n, p.set.S.subarray(4 * p.from, 4 * (p.from + p.n))); for (const s of this.runs.sets) s.g.attributes.aSoft.needsUpdate = true;
     for (const [g, at] of rough) g.setAttribute('aSoft', new THREE.BufferAttribute(read(at, g.attributes.position.count, new Uint8Array(4 * g.attributes.position.count)), 4, true));
@@ -242,7 +250,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       t.solid = o > .998; t.hidden = o < .004;
       t.u.uTouch.value = t.touch.x; t.u.uLit.value = t.lit.x; t.u.uFade.value = t.fade.x; t.coreU.uFade.value = t.core.x;
       const A = t.warn.x * (t.kind === 'in' ? Math.max(open, W.see.x) : 1), M = t.ghost.x, m = t.u.uMark.value, k = Math.max(A, M); if (k > 0) { const a = this.colors.film || this.colors.attn, b = this.colors.missing, f = M / (A + M); m.set(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, k * (1 - .7 * t.fade.x) * (1 + 1.2 * M)); } else m.w = 0;      // what is missing is a red film, what needs attention a tint
-      const w = W.see.x; for (const s of [t.u.uState.value, t.inner.uState.value]) { s.x = (1 - open) * (1 - w); s.y = open * (1 - w); s.z = w; }
+      const w = W.see.x; t.u.uState.value.set((1 - open) * (1 - w), open * (1 - w), w);
       t.shade.value = t.faint ? 0 : (1 - .55 * w * (t.kind === 'cabinet' || t.kind === 'door' ? 1 : 0)) * (1 - ease(M * 1.4)) * (t.kind === 'door' ? 1 - ease((open - (t.near ? .15 : .45)) / .5) : 1) * (1 - ease(t.core.x));      // what has faded away behind a picked part throws no shadow on it
       if (t.kind === 'door' || t.shade.value < 1) key += t.id + open.toFixed(4) + t.shade.value.toFixed(3);
       const q = 1 - .9 * t.core.x; t.wool?.pose(o, t.solid ? 0 : 2);
@@ -285,14 +293,14 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
         c.layers.set(HERE); if (R.lay(p => p.on && p.layer === n, depth, any, { whole: true })) r.render(S, c);
         const rim = n === 5 ? 2 : n === 6 ? 8 : -1, cut = p => p.on && p.layer === rim, wool = n === 5 && bed;      // tufts, cut out by their own picture: a plain material would lay the depth of the whole card
         if (wool || R.pieces.some(cut)) { const lay = on => { for (const p of R.pieces) if (cut(p)) p.pair.faded.colorWrite = !on; for (const t of W.things) t.wool?.first(on); }; lay(true); R.lay(cut, faded, alike); if (wool) c.layers.enable(2); r.render(S, c); lay(false); }
-        R.lay(p => p.on && (p.layer === n || p.layer === rim), n === 4 ? lost : faded, alike); r.render(S, c);
+        R.lay(p => p.on && (p.layer === n || p.layer === rim), n === 4 ? lost : faded, n === 4 ? (a, b) => alike(a, b) && (a.t.kind === 'in') === (b.t.kind === 'in') : alike); r.render(S, c);
         if (under && n === 4) { under = false; const q = r.state.buffers.color; r.clearDepth(); q.setMask(false); q.setLocked(true); R.lay(p => p.on && (p.solid || late && p.layer === 2), p => p.solid ? solid(p) : faded(p), alike); c.layers.enable(0); if (late) c.layers.enable(2); r.render(S, c); c.layers.set(HERE); R.lay(p => p.on && (p.layer === 1 || late && p.layer === 5), depth, any, { whole: true }); r.render(S, c); q.setLocked(false); }      // the depth as it was before it
       }
       /* the picked part once more, over everything of the others that still shows in front of it; the one picked before goes the same way, so that neither comes or goes at once */
       const far = t => t.box.getCenter(new THREE.Vector3()).distanceToSquared(c.position), shine = t => t.lit.x * (1 - t.ghost.x); c.layers.set(HERE);
       for (const top of W.things.filter(t => !t.hidden && shine(t) > .01).sort((a, b) => far(b) - far(a))) {
         r.clearDepth(); R.lay(p => p.on && p.t === top, depth, any, { whole: true }); r.render(S, c);
-        R.lay(p => p.on && p.t === top, p => { p.pair.faded.opacity = shine(top) * p.pair.clear; return p.pair.faded; }, any); r.render(S, c);
+        R.lay(p => p.on && p.t === top, p => { p.pair.faded.opacity = shine(top) * p.pair.clear; return p.pair.faded; }, (a, b) => a.pair === b.pair); r.render(S, c);
       }
       S.background = this.back; r.autoClear = true;
     }
@@ -311,7 +319,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     let any = false; const M = this.maskMat, show = (f, m) => { if (R.lay(p => p.on && f(p.t, p), () => m, () => true, { whole: true })) { r.render(S, this.camera); any ||= m === M; } }, solid = W.things.filter(q => q.solid && q.id !== 'floor' && !on.some(t => t === q || t.kind === 'cabinet' && t.unit === q.unit));
     M.blending = THREE.AdditiveBlending; M.transparent = true; M.depthWrite = false;
     const bare = t => t.kind === 'in' ? Math.max(W.see.x, ease((W.units[t.unit].open.x - .5) / .35)) : 1;      // the lines go while the doors come, and none is left in a gap beside the flue or in the doors' slots
-    const wire = p => p.d.core && [...THIN, 'vinyl', 'copper'].includes(p.pair.solid.name);      // they belong to the cabinet, but they are no wall: a line round each of them would color them. Of a part inside only what stands on such a surface gets lines
+    const wire = p => p.d.core && [...THIN, 'vinyl', 'copper'].includes(p.d.surface);      // they belong to the cabinet, but they are no wall: a line round each of them would color them. Of a part inside only what stands on such a surface gets lines
     const paint = L => { for (const t of L) for (const [k, ch] of ['lit', 'warn', 'ghost'].entries()) if (t[ch].x > .01 && (t.id !== 'hx' || !k)) { const x = t[ch].x * (1 - t.fade.x) * bare(t); M.color.setRGB(k === 0 ? x : 0, k === 1 ? x : 0, k === 2 ? x : 0); show((q, p) => q === t && (t.kind !== 'in' || !wire(p)), M); } };
     // an open unit's parts show their lines through each other, but not through a wall; what stands outside is hidden by both
     show((t, p) => t.kind !== 'in' && solid.includes(t) && !wire(p), this.depthOnly); paint(on.filter(t => t.kind === 'in')); const out = on.filter(t => t.kind !== 'in'); if (out.length) { show(t => t.kind === 'in' && solid.includes(t), this.depthOnly); paint(out); }
@@ -347,7 +355,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   /** Draws every state once, so that nothing has to be made at the first touch. */
   warm() {
     const W = this.world, keep = []; for (const t of W.things) for (const n of t.numbers()) keep.push([n, n.x, n.to, n.v]); for (const u of Object.values(W.units)) keep.push([u.open, u.open.x, u.open.to, u.open.v]);
-    this.runs.look(null); for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); for (const way of ['faded', 'solid']) { this.runs.lay(() => true, p => p.pair[way], () => true); this.renderer.compile(this.scene, this.camera); } }      // all programs are asked for at once, so that they are made side by side
+    this.runs.look(null); for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); for (const way of ['faded', 'solid']) { this.runs.lay(() => true, p => p.pair[way], (a, b) => a.pair === b.pair); this.renderer.compile(this.scene, this.camera); } }      // all programs are asked for at once, so that they are made side by side
     for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); }
     { const t = W.things.find(t => t.kind === 'rest' && t.name); if (t) { t.warn.x = 1; this.pose(); this.draw(); t.warn.x = 0; } }      // a mark while everything stands solid: the only time the mask gets a depth step
     { const r = this.renderer, q = r.state.buffers.color; r.setRenderTarget(null); q.setMask(false); q.setLocked(true); this.runs.lay(p => p.on && p.solid, p => p.pair.solid, () => true); this.camera.layers.set(0); this.camera.layers.enable(HERE); r.render(this.scene, this.camera); q.setLocked(false); q.setMask(true); }      // everything solid once with its color off, as draw() lays the depth behind what is Missing: Apple's chips build every shader once more for that
@@ -357,7 +365,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   }
 
   /** After a graphics reset everything that was made on the chip has to be made again. */
-  again() { this.drop(); if (!this.sky) return; this.surroundings(); if (this.world) { if (this.blind) this.softly(); this.probes(); this.above(); this.shadowKey = ''; this.renderer.shadowMap.needsUpdate = true; this.pose(); } }
+  again() { this.drop(); if (!this.sky) return; this.surfaces.again(); this.surroundings(); if (this.world) { if (this.blind) this.softly(); this.probes(); this.above(); this.shadowKey = ''; this.renderer.shadowMap.needsUpdate = true; this.pose(); } }
 
   info() {
     const i = this.renderer.info; let { triangles: tris, bytes } = this.runs.weigh(); for (const t of this.world?.things || []) if (t.wool) { const w = t.wool.weigh(); tris += w.triangles; bytes += w.bytes; }
@@ -365,11 +373,11 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
   }
 }
 
-const PLAIN_V = `in vec4 aTint; in vec4 aSoft; out vec4 tint; out float soft; out vec3 n;
-void main() { tint = aTint; soft = aSoft.g; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`;
-const PLAIN_F = `precision highp float; uniform highp samplerCube sky; uniform vec3 color, sun, way; uniform float dim; in vec4 tint; in float soft; in vec3 n; out vec4 o;
+const PLAIN_V = `in vec4 aTint; in vec4 aSoft; in float aWhat; uniform vec3 colors[MANY]; uniform float line; out vec4 tint; out float soft; out vec3 n, color;
+void main() { tint = aTint; soft = aSoft.g; color = colors[int(aWhat + line + .5)]; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`;
+const PLAIN_F = `precision highp float; uniform highp samplerCube sky; uniform vec3 sun, way; in vec4 tint; in float soft; in vec3 n, color; out vec4 o;
 void main() { vec3 d = normalize(gl_FrontFacing ? n : -n); float s = min(tint.a * tint.a, soft);
-  o = vec4(color * dim * tint.rgb * tint.rgb * (textureLod(sky, d, 20.).rgb * max(.035, s) + sun * max(0., dot(d, way)) * smoothstep(.25, .8, s)), 1.); }`;
+  o = vec4(color * tint.rgb * tint.rgb * (textureLod(sky, d, 20.).rgb * max(.035, s) + sun * max(0., dot(d, way)) * smoothstep(.25, .8, s)), 1.); }`;
 
 /** A full screen step of our own. */
 function flat(fragment, uniforms, over = false) {
@@ -382,6 +390,9 @@ function shadowMaterial(shade) {
   const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = s => { s.uniforms.uShade = shade; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShade;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>=uShade)discard;'); };
   m.customProgramCacheKey = () => 'shade'; return m;
 }
+
+/** Does a mesh stand inside its unit? And does it belong to what a cabinet has inside: wires, the panel of the board? */
+const insideOf = (t, d) => !d.outside && (t.kind === 'in' || !!d.inside), coreOf = (t, d) => !!d.core && t.kind === 'cabinet';
 
 /** Do two things look the same just now: open as far, as much marked, touched, lit and faded? */
 const same = (a, b) => a === b || a.uTouch.value === b.uTouch.value && a.uLit.value === b.uLit.value && a.uFade.value === b.uFade.value && a.uState.value.equals(b.uState.value) && a.uMark.value.w === b.uMark.value.w && (!a.uMark.value.w || a.uMark.value.equals(b.uMark.value));

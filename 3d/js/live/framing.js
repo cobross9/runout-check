@@ -235,8 +235,8 @@ function fibers() {
  */
 function usedWood(mesh, used, fiber) {
   const changes = [
-    ['void main() {', `uniform sampler2D uUsed, uFiber; uniform vec4 uDeck;
-void main() {
+    ['void main() {', 'uniform sampler2D uUsed, uFiber; uniform vec4 uDeck;\nvoid main() {'],
+    ['start_();', `start_();
   float up_ = transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y, top_ = step(.6, up_) * step(-.3, vAt.y), flat_ = mix(1., smoothstep(.9, .995, up_), top_);
   float near_ = top_ * (1. - smoothstep(24., 120., length(vViewPosition)));
   vec4 used_ = texture2D(uUsed, (vAt.xz - uDeck.xy) * uDeck.zw) * top_;
@@ -272,7 +272,7 @@ void main() {
           if (!s.fragmentShader.includes(from)) throw new Error('deck: no ' + from); s.fragmentShader = s.fragmentShader.replaceAll(from, () => to);
         }
       };
-      m.normalScale.multiplyScalar(.3); m.needsUpdate = true;                                   // full strength on top of the fibers looks like corduroy
+      m.needsUpdate = true;
     }
   };
   return mesh;
@@ -655,14 +655,11 @@ export function framing(world, L) {
   const ceiling = tone('#F1EEE8');
   S.dry.quad(...[[0, 1], [1, 1], [1, 0], [0, 0]].map(([i, j]) => S.dry.point(P.x[i], F.drywall, P.z[j], 0, 1, 0, P.x[i], P.z[j], ceiling)));
 
-  const surfaces = { top: 'plywood', edge: 'plywood', dark: 'gasket', lint: 'fluff', paste: 'paste', zinc: 'cut', nails: 'steel', wood: 'wood', dry: 'drywall' };
+  const surfaces = { top: 'plywood', edge: 'plywood', dark: 'gasket', lint: 'fluff', paste: 'paste', zinc: 'cut', nails: 'nail', wood: 'wood', dry: 'drywall' };
   const fiber = fibers();
   for (const k in surfaces) {
     const m = S[k].mesh();
-    if (k === 'nails') {                                                                         // dull with age: the lamp must not turn a head into a white button
-      m.userData.picture = nailHeads();
-      m.onBeforeRender = () => { const q = m.userData.pair; if (q) for (const x of [q.solid, q.faded]) { x.roughness = .6; x.metalness = .3; x.color.set('#ffffff'); } };
-    }
+    if (k === 'nails') m.userData.picture = nailHeads();
     floor.add(surfaces[k] === 'plywood' ? usedWood(m, wood.used, fiber) : m, surfaces[k]);
   }
 

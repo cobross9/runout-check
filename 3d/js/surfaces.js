@@ -1,5 +1,6 @@
 // What every surface looks like: one list of names, the same names the Blender scripts use, and the one shader they all share.
-// One shader for all keeps the iPad's first picture quick: a surface is only numbers and pictures, never a program of its own.
+// One shader for all keeps the iPad's first picture quick: a surface is only numbers and pictures, never a program of its own. The numbers of all of them go to the
+// graphics chip as one list, and pictures of one size lie in one stack: every corner of a shape says which line of the list is its own, so shapes of many surfaces are drawn in one go.
 import * as THREE from 'three';
 import { SURE, nothing } from './sure.js';
 
@@ -52,7 +53,9 @@ export const SURFACES = {
   liner: { c: '#3c3d42', r: .9, m: 0, n: ['web-n', .22, 1.6], dust: .1, smudge: 0 },
   wood: { c: '#d9bd92', r: .72, m: 0, map: ['lumber-c', LUMBER, 1], n: ['lumber-n', .6], rm: ['lumber-r', .68, .5], tile: 19.7, turn: 1, dust: .3, smudge: .1 },
   osb: { c: '#c6a779', r: .74, m: 0, map: ['osb-c', OSB, 1], n: ['osb-n', .7], rm: ['osb-r', .58, .4], tile: 66, dust: .35, smudge: .1 },
-  plywood: { c: '#cfb085', r: .74, m: 0, map: ['plysheet-c', PLY, 1, [96, 48]], n: ['woodfiber-n', .55, 9], dust: .35, smudge: .1 },   // one whole 4 x 8 ft sheet: u along its 96 inches
+  plywood: { c: '#cfb085', r: .74, m: 0, map: ['plysheet-c', PLY, 1, [96, 48]], n: ['woodfiber-n', .165, 9], dust: .35, smudge: .1 },   // one whole 4 x 8 ft sheet: u along its 96 inches
+  nail: { c: '#ffffff', r: .6, m: .3, dust: .4, smudge: .4 },      // nail heads, dull with age: the lamp must not turn one into a white button; their color is in their own picture
+  tuft: { c: '#ffffff', r: 1, m: 0, dust: 0, smudge: 0 },      // loose wool on the boards: js/live/insulation.js does the rest
   drywall: { c: '#d8d5cd', r: .8, m: 0, n: ['drywall-n', .6], tile: 36, dust: .3, smudge: 0 },
   mastic: { c: '#9b9d9e', r: .62, m: 0, n: ['mastic-n', 1.2], rm: ['mastic-r', .51, .6], tile: 9, dust: .2, smudge: .2 },
   vinyl: { c: '#ffffff', r: .28, m: 0, dust: .1, smudge: .15, clear: .74 },      // the half clear sleeve of a push-on terminal, its color in the tint
@@ -76,19 +79,21 @@ export const SURFACES = {
   block: { c: '#ffffff', r: .7, m: 0, dust: 0, smudge: 0 },
 };
 
-const flat = (r, g, b, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+const NAMES = Object.keys(SURFACES), LINES = 7;      // so many lots of four numbers a surface has in the list
 
 export class Surfaces {
   constructor(renderer) {
     this.renderer = renderer;
     this.kept = {};                                   // pictures by name
-    this.white = flat(255, 255, 255, true); this.gray = flat(255, 255, 255); this.level = flat(128, 128, 255);
+    this.stacks = {};                                 // and by size, on the graphics chip: see lay
+    this.none = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); this.none.needsUpdate = true;
+    this.list = { value: new Float32Array(4 * LINES * NAMES.length), version: 0, sent: new WeakMap() }; this.texts = {};
     this.job = new THREE.Color('#a9adae');            // the cabinet color of the job
     this.peek = '';                                   // building only: a line of shader that shows one number instead of the picture
     /* numbers every surface shares */
     this.all = {
-      uDirt: { value: this.level },                   // r large uneven shine, g fine dust, b scratches and specks
-      uSky: { value: null }, uSkyDim: { value: .72 }, uPool: { value: new THREE.Vector4(0, 0, 0, 1) }, uBeam: { value: new THREE.Vector2(1, 1) }, uWay: { value: new THREE.Vector3(0, 1, 0) },   // where the lamp hangs and how far off; its beam: see BEAM in js/light.js; the way to it
+      uDirt: { value: null },                   // r large uneven shine, g fine dust, b scratches and specks
+      uSky: { value: null }, uFoil: { value: null }, uSkyDim: { value: .72 }, uPool: { value: new THREE.Vector4(0, 0, 0, 1) }, uBeam: { value: new THREE.Vector2(1, 1) }, uWay: { value: new THREE.Vector3(0, 1, 0) },   // where the lamp hangs and how far off; its beam: see BEAM in js/light.js; the way to it
       uWhite: { value: new THREE.Vector3(.98, 1, 1.035) },          // evens out the warm attic, as a camera does, so that light gray stays gray
         // the surroundings, for the soft light, also where a probe does the reflections
       uDust: { value: new THREE.Color('#a79c8c') }, uDusty: { value: 1 },
@@ -109,39 +114,81 @@ export class Surfaces {
     want.set('dirt', false);
     await Promise.all([...want].map(async ([name, srgb]) => {
       const t = await L.loadAsync(HERE + name + '.webp');
-      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      if (name === 'dirt') t.anisotropy = 8; else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }      // the others only wait here for their stack
       this.kept[name] = t;
     }));
     this.all.uDirt.value = this.kept.dirt;
   }
 
-  /** The two materials of one surface on one thing: solid and faded. picture: a label's own picture. */
-  pair(name, thing, picture = null) {
-    const s = SURFACES[name]; if (!s) throw new Error('no surface called ' + name);
-    const tex = (k, spare) => {
-      if (!s[k]) return spare; const own = s[k][k === 'n' ? 2 : 3] ?? s.tile ?? 1, [w, h] = Array.isArray(own) ? own : [own, own], key = s[k][0] + w + 'x' + h + (s.turn ? 't' : '');
-      if (!this.kept[key]) { const t = this.kept[s[k][0]].clone(); t.repeat.set(1 / w, 1 / h); if (s.turn) t.rotation = Math.PI / 2; t.needsUpdate = true; this.kept[key] = t; }
-      return this.kept[key];
-    };
-    const lin = c => { const q = new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); return [q.r, q.g, q.b]; }, b = s.n ? s.n[1] : 0;
-    const tone = picture ? [1, 1, 1, 1] : s.map ? [...lin(s.map[1]), s.map[2]] : [1, 1, 1, 0], rough = [...s.rm ? [s.rm[1], s.rm[2]] : [1, 0], s.wave || 0, s.fade || 1e6];
+  /** Which surfaces can go together: their pictures are of one size. What has no picture goes with the small ones. */
+  sort(name) {
+    const s = SURFACES[name], size = k => { const i = this.kept[k[0]].image; return i.width + 'x' + i.height; }, main = s.n || s.rm || s.map, base = main ? size(main) : '512x512';
+    return { base, map: s.map ? size(s.map) : base };
+  }
+  /** What a mesh can be drawn together with. within: it stands inside a unit, and mirrors that. */
+  kind(name, picture, within) {
+    const s = SURFACES[name]; if (!s) throw new Error('no surface called ' + name); const q = this.sort(name);
+    return `${picture ? picture.uuid + name : q.map}|${s.n || !picture ? q.base : ''}|${letters(s)}${name === 'label' ? 'l' : ''}${s.clear ? 'c' + s.clear : ''}${within ? '|in' : ''}`;
+  }
+  /** Its line in the list, and what else asks for a surface's own numbers. */
+  get names() { return NAMES; }
+  line(name) { return NAMES.indexOf(name); }
+  look(name) { const s = SURFACES[name]; return { name, color: s.c === 'job' ? this.job : new THREE.Color(s.c), metalness: s.m }; }
+
+  /** Lays the pictures of the surfaces a world has in their stacks, and writes the list. */
+  lay(names) {
+    const want = {}, layer = {}; this.used = new Set(names);
+    for (const name of NAMES) if (this.used.has(name)) { const s = SURFACES[name], q = this.sort(name); for (const k of ['map', 'n', 'rm']) if (s[k]) { const L = want[(k === 'map' ? q.map : q.base) + '|' + k] ||= []; if (!L.includes(s[k][0])) L.push(s[k][0]); layer[name + k] = L.indexOf(s[k][0]); } }
+    for (const k of Object.keys(this.stacks)) if (!want[k] || this.stacks[k].names.join() !== want[k].join()) { this.stacks[k].target.dispose(); delete this.stacks[k]; }
+    for (const k in want) this.stacks[k] ||= this.pile(want[k], k.endsWith('|map'));
+    const lin = c => { const q = new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); return [q.r, q.g, q.b]; }, c = new THREE.Color();
+    NAMES.forEach((name, i) => {
+      const s = SURFACES[name], per = k => { if (!s[k]) return [1, 1]; const own = s[k][k === 'n' ? 2 : 3] ?? s.tile ?? 1, [w, h] = Array.isArray(own) ? own : [own, own]; return [1 / w, 1 / h]; }; c.set(s.c === 'job' ? this.job : s.c);
+      this.list.value.set([c.r, c.g, c.b, s.r,  s.dust ?? .3, s.smudge ?? .2, s.fins || s.quilt || 0, s.low ? -1 : s.glow || 0,  ...(s.map ? [...lin(s.map[1]), s.map[2]] : [1, 1, 1, 0]),  ...(s.rm ? [s.rm[1], s.rm[2]] : [1, 0]), s.wave || 0, s.fade || 1e6,
+        s.m, s.n ? s.n[1] : 0, s.turn && (s.n || s.rm) ? 1 : 0, s.turn && s.map ? 1 : 0,  ...per('map'), ...per('n'),  ...per('rm'), (layer[name + 'map'] || 0) + 32 * (layer[name + 'n'] || 0), layer[name + 'rm'] || 0], 4 * LINES * i);
+    });
+    this.list.version++;
+  }
+  /** One stack: every picture is copied over dot for dot. */
+  pile(names, srgb) {
+    const r = this.renderer, i = this.kept[names[0]].image, target = new THREE.WebGLArrayRenderTarget(i.width, i.height, names.length, { depthBuffer: false, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 });
+    const copy = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { t: { value: null } }, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'precision highp float;uniform sampler2D t;out vec4 o;void main(){o=texelFetch(t,ivec2(gl_FragCoord.xy),0);}' });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), copy), S = new THREE.Scene(), cam = new THREE.Camera(), was = r.getRenderTarget(), auto = r.autoClear; quad.frustumCulled = false; S.add(quad); r.autoClear = false;
+    names.forEach((n, k) => { target.texture.mipmapsAutoUpdate = k === names.length - 1; copy.uniforms.t.value = this.kept[n]; r.setRenderTarget(target, k); r.render(S, cam); this.kept[n].dispose(); });      // the smaller ones once, when all are in
+    r.setRenderTarget(was); r.autoClear = auto; copy.dispose(); quad.geometry.dispose(); return { names, target };
+  }
+  /** After a graphics reset the stacks are empty. */
+  again() { if (!this.used) return; for (const k in this.stacks) this.stacks[k].target.dispose(); this.stacks = {}; this.lay(this.used); }
+
+  /** The two materials of one surface on one thing, and of all that go with it: solid and faded. picture: a label's own picture. rooms: what it mirrors inside a unit. alone: nothing else goes with it. */
+  pair(name, thing, { picture = null, rooms = null, alone = false } = {}) {
+    const s = SURFACES[name], q = this.sort(name), me = this.kind(name, picture, !!rooms), L = (alone ? [name] : [...this.used].filter(x => this.kind(x, picture, !!rooms) === me)).map(x => SURFACES[x]), has = new THREE.Vector3(...['map', 'n', 'rm'].map(k => +L.some(x => x[k]))), of = this;
+    const stack = k => ({ get value() { return of.stacks[k]?.target.texture || of.none; } });
     const make = faded => {
-      const m = new THREE.MeshStandardMaterial({
-        color: s.c === 'job' ? this.job : new THREE.Color(s.c), roughness: s.r, metalness: s.m, map: picture || tex('map', this.white), normalMap: tex('n', this.level),
-        roughnessMap: tex('rm', this.gray), normalScale: new THREE.Vector2(b, b), transparent: faded, name: name + (faded ? ' faded' : ''),
-      });
-      const own = { uSurface: { value: new THREE.Vector4(s.dust ?? .3, s.smudge ?? .2, s.fins || s.quilt || 0, s.low ? -1 : s.glow || 0) }, uTone: { value: new THREE.Vector4(...tone) }, uRough: { value: new THREE.Vector4(...rough) } }, fades = faded && name === 'label', kind = kinds(s);
-      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.all, thing.u, own); patch(sh, faded, !!s.fins, !!s.clear, kind); if (fades) { sh.uniforms.uPaint = { value: this.job }; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uPaint;\nvoid main() {').replace('#include <color_fragment>', FADES); } if (this.peek) sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, this.peek + '}'); };
-      m.customProgramCacheKey = () => (faded ? 'f' : 's') + (s.fins ? 'n' : '') + (fades ? 'l' : '') + (s.clear ? 'c' : '') + (kind.QUILT ? 'q' : kind.FOIL ? 'o' : kind.WAVES ? 'w' : '');
+      const m = new THREE.MeshStandardMaterial({ map: picture, transparent: faded, name: name + (faded ? ' faded' : '') }), fades = faded && name === 'label', key = (faded ? 'f' : 's') + (rooms ? 'i' : '') + (fades ? 'l' : '') + (s.clear ? 'c' : '') + letters(s);
+      m.customProgramCacheKey = () => key;
+      m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, this.all, thing.u, rooms, { uList: this.once(m), uHas: { value: has }, uColors: stack(q.map + '|map'), uBumps: stack(q.base + '|n'), uShines: stack(q.base + '|rm') }); if (fades) sh.uniforms.uPaint = { value: this.job };
+        const text = this.texts[key + !!picture + this.peek] ||= (() => {      // written once for all that share it
+          patch(sh, { faded, fins: !!s.fins, clear: !!s.clear, kind: kinds(s), picture: !!picture, inside: !!rooms }); let f = sh.fragmentShader; if (fades) f = f.replace('void main() {', 'uniform vec3 uPaint;\nvoid main() {').replace('#include <color_fragment>', FADES);
+          return [sh.vertexShader, this.peek ? f.replace(/}\s*$/, this.peek + '}') : f];
+        })();
+        [sh.vertexShader, sh.fragmentShader] = text;
+      };
       return m;
     };
     return { solid: make(false), faded: make(true), clear: s.clear || 1 };
+  }
+  /** The list hardly ever changes, and a program keeps it: it goes over once to each, not with every material that is taken up. */
+  once(material) {
+    const list = this.list, mine = () => this.renderer.properties.get(material).currentProgram; return { get value() { list.sent.set(mine(), list.version); return list.value; }, get needsUpdate() { return list.sent.get(mine()) !== list.version; } };
   }
 }
 
 /** The numbers of one thing the shader needs. */
 export const thingNumbers = () => ({
-  uState: { value: new THREE.Vector4(1, 0, 0, 0) },   // how much of: doors on, doors off, see-through; w = 1 for a part inside
+  uState: { value: new THREE.Vector4(1, 0, 0, 0) },   // how much of: doors on, doors off, see-through
   uMark: { value: new THREE.Vector4(0, 0, 0, 0) },    // color and strength of its mark
   uTouch: { value: 0 }, uLit: { value: 0 }, uFade: { value: 0 },
 });
@@ -149,17 +196,47 @@ export const thingNumbers = () => ({
 /* Some surfaces need more than the others: WAVES a thin sheet that does not lie flat; FOIL duct board's facing and the tape on it; QUILT the facing alone; LOW what mirrors its own
    walls. The shader of the others is made without that: a chip that has less to keep in mind does more points at once. MAP, BUMPS, GRAIN: which pictures there are. */
 const kinds = s => ({ WAVES: !!s.wave, FOIL: s.wave > .05, QUILT: !!s.quilt, LOW: !!s.low });
+const letters = s => { const k = kinds(s); return (s.fins ? 'n' : '') + (k.QUILT ? 'q' : k.FOIL ? 'o' : k.WAVES ? 'w' : '') + (k.LOW ? 'd' : ''); };
 
+/* What a corner hands on to the dots costs an iPad twice: it is kept for all corners before the first dot is drawn. So only this goes over: where it is, which way it looks, its tint, where it lies
+   on its picture, its soft light, and one number that says which line of the list and which surroundings are its own. All the rest every dot works out from these: see start_. */
 const VERT = `
 invariant gl_Position;      // see depthOnly in light.js
 attribute vec4 aTint;   // color laid over the surface and, in w, how much of the sky reaches this point (from Blender); both as square roots
-attribute vec4 aSoft;   // the same from the page, for everything together: doors on, doors off, see-through
-varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;`;
+attribute vec4 aSoft;   // the same from the page, for everything together: doors on, doors off, see-through; w = which surroundings, for a part inside
+attribute float aWhat;  // which surface
+uniform vec4 uState; uniform float uLit;
+varying vec4 vTint, vPlace; varying vec3 vAt;`;
+const PLACE = `vTint = aTint;
+  vPlace = vec4(uv, mix(dot(aSoft.rgb, uState.xyz) / max(1e-4, uState.x + uState.y + uState.z), 1., .7 * uLit), aWhat * 8. + floor(aSoft.a * 255. + .5));      // what is picked stands alone: no shade is left of what faded away`;
 
 const FRAG = `
-varying vec4 vTint; varying vec3 vSoft; varying vec3 vAt;
-uniform vec4 uPool; uniform vec2 uBeam; uniform vec3 uWay, uWhite; uniform vec4 uSurface, uState, uMark, uEdge, uTone; uniform vec4 uRough; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
+#define USE_NORMALMAP_TANGENTSPACE
+#define vUv vNormalMapUv
+#define FACES (dot(geometryNormal, directLight.direction) > 0.)      // what looks away from the lamp gets no light from it, whatever stands between
+varying vec4 vTint, vPlace; varying vec3 vAt;
+uniform vec4 uList[${LINES * NAMES.length}]; uniform vec3 uHas; uniform sampler2DArray uColors, uBumps, uShines;      // the list of all surfaces, which pictures there are, and their stacks
+vec4 uSurface, uTone, uRough; vec3 layer_; vec2 vMapUv, vNormalMapUv, vRoughnessMapUv, normalScale; int room_ = 0; float gain_ = 1.;      // what its line says; inside a unit metal has a little more to mirror
+#ifdef USE_MAP
+uniform mat3 mapTransform;
+#endif
+#ifdef INSIDE
+const float inside_ = 1.; uniform samplerCube uRoom1, uRoom2, uRoom3, uRoom4, uRoom5, uRoom6, uRoom7;
+#else
+const float inside_ = 0.; uniform samplerCube uFoil;
+#endif
+uniform vec4 uPool; uniform vec2 uBeam; uniform vec3 uWay, uWhite; uniform vec4 uState, uMark, uEdge; uniform float uTouch, uLit, uFade, uDusty, uSkyDim;
 uniform vec3 uDust, uBack, uTouchColor; uniform sampler2D uDirt; uniform samplerCube uSky; uniform vec4 uLamp; uniform mat3 uLampAxes; uniform float uTurn, uFew; uniform vec4 uPan, uOver;
+/* What it mirrors: the attic, or inside a unit the surroundings of that part. Duct board's foil and new zinc have an attic of their own */
+vec3 mirror_(vec3 d, float l) {
+#ifdef INSIDE
+  vec3 c; if (room_ < 4) { if (room_ < 2) { if (room_ < 1) c = textureLod(uSky, d, l).rgb; else c = textureLod(uRoom1, d, l).rgb; } else if (room_ < 3) c = textureLod(uRoom2, d, l).rgb; else c = textureLod(uRoom3, d, l).rgb; }
+  else if (room_ < 6) { if (room_ < 5) c = textureLod(uRoom4, d, l).rgb; else c = textureLod(uRoom5, d, l).rgb; } else if (room_ < 7) c = textureLod(uRoom6, d, l).rgb; else c = textureLod(uRoom7, d, l).rgb;
+  return c;
+#else
+  if (WAVES) return textureLod(uFoil, d, l).rgb; return textureLod(uSky, d, l).rgb;
+#endif
+}
 float skyHere = 1., skyBaked = 1., cloud = .5, lampHere = 0.;
 vec3 dirt(vec3 q, vec3 a, vec3 b, vec3 k) {      // the dirt picture laid on from above, from the left and from the front, each as much as the surface looks that way
   vec3 c = vec3(0.); if (k.y > 0.) c += k.y * textureGrad(uDirt, q.xz, a.xz, b.xz).rgb; if (k.x > 0.) c += k.x * textureGrad(uDirt, q.zy, a.zy, b.zy).rgb; if (k.z > 0.) c += k.z * textureGrad(uDirt, q.xy, a.xy, b.xy).rgb; return c;
@@ -199,6 +276,16 @@ float lampShadow(sampler2D map, vec3 p, vec2 slope) {      // p = the place in t
 }`;
 
 const LAMP = `
+void start_() {
+  int code = int(vPlace.w + .5), i = (code >> 3) * ${LINES}; room_ = code & 7; vec4 a = uList[i], b = uList[i + 4], c = uList[i + 5], d = uList[i + 6];
+  diffuse = a.rgb; roughness = a.a; uSurface = uList[i + 1]; uTone = uList[i + 2]; uRough = uList[i + 3]; metalness = b.x; if (room_ > 0 && metalness > .4) gain_ = 2.3; normalScale = b.yy; layer_ = vec3(mod(d.z, 32.), floor(d.z / 32.), d.w);
+  vec2 p = vPlace.xy, q = vec2(p.y, -p.x); vMapUv = (b.w > .5 ? q : p) * c.xy; if (b.z > .5) p = q; vNormalMapUv = p * c.zw; vRoughnessMapUv = p * d.xy;
+#ifdef USE_MAP
+  vMapUv = (mapTransform * vec3(vPlace.xy, 1.)).xy;
+#endif
+  vViewPosition = mat3(viewMatrix) * (cameraPosition - vAt);
+  vDirectionalShadowCoord[0] = directionalShadowMatrix[0] * vec4(vAt + (vec4(vNormal, 0.) * viewMatrix).xyz * directionalLightShadows[0].shadowNormalBias, 1.);
+}
 float within(float a, float b, float x, float w) { return smoothstep(-w, w, x - a) * smoothstep(-w, w, b - x); }
 vec3 lowMirror(vec3 P, vec3 R, vec3 c, float r) {      // the floor of a drain pan mirrors the lit front of the box over it, that box's shaded underside, and its own walls: the lamp comes from the left front
   float k = .06 + r * .5;
@@ -224,20 +311,27 @@ float lampPool() { vec3 d = vAt - uPool.xyz; return uPool.w * uPool.w / dot(d, d
 ${SHADOW}
 float lampShadow(sampler2D map, vec4 c) { vec3 n = uLampAxes * transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix); n.z = max(abs(n.z), .22); return lampShadow(map, c.xyz / c.w, clamp(n.xy / n.z, -4., 4.)); }`;
 
-function patch(sh, faded, fins, clear, kind) {
+/** The statement that lays on its picture: where another file puts something of its own in its place, it asks for this one. */
+export const PICTURE = '{ map_ = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= map_; }';
+
+function patch(sh, { faded, fins, clear, kind, picture, inside }) {
   const put = (part, at, text, after = true) => {
     const k = `#include <${at}>`; if (!sh[part].includes(k)) throw new Error('shader has no ' + at);
     sh[part] = sh[part].replace(k, after ? k + '\n' + text : text + '\n' + k);
   };
+  const swap = (part, from, to) => { if (!sh[part].includes(from)) throw new Error('shader has no ' + from); sh[part] = sh[part].replace(from, () => to); };
+  for (const [part, L] of [['vertexShader', ['varying vec3 vViewPosition;', 'vViewPosition = - mvPosition.xyz;', '#include <uv_pars_vertex>', '#include <uv_vertex>', '#include <shadowmap_pars_vertex>', '#include <shadowmap_vertex>', '#include <worldpos_vertex>']], ['fragmentShader', ['#include <uv_pars_fragment>']]]) for (const x of L) swap(part, x, '');
+  for (const x of ['varying vec3 vViewPosition;', 'uniform vec3 diffuse;', 'uniform float roughness;', 'uniform float metalness;']) swap('fragmentShader', x, x.replace(/uniform |varying /, ''));      // worked out in start_
+  swap('fragmentShader', '#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvec4 vDirectionalShadowCoord') + '\n' + LAMP);
+  swap('fragmentShader', 'void main() {', 'void main() {\n\tstart_();');
   put('vertexShader', 'common', VERT);
-  put('vertexShader', 'begin_vertex', 'vTint = aTint; vSoft = aSoft.rgb;');
+  put('vertexShader', 'begin_vertex', PLACE);
   put('vertexShader', 'project_vertex', `vec4 at_ = vec4(transformed, 1.);
 #ifdef USE_INSTANCING
   at_ = instanceMatrix * at_;
 #endif
   vAt = (modelMatrix * at_).xyz;`);
-  put('fragmentShader', 'common', Object.entries(kind).map(([k, on]) => `#define ${k} ${on}`).join('\n') + '\n' + FRAG);
-  put('fragmentShader', 'shadowmap_pars_fragment', LAMP);
+  put('fragmentShader', 'common', Object.entries(kind).map(([k, on]) => `#define ${k} ${on}`).join('\n') + (inside ? '\n#define INSIDE' : '') + '\n' + FRAG);
   // the lamp's gleam: as wide as the lamp is, not a dot
   sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'float rough_ = material.roughness; material.roughness = min(1., sqrt(rough_ * rough_ + .05));\n'
     + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );
@@ -248,11 +342,11 @@ function patch(sh, faded, fins, clear, kind) {
   directLight.direction = normalize(vViewPosition + vec3(-3., 7., 0.));      // the lamp on the viewer's forehead: a hand above the eye, so it draws a hot spot and falls off to the sides
   directLight.color *= mix(.3, 1., smoothstep(.90, .995, normalize(vViewPosition).z));
 #endif`)
-    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, '( lampHere = lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) )') + '\nmaterial.roughness = rough_;\n{ float hot_ = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular *= 1. / (1. + hot_ / 2.);      // as film does: the brightest gleam still keeps its drawing\n  if (LOW) reflectedLight.directSpecular *= .5 * max(.2, 1. + uTone.w * (map_.g - 1.));      // new zinc glows softly, and its crystals stay visible in it\n  if (FOIL) reflectedLight.directSpecular *= mix(.8, QUILT ? mix(.4, .35, afar) : .35, smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y));\n  if (QUILT && quilted > 0.) reflectedLight.directSpecular += glitter(geometryViewDir); }');
+    .replace(/getShadow\( directionalShadowMap\[ i \],[^;]*?vDirectionalShadowCoord\[ i \] \)/, '( lampHere = FACES || QUILT ? lampPool() * lampShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) : 0. )') + '\nmaterial.roughness = rough_;\n{ float hot_ = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular *= 1. / (1. + hot_ / 2.);      // as film does: the brightest gleam still keeps its drawing\n  if (LOW) reflectedLight.directSpecular *= .5 * max(.2, 1. + uTone.w * (map_.g - 1.));      // new zinc glows softly, and its crystals stay visible in it\n  if (FOIL) reflectedLight.directSpecular *= mix(.8, QUILT ? mix(.4, .35, afar) : .35, smoothstep(.75, .95, transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y));\n  if (QUILT && quilted > 0.) reflectedLight.directSpecular += glitter(geometryViewDir); }');
   // the picture's pattern round the surface's own color and roughness
-  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'if (uTone.w != 0.) { map_ = texture2D(map, vMapUv).rgb / uTone.rgb; diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (map_ - 1.)); }')
-    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness; if (uRough.y != 0.) roughnessFactor *= max(.2, 1. + uRough.y * (texture2D(roughnessMap, vRoughnessMapUv).g / uRough.x - 1.));');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'if ( normalSc_ale.x != 0. ) { vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0; bump_ = mapN.xy;').replace('normal = normalize( tbn * mapN );', 'normal = normalize( tbn * mapN ); }').replace(/normalScale/g, '( normalScale * mix(1., .25, smoothstep(.75, 1.5, length(vViewPosition) / uRough.w)) * (metalness > .5 ? 1. : 1. - .65 * smoothstep(3., 10., length(fwidth(vNormal)) / max(1e-4, length(fwidth(vAt))))) )').replace('normalSc_ale', 'normalScale'));      // on a tight bend the paint's grain would fray the edge
+  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', picture ? PICTURE : 'if (uHas.x > 0.) { map_ = texture(uColors, vec3(vMapUv, layer_.x)).rgb / uTone.rgb; diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (map_ - 1.)); }')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness; if (uHas.z > 0.) roughnessFactor *= max(.2, 1. + uRough.y * (texture(uShines, vec3(vRoughnessMapUv, layer_.z)).g / uRough.x - 1.));');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'if ( uHas.y > 0. ) { vec3 mapN = texture( uBumps, vec3( vNormalMapUv, layer_.y ) ).xyz * 2.0 - 1.0; bump_ = mapN.xy;').replace('normal = normalize( tbn * mapN );', 'normal = normalize( tbn * mapN ); }').replace(/normalScale/g, '( normalScale * mix(1., .25, smoothstep(.75, 1.5, length(vViewPosition) / uRough.w)) * (1. - .65 * step(metalness, .5) * smoothstep(3., 10., length(fwidth(vNormal)) / max(1e-4, length(fwidth(vAt))))) )'));      // on a tight bend the paint's grain would fray the edge
   put('fragmentShader', 'lights_fragment_maps', 'if (FOIL) radiance = onFoil(radiance);\nif (LOW && vAt.y < 1. && vAt.x > uPan.x - .2 && vAt.x < uPan.y + .2 && vAt.z > uPan.z - .2 && vAt.z < uPan.w + .2) { vec3 up_ = transformNormalByInverseViewMatrix(normal, viewMatrix); if (up_.y > .8) radiance = mix(radiance, lowMirror(vAt, reflect(normalize(vAt - cameraPosition), normalize(mix(transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix), up_, .3))), radiance, material.roughness), min(1., uPan.y)); }');
   // color: the tint
   put('fragmentShader', 'color_fragment', 'diffuseColor.rgb *= vTint.rgb * vTint.rgb;');
@@ -260,10 +354,10 @@ function patch(sh, faded, fins, clear, kind) {
   put('fragmentShader', 'emissivemap_fragment', `
 {
   skyBaked = vTint.a * vTint.a;
-  float soft = mix(dot(vSoft, uState.xyz) / max(1e-4, uState.x + uState.y + uState.z), 1., .7 * uLit);      // what is picked stands alone: no shade is left of what faded away
+  float soft = vPlace.z;
   // inside a cabinet: Blender's number is for doors off; with the doors on almost nothing gets in; seen through, it is lighter all over
   float baked = mix(skyBaked, pow(max(skyBaked, 1e-3), .55), uState.z);
-  if (uState.w > .5) { baked *= mix(.16, 1., min(1., uState.y + uState.z)); soft = 1.; }
+  if (inside_ > .5) { baked *= mix(.16, 1., min(1., uState.y + uState.z)); soft = 1.; }
   skyHere = min(baked, soft);
   vec3 wn = transformNormalByInverseViewMatrix(normal, viewMatrix);
   vec3 k3 = pow(abs(wn), vec3(5.)); k3 = max(k3 / (k3.x + k3.y + k3.z) - .01, 0.); k3 /= k3.x + k3.y + k3.z;      // a flat face takes it from one side alone, a round one from two
@@ -274,7 +368,6 @@ function patch(sh, faded, fins, clear, kind) {
     if (FOIL) wave += (QUILT ? .05 : .09) * sin(vAt.yzx * .83 + 2.3 * slow.zxy + 1.7 * sin(vAt.zxy * .47));
     normal = normalize(normal + uRough.z * (viewMatrix * vec4(wave - wn * dot(wave, wn), 0.)).xyz);
   }
-#ifdef USE_NORMALMAP
   if (QUILT) {
     // which pillow this is, by the three sets of threads round it (as in the picture facing-n: rings, and two that lean, 1/2 inch apart), and where on it
     vec2 inch = vNormalMapUv * vec2(7.464, 8.); vec3 cell = vec3(inch.x * uSurface.z, (inch.y + inch.x * .268) * 2., (inch.y - inch.x * .268) * 2.), no = floor(cell), on = cell - no - .5;
@@ -288,7 +381,6 @@ function patch(sh, faded, fins, clear, kind) {
     normal = normalize(normal + mix(.08, .3, afar) * flat1 * toEye + quilted * (1. + mix(-.75, 2. - 1.2 * smoothstep(.75, .95, wn.y), afar) * flat1) * (along * (mix(.07, .18, afar) * bulge + mix(.03, .06, afar) * tip)));
     roughnessFactor += .09 * afar + .05 * (1. - quilted);
   }
-#endif
   vec3 near = dirt(vAt * .071 + .13, ax * .071, ay * .071, k3);
   float d = uDusty * uSurface.x * up * (.62 + .16 * big.r + .26 * near.r) * mix(.45 + .95 * fine.g, .92, .7 * step(.95, metalnessFactor));      // on bright metal a haze more than grains
   d += uDusty * uSurface.x * .16 * big.r * (1. - skyBaked);          // a little of it in the corners
@@ -301,17 +393,17 @@ function patch(sh, faded, fins, clear, kind) {
   // the soft light of the surroundings comes from the sky picture, reflections from the probe nearest by; both held back where the sky cannot get
   sh.fragmentShader = sh.fragmentShader.replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
     'vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );',
-    `vec3 bent = normalize(mix(worldNormal, vec3(0., .18, 1.), uState.w * .75 * (1. - skyBaked)));   // inside, light comes in through the door opening
-    vec4 envMapColor = textureLod( uSky, envMapRotation * bent, ENVMAP_MAX_LOD ) * uSkyDim;`));
+    `vec3 bent = normalize(mix(worldNormal, vec3(0., .18, 1.), inside_ * .75 * (1. - skyBaked)));   // inside, light comes in through the door opening
+    vec4 envMapColor = textureLod( uSky, envMapRotation * bent, ENVMAP_MAX_LOD ) * uSkyDim * gain_;`).replace('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', 'vec4( gain_ * mirror_( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. )'));
   sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `
 {
-  float o = mix(mix(.035, .16, uState.w * min(1., uState.y + uState.z)), 1., skyHere), nv = saturate(dot(geometryNormal, geometryViewDir));
+  float o = mix(mix(.035, .16, inside_ * min(1., uState.y + uState.z)), 1., skyHere), nv = saturate(dot(geometryNormal, geometryViewDir));
   reflectedLight.indirectDiffuse *= o;
   reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * (1. - metalnessFactor) * vec3(1., .96, .9) * mix(.25, .42, smoothstep(.55, .95, material.roughness))
     * (.78 + .44 * smoothstep(-1., 1., transformNormalByInverseViewMatrix(normal, viewMatrix).y)) * lowLight(vAt.y) * o);      // a white thing in the shade is gray, not brown
   reflectedLight.indirectDiffuse *= 1. + max(0., uSurface.w);
   float so = saturate(pow(nv + o, exp2(-16. * material.roughness - 1.)) - 1. + o);
-  reflectedLight.indirectSpecular *= mix(so, 1., uState.w * .35 * min(1., uState.y + uState.z));
+  reflectedLight.indirectSpecular *= mix(so, 1., inside_ * .35 * min(1., uState.y + uState.z));
 }`);
   // marks, touch and the picked part's own light, before the picture is toned
   put('fragmentShader', 'opaque_fragment', `

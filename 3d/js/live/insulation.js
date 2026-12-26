@@ -2,6 +2,7 @@
 // Sizes come from 3d/sheets/attic-floor.json (fg..., edge..., stray...): each number in SIZE carries its name from there.
 import * as THREE from 'three';
 import { Thing } from '../things.js';
+import { PICTURE } from '../surfaces.js';
 import { SUN, Shape, clamp, deckBox, dice, hills, mix, picture, soft, tone } from './framing.js';
 import { TUFTS } from './tufts.js';
 import { Wool } from './wool.js';
@@ -76,10 +77,10 @@ function wear(mesh, color) {
   const sky = THREE.ShaderChunk.lights_fragment_maps.replace('getIBLIrradiance( geometryNormal )', `getIBLIrradiance( normalize( nrm_ + 3. * ${up} ) )`);
   const changes = [
     ['#include <lights_physical_pars_fragment>', lamp], ['#include <lights_fragment_maps>', sky],
-    ['{ map_ = texture2D(map, vMapUv).rgb / uTone.rgb; diffuseColor.rgb *= max(vec3(0.), 1. + uTone.w * (map_ - 1.)); }', `
+    [PICTURE, `
   { vec4 c = texture2D(map, vMapUv, vMapUv.y > 1. ? 1.2 : 0.); nrm_ = normalize(vNormal); light_ = vMapUv.x > 1. ? c.b : c.r; attic_ = c.g; cut_ = c.a; }`],
     ['#include <alphatest_fragment>', 'cut_ = smoothstep(.05, .95, cut_);\n#ifdef ALPHA_TO_COVERAGE\nif (cut_ < .1) discard; diffuseColor.a *= cut_;\n#else\nif (cut_ < .5) discard;\n#endif\n'],      // apart from how far it is faded
-    ['uDusty * uSurface.x', '0.'],                                                              // dust sinks into it
+    ['#define FACES (dot(geometryNormal, directLight.direction) > 0.)', '#define FACES true'],      // light goes through a tuft
     // a tuft beside the bed is not shaded by it: that is only the mesh the bed is drawn on
     ['skyHere = min(baked, soft);', 'skyHere = mix(1., min(baked, max(soft, .6)), .6);'],
     // and white wool evens out the lamp's warm color. sky_ = how much of the attic's light the shared surface gives, one number instead of three:
@@ -98,7 +99,7 @@ function wear(mesh, color) {
     const pair = mesh.userData.pair; if (!pair || pair.wool) return; pair.wool = true;
     for (const m of [pair.solid, pair.faded]) {
       const was = m.onBeforeCompile, key = m.customProgramCacheKey;
-      m.normalMap = null; m.color.setScalar(1); m.customProgramCacheKey = () => key() + 'wool';
+      m.customProgramCacheKey = () => key() + 'wool';
       if (!m.transparent) Object.assign(m, { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });      // the canvas stays solid, or the page behind it would shine through at every rim while something moves
       m.onBeforeCompile = (s, r) => {
         was(s, r);
@@ -373,5 +374,5 @@ export function insulation(world, L, app) {
   const cover = S.mesh(), maps = { mean: table(half4, W, N), laid: table(lies4, A, B) }, v4 = a => ({ value: new THREE.Vector4(...a) }); floor.add(cover, 'fluff'); cover.userData.cover = true;      // a rough cover over it: never drawn, only its shade is worked out (softly() in js/light.js), and it is what the units mirror
   floor.wool = new Wool({ cover, tint: TIP, how: { BRIGHT, MIDDLE, KEEN, CLUMPS, GLARE, RELIEF, SMOOTH, LIFT, LEAN, RIM, BED }, own: { uBed: { value: bed }, uHigh: { value: bedHigh }, uMean: { value: maps.mean }, uLaid: { value: maps.laid }, uPatch: { value: PATCH }, uMeanAt: v4(at), uBoards: v4(boards) },
     at: { x: P.x, z: P.z, mid, in: HIDE, far, height, there: (x, z, w, h) => { for (let a = x; a <= x + w; a += g) for (let b = z; b <= z + h; b += g) if (height(a, b) > -RELIEF) return true; return false; } } });
-  floor.group.add(floor.wool.group); if (T.k) floor.add(wear(T.mesh(), tufts), 'fluff');
+  floor.group.add(floor.wool.group); if (T.k) floor.add(wear(T.mesh(), tufts), 'tuft');
 }
