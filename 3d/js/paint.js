@@ -47,15 +47,15 @@ export class Painter {
   make(pairs) { for (const k of ['depth', 'ink', 'casts', 'grains']) this.plain(k); for (const p of pairs) { this.of(p, 'solid'); this.of(p, 'faded'); if (canBeFaint(p.text, p.dress)) this.of(p, 'faint'); } for (const p of pairs) { if (p.picture) this.handle(p.picture); for (const t of Object.values(p.dress?.pictures || {})) this.handle(t); } }
 
   // ------------------------------------------------------------------------------------------------ shapes and numbers
-  /** A row's shapes on the chip. */
-  row(set) {
-    let v = this.rows.get(set); if (v) return v; const { gl } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), kinds = { position: ['P', 3, gl.FLOAT], normal: ['N', 4, gl.SHORT, true], uv: ['U', 2, gl.FLOAT], aTint: ['T', 4, gl.UNSIGNED_BYTE, true], aSoft: ['S', 4, gl.UNSIGNED_BYTE, true], aRim: ['aRim', 2, gl.FLOAT] };
-    v = { vao: gl.createVertexArray(), buffers: [] }; const put = (to, a) => { const b = gl.createBuffer(); gl.bindBuffer(to, b); gl.bufferData(to, a, gl.STATIC_DRAW); v.buffers.push(b); }; gl.bindVertexArray(v.vao);
-    NUMBERS.forEach((n, i) => { const [k, size, type, whole = false] = kinds[n] || []; if (!set[k]) return; put(gl.ARRAY_BUFFER, set[k]); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, type, whole, 0, 0); });
-    put(gl.ELEMENT_ARRAY_BUFFER, set.I); v.type = set.I instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; v.each = set.I.BYTES_PER_ELEMENT; gl.bindVertexArray(was); this.rows.set(set, v); return v;
+  /** A row's shapes on the chip. k: by which of its lists of triangles, 0 all of them, 1 the simpler shapes. The corners are the same ones. */
+  row(set, k = 0) {
+    let v = this.rows.get(set); if (v?.lists[k]) return v.lists[k]; const { gl } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), I = k ? set.J : set.I, vao = gl.createVertexArray(), kinds = { position: ['P', 3, gl.FLOAT], normal: ['N', 4, gl.SHORT, true], uv: ['U', 2, gl.FLOAT], aTint: ['T', 4, gl.UNSIGNED_BYTE, true], aSoft: ['S', 4, gl.UNSIGNED_BYTE, true], aRim: ['aRim', 2, gl.FLOAT] };
+    if (!v) this.rows.set(set, v = { lists: [], corners: {}, buffers: [] }); const put = (to, a) => { const b = gl.createBuffer(); gl.bindBuffer(to, b); gl.bufferData(to, a, gl.STATIC_DRAW); v.buffers.push(b); return b; }; gl.bindVertexArray(vao);
+    NUMBERS.forEach((n, i) => { const [q, size, type, whole = false] = kinds[n] || []; if (!set[q]) return; if (v.corners[n]) gl.bindBuffer(gl.ARRAY_BUFFER, v.corners[n]); else v.corners[n] = put(gl.ARRAY_BUFFER, set[q]); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, type, whole, 0, 0); });
+    put(gl.ELEMENT_ARRAY_BUFFER, I); gl.bindVertexArray(was); return v.lists[k] = { vao, type: I instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, each: I.BYTES_PER_ELEMENT };
   }
   /** Rows that are not needed any more. */
-  leave(sets) { for (const s of sets) { const v = this.rows.get(s); if (!v) continue; if (v.vao) this.gl.deleteVertexArray(v.vao); for (const b of v.buffers) this.gl.deleteBuffer(b); this.rows.delete(s); } }
+  leave(sets) { for (const s of sets) { const v = this.rows.get(s); if (!v) continue; for (const { vao } of [v, ...v.lists || []]) if (vao) this.gl.deleteVertexArray(vao); for (const b of v.buffers) this.gl.deleteBuffer(b); this.rows.delete(s); } }
 
   /** Once a picture: from where one looks, and what all surfaces share. */
   look(cam) {
@@ -105,11 +105,11 @@ export class Painter {
    */
   draw(runs, way, strong = null, color = null) {
     if (!runs.length) return; const { gl, r, now } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), dressed = way === 'solid' || way === 'faded' || way === 'behind'; let row = null, pair = null, mode = null, first = true; const quick = way === 'faded' && this.S.all.uFew.value > 0;
-    for (const { p, set, start, end } of runs) {
+    for (const { p, set, k: list, start, end } of runs) {
       const full = dressed || way === 'place' && p.d.cutout, cut = p.d.cutout && (way === 'solid' || way === 'place'), k = strong ? strong(p) : 1, q = full ? this.of(p.pair, way === 'faded' || way === 'behind' ? quick && k <= FAINT && canBeFaint(p.pair.text, p.pair.dress) ? 'faint' : 'faded' : 'solid') : this.plain(way === 'place' ? 'depth' : way === 'casts' && k < 1 ? 'grains' : way);
       if (!q.ready) { this.open(q); if (!q.ready) return; } r.state.useProgram(q.made); const m = HOW[cut ? way + 'Cut' : way]; if (m !== mode) { r.state.setMaterial(m, false); mode = m; }
       if (full) { if (first) { this.shared(); first = false; } if (p.pair !== pair) { this.own(p.pair); if (this.loose) { this.shared(); this.own(p.pair); } pair = p.pair; } if (p.d.dress?.numbers && q.numbers !== p.d.dress) { q.numbers = p.d.dress; for (const [n, v] of Object.entries(q.numbers.numbers)) gl.uniform4fv(gl.getUniformLocation(q.made, n), v); } }
-      const v = this.row(set); if (v !== row) { gl.bindVertexArray(v.vao); row = v; }
+      const v = this.row(set, list); if (v !== row) { gl.bindVertexArray(v.vao); row = v; }
       now.set(p.u.uThing.value); now[10] = full ? p.pair.has : 0; const at = p.t.group.position; now[12] = at.x; now[13] = at.y; now[14] = at.z; now[15] = k; if (color) { now[4] = color.r; now[5] = color.g; now[6] = color.b; }
       let news = false; const { sent } = q; for (let i = 0; i < 16; i++) if (sent[i] !== now[i]) { sent[i] = now[i]; news = true; } if (news && q.thing) gl.uniform4fv(q.thing, now);
       gl.drawElements(gl.TRIANGLES, end - start, v.type, start * v.each); r.info.update(end - start, gl.TRIANGLES, 1);

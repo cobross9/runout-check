@@ -5,6 +5,7 @@ import * as THREE from 'three';
 
 const BRIDGE = 9000;                         // corners: what lies out of view between two pieces of a run is drawn along when it is no more than that: cheaper than a run of its own
 const BELOW = -.5;                            // what lies wholly under that is under the boards of the deck: the wool hides nearly all of it, so it comes after the wool
+const OFF = .006, SLIP = .36;                  // the simpler shapes (js/coarse.js) are nowhere off by more than so many inches, and they are taken as long as that is no more than so much of a dot of the screen
 const PARTS = { Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 };
 const v = new THREE.Vector3();
 
@@ -42,7 +43,7 @@ export class Runs {
     L.sort((a, b) => first.get(a.kind) - first.get(b.kind) || a.at - b.at || a.i - b.i); let n = 0, c = 0; for (const p of L) { p.from = n; p.start = c; n += p.n; c += p.count; }
     const P = new Float32Array(3 * n), N = new Int16Array(4 * n), U = new Float32Array(2 * n), T = new Uint8Array(4 * n), S = new Uint8Array(4 * n).fill(255), I = n > 65535 ? new Uint32Array(c) : new Uint16Array(c), nm = new THREE.Matrix3(), set = { P, N, U, T, S, I, n, pieces: L };
     for (const p of L) {
-      const { m, from } = p, g = m.geometry, a = g.attributes, M = m.matrix, e = (m.updateMatrix(), M.elements), pos = reader(a.position), nor = reader(a.normal), q = nm.getNormalMatrix(M).elements, turned = M.determinant() < 0, box = p.box = new THREE.Box3();
+      p.at = p.full = { k: 0, start: p.start, count: p.count }; const { m, from } = p, g = m.geometry, a = g.attributes, M = m.matrix, e = (m.updateMatrix(), M.elements), pos = reader(a.position), nor = reader(a.normal), q = nm.getNormalMatrix(M).elements, turned = M.determinant() < 0, box = p.box = new THREE.Box3();
       for (let i = 0, j = 3 * from, k = 4 * from; i < p.n; i++, j += 3, k += 4) {
         const x = pos(i, 0), y = pos(i, 1), z = pos(i, 2); P[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; box.expandByPoint(v.set(P[j], P[j + 1], P[j + 2]));
         const a = nor(i, 0), b = nor(i, 1), c = nor(i, 2), u = q[0] * a + q[3] * b + q[6] * c, w = q[1] * a + q[4] * b + q[7] * c, s = q[2] * a + q[5] * b + q[8] * c, l = 32767 / (Math.hypot(u, w, s) || 1); N[k] = Math.round(u * l); N[k + 1] = Math.round(w * l); N[k + 2] = Math.round(s * l);
@@ -59,27 +60,49 @@ export class Runs {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.sets.push(set); this.pieces.push(...L);
   }
 
-  /** Which pieces the eye can see at all from there. null: all of them. */
-  look(cam) {
-    if (!cam) { for (const p of this.pieces) p.out = false; return; }
+  /**
+   * The same shapes with fewer triangles, for pictures that move: where triangles are hardly bigger than a dot of the screen, half of all coloring is for nothing. A worker makes them beside
+   * the page (js/coarse.js), one piece after the other; when all are there they go in a second list of the row. Until then, and should it fail, the full shapes are drawn.
+   */
+  thin() {
+    this.stop(); const todo = this.pieces.filter(p => !p.pair.rooms && !p.d.cutout), got = new Map(); let w; if (!todo.length) return; try { w = this.worker = new Worker(new URL('./coarse.js', import.meta.url), { type: 'module' }); } catch { return; }
+    const next = () => {
+      const p = todo[got.size]; if (!p) { this.stop(); this.second(got); return; }
+      const { set, from, n } = p, part = (A, size) => A && A.slice(size * from, size * (from + n)), I = new Uint32Array(p.count); for (let i = 0; i < p.count; i++) I[i] = set.I[p.start + i] - from;
+      const row = { P: part(set.P, 3), N: part(set.N, 4), U: part(set.U, 2), T: part(set.T, 4), S: part(set.S, 4), R: part(set.aRim, 2) }; w.postMessage({ row, n, I, off: OFF }, [I, ...Object.values(row)].filter(Boolean).map(a => a.buffer));
+    };
+    w.onmessage = ({ data }) => { if (w !== this.worker) return; got.set(todo[got.size], data); next(); }; w.onerror = e => { e.preventDefault?.(); if (w === this.worker) this.stop(); }; next();
+  }
+  /** The second list of every row: in the order of the first one, so that what goes together there does here too. */
+  second(got) {
+    for (const set of this.sets) {
+      const L = set.pieces.filter(p => got.has(p)); let n = 0; for (const p of L) n += got.get(p).length; const J = set.J = new set.I.constructor(n); n = 0;
+      for (const p of L) { const I = got.get(p); p.few = { k: 1, start: n, count: I.length }; for (let i = 0; i < I.length; i++) J[n++] = I[i] + p.from; }
+    }
+  }
+  stop() { this.worker?.terminate(); this.worker = null; }
+
+  /** Which pieces the eye can see at all from there. null: all of them. fine: the dots of the screen an inch takes one inch before the eye, for the still picture none: then every shape is drawn in full, else what is far off in its simpler one. */
+  look(cam, dots = 0) {
+    for (const p of this.pieces) p.at = p.full; if (!cam) { for (const p of this.pieces) p.out = false; return; }
     const F = (this.F ||= new THREE.Frustum()).setFromProjectionMatrix((this.M ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), b = this.b ||= new THREE.Box3();
-    for (const p of this.pieces) { const at = p.t.group.position; p.out = !F.intersectsBox(at.x || at.y || at.z ? b.copy(p.box).translate(at) : p.box); }
+    for (const p of this.pieces) { const at = p.t.group.position; const box = at.x || at.y || at.z ? b.copy(p.box).translate(at) : p.box; p.out = !F.intersectsBox(box); if (dots && p.few && !p.out && box.distanceToPoint(cam.position) * SLIP > OFF * dots) p.at = p.few; }
   }
 
   /**
    * What the next step draws, in as few runs as it takes. want(piece): is it drawn?  like(a, b): can b go on in the run of a? By itself a run ends where the kind of surface changes;
-   * with whole = true it does not (for a depth or a shadow all are the same).  all: also what the eye does not see (for the lamp).  Every run says its first piece (p), its row (set),
-   * and where in it it starts and ends; they come in the order in which they have to be drawn.
+   * with whole = true it does not (for a depth or a shadow all are the same).  all: also what the eye does not see, and every shape in full (for the lamp).  Every run says its first piece (p), its row (set),
+   * which of the row's two lists (k) and where in it it starts and ends; they come in the order in which they have to be drawn.
    */
   list(want, like, { whole = false, all = false } = {}) {
     const out = [[], [], [], []];
     for (const set of this.sets) {
       let run = null;
       for (const p of set.pieces) {
-        const moved = p.t.group; if (p.out && !all) { if (!still(moved)) run = null; continue; }      // nobody sees it: it neither ends a run nor begins one; but a door that is off would be drawn where it belongs
+        const moved = p.t.group, at = all ? p.full : p.at; if (p.out && !all) { if (!still(moved)) run = null; continue; }      // nobody sees it: it neither ends a run nor begins one; but a door that is off would be drawn where it belongs
         if (!want(p)) { run = null; continue; }
-        if (run && (whole || p.kind === run.p.kind) && p.start - run.end <= BRIDGE && (moved === run.p.t.group || still(moved) && still(run.p.t.group)) && like(run.p, p)) { run.end = p.start + p.count; continue; }
-        out[p.order].push(run = { p, set, start: p.start, end: p.start + p.count, order: p.order });
+        if (run && run.k === at.k && (whole || p.kind === run.p.kind) && at.start - run.end <= BRIDGE && (moved === run.p.t.group || still(moved) && still(run.p.t.group)) && like(run.p, p)) { run.end = at.start + at.count; continue; }
+        out[p.order].push(run = { p, set, k: at.k, start: at.start, end: at.start + at.count, order: p.order });
       }
     }
     return out.flat();
@@ -92,7 +115,7 @@ export class Runs {
   /** Three.js lets go of its own copy of the rows: it draws nothing of them any more. */
   release() { for (const { g } of this.sets) g.dispose(); }
 
-  weigh() { let triangles = 0, bytes = 0; for (const { g, I } of this.sets) { triangles += I.length / 3; bytes += I.byteLength; for (const a of new Set(Object.values(g.attributes).map(a => a.array))) bytes += a.byteLength; } return { triangles, bytes }; }
-  empty() { this.release(); this.sets = []; this.pieces = []; for (const m of this.pool) m.visible = false; }
+  weigh() { let triangles = 0, bytes = 0; for (const { g, I, J } of this.sets) { triangles += I.length / 3; bytes += I.byteLength + (J?.byteLength || 0); for (const a of new Set(Object.values(g.attributes).map(a => a.array))) bytes += a.byteLength; } return { triangles, bytes }; }
+  empty() { this.stop(); this.release(); this.sets = []; this.pieces = []; for (const m of this.pool) m.visible = false; }
 }
 const still = g => !g.position.x && !g.position.y && !g.position.z;

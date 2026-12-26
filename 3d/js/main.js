@@ -178,7 +178,7 @@ async function load(id) {
     $('menu').querySelector('[data-switch=see]').hidden = !Object.keys(next.units).length;      // plain blocks have no cabinet to look into
     grain = 1; spans = []; stage.place(); look.warm(); labels.warm(true); $('menu').classList.add('warm'); await frames(3); labels.warm(false); $('menu').classList.remove('warm');   // every state is drawn once now, so that nothing has to be made at the first touch
   } finally { loading--; if (mine === turn) $('wait').classList.add('off'); }
-  if (mine === turn) arrive();
+  if (mine === turn) { arrive(); look.thin(); }
 }
 let turn = 0;
 

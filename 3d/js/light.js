@@ -297,7 +297,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   draw(fine = false) {
     const [, , mid = .5, turn = 0] = fine.length ? fine : []; this.surfaces.all.uFew.value = fine ? -mid : 1; this.surfaces.all.uTurn.value = turn; const r = this.renderer, c = this.camera, W = this.world, P = this.painter, R = this.runs; if (!W) { r.setRenderTarget(null); this.clear(); return; }
     this.lampSees(); this.eye(); for (const t of W.things) t.wool?.aim(c, this.canvas.height);
-    P.look(c); R.look(c); r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
+    P.look(c); R.look(c, fine ? 0 : this.canvas.height / 2 * c.projectionMatrix.elements[5]); r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     const alike = (a, b) => a.v === b.v && same(a.u, b.u), any = () => true, left = p => p.v;      // what can go in one run: what is equally strong, marked and lit
     r.setRenderTarget(null); this.clear(); this.step(R.list(p => p.on && p.solid, alike), 'solid', null, W.things.some(t => t.wool && t.solid) && 'solid');
     const bed = W.things.some(t => t.wool && !t.solid && !t.hidden); let used = bed ? 36 : 0; for (const p of R.pieces) if (p.on && !p.solid) used |= 1 << p.layer;
@@ -388,8 +388,11 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
     const gl = this.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
+  /** What can be got ready beside the page once it is there: the simpler shapes for pictures that move. They go by the soft light too, so not before that is right. */
+  thin() { if (!this.blind) this.runs.thin(); }
+
   /** After a graphics reset everything that was made on the chip has to be made again. */
-  again() { this.drop(); this.painter.again(); if (!this.sky) return; this.surfaces.again(); this.surroundings(); if (this.world) { this.make(); if (this.blind) this.softly(); this.probes(); this.above(); this.shadowKey = ''; this.lampNew = true; this.pose(); } }
+  again() { this.drop(); this.painter.again(); if (!this.sky) return; this.surfaces.again(); this.surroundings(); if (this.world) { this.make(); if (this.blind) { this.softly(); this.thin(); } this.probes(); this.above(); this.shadowKey = ''; this.lampNew = true; this.pose(); } }
 
   info() {
     const i = this.renderer.info; let { triangles: tris, bytes } = this.runs.weigh(); for (const t of this.world?.things || []) if (t.wool) { const w = t.wool.weigh(); tris += w.triangles; bytes += w.bytes; }
