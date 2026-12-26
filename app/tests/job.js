@@ -75,6 +75,17 @@ const FITS = {
 let reasons = 0; for (const [want, list] of Object.entries(FITS)) for (const t of list) { reasons++; same(`the quick choice for "${t}"`, want, J.choice(t)); }
 console.log(`${reasons} reasons: each one the quick choice it clearly is, or the screen's own words.`);
 
+// ---- heating or cooling: the reason decides it when it's clear, and else the month does
+const SIDES = {
+  heat: [...FITS['No heat'], 'Fall heating check', 'Heating check-up', 'Furnace tune-up', 'furnace making noise', 'Furnace short cycling', 'Pilot light keeps going out', 'Ignitor glows, no flame', 'burner won’t stay lit', 'Emergency heat stays on', 'heat pump not heating', 'Heat pump, no heat', 'heater smells'],
+  cool: [...FITS['No cooling'], 'AC Tuneup', 'AC making a loud noise', 'Estimate for a new AC', 'AC leaking water', 'AC is leaking', 'AC runs all day', 'A/C freezing up', 'a.c. short cycling', 'Air conditioner check', 'heat pump won’t cool', 'cooling check', 'Tune-up, not cooling well', 'No cooling and water leaking from the ceiling'],
+  '': ['', 'Maintenance', 'Tune-up', 'Water leak', 'Water leaking from the furnace', 'Heat pump making noise', 'heat pump not working', 'Water heater leaking', 'no heat and no AC', 'not cooling or heating', 'heat works, AC does not', 'Noise outside', 'Estimate', 'Place is hot', 'Black dust on the vents', 'Acme Building', 'Machine room', 'refrigerant leak']
+};
+let sides = 0; for (const [want, list] of Object.entries(SIDES)) for (const t of list) { sides++; same(`the side for "${t}"`, want, J.side(t)); }
+const K = T.app(...T.RULES, 'js/words.js', 'js/plate.js', 'js/checks.js', 'js/answers.js', 'js/call.js', 'js/rules/job.js').call;
+for (let m = 0; m < 12; m++) for (const [why, want] of [['', m < 3 || m > 9 ? 'heat' : 'cool'], ['Something else', m < 3 || m > 9 ? 'heat' : 'cool'], ['No heat', 'heat'], ['No cooling', 'cool'], ['Furnace noise', 'heat']]) for (const day of [1, 28]) { const now = new Date(2026, m, day); same(`the side in month ${m + 1} for "${why}"`, want, K.side({ why }, now)); for (const tapped of ['heat', 'cool']) same('the side that was tapped', tapped, K.side({ why, side: tapped }, now)); }
+console.log(`${sides} reasons open on the right side, and the rest go by the month. What was tapped leads over both.`);
+
 // ---- a name off a picture never starts with a small l. Each one as the reader gives it, and what it has to become. The made-up ones were read off pictures
 const PEOPLE = [['lan Sample', 'Ian Sample'], ['Sample, lan', 'Sample, Ian'], ['lan', 'Ian'], ['|an Sample', 'Ian Sample'], ['llene Example', 'Ilene Example'], ['lliana Test', 'Iliana Test'], ['lona Sample', 'Iona Sample'], ['lke Test', 'Ike Test'], ['Paula lacono', 'Paula Iacono'], ['lnterstate Sample Co', 'Interstate Sample Co'],
   ['lAN SAMPLE', 'IAN SAMPLE'], ['lan & lris Sample', 'Ian & Iris Sample'], ['John (lan) Sample', 'John (Ian) Sample'], ['John | Sample', 'John I Sample'], ['Sample, John |', 'Sample, John I'], ['John Sample ll', 'John Sample II'], ['John Sample lI', 'John Sample II'], ['John Sample lll', 'John Sample III'], ['John Sample lil', 'John Sample III'], ['Sample lll, John', 'Sample III, John'], ['John Sample lV', 'John Sample IV'],

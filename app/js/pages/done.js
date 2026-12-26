@@ -101,11 +101,11 @@
   // ---- several readings said or pasted in one go, looked over before they go in
   V.say = sheet => {
     const k = A.part(sheet.key); if (!k || !RC.hear.can(k.id)) return null;
-    const got = RC.hear.all(k.id, sheet.text, k.s), f = Object.keys(got), show = (x, v) => x === 'refr' ? RC.pt.name(v) : `${v} ${C.FIELDS[x].unit}`;
+    const got = RC.hear.all(k.id, sheet.text, k.s), f = Object.keys(got), show = (x, v) => { const F = C.FIELDS[x]; return F.choices ? (F.choices.find(c => c[0] === v) || [v, v])[1] : v === 'OL' ? v : `${v} ${F.unit}`; };
     return {
       title: 'Say them', wide: 560, high: true,
       words: `<textarea class="field" rows="3" data-in="sayAll" aria-label="Say them" placeholder="${U.esc(RC.hear.like(k.id))}" data-focus>${U.esc(sheet.text)}</textarea>` + U.p('Tap the microphone on your keyboard and talk.')
-        + (f.length ? `<div>${f.map(x => { const was = k.s.v[x], now = show(x, got[x]); return `<div class="value"><span>${U.say(x === 'refr' ? 'Refrigerant' : C.FIELDS[x].label)}${C.has(was) && show(x, was) !== now ? `<small>was ${U.say(show(x, was))}</small>` : ''}</span><b>${U.say(now)}</b></div>`; }).join('')}</div>` + U.big(f.length === 1 ? 'Use this one' : 'Use these ' + f.length, { act: 'useSaid' }) : '') + U.link('Cancel', { act: 'shut' }, 'quiet')
+        + (f.length ? `<div>${f.map(x => { const was = k.s.v[x], now = show(x, got[x]); return `<div class="value"><span>${U.say(C.FIELDS[x].row || C.FIELDS[x].label)}${C.has(was) && show(x, was) !== now ? `<small>was ${U.say(show(x, was))}</small>` : ''}</span><b>${U.say(now)}</b></div>`; }).join('')}</div>` + U.big(f.length === 1 ? 'Use this one' : 'Use these ' + f.length, { act: 'useSaid' }) : '') + U.link('Cancel', { act: 'shut' }, 'quiet')
     };
   };
 

@@ -3,7 +3,8 @@
   const C = RC.checks, W = RC.words, uniq = a => a.filter((x, i) => x && a.indexOf(x) === i), TIERS = Object.keys(W.TIERS), PARTS = Object.keys(W.PARTS);
   const system = () => ({ units: {}, v: {}, skip: {}, did: {}, marks: {}, left: {}, fixes: {} });
   const blank = () => TIERS.map((t, i) => ({ id: 'o' + (i + 1), t, it: [] }));
-  const fresh = () => ({ v: 1, id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), made: Date.now(), changed: 0, name: '', addr: '', why: '', at: 0, sys: [system()], os: blank(), keys: [], touched: false, rec: 'o2', photos: [] });
+  // v: 2 since Version 5 (js/older.js makes a call from before into one of these)
+  const fresh = () => ({ v: 2, id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), made: Date.now(), changed: 0, name: '', addr: '', why: '', at: 0, sys: [system()], os: blank(), keys: [], touched: false, rec: 'o2', photos: [] });
   const nothing = () => ({ last: {}, words: {}, rec: {}, own: {}, price: {}, pics: {}, places: {} }); // what it learned. pics: their own photo of a new part, places: where a screenshot of a call has what (js/rules/job.js)
   const used = s => ['units', 'v', 'did', 'marks'].some(k => Object.keys(s[k]).length);
   const empty = call => !call.name && !call.addr && !call.why && !(call.photos || []).length && call.sys.length === 1 && !used(call.sys[0]);
@@ -11,6 +12,8 @@
   // On a heat pump the outdoor unit isn't always the condenser, so its names follow. The technician's own words never change.
   const hp = t => String(t).replace(/\b([Cc])ondenser (coil|fan)/g, (m, c, w) => (c === 'C' ? 'Outdoor ' : 'outdoor ') + w).replace(/\b([Cc])ondenser\b/g, (m, c) => c === 'C' ? 'Heat pump' : 'heat pump');
   const words = (s, t) => s && t && C.isHP(s) ? hp(t) : t;
+  // Heating or cooling: what was tapped on this call (call.side), else what the call is about, else the month. November through March is heating
+  const side = (call, now = new Date()) => call.side || RC.rules.job.side(call.why) || ([10, 11, 0, 1, 2].includes(now.getMonth()) ? 'heat' : 'cool');
   // How big the system is: its outdoor unit, then its coil or air handler
   const tons = s => ['out', 'coil', 'in'].map(p => s.units[p] && s.units[p].kind !== 'furnace' ? Number(RC.plate.read(s.units[p], p).tons) || 0 : 0).find(Boolean) || 0;
 
@@ -24,8 +27,8 @@
   const partSlug = p => p.toLowerCase().replace(/[^a-z]+/g, '-'), PART_OF = Object.fromEntries(PARTS.map(p => [partSlug(p), p]));
   const spec = (id, missing) => {
     if (W.PROBLEMS[id]) return W.PROBLEMS[id];
-    const p = id.slice(5), x = W.PARTS[p];
-    return { name: p + (missing ? ' is missing' : ' needs attention'), reads: x.reads, part: p, rec: x.rec, also: x.could };
+    const p = id.slice(5), x = W.PARTS[p], many = /s$/.test(p); // heat strips
+    return { name: p + (missing ? many ? ' are missing' : ' is missing' : many ? ' need attention' : ' needs attention'), reads: x.reads, part: p, rec: x.rec, also: x.could };
   };
   const found = (call, L) => call.sys.flatMap((s, si) => {
     const list = [], M = know(call, L);
@@ -152,5 +155,5 @@
     return n;
   };
 
-  RC.call = { fresh, system, nothing, empty, used, hp, words, tons, know, shows, found, problems, offer, settle, cutLine, addLine, total, money, learn, spec, partSlug, PART_OF, uniq, TIERS, MOST: 6 };
+  RC.call = { fresh, system, nothing, empty, used, hp, words, side, tons, know, shows, found, problems, offer, settle, cutLine, addLine, total, money, learn, spec, partSlug, PART_OF, uniq, TIERS, MOST: 6 };
 })(window.RC = window.RC || {});

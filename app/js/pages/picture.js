@@ -6,8 +6,8 @@
   const A = RC.app, U = RC.ui, C = RC.checks, T = RC.photos, P = RC.pages, D = RC.acts;
   // K, what was picked: n (which system), key, id, how and f (the number it was picked from; without one it was the list of checks), list,
   // i (the one that's up), put (the checks something went into), gave (that number was on one of them).
-  // One of list: step (read, got or bad), r (what js/shot.js read), refr (the refrigerant, null while it's still being looked for), motor and
-  // run (what was picked when the picture can't say it), keep (a capacitor's part of the screen, for the customer).
+  // One of list: step (read, got or bad), r (what js/shot.js read), refr (the refrigerant, null while it's still being looked for), motor
+  // (picked, because the picture can't say it), keep (a capacitor's part of the screen, for the customer).
   // H, the one beside the number that's being typed: { n, ids (the checks it's for), m (the picture), kept }
   let K = null, H = null, ctl = null, count = 0;
   const drop = () => { if (ctl) ctl.abort(); ctl = null; if (K) for (const m of K.list) if (m.url) URL.revokeObjectURL(m.url); K = H = null; };
@@ -20,7 +20,7 @@
     // only the refrigerant takes the reader's engine. It starts while the picture is being picked
     if (!C.CAPS[id] && id !== 'comp') RC.reader.wake().catch(() => {});
     A.pick({ many: true }, files => {
-      drop(); const k = K = { n: Number(key[0]), key, id, how: how || '', f: f || '', i: 0, put: [], gave: false, list: files.map(file => ({ id: ++count, file, step: 'read', why: '', url: '', w: 4, h: 3, r: null, refr: '', motor: '', run: '', keep: null })) };
+      drop(); const k = K = { n: Number(key[0]), key, id, how: how || '', f: f || '', i: 0, put: [], gave: false, list: files.map(file => ({ id: ++count, file, step: 'read', why: '', url: '', w: 4, h: 3, r: null, refr: '', motor: '', keep: null })) };
       RC.nav.go(address(k)); all(k);
     });
   };
@@ -65,30 +65,29 @@
   };
   const next = k => { if (k.i + 1 >= k.list.length) return done(k); k.i++; go(address(k)); if (k.list[k.i].step === 'bad') up(k); };
 
-  // ---- what goes in from one of them: { id (the check), title, ask (motor or run, when the picture can't say), list: { f, v, l, was }, marks
+  // ---- what goes in from one of them: { id (the test), title, ask (which motor, when that isn't known), list: { f, v, l, was }, marks
   //      (a ring for each), says, refr (goes in too), wait (still looking for the refrigerant) }
   const CAP = { rated: 'Rated', measured: 'Measured', amps: 'Amps', volts: 'Volts' }, HEAT = { suction: 'heatSuction', head: 'heatHead' }, RISE = { returnAir: 'gasReturn', supplyAir: 'gasSupply' };
-  const nameOf = (s, id) => id === 'gas' ? 'Temperature rise' : RC.call.words(s, C.name(s, id)), minus = t => String(t).replace('-', '−');
+  const nameOf = (s, id) => RC.call.words(s, C.name(id)), minus = t => String(t).replace('-', '−'), side = () => RC.call.side(A.call);
   const plan = (k, m) => {
-    const s = A.call.sys[k.n - 1], v = m.r.v, kind = m.r.kind, p = { s, id: '', ask: '', title: '', says: [], refr: '', wait: false }; let to = f => f;
+    // heating or cooling: what the test says it was picked from, else the switch on the list of tests
+    const s = A.call.sys[k.n - 1], v = m.r.v, kind = m.r.kind, p = { s, id: '', ask: false, title: '', says: [], refr: '', wait: false }, heating = /^(heat|rise)$/.test(k.id) || !/^(cool|split)$/.test(k.id) && side() === 'heat'; let to = f => f;
     if (kind === 'cap') {
       // the motor whose number it was picked from. A second one in the same go is another motor's
-      if (C.CAPS[k.id] && !k.put.includes(k.key)) p.id = k.id; else { p.ask = 'motor'; p.id = m.motor; }
+      if (C.CAPS[k.id] && !k.put.includes(k.key)) p.id = k.id; else { p.ask = true; p.id = m.motor; }
       to = f => (p.id || 'cap') + CAP[f]; p.title = p.id ? nameOf(s, p.id) : 'Capacitor';
     } else if (kind === 'cool') {
-      // a heat pump is asked about once
-      const run = k.id === 'cool' || k.id === 'heat' ? k.id : C.isHP(s) ? s.run || '' : 'cool';
-      if (run) p.id = run; else { p.ask = 'run'; p.id = m.run; }
-      if (p.id === 'heat') to = f => HEAT[f]; p.title = nameOf(s, p.id || 'cool');
+      // only a heat pump has pressures in heat
+      p.id = heating && C.isHP(s) ? 'heat' : 'cool'; if (p.id === 'heat') to = f => HEAT[f]; p.title = nameOf(s, p.id);
     } else {
-      // Supply warmer than return: the heat is on. With a gas furnace that's the temperature rise. No indoor unit in the call counts as one,
-      // like on the list of checks, but not with a heat pump outside
-      const warm = Number(v.supplyAir) > Number(v.returnAir), cold = Number(v.supplyAir) < Number(v.returnAir), only = !v.supplyAir !== !v.returnAir, gas = C.fits(s, 'gas') && !(C.isHP(s) && !s.units.in), heat = C.heatOn(s, Number(v.returnAir), Number(v.supplyAir));
+      // Supply warmer than return: the heat is on, and that's the temperature rise, on every system. When that isn't what the switch or the test
+      // says, the page says it. With only one of the two, the picture can't tell
+      const warm = Number(v.supplyAir) > Number(v.returnAir), cold = Number(v.supplyAir) < Number(v.returnAir), only = !v.supplyAir !== !v.returnAir;
       if (k.id === 'heat' && v.returnAir && (warm || only)) { p.id = 'heat'; to = f => f === 'returnAir' ? 'heatReturn' : ''; }
-      else if (warm && gas || only && k.id === 'gas') { p.id = 'gas'; to = f => RISE[f]; }
-      else { p.id = 'split'; if (heat) to = f => RISE[f] ? f : ''; } // a heat pump's heat: the two temperatures, and no wet bulbs
-      p.title = nameOf(s, p.id === 'split' && heat ? 'gas' : p.id); if (warm && p.id !== 'heat') p.says.push('The supply is warmer than the return, so the heat is on.');
-      if (cold && k.id === 'gas') p.says.push('The supply is colder than the return, so the cooling is on.');
+      else if (warm || only && heating) { p.id = 'rise'; to = f => RISE[f]; }
+      else p.id = 'split';
+      p.title = nameOf(s, p.id); if (warm && !heating) p.says.push('The supply is warmer than the return, so the heat is on.');
+      if (cold && heating) p.says.push('The supply is colder than the return, so the cooling is on.');
     }
     p.marks = m.r.marks.filter((r, i) => to(Object.keys(v)[i])); p.list = Object.keys(v).map(f => ({ f: to(f), v: String(Number(v[f])) })).filter(x => x.f).map(x => { const old = p.id ? now(s, p.id, x.f) : ''; return { ...x, l: C.FIELDS[x.f].label.replace(' size', ''), was: C.has(old) && Number(old) !== Number(x.v) ? String(old) : '' }; });
     if (kind === 'cool') coolant(p, s, m.refr);
@@ -108,7 +107,7 @@
   };
 
   // ---- the page: reading one, looking over what it says, or one it can't read
-  const motors = s => Object.keys(C.CAPS).filter(id => C.fits(s, id));
+  const motors = s => C.motors(s, side()), tests = s => { const { list, more } = C.tests(s, side()); return [...list, ...more].filter(id => id !== 'pt'); };
   P.picture = (i, key, how, f) => {
     // opened again in the middle of it: the pictures are gone
     const k = K; if (!k || k.key !== key || k.f !== (f || '')) return { to: key ? home(key, how, f) : '#/call' };
@@ -118,31 +117,27 @@
     if (m.step === 'read') return { ...base, picture: m.url ? U.whole(m.url, m.w / m.h, 'Your picture', '<i class="sweep"></i>') : '', words: U.kicker(many > 1 ? `Picture ${k.i + 1} of ${many}` : 'One moment') + U.h('Reading your picture'), foot: U.big('Reading it', { dim: true }) };
     if (m.why === 'photo') return { ...base, picture: U.one('outdoor-unit'), words: U.kicker('Your picture' + of) + U.h('I couldn’t open it') + U.p('Try another one, or type it.'), foot: U.big(!last ? 'Next picture' : k.f && !k.gave ? 'Type it' : 'Go back', { act: 'noPicture' }) };
     if (m.step === 'bad') return {
-      ...base, picture: beside(m), after: placed, words: U.kicker(sys('I can’t read this one yet' + of)) + U.h('What does it show?') + U.p('Pick it, then type what it says.', 'hint') + U.rows([{ t: 'Capacitor', act: 'itShows:cap' }, ...C.ORDER.filter(id => !C.CAPS[id] && C.fits(s, id)).map(id => ({ t: C.LIST[id].name, act: 'itShows:' + id }))], true),
+      ...base, picture: beside(m), after: placed, words: U.kicker(sys('I can’t read this one yet' + of)) + U.h('What does it show?') + U.p('Pick it, then type what it says.', 'hint') + U.rows(tests(s).map(id => ({ t: id === 'cap' ? 'Capacitor' : C.name(id), act: 'itShows:' + id })), true),
       foot: U.big('Don’t use it', { act: 'noPicture', dim: true })
     };
     const p = plan(k, m), pick = p.ask && !p.id, px = r => [r[0] * m.w, r[1] * m.h, r[2] * m.w, r[3] * m.h], size = id => { const g = s.did[id] && RC.answers.get(s, id).gauge; return g ? `Now ${g.value} of ${g.of}` : ''; };
-    const rows = p.ask === 'motor' ? motors(s).map(id => ({ t: RC.call.words(s, C.CAPS[id]), m: size(id), on: m.motor === id, act: 'forMotor:' + id })) : p.ask ? [['cool', 'Cooling'], ['heat', 'Heating']].map(([id, t]) => ({ t, on: m.run === id, act: 'itRuns:' + id })) : [];
+    const rows = p.ask ? motors(s).map(id => ({ t: RC.call.words(s, C.CAPS[id]), m: size(id), on: m.motor === id, act: 'forMotor:' + id })) : [];
     return {
       ...base, title: p.title, picture: U.cutout(m, px(m.r.part), p.marks.map(px), 0, 'Your picture'),
       words: U.kicker(sys((m.r.fits ? 'Read from your picture' : 'Check these against your picture') + of)) + `<div class="titled">${U.h(p.title)}${pick ? '' : U.link('Don’t use it', { act: 'noPicture' }, 'quiet')}</div>`
         + `<div class="cells">${p.list.map(x => `<div><b>${U.say(x.show || minus(x.v))}</b><span>${U.say(x.l)}</span>${x.was ? `<i>was ${U.esc(minus(x.was))}</i>` : ''}</div>`).join('')}</div>` + p.says.map(t => U.p(t, 'strong')).join('')
-        + (p.ask ? U.p(p.ask === 'motor' ? 'Which motor is it for?' : 'Is it cooling or heating?', 'strong') + U.rows(rows, true) : ''),
+        + (p.ask ? U.p('Which motor is it for?', 'strong') + U.rows(rows, true) : ''),
       foot: pick ? U.big('Don’t use it', { act: 'noPicture', dim: true }) : p.wait ? U.big('Reading it', { dim: true }) : U.big('Use it', { act: 'usePicture' })
     };
   };
   D.forMotor = id => { K.list[K.i].motor = id; A.draw(); };
-  D.itRuns = id => { K.list[K.i].run = id; A.draw(); };
   D.noPicture = () => next(K);
   D.usePicture = () => {
     const k = K, m = k && k.list[k.i]; if (!m || m.step !== 'got') return; const p = plan(k, m), { s, id } = p; if (!id || p.wait) return;
     A.change(() => {
-      if (m.r.kind === 'cool' && C.isHP(s)) s.run = id; // asked once for each system. After that, the way it ran last
       if (p.refr) C.put(s, id, 'refr', p.refr);
       // a new size takes the place of the old one, and so do its amps and volts: they never get mixed
       if (m.r.kind === 'cap' && sized(p)) for (const x of ['Measured', 'Amps', 'Volts']) delete s.v[id + x];
-      // the rise by itself: the gas meter isn't part of it, so that isn't asked
-      if (id === 'gas' && !s.did.gas) for (const x of ['gasInput', 'gasDial', 'gasSeconds']) if (!C.has(s.v[x])) s.skip['gas.' + x] = 1;
       for (const x of p.list) if (x.f) C.put(s, id, x.f, x.v);
     }, true);
     A.now.num = null; if (k.f && p.list.some(x => x.f === k.f)) k.gave = true; used(k, id);
@@ -159,7 +154,7 @@
     let id = f ? k.id : k.put.length > 1 ? '' : one;
     if (f && !k.gave) {
       // none of them had the number it was picked from: back to it. But with the heat on there's no split to go on with, and it was the rise
-      if (k.id === 'split' && how === 'ask' && k.put.includes(n + '.gas')) id = 'gas';
+      if (k.id === 'split' && how === 'ask' && k.put.includes(n + '.rise')) id = 'rise';
       else { const to = home(k.key, how, f); A.now.note = { at: to, kicker: is + (C.has(C.get(s, f)) ? '' : ' Still missing:') }; return RC.nav.back(to); }
     } else if (how === 'fix') return RC.nav.back(A.numbersOf(si, id));
     if (how === 'missing' || !id) return gap();
@@ -177,7 +172,7 @@
     RC.nav.swap(id === 'cap' ? `#/check/${k.n}/cap` : A.typeAll(si, id));
   };
   // where its numbers get typed: the questions, or the numbers page when they're all in already
-  A.typeAll = (si, id) => { const f = C.open(A.call.sys[si], id)[0]; return f ? `#/ask/${si + 1}.${id}/${f}` : A.numbersOf(si, id); };
+  A.typeAll = (si, id) => { const f = C.open(A.call.sys[si], id)[0]; return f ? `#/ask/${si + 1}.${id}/${f}` : A.numbersAt(si, id); };
   // a number was typed from it. A capacitor's picture stays with the reading then, and so does the one of the starting amps
   const stays = (id, f) => C.CAPS[id] ? id : f === 'startAmps' ? 'amps' : '';
   A.typedFrom = (si, id, f) => { const of = stays(id, f); if (!of || !A.beside(si + 1, id) || H.kept) return; H.kept = true; A.addPhotos([H.m.file], { s: si, of, swap: (T.find(si, of) || {}).id }); };
@@ -189,7 +184,7 @@
     if (at.startsWith('#/picture/')) { H = null; return true; } if (at === '#/full') return true; if (!H) return false;
     const [, name, key, part] = at.split('/'); if (name === 'check') return part === 'cap' && Number(key) === H.n && H.ids.length > 1;
     const x = /^\d\./.test(key || '') ? A.part(key) : null; if (!x || x.n !== H.n) return false;
-    return /^(ask|fix|missing)$/.test(name) ? H.ids.includes(x.id) : name === 'about' && part === 'numbers' && H.ids.some(id => A.numbersOf(x.si, id) === at);
+    return H.ids.includes(x.id) && (/^(ask|fix|missing)$/.test(name) || name === 'about' && /^(numbers|both)$/.test(part));
   };
   A.leave.push(() => { if (K && !near(RC.nav.here())) drop(); });
 })(window.RC = window.RC || {});

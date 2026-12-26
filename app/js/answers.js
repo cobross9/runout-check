@@ -34,7 +34,10 @@
     zonepanel: { name: 'Check the zone panel', part: 'Supply plenum', finds: ['zone'] },
     gaslow: { name: 'Check the gas pressure', part: 'Gas valve', finds: ['gaslow'] },
     gashigh: { name: 'Check the gas pressure', part: 'Gas valve', finds: ['gashigh'] },
-    lowrise: { name: 'Check why the rise is low', part: 'Gas valve', finds: ['gaslow'] }
+    lowrise: { name: 'Check why the rise is low', part: 'Gas valve', finds: ['gaslow'] },
+    flamelow: { name: 'Flame signal is low', part: 'Flame sensor', finds: ['flame'] },
+    ignoff: { name: 'Igniter reads off', part: 'Igniter', finds: ['igniter'] },
+    kit: { name: 'The numbers don’t agree yet', part: 'Heat strips', finds: [] }
   };
   const fault = (id, x) => ({ kind: 'fault', id, name: RC.words.PROBLEMS[id].name, ...x });
   const first = (id, x) => ({ kind: 'check', id, name: FIRST[id].name, finds: FIRST[id].finds, ...x });
@@ -57,7 +60,7 @@
     if (n.id === 'superheat' && n.from == null || n.id === 'subcooling' && piston) return at + '.';
     return at + ', and ' + (n.id === 'amps' ? 'they' : 'it') + ' should be ' + (n.to == null ? n.from + ' or more' : 'between ' + n0(n.from) + ' and ' + n0(n.to)) + '.';
   };
-  const whyPressures = (card, id, r) => {
+  const whyPressures = (card, id, r, read) => {
     const o = r.off, off = f => r.numbers.some(n => n.id === f), sh = off('superheat');
     switch (id) {
       case 'low': case 'lowcharge':
@@ -75,7 +78,9 @@
       case 'lowsc': return 'Compare it with the subcooling number on the unit first. Well under it usually means a low charge.';
       case 'highsc': return 'Compare it with the subcooling number on the unit first. ' + (o.loS ? 'With low suction too, look at the airflow and the filter drier before taking any out.' : 'Well over it usually means too much refrigerant.');
       case 'charge': return 'Low superheat with high subcooling.';
-      case 'mixed': return 'The pressures are off, but superheat and subcooling don’t point one way yet.';
+      // a condenser can't be cooler than the air it gives its heat to, so one of these two numbers is wrong
+      case 'mixed': return Math.round(r.numbers.find(n => n.id === 'condensing').value) > 0 ? 'The pressures are off, but superheat and subcooling don’t point one way yet.'
+        : 'With ' + n0(read.head) + ' psi of head, it can’t be ' + n0(read.outdoor) + ' °F outside. One of those two is off.';
     }
     return nice(card.why);
   };
@@ -104,7 +109,7 @@
     }
     const id = (r.kind === 'fault' ? FAULT : CHECK)[card.name], order = TELLS[id] || ['superheat', 'subcooling', 'coil', 'condensing', 'lift', 'amps'];
     const tell = order.map(k => r.numbers.find(n => n.id === k && n.off)).find(Boolean) || r.numbers.find(n => n.off);
-    const x = { why: whyPressures(card, id, r), say: tell ? inWords(tell, piston) : '', look: card.look.map(nice), ...base };
+    const x = { why: whyPressures(card, id, r, o), say: tell ? inWords(tell, piston) : '', look: card.look.map(nice), ...base };
     return r.kind === 'fault' ? fault(id, x) : first(id, { ...x, ...(id === 'airflow' && r.off.scHi ? { finds: [...FIRST.airflow.finds, 'over'] } : {}) });
   };
 
@@ -142,8 +147,7 @@
   const split = s => {
     const back = val(s, 'returnAir'), out = val(s, 'supplyAir'), wet = val(s, 'wetBulb'), wetOut = val(s, 'supplyWet'), r = RC.rules.split({ returnAir: back, wetBulb: wet, supplyAir: out });
     if (r.level === 'waiting') return wait('Need both air temps', 'The split is the return air minus the supply air.');
-    // a heat pump with its heat on: the two temperatures and the rise, numbers only
-    if (C.heatOn(s)) return { kind: 'note', id: '', name: C.name(s, 'split'), why: 'Numbers only. It doesn’t judge heat yet.', rows: [{ l: 'Temperature rise', n: '', v: n0(-r.split) + ' °F', tone: '' }], numbersOnly: true };
+    // it only stays here when the rise has numbers of its own already (toRise in js/checks.js)
     if (r.level === 'reversed') return { kind: 'note', id: '', name: 'Air was read in heating', why: 'The supply air is ' + n0(-r.split) + ' °F warmer than the return.', more: 'Read it again with the cooling running.', rows: [{ l: 'Supply over return', n: 'heating', v: n0(-r.split) + ' °F', tone: '' }] };
     const good = r.level === 'good', damp = r.wetBulb != null, rows = [{ l: 'Split', n: damp ? 'target ' + n0(r.target) : '14 to 20', v: n0(r.split) + ' °F', tone: good ? 'ok' : 'off' }], notes = [];
     const a = damp ? RC.rules.air(back, r.wetBulb) : null, b = a && wetOut <= out ? RC.rules.air(out, wetOut) : null, tons = RC.call.tons(s);
@@ -181,28 +185,79 @@
       why: { high: 'Total static is a little over what the blower is rated for.', weaksupply: 'Far rooms can come up short, even when their ducts are fine.', slow: 'Static is low, but the supply side holds pressure. The blower may be moving less air than it should.', filter: 'The filter is holding back too much air.' }[lead.id] });
   };
 
-  // ---- gas input and temperature rise
+  // ---- a gas furnace: what it burns, and how much it warms the air. Each is a test of its own, and says so when the other one is off too
+  const HOT = ['Filter, blower speed tap for heat, dirty blower wheel or coil', 'Closed registers, undersized return', 'A high-limit trip is coming'], COOL = ['Too much air for the fire: the blower speed for heat', 'Under-fired: clock the meter'];
+  const burnt = s => RC.rules.gas({ nameplate: val(s, 'gasInput'), dial: has(s.v.gasDial) ? val(s, 'gasDial') : 1, seconds: val(s, 'gasSeconds') }), burning = r => 'It’s burning ' + n0(r.percent) + ' % of its nameplate input.';
+  const risen = s => { const back = val(s, 'gasReturn'), out = val(s, 'gasSupply'), up = back === undefined || out === undefined ? null : Math.round((out - back) * 10) / 10; return { up, ...RC.rules.rise({ rise: up, from: val(s, 'riseFrom'), to: val(s, 'riseTo') }) }; };
   const gas = s => {
-    const v = f => val(s, f), dial = has(s.v.gasDial) ? v('gasDial') : 1, r = RC.rules.gas({ nameplate: v('gasInput'), dial, seconds: v('gasSeconds') }), back = v('gasReturn'), out = v('gasSupply'), rise = has(back) && has(out) ? Math.round((out - back) * 10) / 10 : null, t = RC.rules.rise({ rise, from: v('riseFrom'), to: v('riseTo') });
-    const rows = [], notes = [], input = r.input, judged = r.level !== 'waiting', warm = t.level !== 'waiting';
-    if (input) rows.push({ l: 'Real input', n: v('gasInput') > 0 ? 'plate ' + group(v('gasInput')) : '', v: (Math.round(input / 100) * 100).toLocaleString('en-US'), tone: !judged ? '' : r.level === 'good' ? 'ok' : 'off' });
-    if (rise != null) {
-      rows.push({ l: 'Temperature rise', n: warm ? v('riseFrom') + ' to ' + v('riseTo') : '', v: n0(rise) + ' °F', tone: !warm ? '' : t.level === 'good' ? 'ok' : 'off' });
-      const cfm = RC.rules.riseAir(v('gasInput') > 0 ? v('gasInput') : input, C.plate(s, 'in').afue, rise);
-      if (cfm) rows.push({ l: 'Air it moves in heat', n: '', v: 'about ' + group(Math.round(cfm / 10) * 10) + ' CFM', tone: '' });
-    }
-    if (input && !has(s.v.gasDial)) notes.push('Counted as the 1 cubic foot dial, because you skipped it.');
-    const x = { rows, notes }, burning = judged ? 'It’s burning ' + n0(r.percent) + ' % of its nameplate input.' : '', riseIs = warm ? 'The rise is ' + n0(rise) + ' °F, and its plate says ' + v('riseFrom') + ' to ' + v('riseTo') + '.' : '';
-    const low = ['Low manifold pressure, undersized gas line, regulator', 'Other appliances running during the clock'], high = ['High manifold pressure', 'Wrong orifices', 'A high-altitude kit missing'];
-    const hotLook = ['Filter, blower speed tap for heat, dirty blower wheel or coil', 'Closed registers, undersized return', 'A high-limit trip is coming'], coolLook = ['Too much air for the fire: the blower speed for heat', 'Under-fired: clock the meter'];
-    const more = t.level === 'fault' ? ['The rise is high too. ' + hotLook[0]] : t.level === 'check' ? ['The rise is low too. ' + coolLook[0]] : [];
-    if (judged && r.level === 'fault') return fault(r.over ? 'gashigh' : 'gaslow', { why: burning, look: [...(r.over ? high : low), ...more], ...x });
-    if (t.level === 'fault') return fault('hotrise', { why: riseIs, look: [...hotLook, ...(r.level === 'check' ? [burning + ' Check the gas pressure too'] : [])], ...x });
-    if (judged && r.level === 'check') return first(r.over ? 'gashigh' : 'gaslow', { why: burning, look: [...(r.over ? high : low), ...more], ...x });
-    if (t.level === 'check') return first('lowrise', { why: riseIs, look: judged ? [coolLook[0], 'The input is right, so it isn’t the gas'] : coolLook, ...x });
-    if (judged) return { kind: 'ok', id: '', name: 'Input is right', why: burning, more: warm ? 'The temperature rise is right too.' : 'Check the temperature rise next.', ...x };
-    if (warm) return { kind: 'ok', id: '', name: 'Temperature rise is right', why: riseIs, more: 'Clock the meter to know what it burns.', ...x };
-    return { ...(input ? wait('Need the nameplate input', 'It says what the furnace should burn.') : rise != null ? wait('Need the rise on the plate', 'It says how much warmer the air should get.') : { ...wait('Need the time', 'One turn of the dial tells you the input.'), more: 'Time one full turn of the dial.' }), ...x };
+    const r = burnt(s), t = s.did.rise && C.burns(s) ? risen(s) : { level: 'waiting' }, input = r.input, judged = r.level !== 'waiting', plate = val(s, 'gasInput'), x = { rows: [], notes: [] };
+    if (input) x.rows.push({ l: 'Real input', n: plate > 0 ? 'plate ' + group(plate) : '', v: (Math.round(input / 100) * 100).toLocaleString('en-US'), tone: !judged ? '' : r.level === 'good' ? 'ok' : 'off' });
+    if (input && !has(s.v.gasDial)) x.notes.push('Counted as the 1 cubic foot dial, because you skipped it.');
+    if (!judged) return { ...(input ? wait('Need the nameplate input', 'It says what the furnace should burn.') : { ...wait('Need the time', 'One turn of the dial tells you the input.'), more: 'Time one full turn of the dial.' }), ...x };
+    if (r.level === 'good') return { kind: 'ok', id: '', name: 'Input is right', why: burning(r), more: t.level === 'waiting' ? 'Check the temperature rise next.' : t.level === 'good' ? 'The temperature rise is right too.' : 'The temperature rise is off, so settle that next.', ...x };
+    const look = [...(r.over ? ['High manifold pressure', 'Wrong orifices', 'A high-altitude kit missing'] : ['Low manifold pressure, undersized gas line, regulator', 'Other appliances running during the clock']),
+      ...(t.level === 'fault' ? ['The rise is high too. ' + HOT[0]] : t.level === 'check' ? ['The rise is low too. ' + COOL[0]] : [])];
+    return (r.level === 'fault' ? fault : first)(r.over ? 'gashigh' : 'gaslow', { why: burning(r), look, ...x });
+  };
+  // The rise, on any heat. Only a gas furnace has a range on its plate, so for a heat pump and for electric heat it's numbers only. So it is for a
+  // heat pump with a furnace when that range was skipped: then the heat pump was running
+  const rise = s => {
+    const v = f => val(s, f), t = risen(s), up = t.up, burns = C.burns(s), judged = burns && t.level !== 'waiting', x = { rows: [], notes: [] };
+    if (up == null) return wait('Need both air temps', 'The rise is the supply air minus the return air.');
+    if (up <= 0) return { kind: 'note', id: '', name: 'Air was read in cooling', why: Math.round(-up) ? 'The supply air is ' + n0(-up) + ' °F colder than the return.' : 'The supply air isn’t warmer than the return.', more: 'Read it again with the heat on.', rows: [{ l: 'Supply under return', n: 'cooling', v: n0(-up) + ' °F', tone: '' }] };
+    x.rows.push({ l: 'Temperature rise', n: judged ? v('riseFrom') + ' to ' + v('riseTo') : '', v: n0(up) + ' °F', tone: !judged ? '' : t.level === 'good' ? 'ok' : 'off' });
+    const g = burns && s.did.gas ? burnt(s) : { level: 'waiting' }, kit = !burns && !C.isHP(s) && s.did.strips ? electric(s) : {};
+    const cfm = kit.making ? RC.rules.stripAir(kit.making, up) : burns && (judged || !C.isHP(s)) ? RC.rules.riseAir(v('gasInput') > 0 ? v('gasInput') : g.input, C.plate(s, 'in').afue, up) : null;
+    if (cfm) x.rows.push({ l: 'Air it moves in heat', n: '', v: 'about ' + group(Math.round(cfm / 10) * 10) + ' CFM', tone: '' });
+    if (!burns || !judged && C.isHP(s) && (s.skip['rise.riseFrom'] || s.skip['rise.riseTo'])) return { kind: 'note', id: '', name: 'Temperature rise', why: 'Numbers only. It doesn’t judge heat yet.', numbersOnly: true, ...x };
+    if (!judged) return { ...wait('Need the rise on the plate', 'It says how much warmer the air should get.'), ...x };
+    const why = 'The rise is ' + n0(up) + ' °F, and its plate says ' + v('riseFrom') + ' to ' + v('riseTo') + '.', off = g.level === 'check' || g.level === 'fault';
+    if (t.level === 'fault') return fault('hotrise', { why, look: [...HOT, ...(off ? [burning(g) + ' Check the gas pressure too'] : [])], ...x });
+    if (t.level === 'check') return first('lowrise', { why, look: [COOL[0], off ? burning(g) + ' Check the gas pressure too' : g.level === 'good' ? 'The input is right, so it isn’t the gas' : COOL[1]], ...x });
+    return { kind: 'ok', id: '', name: 'Temperature rise is right', why, more: g.level === 'good' ? 'What it burns is right too.' : off ? 'What it burns is off, so settle that next.' : 'Clock the meter to know what it burns.', ...x };
+  };
+
+  // ---- a gas furnace's flame sensor, igniter and gas pressure. The limits and where they're from: js/rules/furnace.js
+  const brand = s => { const b = C.gasIn(s) ? C.plate(s, 'in').brand : ''; return RC.plate.BRANDS[b] ? b : ''; }, called = b => { const n = RC.plate.BRANDS[b]; return (/^[AEIOU]/.test(n) ? 'an ' : 'a ') + n; }, is = x => minus(String(+x.toFixed(2)));
+  const normal = (s, r, range) => 'Normal' + (r.own ? ' on ' + called(brand(s)) : '') + ' is ' + range + '.';
+  // what it leaned on, when the brand has no numbers of its own
+  const anyBrand = (s, r) => r.own ? [] : [(brand(s) ? 'Nothing was found for ' + called(brand(s)) : 'The furnace’s brand isn’t on the call') + ', so this goes by what’s normal on any furnace.'];
+  const flame = s => {
+    const signal = val(s, 'flame'), r = RC.rules.flame({ brand: brand(s), signal });
+    if (r.level === 'waiting') return wait('Need the flame signal', 'It says how well the sensor sees the flame.');
+    const x = { why: 'The flame signal is ' + is(signal) + ' µA. ' + normal(s, r, is(r.from) + ' or more'), notes: anyBrand(s, r) };
+    return r.level === 'fault' ? fault('flame', x) : r.level === 'check' ? first('flamelow', { ...x, look: ['Clean the sensor with fine steel wool, then read it again', 'The sensor’s wire and the burner’s ground'] })
+      : { kind: 'ok', id: '', name: 'Flame sensor looks right', more: 'Nothing to do here.', ...x };
+  };
+  const ignite = s => {
+    const open = get(s, 'ohms') === 'OL', ohms = open ? undefined : val(s, 'ohms'), r = RC.rules.igniter({ brand: brand(s), ohms, open });
+    if (r.level === 'waiting') return wait('Need its ohms', 'They say if the igniter is still in one piece.');
+    const x = { why: 'The igniter reads ' + (open ? 'OL' : is(ohms) + ' Ω') + '. ' + normal(s, r, r.from + ' to ' + r.to), notes: anyBrand(s, r) };
+    return r.level === 'fault' ? fault('igniter', x) : r.level === 'check' ? first('ignoff', { ...x, look: ['Read it again, unplugged and cool', 'Look for a crack or a white spot', 'An older one can read higher'] })
+      : { kind: 'ok', id: '', name: 'Igniter looks right', more: 'It can still have a crack, so look it over.', ...x };
+  };
+  const pressed = s => RC.rules.gasPressure({ brand: brand(s), fuel: get(s, 'fuel'), manifold: val(s, 'manifold'), inlet: val(s, 'inlet'), plate: val(s, 'onPlate') });
+  const press = s => {
+    const r = pressed(s), a = r.inlet, b = r.manifold, x = { notes: [] };
+    if (a.level === 'waiting' && b.level === 'waiting') return wait('Need the gas pressure', 'The manifold, the inlet, or both.');
+    if (!has(get(s, 'fuel'))) x.notes.push('Counted as natural gas, because ' + (s.skip['press.fuel'] ? 'you skipped it.' : 'it hasn’t been said.'));
+    if (a.level !== 'waiting') x.notes.push(...anyBrand(s, r));
+    const alone = a.level === 'waiting' ? 'The inlet pressure isn’t in, so this is only the manifold.' : b.level === 'waiting' ? 'The manifold pressure isn’t in, so this is only the inlet.' : '', say = t => [t, alone].filter(Boolean).join(' ');
+    // an inlet that's off leads: the manifold can't be right without it
+    if (a.level === 'low' || a.level === 'high') return fault(a.level === 'low' ? 'gasin' : 'gasover', { why: say('The inlet pressure is ' + is(val(s, 'inlet')) + ' in, and ' + (r.own ? 'on ' + called(brand(s)) + ' ' : '') + 'it should be ' + a.from + ' to ' + a.to + '.'), ...x });
+    if (b.level === 'low' || b.level === 'high') return fault(b.level === 'low' ? 'gaslow' : 'gashigh', { why: say('The manifold pressure is ' + is(val(s, 'manifold')) + ' in, and ' + (val(s, 'onPlate') > 0 ? 'its plate says ' : 'it should be ') + is(r.should) + '.'), ...x });
+    return { kind: 'ok', id: '', name: 'Gas pressure looks right', why: alone ? 'It’s where it should be.' : 'Manifold and inlet are both where they should be.', more: alone || 'Nothing to do here.', ...x };
+  };
+
+  // ---- electric heat strips. The limits: js/rules/strips.js
+  const electric = s => RC.rules.strips({ size: val(s, 'kit'), volts: val(s, 'kitVolts'), amps: val(s, 'kitAmps') });
+  const strips = s => {
+    const r = electric(s), size = val(s, 'kit'), volts = val(s, 'kitVolts');
+    if (r.level === 'waiting') return wait('Need its size, volts and amps', 'Together they say how much heat it makes.');
+    const why = 'They’re making ' + n1(r.making) + ' of their ' + is(size) + ' kW.', x = { rows: [{ l: 'What it should pull', n: '', v: n1(r.should) + ' A', tone: '' }, { l: 'Heat they make', n: 'of ' + is(size) + ' kW', v: n1(r.making) + ' kW', tone: r.level === 'good' ? 'ok' : 'off' }] };
+    if (r.level === 'over') return first('kit', { why: 'They’re pulling ' + is(val(s, 'kitAmps')) + ' A. That’s more than a kit that size can pull.', look: ['Check the size on its label'], ...x });
+    if (r.level !== 'good') return fault(r.level === 'none' ? 'nostrips' : 'strips', { why, ...x });
+    return { kind: 'ok', id: '', name: 'Heat strips look right', why, more: r.most < size * .95 ? 'At ' + is(volts) + ' volts a kit that size can make ' + n1(r.most) + '.' : 'Nothing to do here.', ...x };
   };
 
   // ---- zones, with one calling
@@ -229,27 +284,37 @@
     return { kind: 'note', id: '', name: 'Heating pressures', why: 'Numbers only. It doesn’t judge heat yet.', rows, numbersOnly: true };
   };
 
-  const RUN = { cap, capf: cap, capb: cap, capi: cap, comp, cool, split, air, gas, zone, heat };
+  const RUN = { cap, capf: cap, capb: cap, capi: cap, flame, ignite, press, strips, comp, cool, split, air, rise, gas, zone, heat };
   // The readings behind an answer, in order: what was typed, and what the plates say
   const TYPED = {
-    comp: () => ['rla', 'amps', 'lra', 'startAmps'], split: s => C.flow(s, 'split'), air: s => ['supply', 'ret', 'rated', 'filter', ...(C.flow(s, 'air').includes('coil') ? ['coil'] : [])],
-    gas: () => ['gasInput', 'gasDial', 'gasSeconds', 'gasReturn', 'gasSupply', 'riseFrom', 'riseTo'], heat: () => ['refr', 'heatSuction', 'heatHead', 'heatOutdoor', 'heatReturn'],
+    comp: () => C.HAS.comp, press: () => C.HAS.press, air: s => ['supply', 'ret', 'rated', 'filter', ...(C.flow(s, 'air').includes('coil') ? ['coil'] : [])],
+    rise: s => C.HAS.rise.filter(f => !/^rise/.test(f) || C.burns(s) || C.flow(s, 'rise').includes(f)), gas: () => C.HAS.gas, heat: () => C.HAS.heat,
     cool: s => { const f = C.flow(s, 'cool'); return ['refr', 'suction', 'head', 'outdoor', 'suctionLine', 'liquidLine', ...(has(s.v.suctionLine) || has(s.v.liquidLine) ? ['meter'] : []), ...['returnAir', 'wetBulb', 'stages'].filter(x => f.includes(x) || x === 'returnAir' && has(s.v.returnAir))]; }
+  };
+  // The normal range of a number that was typed, where there is one. In tenths, and never wider than the limit itself
+  const RANGE = {
+    cool: s => { const p = RC.answers.get(s, 'cool').psi; return p ? { suction: p.suction.join(' to '), head: p.head.join(' to ') } : {}; },
+    flame: s => ({ flame: RC.rules.flame({ brand: brand(s) }).from + ' or more' }), ignite: s => { const r = RC.rules.igniter({ brand: brand(s) }); return { ohms: r.from + ' to ' + r.to }; },
+    press: s => { const { manifold: b, inlet: a } = pressed(s); return { manifold: is(b.from) + ' to ' + is(b.to), inlet: a.from + ' to ' + a.to }; },
+    strips: s => { const r = electric(s); return r.should ? { kitAmps: is(Math.ceil(r.from * 10 - 1e-6) / 10) + ' to ' + is(Math.floor(r.to * 10 + 1e-6) / 10) } : {}; }
   };
   const shownValue = (s, f) => {
     const F = C.FIELDS[f], x = get(s, f);
     if (F.choices) return (F.choices.find(c => c[0] === String(x)) || [])[1] || '—';
+    // what stands in for it until the plate's own is typed
     if (f === 'rated' && !has(x)) return '0.50 in';
+    if (f === 'onPlate' && !has(x)) return RC.rules.MANIFOLD[get(s, 'fuel') === 'lp' ? 'lp' : 'ng'] + ' in';
     if (!has(x)) return '—';
+    if (F.ol && x === 'OL') return 'OL';
     return (F.unit === 'BTU' ? group(Number(x)) : minus(String(x).replace(/^(-?)\./, '$10.'))) + ' ' + F.unit;
   };
   RC.answers = {
     FIRST, get: (s, id) => ({ check: id, look: [], rows: [], notes: [], finds: [], why: '', say: '', more: '', ...RUN[id](s, id) }),
     // rows of what was typed: { field, l (label), n (its normal range), v }
     typed: (s, id) => {
-      const psi = id === 'cool' ? RC.answers.get(s, 'cool').psi : null;
+      const range = RANGE[id] ? RANGE[id](s) : {};
       const list = C.CAPS[id] ? (has(s.v[id + 'Amps']) && has(s.v[id + 'Volts']) ? ['Rated', 'Amps', 'Volts'] : C.flow(s, id).map(f => f.slice(id.length))).map(k => id + k) : (TYPED[id] || (x => C.flow(x, id)))(s);
-      return list.map(f => { const F = C.FIELDS[f], p = psi && (f === 'suction' ? psi.suction : f === 'head' ? psi.head : null); return { field: f, l: F.row || F.label, n: p ? p[0] + ' to ' + p[1] : '', v: shownValue(s, f) }; });
+      return list.map(f => ({ field: f, l: C.FIELDS[f].row || C.FIELDS[f].label, n: range[f] || '', v: shownValue(s, f) }));
     },
     shownValue
   };

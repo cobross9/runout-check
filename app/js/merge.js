@@ -11,18 +11,18 @@
 (RC => {
   const C = RC.checks, K = RC.call, copy = v => JSON.parse(JSON.stringify(v)), key = (...k) => JSON.stringify(k), OPTIONS = /^\["(option|line|cut|price|is|does)"/, TYPED = ['price', 'is', 'does'];
   // numbers that belong together, and never get mixed: what a capacitor measured, and the turn of the gas meter's dial
+  const SHOWN = ['rated', 'onPlate']; // never asked, only on See the numbers
   const SETS = { clock: ['gasDial', 'gasSeconds'], ...Object.fromEntries(Object.keys(C.CAPS).map(id => [id, ['Measured', 'Amps', 'Volts'].map(x => id + x)])) }, SET_OF = Object.fromEntries(Object.entries(SETS).flatMap(([set, fs]) => fs.map(f => [f, set])));
 
   // ---- the things of a call: name of the thing => what it is
   const things = call => {
     const T = new Map(), put = (v, ...k) => { if (v !== undefined && v !== '') T.set(key(...k), v); };
-    for (const f of ['name', 'addr', 'why', 'rec']) put(call[f], 'call', f);
+    for (const f of ['name', 'addr', 'why', 'rec', 'side']) put(call[f], 'call', f);
     call.sys.forEach((s, i) => {
       for (const p in s.units) { const { serial, rla, lra, ...u } = s.units[p]; put(u, 'unit', i, p, ''); put(serial, 'unit', i, p, 'serial'); put(rla, 'unit', i, p, 'rla'); put(lra, 'unit', i, p, 'lra'); }
       const sets = {}; for (const f in s.v) if (C.has(s.v[f])) { const set = SET_OF[f]; if (set) (sets[set] = sets[set] || {})[f] = s.v[f]; else put(s.v[f], 'v', i, f); }
       for (const set in sets) put(sets[set], 'v', i, set);
       for (const box of ['skip', 'did', 'left', 'marks']) for (const k in s[box]) put(s[box][k], box, i, k);
-      put(s.run, 'run', i);
       for (const k in s.fixes) { const x = s.fixes[k]; put(x.id, 'fix', i, k, ''); if (x.name !== undefined || x.reads !== undefined) put({ name: x.name, reads: x.reads }, 'fix', i, k, 'words'); if (x.rec !== undefined) T.set(key('fix', i, k, 'rec'), x.rec); }
     });
     for (const p of call.photos || []) put({ s: p.s, of: p.of, t: p.t, ...(p.fit ? { fit: 1 } : {}) }, 'photo', p.id);
@@ -45,12 +45,12 @@
     if (kind === 'fix' && f === 'words') return JSON.stringify([v.name || '', v.reads === undefined ? 0 : v.reads]);
     return kind === 'price' ? num(v) : JSON.stringify(v);
   };
-  const OURS = key('call', 'rec'), named = (s, n) => l => l.s === s && l.n === n, lines = call => call.os.flatMap(o => o.it), option = (call, id) => call.os.find(o => o.id === id);
+  const OURS = key('call', 'rec'), SIDE = key('call', 'side'), named = (s, n) => l => l.s === s && l.n === n, lines = call => call.os.flatMap(o => o.it), option = (call, id) => call.os.find(o => o.id === id);
 
   // ---- putting one in, or taking it out (v undefined). it: the whole option or line, for one that's new
   const put = (call, k, v, it) => {
     const [kind, i, x, f] = JSON.parse(k), off = v === undefined, set = (o, q, y) => { if (y === undefined) delete o[q]; else o[q] = y; };
-    if (kind === 'call') { call[i] = off ? '' : v; return; }
+    if (kind === 'call') { if (off && k === SIDE) delete call.side; else call[i] = off ? '' : v; return; }
     if (kind === 'photo') { const at = call.photos.findIndex(p => p.id === i); if (off) { if (at >= 0) call.photos.splice(at, 1); } else if (at >= 0) call.photos[at] = { id: i, ...v }; else call.photos.push({ id: i, ...v }); return; }
     // a new option goes after the last one of its tier
     if (kind === 'option') { if (off) call.os = call.os.filter(o => o.id !== i); else if (!option(call, i)) { const last = call.os.map(o => o.t).lastIndexOf(v), t = K.TIERS.indexOf(v); call.os.splice(last >= 0 ? last + 1 : call.os.filter(o => K.TIERS.indexOf(o.t) < t).length, 0, copy(it)); } return; }
@@ -58,8 +58,7 @@
     if (kind === 'cut') { const o = option(call, i); o.cut = (o.cut || []).filter(y => y !== x); if (!off) { o.cut.push(x); o.it = o.it.filter(l => l.k !== x); } return; }
     if (TYPED.includes(kind)) { for (const l of lines(call).filter(named(i, x))) if (kind !== 'price') set(l, kind, v); else { l.p = off ? '' : v; set(l, 'typed', off ? undefined : 1); } return; }
     const s = call.sys[i];
-    if (kind === 'run') set(s, 'run', v);
-    else if (kind === 'unit') { if (f) { if (s.units[x]) s.units[x][f] = off ? '' : v; } else if (off) delete s.units[x]; else { const { serial = '', rla = '', lra = '' } = s.units[x] || {}; s.units[x] = { kind: v.kind, model: v.model, serial, rla, lra, ...v }; } }
+    if (kind === 'unit') { if (f) { if (s.units[x]) s.units[x][f] = off ? '' : v; } else if (off) delete s.units[x]; else { const { serial = '', rla = '', lra = '' } = s.units[x] || {}; s.units[x] = { kind: v.kind, model: v.model, serial, rla, lra, ...v }; } }
     else if (kind === 'fix') { const o = s.fixes[x] = s.fixes[x] || {}; if (f === 'words') { set(o, 'name', off ? v : v.name); set(o, 'reads', off ? v : v.reads); } else set(o, f || 'id', v); if (!Object.keys(o).length) delete s.fixes[x]; }
     else if (kind === 'v') for (const q of SETS[x] || [x]) set(s.v, q, off ? undefined : SETS[x] ? v[q] : v);
     else set(s[kind], x, v);
@@ -90,8 +89,8 @@
     if (!call.asks || !call.asks.length) return []; const T = things(call), off = (q, k) => { const [kind, i, x, f] = JSON.parse(k), whole = key(kind, i, x, ''); return TYPED.includes(kind) ? gone(call, k) : k === OURS ? !option(call, q.b[k]) : kind === 'unit' && !!f && !T.has(whole) && !(whole in q.a); };
     return call.asks.filter(q => Object.keys(q.a).every(k => text(k, T.get(k)) === q.a[k] && !off(q, k)));
   };
-  // what was changed on this device since the call was sent. What was skipped isn't worth sending it again
-  const unsent = (call, me) => { const n = (call.sent || {}).n || 0; return Object.entries((call.log || { at: {} }).at).filter(([k, [, dev, m]]) => dev === me && m > n && !/^\["(skip|did|run)"/.test(k)).map(([k]) => k); };
+  // what was changed on this device since the call was sent. What was skipped isn't worth sending it again, and neither is the side it's on
+  const unsent = (call, me) => { const n = (call.sent || {}).n || 0; return Object.entries((call.log || { at: {} }).at).filter(([k, [, dev, m]]) => dev === me && m > n && !/^\["(skip|did)"/.test(k) && k !== SIDE).map(([k]) => k); };
 
   // ---- the two in one. here: the call on this device, file: the other device's (js/parcel.js), me: this device's name, M: what it learned.
   // Nothing that's handed in is changed. Hands back { call, came: [{ k, was, now }], asks: the new questions }
@@ -116,8 +115,8 @@
     const stay = k => { over.add(k); a.at[k] = [ta(k), me, next(a, me)]; }; // what's here is the last word on it
     const ask = ks => { ks.forEach(k => over.add(k)); asks.push({ by: file.by, k: ks, a: Object.fromEntries(ks.map(k => [k, ta(k)])), b: Object.fromEntries(ks.map(k => [k, B.has(k) ? B.get(k) : null])), d: Object.fromEntries(ks.filter(news).map(k => [k, b.at[k].slice(1)])) }); };
     const all = [...new Set([...A.keys(), ...B.keys(), ...Object.keys(a.at), ...Object.keys(b.at)])];
-    // Not asked: what was skipped or left out, and a photo that's gone on one side. What's here stays
-    const one = k => { if (!news(k)) return; if (same(k) || known(k)) take(k); else if (/^\["(skip|did|left|run)"/.test(k) || k.startsWith('["photo"') && !(A.has(k) && B.has(k))) stay(k); else ask([k]); };
+    // Not asked: what was skipped or left out, heating or cooling, and a photo that's gone on one side. What's here stays
+    const one = k => { if (!news(k)) return; if (same(k) || known(k)) take(k); else if (/^\["(skip|did|left)"/.test(k) || k === SIDE || k.startsWith('["photo"') && !(A.has(k) && B.has(k))) stay(k); else ask([k]); };
 
     // a unit and a problem's change are taken apart only when both sides mean the same one. Another model or another cause goes as a whole
     const wholes = new Map(); for (const k of all) { const [kind, i, x] = JSON.parse(k); if (kind === 'unit' || kind === 'fix') { const w = key(kind, i, x, ''); wholes.set(w, [...(wholes.get(w) || [w]), ...(k === w ? [] : [k])]); } }
@@ -134,7 +133,7 @@
     const single = all.filter(k => !/^\["(unit|fix)"/.test(k)); single.filter(k => !OPTIONS.test(k) && k !== OURS).forEach(one);
 
     // a number brings its check along, and a check without any number left isn't one that was taken
-    const checks = (k, v) => { const [kind, i, f] = JSON.parse(k); if (kind !== 'v' || v === undefined || v === null || !theirs.sys[i]) return []; const s = theirs.sys[i], fs = SETS[f] || [f]; return C.taken(s).filter(id => C.flow(s, id).some(x => fs.includes(x))); };
+    const checks = (k, v) => { const [kind, i, f] = JSON.parse(k); if (kind !== 'v' || v === undefined || v === null || !theirs.sys[i]) return []; const s = theirs.sys[i], fs = SETS[f] || [f]; return C.taken(s).filter(id => C.flow(s, id).some(x => fs.includes(x)) || fs.some(x => SHOWN.includes(x) && C.HAS[id].includes(x))); };
     for (const { k, now } of came) for (const id of checks(k, now)) call.sys[JSON.parse(k)[1]].did[id] = 1;
     for (const q of asks) { const ids = K.uniq(q.k.flatMap(k => checks(k, q.b[k]))); if (ids.length) q.did = ids; }
     tidy(call);

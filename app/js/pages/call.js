@@ -40,7 +40,7 @@
   P.readings = n => {
     const s = A.call.sys[n - 1]; if (!s) return null;
     const list = C.taken(s); if (!list.length) return { to: '#/check/' + n };
-    return { name: 'readings', title: 'Readings', step: 0, back: '#/call', picture: U.one('outdoor-unit'), words: (A.call.sys.length > 1 ? U.kicker('System ' + n) : '') + U.h('Readings') + U.rows(list.map(id => ({ t: RC.call.words(s, C.name(s, id)), go: C.gaps(s, id).length ? A.gapPage({ n, check: id, field: C.gaps(s, id)[0] }) : A.open(n - 1, id) }))), foot: U.big('Looks right', { act: 'toCall' }) };
+    return { name: 'readings', title: 'Readings', step: 0, back: '#/call', picture: U.one('outdoor-unit'), words: (A.call.sys.length > 1 ? U.kicker('System ' + n) : '') + U.h('Readings') + U.rows(list.map(id => ({ t: RC.call.words(s, C.name(id)), go: A.numbersAt(n - 1, id) }))), foot: U.big('Looks right', { act: 'toCall' }) };
   };
   P.marked = n => {
     const s = A.call.sys[n - 1]; if (!s) return null;

@@ -87,7 +87,7 @@
     const A = RC.app; if (A.off) return;
     try {
       const all = await S.photos.names(); if (!all.length) return;
-      const calls = [A.call, ...A.done.map(x => x.call), ((await S.load('call')) || {}).call, ((await S.load('aside')) || {}).call], pics = [A.learned.pics, ((await S.load('learned')) || {}).pics];
+      const calls = [A.call, (A.undo || {}).call, ...A.done.map(x => x.call), ((await S.load('call')) || {}).call, ((await S.load('aside')) || {}).call], pics = [A.learned.pics, ((await S.load('learned')) || {}).pics];
       const named = new Set([...calls.flatMap(c => c && c.photos || []).map(p => p.id), ...pics.flatMap(p => Object.values(p || {}))]);
       for (const id of new Set(all.map(k => String(k).replace(/\.s$/, '')))) if (!named.has(id)) { const r = await S.photos.get(id + '.s'); if (!r || !(Date.now() - r.put < HOUR)) await drop([id]); }
     } catch (e) { /* the next start does it */ }

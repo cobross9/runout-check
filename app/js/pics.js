@@ -11,12 +11,12 @@
     'New metering device': 'evaporator-coil', 'Repair the sensing bulb': 'evaporator-coil',
     // where it goes, a gas furnace or an air handler
     'Blower cleaning': 'fur', 'New blower motor': 'fur', 'Set the blower speed': 'fur',
-    // only a furnace has these
-    'Set the gas pressure': 'gas-furnace', 'New gas valve': 'gas-furnace', 'New igniter': 'gas-furnace', 'Flame sensor cleaning': 'gas-furnace'
+    'Set the gas pressure': 'gas-valve', 'New gas valve': 'gas-valve', 'Check the gas supply': 'gas-valve', 'New igniter': 'igniter', 'Flame sensor cleaning': 'flame-sensor', 'New flame sensor': 'flame-sensor',
+    'Heat strip repair': 'heat-strips', 'New heat strips': 'heat-strips'
   };
   const OLD = { 'New capacitor': 'capacitor-failing', 'New blower capacitor': 'capacitor-single-failing', 'New inducer capacitor': 'capacitor-single-failing', 'New contactor': 'contactor-worn', 'New filter': 'filter-dirty' };
   const PART = { 'Refrigerant': 'refrigerant', 'Compressor': 'compressor', 'Run capacitor': 'capacitor-new', 'Blower capacitor': 'capacitor-single-new', 'Inducer capacitor': 'capacitor-single-new', 'Contactor': 'contactor-new', 'Drain': 'float-switch',
-    'Return duct': 'duct-joint-sealed', 'Igniter': 'gas-furnace', 'Flame sensor': 'gas-furnace', 'Gas valve': 'gas-furnace' };
+    'Return duct': 'duct-joint-sealed', 'Igniter': 'igniter', 'Flame sensor': 'flame-sensor', 'Gas valve': 'gas-valve', 'Heat strips': 'heat-strips' };
   const handler = s => !!s && !!s.units.in && s.units.in.kind === 'ah';
   const group = (g, s) => g === 'fur' ? (handler(s) ? 'air-handler' : 'gas-furnace') : g === 'coil' ? 'evaporator-coil' : g === 'duct' ? 'duct-joint-sealed' : g === 'ret' ? 'filter-new' : 'outdoor-unit';
   const part = (p, s) => PART[p] || group((RC.words.PARTS[p] || {}).in, s);

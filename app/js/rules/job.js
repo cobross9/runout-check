@@ -184,6 +184,15 @@
   const NOT_HOT = new RegExp(`\\b(?:no|${NO})${TWO}(?:warm|hot)\\b`, 'gi');
   const choice = text => { const t = clean(text, 'why').toLowerCase(), fits = TESTS.filter(([n, re]) => re.test(n === 'No cooling' ? t.replace(NOT_HOT, ';') : t)); return fits.length === 1 ? fits[0][0] : ''; };
 
+  // ---- New, not in the live app: is the reason about the heating or the cooling? The quick choice it fits, else words that are only about one
+  // of the two. A heat pump does both, a water heater is neither, and a furnace that leaks water does it with the cooling on just as well, so
+  // those say nothing. '' when it isn't clear
+  const WARM = /\b(?:heat(?:s|er|ers|ing)?|furnaces?|burners?|pilot|ignit(?:e|er|or|ion))\b/i, COLD = /(?:^|[^a-z0-9])(?:a[/.]?c|air\s?cond[a-z]*|cool(?:s|ing)?)(?![a-z0-9])/i;
+  const side = text => {
+    const t = clean(text, 'why').replace(/\bheat\s?pumps?\b|\b(?:hot\s+)?water\s+heaters?\b/gi, ';'), fits = choice(t); if (fits === 'No heat') return 'heat'; if (fits === 'No cooling') return 'cool';
+    const warm = WARM.test(fits === 'Water leak' ? t.replace(/\bfurnaces?\b/gi, ';') : t), cold = COLD.test(t); return warm === cold ? '' : warm ? 'heat' : 'cool';
+  };
+
   RC.rules = RC.rules || {};
-  RC.rules.job = { FIELDS, MOST, clean, plain, lines, known, guess, said, value, person, pieces, place, learn, choice };
+  RC.rules.job = { FIELDS, MOST, clean, plain, lines, known, guess, said, value, person, pieces, place, learn, choice, side };
 })(window.RC = window.RC || {});

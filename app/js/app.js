@@ -12,9 +12,13 @@
     me: '', // this device's name, for telling who changed what on a call that's on two of them (js/merge.js)
     version: document.querySelector('meta[name="version"]').content, ready: false, newer: false, off: false, busy: false, trouble: '', guard: 300,
     call: RC.call.fresh(), learned: RC.call.nothing(), recent: [], done: [], now: blank(), blank, leave: [], event: null,
+    undo: null, // the call as it was before something was taken off it, for Put it back
 
     // ---- changing and saving. Every change is noted, and saved right away, together with the page it was made on.
     change(fn, quiet) { if (!A.call.log) RC.merge.stamp(A.call, A.me); fn(A.call); RC.call.settle(A.call, A.learned); RC.merge.stamp(A.call, A.me); A.call.changed = Date.now(); A.keep(); if (!quiet) A.draw(); },
+    // A reading or a unit comes off the call. Until something else is tapped, the page it goes back to offers to put it back: then the
+    // whole call is what it was before
+    takeOff(fn, to) { const call = JSON.parse(JSON.stringify(A.call)); A.change(fn, true); A.undo = { call, stay: true }; if (to === RC.nav.here()) A.draw(); else RC.nav.back(to); },
     hold() { A.keep(); A.draw(); },
     keep() { list = null; if (A.off) return; S.save('call', { by: S.me, call: A.call, place: RC.nav.here(), now: Object.fromEntries(DRAFTS.map(k => [k, A.now[k]])) }); },
     keepLearned() { list = null; if (!A.off) S.save('learned', A.learned); },
@@ -52,6 +56,7 @@
     // ---- drawing
     draw() {
       const here = RC.nav.here(), [name, ...rest] = here.slice(2).split('/').map(decodeURIComponent), p = Object.hasOwn(P, name) ? P[name](...rest) : null;
+      if ((!p || p.to) && A.undo) A.undo.stay = true; // on its way to the page that offers it
       if (!p) return RC.nav.swap(name === 'call' ? '#/found' : '#/call');
       if (p.to) return RC.nav.swap(p.to);
       page = p;
@@ -65,7 +70,7 @@
       const body = p.body || `<div class="picture">${p.picture || ''}</div><div class="words"><div class="stack ${p.stack || ''}" data-k="${U.esc(at)}">${p.words}</div></div>`;
       const s = A.now.sheet, w = s && RC.windows[s.kind] && RC.windows[s.kind](s);
       const sheet = w ? `<div class="sheet${w.high ? ' high' : ''}" data-k="${s.kind}"><section class="card" role="dialog" aria-modal="true" aria-label="${U.esc(w.title)}" style="max-width:${w.wide}px"><div class="card-in"><h2 class="h" tabindex="-1">${U.say(w.title)}</h2>${w.words}</div></section></div>` : '';
-      U.fill(document.getElementById('app'), `<main class="page p-${p.name} ${p.cls || ''}" data-k="${U.esc(p.k || at)}"${w ? ' inert' : ''}>${top}${body}<div class="foot">${p.foot}</div></main>${sheet}`);
+      U.fill(document.getElementById('app'), `<main class="page p-${p.name} ${p.cls || ''}" data-k="${U.esc(p.k || at)}"${w ? ' inert' : ''}>${top}${body}<div class="foot">${A.undo ? U.link('Put it back', { act: 'undo' }, 'undo') : ''}${p.foot}</div></main>${sheet}`);
       document.title = p.title && p.name !== 'call' ? p.title + ' - Runout Check' : 'Runout Check';
       A.edges();
       const key = at + '|' + (w ? s.kind : ''); if (key !== shown) { shown = key; if (w) moved = performance.now(); A.settle(); }
@@ -84,13 +89,14 @@
     moved(isNew) {
       if (isNew) {
         moved = performance.now();
-        A.leave.forEach(f => f());
+        A.leave.forEach(f => f()); if (A.undo && !A.undo.stay) A.undo = null;
         const at = RC.nav.here();
         if (A.now.num && A.now.num.at !== at) A.now.num = null;
         if (A.now.note && A.now.note.at !== at) A.now.note = null;
         A.now.talk = false; A.now.said = '';
         if (at !== '#/call') A.now.lit = '';
       }
+      if (A.undo) A.undo.stay = false;
       A.keep(); A.draw();
     },
     page: () => page
@@ -99,6 +105,7 @@
   D.up = () => RC.nav.back(page.back);
   D.back = () => RC.nav.back(page.back);
   D.shut = () => { A.now.sheet = null; A.hold(); };
+  D.undo = u => { u = A.undo; A.undo = null; if (u) A.call = u.call; A.hold(); };
   // The next page's or window's big button can sit where the last tap was. The second tap of a quick double tap doesn't count.
   A.tooSoon = () => performance.now() - moved < A.guard;
 })(window.RC = window.RC || {});

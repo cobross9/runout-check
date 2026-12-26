@@ -6,7 +6,7 @@
 // For Claude's checks only; no part of the app.   node app/tests/merge.js [how many calls] [seed] [only this one of them]
 // ONEWAY=1: files only go from the phone to the iPad, the way it's used most, and at the end everything that's on the phone is on the iPad
 const T = require('./load'), { FILES, house } = require('./house');
-const many = Number(process.argv[2]) || 300, seed = Number(process.argv[3]) || 5, only = Number(process.argv[4]) || 0, ONEWAY = process.env.ONEWAY === '1', RC = T.app(...FILES, 'js/merge.js', 'js/pdf.js', 'js/parcel.js'), G = RC.merge, copy = v => JSON.parse(JSON.stringify(v));
+const many = Number(process.argv[2]) || 300, seed = Number(process.argv[3]) || 5, only = Number(process.argv[4]) || 0, ONEWAY = process.env.ONEWAY === '1', RC = T.app(...FILES, 'js/merge.js', 'js/older.js', 'js/pdf.js', 'js/parcel.js'), G = RC.merge, copy = v => JSON.parse(JSON.stringify(v));
 const plain = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x);
 let bad = 0, joins = 0, came = 0, asked = 0, answered = 0; const kinds = {}, said = {};
 const parts = k => JSON.parse(k), kind = k => parts(k)[0], texts = c => { const m = {}; for (const [k, v] of G.things(c)) m[k] = G.text(k, v); return m; };
@@ -20,6 +20,7 @@ const play = game => {
   for (const n in D) Object.assign(D[n], { n, cur: {}, know: new Set([0]), open: {} });
   D.phone.call = K0(H, D.phone, r.between(1, 40));
   function K0(H, d, n) { const c = RC.call.fresh(); for (let i = 0; i < n; i++) { H.change(c, d.M); G.stamp(c, d.me); } return c; }
+  const SIDE = '["call","side"]'; // which side the switch is on: it goes along, and it's never asked and nothing to send for by itself
   const word = (d, k, t) => { d.cur[k] = { id: ++writes, t, by: d.n }; d.know.add(writes); };
   // the history: every thing that isn't what it was gets a new number, made by this device. 0 is the app's own, on options nobody touched
   // yet, until something is typed for that line (only: that's the one reason it has a number)
@@ -57,7 +58,7 @@ const play = game => {
         if (TYPED.test(kd) && !has(x.call, p1, p2)) { if (newOver(k) && b && f.call.os.some(o => o.it.some(l => l.s === p1 && l.n === p2 && !l.k) && opt(d.call, o.id) && opt(x.call, o.id))) wrong('something typed over there got lost with its line', k, b); continue; }
         if (k === '["call","rec"]' && !(opt(x.call, JSON.parse(a || '""')) && opt(x.call, JSON.parse(b || '""')))) continue; // one of the two isn't there any more
         if (now !== want) wrong('it isn’t what it should be', k, s, 'should be', want, 'and is', now, '(here', a, 'there', b + ')');
-        if ((s === 'both') !== qs.has(k) && !(s === 'here' && qs.has(k))) wrong(qs.has(k) ? 'it’s asked without a reason' : 'it isn’t asked', k, s, '(here', a, 'there', b + ')');
+        if ((s === 'both' && k !== SIDE) !== qs.has(k) && !(s === 'here' && qs.has(k))) wrong(qs.has(k) ? 'it’s asked without a reason' : 'it isn’t asked', k, s, '(here', a, 'there', b + ')');
       }
       if (kd === 'photo') { if (s === 'both' && a && b ? !qs.has(k) || now !== a : now !== want) wrong('a photo isn’t what it should be', k, s, 'should be', want, 'and is', now); }
       // options that both have: a line that was added or taken off
@@ -107,7 +108,7 @@ const play = game => {
     if (d.call && o.call && r.chance(.2)) { H.clash(d.call, o.call, d.M, o.M); look(d); look(o); } // both change the same thing
     else if (d.call && x < .55) {
       const was = texts(d.call), t = d.call.touched; H.change(d.call, d.M); look(d); const now = texts(d.call);
-      if ([...new Set([...Object.keys(was), ...Object.keys(now)])].some(k => was[k] !== now[k] && !/^(skip|did|run)$/.test(kind(k)) && (!ON.test(kind(k)) || t && d.call.touched && !gone(d.call, k)))) news(d, true);
+      if ([...new Set([...Object.keys(was), ...Object.keys(now)])].some(k => was[k] !== now[k] && !/^(skip|did)$/.test(kind(k)) && k !== SIDE && (!ON.test(kind(k)) || t && d.call.touched && !gone(d.call, k)))) news(d, true);
     }
     else if (d.call && x < .8 && !(ONEWAY && d === D.iPad)) { const f = send(d); files.push([o, f]); if (r.chance(.8)) take(o, copy(f)); }
     else if (files.length && x < .87) { const [to, f] = r.pick(files); take(to, copy(f)); } // late, or once more

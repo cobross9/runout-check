@@ -16,10 +16,13 @@ exports.house = (RC, r) => {
     unitOff: c => { const s = system(c), p = r.pick(Object.keys(s.units).length ? Object.keys(s.units) : ['']); if (p) delete s.units[p]; },
     another: c => { if (c.sys.length < 3 && Object.keys(c.sys[c.sys.length - 1].units).length) { c.sys.push(K.system()); c.at = c.sys.length - 1; } },
     look: c => { c.at = Math.floor(r() * c.sys.length); },
-    reading: c => { const s = system(c), id = r.pick(C.ORDER.filter(x => C.fits(s, x))); for (const f of C.flow(s, id)) if (r.chance(.8)) DO.number(s, id, f); else C.put(s, id, f, undefined); },
+    reading: c => { const s = system(c), id = r.pick(C.ORDER.filter(x => C.fits(s, x))); for (const f of C.flow(s, id)) if (r.chance(.8)) DO.number(s, id, f); else C.put(s, id, f, undefined); if (id === 'split') C.toRise(s); },
     oneNumber: c => { const s = system(c), id = r.pick(C.ORDER.filter(x => C.fits(s, x))), f = r.pick(C.flow(s, id)); DO.number(s, id, f); },
     noNumber: c => { const s = system(c), id = r.pick(C.taken(s).length ? C.taken(s) : ['']); if (id) C.put(s, id, r.pick(C.flow(s, id)), ''); },
-    runs: c => { const s = system(c); if (C.isHP(s)) s.run = r.pick(['cool', 'heat']); },
+    // the switch on What are you checking?, a number only See the numbers has, and Take this reading out
+    side: c => { c.side = r.pick(['cool', 'heat']); },
+    shownNumber: c => { const s = system(c), id = r.pick(C.taken(s).filter(x => /^(air|press)$/.test(x)).concat('')); if (id) DO.number(s, id, id === 'air' ? 'rated' : 'onPlate'); },
+    takeOut: c => { const s = system(c), id = r.pick(C.taken(s).concat('')); if (id) { C.takeOut(s, id); const of = C.CAPS[id] ? id : id === 'comp' ? 'amps' : ''; if (of) c.photos = c.photos.filter(p => p.s !== c.sys.indexOf(s) || p.of !== of); } },
     mark: c => { const s = system(c), p = r.pick(PARTS), how = r.pick(['Good', 'Needs attention', 'Missing']); if (s.marks[p] === how) delete s.marks[p]; else s.marks[p] = how; delete s.left['p:' + p]; },
     leave: (c, M) => { const L = K.found(c, M); if (L.length) { const x = r.pick(L); for (const k of [x.k, ...x.checks, ...x.also]) c.sys[x.si].left[k] = 1; } },
     fix: (c, M) => { const L = K.found(c, M); if (!L.length) return; const x = r.pick(L), s = c.sys[x.si], now = { ...(s.fixes[x.k] || {}) }, how = r.pick(['cause', 'words', 'rec']); if (how === 'cause' && x.others.length) s.fixes[x.k] = { id: r.pick(x.others) }; else if (how === 'words') s.fixes[x.k] = { ...now, name: r.pick(OWN), reads: r.pick(READS) }; else if (!x.open) s.fixes[x.k] = { ...now, rec: r.pick([...x.recs, ...RECS]) }; },
@@ -35,7 +38,7 @@ exports.house = (RC, r) => {
     photoOf: c => { if (c.photos.length) { const p = r.pick(c.photos); p.of = r.pick(['', 'unit:in', 'capf', 'Contactor', 'Attic']); p.t = 1 + Math.max(0, ...c.photos.map(x => x.t)); } },
     photoOut: c => { if (c.photos.length) c.photos = c.photos.filter(p => p !== c.photos[0]); }
   };
-  DO.number = (s, id, f) => { const F = C.FIELDS[f]; C.put(s, id, f, F.choices ? r.pick(F.choices)[0] : /Rated$/.test(f) ? r.pick(['5', '35', '45', '7.5']) : String(r.between(...({ suction: [90, 160, 1], head: [250, 450, 1], heatSuction: [60, 130, 1], heatHead: [250, 450, 1], outdoor: [70, 110], supplyAir: [50, 70, 1], returnAir: [70, 82, 1], wetBulb: [58, 68, 1] }[f] || (/static|pressure drop|setpoint/i.test(F.label) ? [0, 1, 2] : /Measured$/.test(f) ? [3, 50, 1] : [20, 120, 1]))))); };
+  DO.number = (s, id, f) => { const F = C.FIELDS[f]; C.put(s, id, f, F.choices ? r.pick(F.choices)[0] : /Rated$/.test(f) ? r.pick(['5', '35', '45', '7.5']) : F.ol && r.chance(.2) ? 'OL' : String(r.between(...({ flame: [0, 6, 1], ohms: [30, 100], manifold: [2.5, 11, 1], inlet: [3, 14, 1], onPlate: [3.2, 10.5, 1], kit: [5, 20], kitVolts: [200, 245], kitAmps: [0, 90, 1], gasSupply: [60, 140, 1], suction: [90, 160, 1], head: [250, 450, 1], heatSuction: [60, 130, 1], heatHead: [250, 450, 1], outdoor: [70, 110], supplyAir: [50, 70, 1], returnAir: [62, 82, 1], gasReturn: [60, 75, 1], heatReturn: [60, 75, 1], riseFrom: [30, 40], riseTo: [60, 75], wetBulb: [58, 68, 1] }[f] || (/static|pressure drop|setpoint/i.test(F.label) ? [0, 1, 2] : /Measured$/.test(f) ? [3, 50, 1] : [20, 120, 1]))))); };
   const NAMES_OF = Object.keys(DO).filter(k => k !== 'number');
   const change = (c, M, what = r.pick(NAMES_OF)) => { DO[what](c, M); K.settle(c, M); c.changed = Date.now(); return what; };
   // a random start for what a device has learned

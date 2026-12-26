@@ -6,7 +6,7 @@
   const wait = () => A.busy || RC.nav.moving();
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-go], [data-act]'); if (!b || wait() || b.classList.contains('big') && A.tooSoon()) return;
-    A.event = e;
+    A.event = e; if (A.undo && b.dataset.act !== 'undo') { A.undo = null; A.draw(); } // Put it back is there until something else is tapped
     if (b.dataset.go) return RC.nav.go(b.dataset.go);
     const [name, ...rest] = b.dataset.act.split(':'), work = RC.acts[name](...rest);
     if (work instanceof Promise) { A.busy = true; work.finally(() => { A.busy = false; }); }
@@ -92,7 +92,12 @@
     addEventListener('online', back); document.addEventListener('visibilitychange', back);
     go();
   };
-  const take = x => { if (!x || !x.call) return ''; A.call = x.call; A.now = { ...A.blank(), ...(x.now || {}) }; return x.place || ''; };
+  const take = x => {
+    if (!x || !x.call) return ''; const old = !(x.call.v >= 2), now = { ...A.blank(), ...(x.now || {}) }, at = to => RC.older.at(to, A.call), key = k => at('#/about/' + k).slice(8); A.call = RC.older(x.call); A.now = now; if (!old) return x.place || '';
+    // saved by an older version: what was being typed goes on where it is now
+    if (now.num) now.num.at = at(now.num.at); if (now.words) now.words.id = key(now.words.id); if (now.own) now.own.k = key(now.own.k);
+    return at(x.place);
+  };
   const open = async () => {
     A.me = 'd' + [...crypto.getRandomValues(new Uint8Array(16))].map(b => (b % 36).toString(36)).join('');
     for (let i = 0; ; i++) {

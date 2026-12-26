@@ -19,7 +19,7 @@
   // the checks that a few numbers belong to, the one that takes most of them first: { id, i (which system), n (how many numbers) }
   const checksOf = (c, list) => {
     const out = [], left = list.map(([i, f]) => ({ i, fs: G.SETS[f] ? G.SETS[f].filter(x => C.has(c.sys[i].v[x])) : [f] }));
-    const takes = (id, i, x) => x.i === i && x.fs.some(f => C.flow(c.sys[i], id).includes(f) || C.CAPS[id] && f.startsWith(id) && !/^cap[fbi]/.test(f.slice(id.length - 3)));
+    const takes = (id, i, x) => x.i === i && x.fs.some(f => C.HAS[id].includes(f));
     while (left.length) {
       let best = null;
       c.sys.forEach((s, i) => { for (const id of C.ORDER) { const got = left.filter(x => takes(id, i, x)), n = got.reduce((a, x) => a + Math.max(1, x.fs.length), 0), on = s.did[id] ? 1 : 0; if (n && (!best || on > best.on || on === best.on && n > best.n)) best = { id, i, n, on, got }; } });
@@ -28,16 +28,16 @@
     }
     return out;
   };
-  const problem = (c, i, k) => { const x = K.found(c, A.learned).find(y => y.si === i && (y.k === k || y.also.includes(k))); return x ? x.name : K.words(c.sys[i], k.startsWith('p:') ? k.slice(2) : C.name(c.sys[i], k)); };
+  const problem = (c, i, k) => { const x = K.found(c, A.learned).find(y => y.si === i && (y.k === k || y.also.includes(k))); return x ? x.name : K.words(c.sys[i], k.startsWith('p:') ? k.slice(2) : C.name(k)); };
   // list: the things that are new on call c (js/merge.js), each { k, now }. mine: the new parts with a photo of the technician's own.
-  // Everything has its row but what was skipped, which checks were taken and how a heat pump ran: those only come along with the rest
+  // Everything has its row but what was skipped, which checks were taken and which side the switch is on: those only come along with the rest
   const news = A.news = (c, list, mine) => {
     const L = list.map(x => ({ ...x, at: JSON.parse(x.k) })), on = kind => L.filter(x => x.at[0] === kind && x.now !== undefined), off = L.filter(x => x.now === undefined), out = [];
     const put = (l, v) => { if (v) out.push([l, v]); }, sys = x => c.sys[x.at[1]] || c.sys[0], WHO = { name: 'Name', addr: 'Address', why: 'What the call is' };
     put('Customer', few(on('call').filter(x => WHO[x.at[1]]).map(x => WHO[x.at[1]]), 'change'));
     const part = [...on('unit'), ...off.filter(x => x.at[0] === 'unit' && x.at[3] && sys(x).units[x.at[2]])]; // also a serial that was taken off
     const at = [...new Set(part.map(x => x.at[1]))]; put('Plates', at.length > 1 ? many(new Set(part.map(x => x.at[1] + x.at[2])).size, 'plate') : part.length && onSys(c, few(part.map(x => A.kindAt(sys(x), x.at[2])), 'plate'), at[0]));
-    const read = checksOf(c, on('v').map(x => [x.at[1], x.at[2]])), name = r => K.words(c.sys[r.i], C.name(c.sys[r.i], r.id));
+    const read = checksOf(c, on('v').map(x => [x.at[1], x.at[2]])), name = r => K.words(c.sys[r.i], C.name(r.id));
     put('Readings', read.length === 1 ? `${onSys(c, name(read[0]), read[0].i)}, ${many(read[0].n, 'number')}` : few(read.map(name), 'reading'));
     put('Marked', few(on('marks').map(x => A.short(x.at[2], sys(x))), 'part'));
     put('Found', few([...[...on('fix'), ...off.filter(x => /^(fix|left)$/.test(x.at[0]))].map(x => problem(c, x.at[1], x.at[2])), ...on('left').map(x => problem(c, x.at[1], x.at[2]) + ' left out')], 'problem', 2, true));
@@ -52,7 +52,7 @@
     return out;
   };
   // what a number is called: Head pressure, Compressor capacitor reading
-  const READ = { cap: 'Compressor capacitor reading', capf: 'Fan capacitor reading', capb: 'Blower capacitor reading', capi: 'Inducer capacitor reading', clock: 'Gas meter reading' }, SHORT = { refr: 'Refrigerant', meter: 'Metering device', stages: 'Compressor speed', gasDial: 'Dial', zoneExtra: 'Place for the extra air' };
+  const READ = { cap: 'Compressor capacitor reading', capf: 'Fan capacitor reading', capb: 'Blower capacitor reading', capi: 'Inducer capacitor reading', clock: 'Gas meter reading' }, SHORT = { refr: 'Refrigerant', meter: 'Metering device', stages: 'Compressor speed', gasDial: 'Dial', zoneExtra: 'Place for the extra air', fuel: 'Kind of gas', kitVolts: 'Heat kit volts', kitAmps: 'Heat kit amps' };
   const nameV = f => READ[f] || SHORT[f] || C.FIELDS[f].label;
 
   // the units of a call, standing side by side. Of one system the missing ones are there too, faded, but not a coil. A phone has no room for
@@ -153,7 +153,7 @@
       return f ? { t: `Which ${k} ${UNIT[f]}?`, pic: A.picAt(s, x), at: i, says: c => { const v = u(c) && u(c)[f]; return v ? f === 'serial' ? v : v + ' amps' : 'None'; } } : { t: `Which ${{ out: 'outdoor unit', in: 'indoor unit', coil: 'evaporator coil' }[x]}?`, pic: A.picAt(s, x), at: i, says: c => u(c) ? RC.plate.line(u(c)) + (u(c).model ? '' : ', no model') : 'None' };
     }
     if (kind === 'v') {
-      const one = (c, y) => RC.answers.shownValue(on(c), y), id = C.CAPS[x] ? x : C.taken(s).find(y => C.flow(s, y).some(z => (G.SETS[x] || [x]).includes(z))) || (q.did || [])[0] || C.ORDER.find(y => C.flow(s, y).includes(x)) || 'cool', none = c => (G.SETS[x] || [x]).every(y => !C.has(on(c).v[y]));
+      const one = (c, y) => RC.answers.shownValue(on(c), y), id = C.CAPS[x] ? x : C.taken(s).find(y => C.HAS[y].some(z => (G.SETS[x] || [x]).includes(z))) || (q.did || [])[0] || C.ORDER.find(y => C.HAS[y].includes(x)) || 'cool', none = c => (G.SETS[x] || [x]).every(y => !C.has(on(c).v[y]));
       const has = (c, y) => C.has(on(c).v[y]), cap = c => [has(c, x + 'Measured') && one(c, x + 'Measured'), has(c, x + 'Amps') && one(c, x + 'Amps'), has(c, x + 'Volts') && one(c, x + 'Volts')].filter(Boolean).join(', '), clock = c => [has(c, 'gasDial') && one(c, 'gasDial'), has(c, 'gasSeconds') && one(c, 'gasSeconds')].filter(Boolean).join(' in ');
       return { t: `Which ${lower(nameV(x))}?`, pic: C.pic(id, G.SETS[x] ? '' : x), at: i, says: c => none(c) ? 'Nothing' : C.CAPS[x] ? cap(c) : x === 'clock' ? clock(c) : one(c, x) };
     }

@@ -11,7 +11,7 @@ exports.app = (...files) => {
   for (const f of files) vm.runInContext(read(path.join(APP, f)), ctx, { filename: 'app/' + f });
   return ctx.window.RC;
 };
-exports.RULES = ['pt', 'cooling', 'heating', 'capacitor', 'gas', 'airflow', 'zones', 'split', 'air'].map(n => `js/rules/${n}.js`);
+exports.RULES = ['pt', 'cooling', 'heating', 'capacitor', 'gas', 'airflow', 'zones', 'split', 'air', 'furnace', 'strips'].map(n => `js/rules/${n}.js`);
 
 // The live app: its rules exactly as they are in src/, with stand-ins for the page they draw on
 exports.live = () => {
@@ -39,3 +39,11 @@ exports.live = () => {
 
 // The same random numbers every time, so a run can be repeated
 exports.random = seed => { let s = seed >>> 0; const next = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; const r = next; r.between = (a, b, d = 0) => +(a + (b - a) * next()).toFixed(d); r.pick = list => list[Math.floor(next() * list.length)]; r.chance = p => next() < p; return r; };
+
+// A version that was published before: its files as they are in that commit. was('5fa17a8').app('js/…') hands back its RC, and .house its made-up calls
+exports.was = commit => {
+  const show = f => require('child_process').execFileSync('git', ['show', `${commit}:app/${f}`], { cwd: LIVE, encoding: 'utf8', maxBuffer: 3e7 });
+  const app = (...files) => { const window = {}, ctx = vm.createContext({ window, console, setTimeout, clearTimeout, Date, URL, crypto, TextEncoder, TextDecoder, Blob, File }); window.window = window; for (const f of files) vm.runInContext(show(f), ctx, { filename: commit + ':' + f }); return ctx.window.RC; };
+  const load = f => { const m = { exports: {} }; new Function('exports', 'require', '__dirname', show(f))(m.exports, x => x === './load' ? T : x === './house' ? load('tests/house.js') : require(x), __dirname); return m.exports; }, T = load('tests/load.js');
+  return { app, RULES: T.RULES, house: load('tests/house.js') };
+};

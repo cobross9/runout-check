@@ -25,11 +25,12 @@
         + (u ? `<div class="plate">${row('Model', u.model, !u.serial)}${row('Serial', u.serial, !u.model)}${row('RLA', u.rla && u.rla + ' A')}${row('LRA', u.lra && u.lra + ' A')}</div>` : '')
         + `<div class="ways">${way('Scan plate', 'scan', { go: '#/scan/' + key })}${way('From a photo', 'picture', { act: 'fromPhoto:' + key })}${way('Type it', 'pen', { go: '#/plate/' + key })}</div>`
         + (recent.length ? U.p('Or pick one') + U.rows(recent.map(r => ({ t: `${RC.plate.name(r)}, ${RC.plate.says(r, place).split(/[,.] /)[0].replace(/\.$/, '').toLowerCase()}`, act: `pickUnit:${key}:${A.recent.indexOf(r)}` }))) : '')
-        + (more ? U.link('This house has another system', { act: 'addSystem' }) : ''),
+        + (more ? U.link('This house has another system', { act: 'addSystem' }) : '') + (u ? U.link('Take it off this call', { act: 'unitOff:' + key }, 'quiet') : ''),
       foot: u ? U.big('Keep it', { act: 'toCall' }) : U.big('Skip this one', { act: 'toCall', dim: true })
     };
   };
   D.toCall = () => RC.nav.back('#/call');
+  D.unitOff = key => { const { s, id } = A.part(key); A.takeOff(() => { delete s.units[id]; }, '#/call'); };
   D.addSystem = () => { A.change(c => { c.sys.push(RC.call.system()); c.at = c.sys.length - 1; }, true); RC.nav.go('#/call'); };
   const putUnit = (n, u) => {
     const s = A.call.sys[n - 1], place = PLACE[u.kind], old = s.units[place];
@@ -96,7 +97,7 @@
   D.also = (f, i) => { const d = A.now.plate; d[f] = d.got.also[f][Number(i)]; looked(f); A.hold(); };
   D.kind = k => { A.now.plate.kind = k; A.hold(); };
   D.usePlate = () => { const d = A.now.plate, x = sum(d); if (d.model.trim() || d.serial.trim()) putUnit(A.part(d.key).n, made(d, x)); };
-  D.takeOff = () => { const k = A.part(A.now.plate.key); A.change(() => { delete k.s.units[k.id]; }, true); A.now.plate = null; RC.nav.back('#/call'); };
+  D.takeOff = () => { const { key } = A.now.plate; A.now.plate = null; D.unitOff(key); };
   D.typeIt = key => { const to = key.replace('.any', '.out'); A.now.plate = null; RC.nav.swap('#/plate/' + to); };
 
   // ---- the photo in hand, the reading of it and its close-up. The pictures are only in memory; what was read is saved with the page.
@@ -166,12 +167,12 @@
   const NO = { denied: ['The camera is turned off', 'Allow it for this app in your settings, use a photo, or type it.'], nocam: ['There’s no camera here', 'Use a photo, or type it.'], none: ['This browser can’t show the camera', 'Use a photo, or type it.'], busy: ['The camera didn’t start', 'Another app may be using it. Try again, use a photo, or type it.'] };
   P.scan = key => {
     const k = spot(key, true); if (!k) return null;
-    const cam = RC.camera.at, no = NO[cam.why], base = { name: 'scan', title: 'Scan plate', step: 0, back: home(key), on: no ? 'no' : '' }, type = U.link('Type it', { act: 'typeIt:' + key });
+    const cam = RC.camera.at, no = NO[cam.why], base = { name: 'scan', title: 'Scan plate', step: 0, back: home(key), on: no ? 'no' : '' }, type = U.link('Type it', { act: 'typeIt:' + key }), photo = U.link('From a photo', { act: 'fromPhoto:' + key });
     if (no) return { ...base, picture: U.one(A.picAt(k.s, k.id)), words: U.kicker('Scan plate') + U.h(no[0]) + U.p(no[1]) + U.links([/denied|busy/.test(cam.why) ? U.link('Try again', { act: 'camAgain' }) : '', type]), foot: U.big('From a photo', { act: 'fromPhoto:' + key }) };
     return {
       ...base,
       picture: `<div class="cam"><video autoplay muted playsinline disablepictureinpicture aria-label="What the camera sees"></video><div class="guide"><i></i><i></i><i></i><i></i></div></div>${cam.canLight ? U.btn('how light', { act: 'camLight' }, U.icon('light') + '<span>Light</span>', ` aria-pressed="${cam.light}"`) : ''}${cam.says ? `<p class="cam-says" role="status">${U.esc(cam.says)}</p>` : ''}`,
-      words: U.kicker(k.id === 'any' ? 'Scan plate' : A.on(A.kindAt(k.s, k.id), k.n)) + U.h('Fit the plate in the box') + U.p('It reads by itself.') + type,
+      words: U.kicker(k.id === 'any' ? 'Scan plate' : A.on(A.kindAt(k.s, k.id), k.n)) + U.h('Fit the plate in the box') + U.p('It reads by itself.') + U.links([photo, type]),
       foot: U.big('Take a photo', { act: 'snap:' + key, dim: !cam.on || cam.taking }),
       after: () => { const el = document.querySelector('.cam'); RC.camera.start(el.querySelector('video'), el.querySelector('.guide'), { brands: brands(key), done: rep => { const m = fresh(key); m.src = rep.from.src; settle(m, rep); toRead(key); }, lost: e => { Object.assign(fresh(key), { step: 'bad', why: e }); toRead(key); }, tired: x => askBox(key, x) }); }
     };

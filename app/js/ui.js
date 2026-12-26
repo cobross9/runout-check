@@ -49,8 +49,12 @@
     // one part of a screenshot, on a card of its own. pic: { url, w, h }, part and marks: [x, y, w, h] in the picture's own pixels, most: how wide the card may get
     cutout: (pic, [x, y, w, h], marks, most, alt) => `<div class="cutout" style="--ar:${(w / h).toFixed(4)}${most ? `;--most:${Math.round(most)}px` : ''}"><img src="${pic.url}" alt="${esc(alt)}" draggable="false" style="left:${pc(-x / w)};top:${pc(-y / h)};width:${pc(pic.w / w)};height:${pc(pic.h / h)}">${rings(marks.map(r => [(r[0] - x) / w, (r[1] - y) / h, r[2] / w, r[3] / h]))}</div>`,
     one: n => `<div class="one${n[0] === '@' ? ' whole-photo' : ''}">${ui.img(n)}</div>`,
-    // rows to tap: { t, m (a small line under it), go or act, on, pen }
-    rows: (list, two) => `<div class="rows${two ? ' two' : ''}">${list.map(r => btn('row' + (r.on ? ' on' : ''), r, `<span>${say(r.t)}${r.m ? `<small>${say(r.m)}</small>` : ''}</span>${r.pen ? `<span class="pen">${ICONS.pen}</span>` : ICONS.next}`, r.on === undefined ? '' : ` aria-pressed="${!!r.on}"`)).join('')}</div>`,
+    // how a test that was taken stands: it found something or still needs a number, it's fine, or it only shows numbers
+    mark: m => m ? `<span class="mark ${m}" role="img" aria-label="${{ found: 'Look at this one', fine: 'Fine', read: 'Numbers only' }[m]}">${m === 'found' ? '' : ICONS.ok}</span>` : '',
+    // one of a few, all in a row: [what it does, its words], and which one is on
+    which: (list, on) => `<div class="which">${list.map(([act, t]) => btn('', { act }, say(t), ` aria-pressed="${act === on}"`)).join('')}</div>`,
+    // rows to tap: { t, m (a small line under it), go or act, on, pen, mark, quiet }
+    rows: (list, two) => `<div class="rows${two ? ' two' : ''}">${list.map(r => btn('row' + (r.on ? ' on' : '') + (r.quiet ? ' quiet' : ''), r, `<span>${say(r.t)}${r.m ? `<small>${say(r.m)}</small>` : ''}</span>${ui.mark(r.mark)}${r.pen ? `<span class="pen">${ICONS.pen}</span>` : ICONS.next}`, r.on === undefined ? '' : ` aria-pressed="${!!r.on}"`)).join('')}</div>`,
     // what's in a call, or new in it: a small name and a few words
     holds: list => `<div class="holds">${list.map(([l, v]) => `<div><span>${l}</span><b>${say(v)}</b></div>`).join('')}</div>`,
     lines: list => list.length ? `<div class="lines">${list.map(t => `<p>${say(t)}</p>`).join('')}</div>` : '',

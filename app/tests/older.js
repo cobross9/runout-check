@@ -1,0 +1,84 @@
+// Calls from before Version 5, where the temperature rise was a part of Gas input. Version 4's own code (out of its commit) makes them, at
+// random, and this version opens them: everything that was typed, found, said and priced has to be there, nothing may look new to send, and a
+// file that Version 4 sent opens as the same call. A file from here is turned away over there, with the message for a newer one.
+//   node app/tests/older.js [how many calls] [seed]
+const T = require('./load'), { FILES } = require('./house'), OLD = T.was('5fa17a8');
+const many = Number(process.argv[2]) || 400, seed = Number(process.argv[3]) || 1, r = T.random(seed), ME = 'dtestphone1', PAD = 'dtestpad001';
+const RC = T.app(...FILES, 'js/merge.js', 'js/older.js', 'js/pdf.js', 'js/parcel.js'), V4 = OLD.app(...OLD.house.FILES, 'js/merge.js', 'js/pdf.js', 'js/parcel.js'), H = OLD.house.house(V4, r), C = RC.checks, copy = v => JSON.parse(JSON.stringify(v));
+let bad = 0; const wrong = (...t) => { bad++; if (bad < 14) console.log('WRONG', ...t); };
+const plain = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x);
+const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z', 'base64');
+const send = (app, call, M, dev, by) => app.parcel.make({ call, learned: M, dev, by, at: Date.now(), app: 4, photo: async () => ({ bytes: new Uint8Array(40).buffer, w: 4, h: 3 }), pic: t => ({ bytes: new Uint8Array(JPEG), w: 1, h: 1, px: 64, up: 1 }) });
+const codeOf = async (app, f) => { try { await app.parcel.open(f); return 'opened'; } catch (e) { return e.code || String(e.stack); } };
+// a problem as the technician sees it
+const said = x => [x.si, x.open ? 'first' : 'found', x.id, x.name, x.reads, x.rec].join(' | ');
+const rise = ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'];
+
+(async () => {
+  let rises = 0, pumps = 0, led = 0, files = 0, both = 0;
+  for (let i = 0; i < many; i++) {
+    const M = H.learned(), c = H.call(M, r.between(4, 60)), s0 = r.pick(c.sys);
+    // half of them get a temperature rise in Gas input for sure, or a heat pump with its heat on
+    if (r.chance(.6)) {
+      if (r.chance(.7)) { if ((s0.units.in || {}).kind === 'ah') delete s0.units.in; const put = (f, v) => V4.checks.put(s0, 'gas', f, String(v)); if (r.chance(.5)) { put('gasInput', r.pick([80000, 90000, 100000])); put('gasSeconds', r.between(28, 60)); } put('gasReturn', r.between(65, 72)); put('gasSupply', r.between(90, 150)); if (r.chance(.8)) { put('riseFrom', 35); put('riseTo', 65); } }
+      else { s0.units.out = { kind: 'hp', model: 'ML14XP1-036', serial: '', rla: '', lra: '' }; if (r.chance(.4)) s0.run = 'heat'; V4.checks.put(s0, 'split', 'returnAir', String(r.between(66, 72))); if (r.chance(.3)) V4.checks.put(s0, 'split', 'wetBulb', '58'); V4.checks.put(s0, 'split', 'supplyAir', String(r.between(68, 110))); }
+      V4.call.settle(c, M); for (let n = r.between(0, 6); n > 0; n--) H.change(c, M, r.pick(['fix', 'fix', 'leave', 'price', 'cutLine', 'addLine', 'lineWords']));
+    }
+    V4.merge.stamp(c, ME); const news = r.chance(.5); if (news) { c.sent = { at: 5, n: Math.max(0, ...Object.values(c.log.at).map(x => x[2])) }; }
+    const old = copy(c), was = V4.call.found(c, M), unsent = V4.merge.unsent(c, ME).length, call = RC.older(copy(c)), now = RC.call.found(call, M);
+
+    // ---- everything typed is there, under one name or another
+    old.sys.forEach((s, j) => {
+      const n = call.sys[j], hot = V4.checks.taken(s).includes('split') && V4.checks.heatOn(s) && !V4.checks.has(s.v.gasReturn) && !V4.checks.has(s.v.gasSupply), gas = !!s.did.gas && rise.some(f => V4.checks.has(s.v[f]));
+      if (gas) rises++; if (hot) pumps++;
+      for (const f in s.v) { const to = hot && f === 'returnAir' ? 'gasReturn' : hot && f === 'supplyAir' ? 'gasSupply' : f; if (hot && /^(wetBulb|supplyWet)$/.test(f)) continue; if (n.v[to] !== s.v[f]) wrong(i, `${f} was ${s.v[f]} and ${to} is ${n.v[to]}`); }
+      for (const id of V4.checks.taken(s)) { const want = id === 'split' && hot ? ['rise'] : id === 'gas' ? [...(['gasInput', 'gasDial', 'gasSeconds'].some(f => V4.checks.has(s.v[f])) ? ['gas'] : []), ...(gas ? ['rise'] : [])] : [id]; for (const w of want) if (!n.did[w]) wrong(i, `${id} was taken, and ${w} isn't now`); }
+      if (Object.keys(n.did).some(id => !s.did[id] && !(id === 'rise' && (gas || hot)))) wrong(i, 'a test that wasn’t taken', Object.keys(n.did), Object.keys(s.did));
+      if (n.run !== undefined) wrong(i, 'it still says how it ran');
+      // what it says: the same answers, but for the two that are apart now
+      for (const id of V4.checks.taken(s)) {
+        // with a rise of its own in Gas input too, a heat pump's split stays one, and it says the heat was on
+        if (id === 'gas' || id === 'split' && V4.checks.heatOn(s)) continue;
+        const a = V4.answers.get(s, id), b = RC.answers.get(n, id), one = x => [x.kind, x.id, x.name, x.why, x.look]; if (plain(one(a)) !== plain(one(b)) && !(id === 'cool' && a.name === 'The numbers don’t agree yet')) wrong(i, `${id} said`, plain(one(a)).slice(0, 200), 'and says', plain(one(b)).slice(0, 200));
+      }
+      if (gas) {
+        const a = V4.answers.get(s, 'gas'), two = ['gas', 'rise'].filter(id => n.did[id]).map(id => RC.answers.get(n, id)), x = two.find(b => b.kind === a.kind && b.id === a.id && b.name === a.name);
+        if (!x && a.kind !== 'wait') wrong(i, 'the old answer isn’t one of the two', a.kind, a.name, two.map(b => b.kind + ' ' + b.name)); if (x && a.kind !== 'wait' && x.why !== a.why) wrong(i, 'its words changed', a.why, x.why);
+        if (x && x === two[1]) led++; if (two.length > 1 && two.every(b => b.kind === 'fault')) both++;
+      }
+    });
+    // ---- every problem is still there, in the same words, with the same line behind it, and there's no new one
+    const left = now.map(said); for (const x of was) { const at = left.indexOf(said(x)); if (at >= 0) left.splice(at, 1); else wrong(i, 'gone:', said(x), 'now:', now.map(said)); }
+    for (const x of left) wrong(i, 'new:', x);
+    // ---- the options are what they were, before anything is made over
+    const ops = c => c.os.map(o => [o.id, o.t, o.it.map(l => ({ ...l, k: '' }))]); if (plain(ops(old)) !== plain(ops(call))) wrong(i, 'the options changed');
+    for (const o of call.os) for (const l of o.it) if (l.k && !now.some(x => x.key === l.k) && was.some(x => x.key === l.k)) wrong(i, 'a line lost its problem', l.k);
+    // ---- the log fits it: nothing looks new, and what was new still does
+    const after = RC.merge.stamp(copy(call), ME); if (plain(after.log.at) !== plain(call.log.at)) { const a = after.log.at, b = call.log.at; wrong(i, 'the log didn’t fit', [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => plain(a[k]) !== plain(b[k])).map(k => [k, b[k], a[k]])); }
+    if (!unsent !== !RC.merge.unsent(after, ME).length) wrong(i, 'it was', unsent, 'things to send, and now it’s', RC.merge.unsent(after, ME));
+    if (plain(RC.older(copy(call))) !== plain(call)) wrong(i, 'a second time changes it again');
+
+    // ---- its file from Version 4 opens here as the same call, and opening it on a device that has the call already changes nothing
+    if (i % 4 === 0) {
+      files++; const { file } = await send(V4, copy(c), M, ME, 'phone'), o = await RC.parcel.open(file), want = RC.older(V4.parcel.pack(c, M), copy(c.log));
+      if (plain(o.call) !== plain(want)) wrong(i, 'the file opens as another call'); if (plain(o.log) !== plain(call.log)) wrong(i, 'the file’s log isn’t the same');
+      const here = RC.merge.first(o, PAD, RC.call.nothing()), again = RC.merge.join(here, await RC.parcel.open(file), PAD, RC.call.nothing()); if (again.came.length || again.asks.length) wrong(i, 'the same file twice', again.came.map(x => x.k), again.asks.map(q => q.k));
+      const back = RC.merge.join(after, await RC.parcel.open(file), ME, M); if (back.came.length || back.asks.length) wrong(i, 'its own file, back where it’s from', back.came.map(x => x.k), back.asks.map(q => q.k));
+      const says = await codeOf(V4, (await send(RC, copy(after), M, ME, 'phone')).file); if (says !== 'newer') wrong(i, 'Version 4 says', says);
+    }
+  }
+  // ---- two devices with Version 4, each with changes of its own, and questions that were still open when this version came
+  let asked = 0; for (let i = 0; i < many / 4; i++) {
+    const M = H.learned(), N = H.learned(), a = H.call(M, r.between(4, 30)); V4.merge.stamp(a, ME); const b = V4.merge.first(await V4.parcel.open((await send(V4, a, M, ME, 'phone')).file), PAD, N);
+    for (const s of a.sys) if (r.chance(.6) && (s.units.in || {}).kind !== 'ah') for (const c of [a, b]) { const t = c.sys[a.sys.indexOf(s)]; if (!t) continue; for (const f of ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo']) if (r.chance(.7)) V4.checks.put(t, 'gas', f, String(r.between(...{ gasReturn: [65, 72], gasSupply: [90, 150], riseFrom: [30, 40], riseTo: [60, 70] }[f]))); }
+    for (let n = r.between(1, 6); n > 0; n--) H.clash(a, b, M, N); for (const [c, m, d] of [[a, M, ME], [b, N, PAD]]) { V4.call.settle(c, m); V4.merge.stamp(c, d); }
+    const { call: old } = V4.merge.join(b, await V4.parcel.open((await send(V4, a, M, ME, 'phone')).file), PAD, N), open = V4.merge.open(old), here = RC.older(copy(old)), now = RC.merge.open(here); asked += open.length;
+    if (open.length !== now.length) wrong(i, 'open questions:', open.length, open.map(q => q.k), 'and now', now.length, now.map(q => q.k), here.asks && here.asks.map(q => q.k));
+    // the phone, with this version too, sends its own once more: nothing is asked twice, and nothing is new that wasn't. (With a number still
+    // open between them, one of the two can say the rise was led by something else, so what was skipped or left out of it may differ)
+    const file = await RC.parcel.open((await send(RC, RC.older(copy(a)), M, ME, 'phone')).file), again = RC.merge.join(here, file, PAD, N), came = again.came.filter(x => !(open.length && /^\["(skip|left)",\d,"(rise|gas|split)/.test(x.k))); if (came.length || again.asks.length) wrong(i, 'after both have this version, the same call again', came.map(x => [x.k, x.was, x.now]), again.asks.map(q => q.k));
+  }
+  console.log(`${asked} questions that were still open on two devices are still the same ones.`);
+  console.log(`${many} calls from Version 4: ${rises} with a rise in Gas input (${led} led by it, ${both} with both too far off), ${pumps} heat pumps with their heat on, ${files} files both ways.`);
+  console.log(bad ? `${bad} WRONG` : 'All as it should be.'); process.exit(bad ? 1 : 0);
+})();

@@ -6,9 +6,9 @@
 //   the pieces               the call as JSON, then its photos, the bytes just as they are on the device, the bigger copy and the small one
 // All of it is checked byte for byte before anything is shown, and what the call is made of is checked again field by field, as if somebody
 // else had written it. A call has to come out exactly as it went in, so FORM goes up by one whenever a call gets something new in it. An app
-// that's older than the file then says to open it once with signal.
+// that's older than the file then says to open it once with signal. FORM 1 is from Version 4 (js/older.js), 2 since Version 5.
 (RC => {
-  const C = RC.checks, W = RC.words, K = RC.call, FORM = 1, MARK = 'Runout Check call', TOP = 'Runout Check, one call', BIG = 4 * 1048576;
+  const C = RC.checks, W = RC.words, K = RC.call, FORM = 2, MARK = 'Runout Check call', TOP = 'Runout Check, one call', BIG = 4 * 1048576;
   const fail = code => { throw Object.assign(new Error(code), { code }); }, copy = v => JSON.parse(JSON.stringify(v));
   const enc = new TextEncoder(), ascii = b => new TextDecoder('latin1').decode(b);
   const sum = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -80,20 +80,20 @@
   const some = (o, ...keys) => Object.fromEntries(keys.filter(k => typeof o[k] === 'string').map(k => [k, str(o[k])]));
   const number = v => typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' && v.length < 16 && /\d/.test(v) && !Number.isNaN(Number(v)), one = () => 1;
   const checkOf = k => Object.hasOwn(C.LIST, k), spot = k => checkOf(k) || k.startsWith('p:') && Object.hasOwn(W.PARTS, k.slice(2)), PLACES = ['out', 'in', 'coil'], STATES = ['Good', 'Needs attention', 'Missing'];
-  const reading = (f, v) => Object.hasOwn(C.FIELDS, f) && (C.FIELDS[f].choices ? C.FIELDS[f].choices.some(c => c[0] === String(v)) : number(v));
-  const system = s => {
+  const reading = (f, v) => Object.hasOwn(C.FIELDS, f) && (C.FIELDS[f].choices ? C.FIELDS[f].choices.some(c => c[0] === String(v)) : number(v) || !!C.FIELDS[f].ol && v === 'OL');
+  const system = (s, old) => {
     if (!is(s)) fail('broken');
     const asked = k => { const i = k.indexOf('.'); return checkOf(k.slice(0, i)) && Object.hasOwn(C.FIELDS, k.slice(i + 1)); };
     return {
       units: box(s.units, (p, u) => PLACES.includes(p) && is(u) && RC.plate.PLACE[u.kind] === p, u => some(u, 'kind', 'model', 'serial', 'rla', 'lra', 'brand', 'refr')),
       v: box(s.v, reading), skip: box(s.skip, asked, one), did: box(s.did, checkOf, one), marks: box(s.marks, (p, v) => Object.hasOwn(W.PARTS, p) && STATES.includes(v)), left: box(s.left, spot, one),
       fixes: box(s.fixes, (k, x) => spot(k) && is(x) && (x.id === undefined || Object.hasOwn(W.PROBLEMS, x.id) || typeof x.id === 'string' && x.id.startsWith('part:') && Object.hasOwn(W.PARTS, x.id.slice(5))), x => some(x, 'id', 'name', 'reads', 'rec')),
-      ...(s.run === 'cool' || s.run === 'heat' ? { run: s.run } : {})
+      ...(old && (s.run === 'cool' || s.run === 'heat') ? { run: s.run } : {})
     };
   };
   const clean = c => {
     if (!is(c) || !/^c[a-z0-9]{6,24}$/.test(c.id)) fail('broken');
-    const T = v => typeof v === 'string', sys = list(c.sys, K.MOST).map(system); if (!sys.length) fail('broken');
+    const T = v => typeof v === 'string', v = c.v === 2 ? 2 : 1, sys = list(c.sys, K.MOST).map(s => system(s, v < 2)); if (!sys.length) fail('broken');
     const line = l => is(l) && typeof l.n === 'string' && l.n ? { n: str(l.n), p: l.p === '' || number(l.p) ? l.p : '', k: str(l.k, 80), s: int(l.s, 0, sys.length - 1), ...some(l, 'is', 'does'), ...(l.typed ? { typed: 1 } : {}) } : fail('broken');
     const os = list(c.os, 40).map(o => is(o) && /^o[a-z0-9]{1,24}$/.test(o.id) && K.TIERS.includes(o.t) ? { id: o.id, t: o.t, it: list(o.it, 200).map(line), ...(o.cut ? { cut: list(o.cut, 400).filter(T) } : {}) } : fail('broken'));
     if (!os.length || new Set(os.map(o => o.id)).size < os.length) fail('broken');
@@ -101,7 +101,7 @@
     if (new Set(photos.map(p => p.id)).size < photos.length) fail('broken');
     const F = is(c.from) ? c.from : null;
     return {
-      v: 1, id: c.id, made: time(c.made), changed: time(c.changed), name: str(c.name), addr: str(c.addr), why: str(c.why), at: int(c.at, 0, sys.length - 1), sys, os, keys: list(c.keys || [], 400).filter(T), touched: !!c.touched, rec: os.some(o => o.id === c.rec) ? c.rec : os[0].id, photos,
+      v, id: c.id, made: time(c.made), changed: time(c.changed), name: str(c.name), addr: str(c.addr), why: str(c.why), ...(c.side === 'heat' || c.side === 'cool' ? { side: c.side } : {}), at: int(c.at, 0, sys.length - 1), sys, os, keys: list(c.keys || [], 400).filter(T), touched: !!c.touched, rec: os.some(o => o.id === c.rec) ? c.rec : os[0].id, photos,
       ...(F ? { from: { words: box(F.words, (k, w) => is(w) && T(w.name), w => some(w, 'name', 'reads')), rec: box(F.rec, (k, v) => T(v), v => str(v)), price: box(F.price, (k, v) => number(v)) } } : {})
     };
   };
@@ -131,9 +131,10 @@
     let body = null; for (const p of where.values()) { const b = await bytes(p.a, p.b); if (await sum(b) !== p.sum) fail('broken'); if (p.k === 'call') body = json(b); }
     if (!is(body) || !DEV.test(head.dev)) fail('broken');
     const call = clean(body.call), whole = id => where.has(id) && where.has(id + '.s'); if (!call.photos.every(p => whole(p.id))) fail('broken');
+    const log = cleanLog(body.log), asked = box(body.asked, (k, d) => thing(k) && Array.isArray(d) && DEV.test(d[0]) && count(d[1]), d => d.slice(0, 2));
     return {
-      app: int(head.app, 0, 1e6), dev: head.dev, by: ['phone', 'iPad'].includes(head.by) ? head.by : 'device', at: time(head.at), call,
-      log: cleanLog(body.log), asked: box(body.asked, (k, d) => thing(k) && Array.isArray(d) && DEV.test(d[0]) && count(d[1]), d => d.slice(0, 2)), own: box(body.own, (k, id) => whole(id)),
+      app: int(head.app, 0, 1e6), dev: head.dev, by: ['phone', 'iPad'].includes(head.by) ? head.by : 'device', at: time(head.at), call: RC.older(call, log, asked),
+      log, asked, own: box(body.own, (k, id) => whole(id)),
       photo: async id => { const p = where.get(id); return { bytes: (await bytes(p.a, p.b)).buffer, w: int(p.w, 1, 1e5), h: int(p.h, 1, 1e5) }; }
     };
   };

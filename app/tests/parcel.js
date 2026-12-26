@@ -2,7 +2,7 @@
 // app or something else has to say so and hand over nothing. For Claude's checks only; no part of the app.
 //   node app/tests/parcel.js [how many calls] [seed]. OUT=folder keeps a few of the files, for looking at them with other PDF programs
 const fs = require('fs'), T = require('./load'), { FILES, house } = require('./house');
-const many = Number(process.argv[2]) || 200, seed = Number(process.argv[3]) || 7, r = T.random(seed), RC = T.app(...FILES, 'js/merge.js', 'js/pdf.js', 'js/parcel.js'), P = RC.parcel, ME = 'dtestphone1', H = house(RC, r);
+const many = Number(process.argv[2]) || 200, seed = Number(process.argv[3]) || 7, r = T.random(seed), RC = T.app(...FILES, 'js/merge.js', 'js/older.js', 'js/pdf.js', 'js/parcel.js'), P = RC.parcel, ME = 'dtestphone1', H = house(RC, r);
 // the same whatever the order of what's in it
 const plain = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x);
 let bad = 0; const wrong = (...t) => { bad++; if (bad < 12) console.log('WRONG', ...t); };
@@ -39,16 +39,17 @@ const codeOf = async f => { try { await P.open(f); return 'opened'; } catch (e) 
   console.log(`${many} random calls, ${photos} pictures, the longest file ${Math.round(longest / 1024)} KB`);
 
   // cut off: at every kind of place, and by one byte
-  const M = H.learned(), c = H.call(M, 60); while (c.photos.length < 3) H.change(c, M, 'photo'); const { file } = await make(c, M), b = Buffer.from(await file.arrayBuffer()), at = b.indexOf('Runout Check call 1\n'), end = b.lastIndexOf('\nendstream');
+  const M = H.learned(), c = H.call(M, 60); while (c.photos.length < 3) H.change(c, M, 'photo'); const { file } = await make(c, M), b = Buffer.from(await file.arrayBuffer()), FORM = 2, at = b.indexOf(`Runout Check call ${FORM}\n`), end = b.lastIndexOf('\nendstream');
   const codes = {}; for (let i = 0; i < 400; i++) { const n = i < 200 ? Math.floor(r() * end) : i < 320 ? at - 60 + i - 200 : end - 1 - (i - 320), x = await codeOf(new File([b.subarray(0, n)], 'x.pdf')); codes[x] = (codes[x] || 0) + 1; if (x !== (n < 60 ? x : 'cut')) wrong(`cut at ${n} of ${b.length} says`, x); }
   console.log('400 cut ones say', JSON.stringify(codes)); if (await codeOf(new File([b.subarray(0, end)], 'x.pdf')) !== 'opened') wrong('one with all of the call in it doesn’t open');
   if (await codeOf(new File([], 'x.pdf')) !== 'cut') wrong('an empty one isn’t cut off');
   // one byte changed: in the call or a photo it's broken, anywhere else it doesn't matter
   const other = {}; for (let i = 0; i < 400; i++) { const x = Buffer.from(b), n = i < 300 ? at + 20 + Math.floor(r() * (end - at - 20)) : Math.floor(r() * at); x[n] = x[n] ^ 1 + Math.floor(r() * 255); const y = await codeOf(new File([x], 'x.pdf')); other[y] = (other[y] || 0) + 1; if (n >= at + 20 && !['broken', 'cut'].includes(y)) wrong(`byte ${n} changed says`, y); }
   console.log('400 with a byte changed say', JSON.stringify(other));
+  if (at < 0) wrong('the file doesn’t say it’s of FORM', FORM);
   // a newer one, the live app's, a text file with only a name in it, another PDF, and nothing at all like it
   const as = async (t, want, name) => { const x = await codeOf(new File([t], name || 'x.txt')); if (x !== want) wrong('says', x, 'and not', want); };
-  await as(Buffer.concat([b.subarray(0, at), Buffer.from('Runout Check call 2\n'), b.subarray(at + 20)]), 'newer');
+  await as(Buffer.concat([b.subarray(0, at), Buffer.from(`Runout Check call ${FORM + 1}\n`), b.subarray(at + 20)]), 'newer');
   const old = JSON.stringify({ kind: 'runout-job', v: 1, made: '2026-12-26T00:00:00.000Z', app: 'v205', name: 'Test Customer', house: { before: '{}' }, photos: [] }); await as(old, 'old'); await as(old.slice(0, 60), 'old');
   await as('runout-job-Test-Customer-2026-12-26-1414.txt', 'none'); await as('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF', 'none'); await as(JSON.stringify({ kind: 'runout-lessons' }), 'none'); await as(Buffer.from(box(5000)), 'none');
   // somebody else's hand in it: every sum is right, and what's in it isn't a call

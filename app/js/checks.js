@@ -1,9 +1,10 @@
 // What can be checked, what each check asks for, and in what order.
 // A system keeps one set of readings (sys.v), so nothing is asked twice: the return air of the split is the same one the
-// pressures use. sys.skip holds what was skipped, sys.did which checks were taken.
+// pressures use. sys.skip holds what was skipped, sys.did which checks were taken. On the pages a check is called a test.
 (RC => {
   const num = (label, unit, hint, more) => ({ label, unit, hint, ...more }), pick = (label, hint, choices, row) => ({ label, hint, choices, row });
-  // more: abs = a gauge may show it as a minus, minus = it can really be under zero
+  const BURNERS = 'With the burners on. On a two-stage, on high.';
+  // more: abs = a gauge may show it as a minus, minus = it can really be under zero, ol = the meter can also say OL there, which is an answer
   const FIELDS = {
     refr: pick('Which refrigerant?', '', RC.pt.ORDER.map(k => [k, RC.pt.name(k)]), 'Refrigerant'),
     suction: num('Suction pressure', 'psi', 'At the big line’s service port.'),
@@ -33,6 +34,15 @@
     gasSupply: num('Supply air temp', '°F', 'Out of sight of the heat exchanger.'),
     riseFrom: num('Lowest temperature rise', '°F', 'On the furnace’s nameplate.'),
     riseTo: num('Highest temperature rise', '°F', 'On the furnace’s nameplate.'),
+    flame: num('Flame signal', 'µA', 'In line with the sensor’s wire, with the burners on.'),
+    ohms: num('Igniter ohms', 'Ω', 'Unplugged and cool. If it lights with a spark, skip this one.', { ol: true }),
+    fuel: pick('Natural gas or propane?', '', [['ng', 'Natural gas'], ['lp', 'Propane']], 'Gas'),
+    manifold: num('Manifold pressure', 'in', BURNERS),
+    inlet: num('Inlet pressure', 'in', BURNERS),
+    onPlate: num('Manifold on the plate', 'in', 'On the furnace’s nameplate.'),
+    kit: num('Heat kit size', 'kW', 'On the heat kit’s label.'),
+    kitVolts: num('Volts', 'V', 'At the kit, while it runs.'),
+    kitAmps: num('Amps', 'A', 'One wire to the strips, with all of them on. With two breakers, add them up.'),
     zoneExtra: pick('Where does the extra air go?', '', [['bypass', 'Bypass damper'], ['dump', 'Dump zone'], ['none', 'No bypass']], 'Extra air'),
     zoneSet: num('Bypass setpoint', 'in', 'The pressure where the bypass starts to open.', { abs: true }),
     zoneSupply: num('Supply static', 'in', 'With only one zone calling.', { abs: true }),
@@ -54,7 +64,11 @@
   // a lone point or minus isn't a number yet
   const n = x => Number(x), has = x => x !== undefined && x !== null && !/^-?\.?$/.test(x);
   const unit = (s, place) => s.units[place], plate = (s, place) => unit(s, place) ? RC.plate.read(unit(s, place), place) : {};
-  const isHP = s => !!unit(s, 'out') && unit(s, 'out').kind === 'hp', gasIn = s => !unit(s, 'in') || unit(s, 'in').kind === 'furnace';
+  // No indoor unit yet counts as a gas furnace. burns: gas makes the heat, as far as the call says. With a heat pump outside it takes a furnace to
+  // say so, or the range off a furnace's plate
+  const isHP = s => !!unit(s, 'out') && unit(s, 'out').kind === 'hp', gasIn = s => !unit(s, 'in') || unit(s, 'in').kind === 'furnace', burns = s => gasIn(s) && (!isHP(s) || !!unit(s, 'in') || has(s.v.riseFrom) || has(s.v.riseTo));
+  // the air of the temperature rise, with the supply warmer than the return
+  const warmer = s => has(s.v.gasSupply) && has(get(s, 'gasReturn')) && n(s.v.gasSupply) > n(get(s, 'gasReturn'));
 
   // What a reading is worth: typed in a check first, then what the plates say
   const fromPlate = {
@@ -62,14 +76,12 @@
     meter: s => plate(s, 'coil').meter || plate(s, 'in').meter || '',
     rla: s => (unit(s, 'out') || {}).rla || '', lra: s => (unit(s, 'out') || {}).lra || '',
     gasInput: s => { const k = plate(s, 'in').kbtu; return k && unit(s, 'in').kind === 'furnace' ? String(k * 1000) : ''; },
-    // not from a plate: with the supply warmer than the return the heat was on, so that return air is the one of the heating pressures too
-    heatReturn: s => has(s.v.returnAir) && n(s.v.supplyAir) > n(s.v.returnAir) ? s.v.returnAir : ''
+    // not from a plate: the return air with the heat on is the same one for the rise and for the heating pressures, whichever asked first
+    gasReturn: s => has(s.v.heatReturn) ? s.v.heatReturn : '',
+    heatReturn: s => has(s.v.gasReturn) && n(s.v.gasSupply) > n(s.v.gasReturn) ? s.v.gasReturn : ''
   };
   const get = (s, f) => has(s.v[f]) ? s.v[f] : fromPlate[f] ? fromPlate[f](s) : '';
   const val = (s, f) => { const x = get(s, f); return has(x) ? n(x) : undefined; };
-  // Is a heat pump's heat on? Its supply air is warmer than the return then. Cooling that does nothing can read a degree or two warmer too,
-  // so that close it only counts when it ran in heating last. back and out: the two temperatures, when they aren't in the call yet
-  const heatOn = (s, back = val(s, 'returnAir'), out = val(s, 'supplyAir')) => { if (!isHP(s)) return false; const r = RC.rules.split({ returnAir: back, supplyAir: out }); return r.level === 'reversed' || s.run === 'heat' && r.split < 0; };
 
   // The live app's own starting values stand in for what was skipped: a TXV, 78 °F return air, no wet bulb, speeds not known
   const cooling = (s, change) => {
@@ -105,52 +117,98 @@
       const worth = f => has(s.v[f]) || ready && !has(get(s, f)) && couldChange(s, f);
       return [asked(s, 'refr') && 'refr', 'suction', 'head', 'outdoor', 'suctionLine', 'liquidLine', asked(s, 'meter') && lines && 'meter', worth('returnAir') && 'returnAir', worth('wetBulb') && 'wetBulb', worth('stages') && 'stages'].filter(Boolean);
     },
-    // with a heat pump's heat on it's the two temperatures and the rise, so the wet bulbs aren't asked
-    split: s => heatOn(s) ? ['returnAir', 'supplyAir'] : ['returnAir', 'wetBulb', 'supplyAir', 'supplyWet'],
+    split: () => ['returnAir', 'wetBulb', 'supplyAir', 'supplyWet'],
     air: s => ['supply', 'ret', 'filter', ...(has(s.v.coil) || (val(s, 'supply') + val(s, 'ret')) > 1.2 * (val(s, 'rated') || .5) ? ['coil'] : [])],
-    gas: s => [asked(s, 'gasInput') && 'gasInput', 'gasDial', 'gasSeconds', 'gasReturn', 'gasSupply', ...(has(s.v.gasSupply) && has(s.v.gasReturn) || has(s.v.riseFrom) || has(s.v.riseTo) ? ['riseFrom', 'riseTo'] : [])].filter(Boolean),
+    flame: () => ['flame'], ignite: () => ['ohms'], press: () => ['fuel', 'manifold', 'inlet'], strips: () => ['kit', 'kitVolts', 'kitAmps'],
+    // only a gas furnace has a range on its plate
+    rise: s => [asked(s, 'gasReturn') && 'gasReturn', 'gasSupply', ...(burns(s) && warmer(s) || has(s.v.riseFrom) || has(s.v.riseTo) ? ['riseFrom', 'riseTo'] : [])].filter(Boolean),
+    gas: s => [asked(s, 'gasInput') && 'gasInput', 'gasDial', 'gasSeconds'].filter(Boolean),
     zone: s => ['zoneExtra', ...(s.v.zoneExtra === 'bypass' ? ['zoneSet', 'zoneSupply', 'zoneReturn', 'zoneAir'] : [])],
     heat: s => [asked(s, 'refr') && 'refr', 'heatSuction', 'heatHead', 'heatOutdoor', asked(s, 'heatReturn') && 'heatReturn'].filter(Boolean)
   };
   const LIST = {
     cap: { name: 'Compressor capacitor', pic: 'capacitor-new' }, capf: { name: 'Condenser fan capacitor', pic: 'capacitor-new' },
     capb: { name: 'Blower capacitor', pic: 'capacitor-single-new' }, capi: { name: 'Inducer capacitor', pic: 'capacitor-single-new' },
-    comp: { name: 'Compressor amps', sub: 'Running and starting', pic: 'compressor' }, cool: { name: 'Pressures', sub: 'Superheat and subcooling', pic: 'refrigerant' },
-    split: { name: 'Temperature split', sub: 'Return and supply air', pic: 'supply-register' }, air: { name: 'Airflow', sub: 'Static pressure', pic: 'filter-new' },
-    gas: { name: 'Gas input', sub: 'Clock the meter', pic: 'gas-furnace' }, zone: { name: 'Zones', sub: 'When only one is calling', pic: 'duct-joint-sealed' },
-    heat: { name: 'Heating pressures', sub: 'Heat pump, with the heat on', pic: 'outdoor-unit' }
+    flame: { name: 'Flame sensor', pic: 'flame-sensor' }, ignite: { name: 'Igniter', pic: 'igniter' }, press: { name: 'Gas pressure', pic: 'gas-valve' }, strips: { name: 'Heat strips', pic: 'heat-strips' },
+    comp: { name: 'Compressor amps', pic: 'compressor' }, cool: { name: 'Pressures', pic: 'refrigerant' }, split: { name: 'Temperature split', pic: 'supply-register' }, air: { name: 'Airflow', pic: 'filter-new' },
+    rise: { name: 'Temperature rise', pic: 'supply-register' }, gas: { name: 'Gas input', pic: 'gas-furnace' }, zone: { name: 'Zones', pic: 'duct-joint-sealed' }, heat: { name: 'Heating pressures', pic: 'outdoor-unit' }
   };
+  // Every number that belongs to a test, also the ones only See the numbers shows
+  const HAS = {
+    ...Object.fromEntries(Object.keys(CAPS).map(id => [id, ['Rated', 'Measured', 'Amps', 'Volts'].map(k => id + k)])),
+    flame: ['flame'], ignite: ['ohms'], press: ['fuel', 'manifold', 'inlet', 'onPlate'], strips: ['kit', 'kitVolts', 'kitAmps'], comp: ['rla', 'amps', 'lra', 'startAmps'],
+    cool: ['refr', 'suction', 'head', 'outdoor', 'suctionLine', 'liquidLine', 'meter', 'returnAir', 'wetBulb', 'stages'], split: ['returnAir', 'wetBulb', 'supplyAir', 'supplyWet'], air: ['supply', 'ret', 'rated', 'filter', 'coil'],
+    rise: ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'], gas: ['gasInput', 'gasDial', 'gasSeconds'], zone: ['zoneExtra', 'zoneSet', 'zoneSupply', 'zoneReturn', 'zoneAir'], heat: ['refr', 'heatSuction', 'heatHead', 'heatOutdoor', 'heatReturn']
+  };
+
+  // ---- heating and cooling
+  const fits = (s, id) => id === 'strips' ? !gasIn(s) || !unit(s, 'in') && isHP(s) : /^(gas|capi|flame|ignite|press)$/.test(id) ? gasIn(s) : id === 'heat' ? isHP(s) : true;
+  // The tests on What are you checking?, in the owner's order, and never more than seven: what's left over is behind More tests. cap stands
+  // for the four motors, pt is the chart. Nothing in here goes by what was taken, so a test never moves on the page
+  const tests = (s, side) => {
+    const furnace = ['flame', 'ignite', 'press', 'rise', 'gas', 'cap', 'air'], fit = list => list.filter(id => !LIST[id] || id === 'cap' || fits(s, id));
+    if (side !== 'heat') return { list: ['cool', 'split', 'cap', 'comp', 'air', 'pt'], more: [] };
+    return isHP(s) ? { list: fit(['heat', 'rise', 'strips', 'cap', 'comp', 'air', 'pt']), more: fit(['flame', 'ignite', 'press', 'gas']) } : { list: gasIn(s) ? furnace : ['strips', 'rise', 'cap', 'air'], more: [] };
+  };
+  // Which motor?, that side's first. A heat pump's outdoor ones run in heat too
+  const motors = (s, side) => (side === 'heat' && !isHP(s) ? ['capb', 'capi', 'cap', 'capf'] : ['cap', 'capf', 'capb', 'capi']).filter(id => fits(s, id));
+  // How a test stands: found (it found something, or still needs a number), fine, read (it only shows numbers, or what it found was left
+  // out), or nothing yet. Zones stand with the airflow, and with several motors the worst one leads
+  const stands = (s, id) => { if (!s.did[id]) return ''; const k = RC.answers.get(s, id).kind, bad = k === 'fault' || k === 'check'; return k === 'wait' || RC.checks.gaps(s, id).length || bad && !s.left[id] ? 'found' : k === 'ok' ? 'fine' : 'read'; };
+  const mark = (s, id) => { const all = (id === 'cap' ? Object.keys(CAPS) : id === 'air' ? ['air', 'zone'] : LIST[id] ? [id] : []).map(x => stands(s, x)); return ['found', 'fine', 'read'].find(m => all.includes(m)) || ''; };
+
+  // ---- taking a test off the call: its numbers, what was skipped, and what was said about its answer. A number another test on the call has stays.
+  // (Its picture goes in js/pages/found.js.)
+  const LENT = { gasReturn: ['heat', 'heatReturn'], heatReturn: ['rise', 'gasReturn'] };
+  const takeOut = (s, id) => {
+    const others = Object.keys(LIST).filter(x => x !== id && s.did[x]);
+    for (const f of HAS[id]) if (has(s.v[f]) && !others.some(x => HAS[x].includes(f))) {
+      // the return air another test went by gets that test's name
+      const [test, name] = LENT[f] || []; if (test && s.did[test] && !has(s.v[name]) && get(s, name) === s.v[f]) s.v[name] = s.v[f];
+      delete s.v[f];
+    }
+    for (const k of Object.keys(s.skip)) if (k.startsWith(id + '.')) delete s.skip[k];
+    for (const box of ['did', 'left', 'fixes']) delete s[box][id];
+  };
+  // Supply air warmer than the return: the heat was on, so the two temperatures of a split are the rise. Not when the rise has its own already
+  const toRise = s => {
+    const back = s.v.returnAir, out = s.v.supplyAir;
+    if (RC.rules.split({ returnAir: n(back), supplyAir: n(out) }).level !== 'reversed' || has(s.v.gasReturn) || has(s.v.gasSupply)) return false;
+    takeOut(s, 'split'); Object.assign(s.v, { gasReturn: back, gasSupply: out }); s.did.rise = 1; for (const f of ['gasReturn', 'gasSupply']) delete s.skip['rise.' + f];
+    return true;
+  };
+
   // the picture of one question, when it isn't the check's own
-  const PICS = { meter: 'evaporator-coil', wetBulb: 'supply-register', returnAir: 'supply-register', stages: 'compressor', gasDial: 'gas-furnace', coil: 'evaporator-coil' };
+  const PICS = { meter: 'evaporator-coil', wetBulb: 'supply-register', returnAir: 'supply-register', stages: 'compressor', coil: 'evaporator-coil', riseFrom: 'gas-furnace', riseTo: 'gas-furnace', onPlate: 'gas-furnace' };
 
   // A few of them see more in the same number than the check it was first typed for
   const HINTS = { 'cool.wetBulb': 'A piston’s superheat depends on it.' };
+  // The rise goes with what makes the heat. The 10 minutes: Goodman RS6612022R1 (service manual)
+  const hint = (s, id, f) => id === 'rise' && f === 'gasReturn' && burns(s) ? 'After 10 minutes of heat.'
+    : id === 'rise' && f === 'gasSupply' && !burns(s) ? isHP(s) ? FIELDS.supplyAir.hint : 'Out of sight of the heat strips.'
+    : id === 'rise' && /^rise/.test(f) && isHP(s) ? FIELDS[f].hint + ' Skip it if the heat pump was running.' : HINTS[id + '.' + f] || FIELDS[f].hint;
   const open = (s, id) => FLOW[id](s).filter(f => !has(s.v[f]) && !s.skip[id + '.' + f]);
 
   RC.checks = {
-    LIST, FIELDS, CAPS, ORDER: Object.keys(LIST), has, get, val, plate, isHP, heatOn, cooling, couldChange,
-    // what a check on this system is called
-    name: (s, id) => id === 'split' && heatOn(s) ? 'Temperature rise' : LIST[id].name,
+    LIST, FIELDS, CAPS, HAS, ORDER: Object.keys(LIST), has, get, val, plate, isHP, gasIn, burns, cooling, couldChange, tests, motors, stands, mark, takeOut, toRise, hint, fits,
+    name: id => LIST[id].name,
     flow: (s, id) => FLOW[id](s),
     // what a check still wants: neither answered nor skipped
     open, next: (s, id) => open(s, id)[0] || '',
-    hint: (id, f) => HINTS[id + '.' + f] || FIELDS[f].hint,
-    pic: (id, f) => id === 'cool' || f === 'gasDial' || f === 'coil' ? PICS[f] || LIST[id].pic : LIST[id].pic,
-    // the checks that make sense on this system
-    fits: (s, id) => id === 'gas' || id === 'capi' ? gasIn(s) : id === 'heat' ? isHP(s) : true,
+    pic: (id, f) => (id === 'cool' || /^(coil|onPlate|rise(From|To))$/.test(f)) && PICS[f] || LIST[id].pic,
     taken: s => Object.keys(LIST).filter(id => s.did[id]),
-    // the first number a check still wants, a skipped one too when it can't answer without it. With both air temps of a furnace in and the gas
-    // meter not timed, that's the rise on its plate
-    gaps: (s, id) => { const need = open(s, id), rise = id === 'gas' && has(s.v.gasReturn) && has(s.v.gasSupply) && !has(s.v.gasSeconds); if (RC.answers.get(s, id).kind !== 'wait') return need; return FLOW[id](s).filter(f => need.includes(f) || !has(s.v[f]) && !(rise && /^gas/.test(f))); },
+    // the numbers a check still wants, a skipped one too when it can't answer without it
+    gaps: (s, id) => { const need = open(s, id); return RC.answers.get(s, id).kind === 'wait' ? FLOW[id](s).filter(f => need.includes(f) || !has(s.v[f])) : need; },
     // a number a picture can give: what's on the meter app's screens, and the starting amps on a photo of the meter
     shown: f => /^(suction|head|suctionLine|liquidLine|returnAir|wetBulb|supplyAir|supplyWet|startAmps|heatSuction|heatHead|heatReturn|gasReturn|gasSupply|cap[fbi]?(Rated|Measured|Amps|Volts))$/.test(f),
     // the numbers still missing, over every check that was started, in order
     missing: s => Object.keys(LIST).filter(id => s.did[id]).flatMap(id => RC.checks.gaps(s, id).map(f => ({ check: id, field: f }))),
     // one answer goes in: typed, picked or left blank. A check counts as taken once something was typed for it.
     put: (s, id, f, value) => {
-      if (value !== undefined) { if (value === '') delete s.v[f]; else s.v[f] = value; }
-      if (has(s.v[f])) { s.did[id] = 1; delete s.skip[id + '.' + f]; }
-      else { delete s.v[f]; s.skip[id + '.' + f] = 1; if (!FLOW[id](s).some(x => has(s.v[x]))) { delete s.did[id]; Object.keys(s.skip).filter(k => k.startsWith(id + '.')).forEach(k => { delete s.skip[k]; }); } }
+      const to = LENT[f] && !has(s.v[f]) && has(get(s, f)) ? LENT[f][1] : f; // the same number, under the name of the test that asked first
+      if (value !== undefined) { if (value === '') delete s.v[to]; else s.v[to] = value; }
+      if (has(s.v[to])) { s.did[id] = 1; delete s.skip[id + '.' + f]; }
+      else { delete s.v[to]; s.skip[id + '.' + f] = 1; if (!FLOW[id](s).some(x => has(s.v[x]))) { delete s.did[id]; Object.keys(s.skip).filter(k => k.startsWith(id + '.')).forEach(k => { delete s.skip[k]; }); } }
     }
   };
 })(window.RC = window.RC || {});
