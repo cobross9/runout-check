@@ -517,6 +517,7 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
   .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 14px; }
   .cells + .p { margin-top: 3px; }
   .cells b { font-size: 27px; }
+  .cells i { margin-bottom: 7px; }
 
   .fine { flex-direction: row; flex-wrap: wrap; gap: 0 16px; }
   .fine > button { min-height: 44px; font-size: 15px; }
