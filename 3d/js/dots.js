@@ -163,10 +163,10 @@ const QUILT = `
 const BARE = { more: '', picture: 'col *= texture(uPicture, uList[i].d.xy + p * uList[i].d.zw).rgb;', tinted: '', bumped: '', sky: '', total: '', fall: () => 'float nl = clamp(n0, 0., 1.);', faces: 'dot(N, L) > 0.', skyward: 'N', gleams: true };
 
 /**
- * The dot part. faded, clear: a surface one sees through; inside: it stands in a unit; picture: it has one of its own; fades: a label; fins, waves, foil, quilt, low: see kinds in js/surfaces.js; many = lines in the list.
+ * The dot part. faded, clear: a surface one sees through; behind: only where it is, once its own picture has cut it out; inside: it stands in a unit; picture: it has one of its own; fades: a label; fins, waves, foil, quilt, low: see kinds in js/surfaces.js; many = lines in the list.
  * H = the dress. All names in it are the ones used here: col, rough, metal; p = where on its picture, in inches or as it lies; N0, N = which way it looks, without and with its bumps; V = to the eye; sky = how much of the sky gets there.
  */
-export function dots({ faded, clear, inside, picture, fades, fins, waves, foil, quilt, low, dull, many }, dress) {
+export function dots({ faded, clear, behind, inside, picture, fades, fins, waves, foil, quilt, low, dull, many }, dress) {
   const H = { ...BARE, ...dress }, on = (is, text) => is ? text : '', way = { faded, inside }, of = k => typeof H[k] === 'function' ? H[k](way) : H[k];
   /* after Cook, Torrance and Smith. The second lamp hangs right beside the eye: what a surface seen flat mirrors more (fr) is always nothing there, and the way halfway between the two is all but the eye's own */
   const lamp = first => `{
@@ -174,7 +174,7 @@ export function dots({ faded, clear, inside, picture, fades, fins, waves, foil, 
     : 'vec3 light = uBrow * mix(.3, 1., smoothstep(.90, .995, dot(V, uAxis))); float n0 = dot(N, L2), aside = 1. - dot(L2, V), k = .5 + aside * (.125 + aside * (.046875 + .0195 * aside));'} ${H.fall(first)}
     light *= nl; direct += light * ${first ? '(.96 - .96 * fr)' : '.96'};${on(H.gleams, ` float nh = clamp((n0 + nv0) * k, 0., 1.), d = nh * nh * (a2 - 1.) + 1.; gleam += light * (${first ? '(f0 * (1. - fr) + fr)' : 'f0'} * (a2 / (6.2831853 * d * d * max(nl * gv + nv * sqrt(a2 + (1. - a2) * nl * nl), 1e-6))));`)}
   }`;
-  return `${HEAD}
+  const start = `${HEAD}
 ${list(many)}      // the list of all surfaces. uEnd: a block that holds one long list and nothing else becomes a picture on a Windows laptop, the seventeenth there, and that ends Chrome's graphics
 uniform sampler2D uDirt, uShine, uLamps; uniform samplerCube uSky; ${picture ? 'uniform sampler2D uPicture;' : 'uniform sampler2DArray uColors;'} uniform sampler2DArray uBumps, uShines;      // uDirt: r large uneven shine, g fine dust, b scratches and specks; uShine: three's table of how much a rough surface gives back; the stacks
 in vec3 vNormal, vAt; in vec4 vTint, vPlace; out vec4 dot_;
@@ -185,14 +185,15 @@ ${H.more}
 void main() {
   // which surface it is: its line in the list; which surroundings are its own
   int code = int(vPlace.w + .5), i = code >> 3, room = code & 7, has = int(uHas); vec4 a = uList[i].a, b = uList[i].b; vec2 p = vPlace.xy;
-  float rough = a.a, metal = ${dull ? '0.' : 'b.z'}, gain = ${dull ? '1.' : 'room > 0 && metal > .4 ? 2.3 : 1.'}, glow = 0., alpha = uFaint, flat_ = 1.;      // inside a unit metal has a little more to mirror. flat_: how much of its bumps is left
+  float rough = a.a, metal = ${dull ? '0.' : 'b.z'}, gain = ${dull ? '1.' : 'room > 0 && metal > .4 ? 2.3 : 1.'}, glow = 0., alpha = abs(uFaint), flat_ = 1.;      // inside a unit metal has a little more to mirror. flat_: how much of its bumps is left
   vec3 col = a.rgb, N0 = normalize(vNormal), N = N0, toEye = uEye - vAt; float far = dot(toEye, toEye), near1 = inversesqrt(far); vec3 V = toEye * near1; far *= near1;
   vec3 ax = dFdx(vAt), ay = dFdy(vAt), nx = dFdx(N0), ny = dFdy(N0);
   // the pattern round its own color, and its tint
   ${picture ? of('picture') : `vec3 tone = vec3(1.); vec2 uvM = p; if ((has & 1) > 0) { vec4 d = uList[i].d, e = uList[i].e; uvM = e.x < 0. ? vec2(-e.x * p.y, -e.y * p.x) : p * e.xy; tone = d.a + texture(uColors, vec3(uvM, e.z)).rgb * d.rgb; glow = e.w; col *= max(vec3(0.), tone); }`}
   ${on(fades, 'col = mix(col, uPaint, smoothstep(0., .8, uFade));      // a label that fades takes the paint\'s color first: strong print would stay as a dark plate on a door that is nearly gone')}
   col *= vTint.rgb * vTint.rgb;
-  ${of('tinted')}
+  ${of('tinted')}`;
+  return behind ? start + '\n  dot_ = vec4(1.);\n}' : start + `
   if ((has & 4) > 0) { vec4 f = uList[i].f; f.z *= .25; rough *= max(.2, 4. * fract(f.z) - 1. + f.w * texture(uShines, vec3(f.x < 0. ? vec2(-f.x * p.y, -f.y * p.x) : p * f.xy, f.z)).g); }
   // its bumps. On a tight bend the paint's grain would fray the edge
   ${on(quilt, 'vec2 uvN, bump; vec3 T, B;')}
@@ -267,7 +268,7 @@ void main() {
   // film's curve, the screen's own, and the piece of floor fades into the page
   ${film('out_')}
   vec2 e = (vAt.xz - uEdge.xy) * uRim; e *= e; float s = dot(e, e); if (s > .2998) out_ = mix(out_, uBack, smoothstep(.74, 1., sqrt(sqrt(s))));
-  dot_ = vec4(out_, alpha);
+  dot_ = ${faded ? 'uFaint < 0. ? vec4(mix(uBack, out_, alpha), 1.) : ' : ''}vec4(out_, alpha);      // below 0: only the page lies behind it
 }`;
 }
 

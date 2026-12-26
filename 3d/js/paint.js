@@ -13,7 +13,7 @@ const PLACES = { uDirt: 0, uShine: 1, uLamps: 2, uSure: 3, uSureFar: 4, uSky: 5,
 /* how a step draws. cut: what its own picture cuts out. Partly covered points of the screen make that soft, and the canvas stays solid, or the page behind it would shine through at every rim while something moves */
 const how = o => Object.assign(new THREE.Material(), o), CUT = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const HOW = {
-  solid: how({}), solidCut: how(CUT), solidHair: how({ ...CUT, depthWrite: false }), place: how({ colorWrite: false }), placeCut: how({ ...CUT, colorWrite: false }), faded: how({ transparent: true }), behind: how({ transparent: true, colorWrite: false }),
+  solid: how({}), solidCut: how(CUT), solidHair: how({ ...CUT, depthWrite: false }), place: how({ colorWrite: false }), placeCut: how({ ...CUT, colorWrite: false }), faded: how({ transparent: true }), straight: how({}), behind: how({ transparent: true, colorWrite: false }),
   depth: how({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 4 }),      // straight back only: with a slope in it a label, or a staple, would show together with the sheet under it
   ink: how({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), casts: how({ side: THREE.BackSide }),
 };
@@ -38,14 +38,14 @@ export class Painter {
     for (const s of q.parts) gl.deleteShader(s); q.parts = []; BLOCKS.forEach((b, i) => { const at = gl.getUniformBlockIndex(q.made, b); if (at !== gl.INVALID_INDEX) gl.uniformBlockBinding(q.made, at, i); });
     this.r.state.useProgram(q.made); q.thing = gl.getUniformLocation(q.made, 'uThing'); for (const [n, k] of Object.entries(q.places)) { const at = gl.getUniformLocation(q.made, n); if (at) gl.uniform1i(at, k); } q.ready = true;
   }
-  /** The program of a surface. k: 'solid', 'faded', or 'faint' = the short one for what is faded almost to nothing (js/faint.js). */
+  /** The program of a surface. k: 'solid', 'faded', 'faint' = the short one for what is faded almost to nothing (js/faint.js), or 'behind' = where it is, for what its own picture cuts out. */
   of(pair, k) {
     const q = pair[k]; if (q && this.programs.get(q.name) === q) return q;
-    const { dress } = pair, text = { ...pair.text, faded: k !== 'solid', many: MANY }, short = k === 'faint'; return pair[k] = this.program(`${pair.key} ${k}`, () => short ? faintCorners(text) : corners(dress || {}), () => short ? faintDots(text, dress) : dots(text, dress), dress);
+    const { dress } = pair, text = { ...pair.text, faded: k !== 'solid', behind: k === 'behind', many: MANY }, short = k === 'faint'; return pair[k] = this.program(`${pair.key} ${k}`, () => short ? faintCorners(text) : corners(dress || {}), () => short ? faintDots(text, dress) : dots(text, dress), dress);
   }
   plain(k) { return this.program(k, ...{ depth: [() => PLACE, () => DEPTH], ink: [() => PLACE, () => INK], casts: [() => SEEN, () => DEPTH], grains: [() => SEEN, () => GRAINS] }[k]); }
   /** Asks for all there will ever be. */
-  make(pairs) { for (const k of ['depth', 'ink', 'casts', 'grains']) this.plain(k); for (const p of pairs) { this.of(p, 'solid'); this.of(p, 'faded'); if (canBeFaint(p.text, p.dress)) this.of(p, 'faint'); } for (const p of pairs) { if (p.picture) this.handle(p.picture); for (const t of Object.values(p.dress?.pictures || {})) this.handle(t); } }
+  make(pairs) { for (const k of ['depth', 'ink', 'casts', 'grains']) this.plain(k); for (const p of pairs) { this.of(p, 'solid'); this.of(p, 'faded'); if (canBeFaint(p.text, p.dress)) this.of(p, 'faint'); if (p.cut) this.of(p, 'behind'); } for (const p of pairs) { if (p.picture) this.handle(p.picture); for (const t of Object.values(p.dress?.pictures || {})) this.handle(t); } }
 
   // ------------------------------------------------------------------------------------------------ shapes and numbers
   /** A row's shapes on the chip. k: by which of its lists of triangles, 0 all of them, 1 the simpler shapes. The corners are the same ones. */
@@ -100,17 +100,17 @@ export class Painter {
   }
 
   /**
-   * Draws runs of js/runs.js, in their order. way: 'solid' and 'faded'; 'behind' = as faded, but only its depth; 'place' = only the depth of what is solid; 'depth' = only where it is, a hair
+   * Draws runs of js/runs.js, in their order. way: 'solid' and 'faded'; 'straight' = faded, where only the page's own color lies behind it: then nothing has to be laid before it; 'behind' = as faded, but only the depth of what its own picture cuts out; 'place' = only the depth of what is solid; 'depth' = only where it is, a hair
    * farther back; 'ink' = one color, added to what is there; 'casts' = as the lamp sees it. strong(piece): how much of it is left; color: the ink's.
    */
   draw(runs, way, strong = null, color = null) {
-    if (!runs.length) return; const { gl, r, now } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), dressed = way === 'solid' || way === 'faded' || way === 'behind'; let row = null, pair = null, mode = null, first = true; const quick = way === 'faded' && this.S.all.uFew.value > 0;
+    if (!runs.length) return; const { gl, r, now } = this, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), dressed = way === 'solid' || way === 'faded' || way === 'straight' || way === 'behind'; let row = null, pair = null, mode = null, first = true; const quick = this.S.all.uFew.value > 0;
     for (const { p, set, k: list, start, end, needs } of runs) {
-      const full = dressed || way === 'place' && p.d.cutout, cut = p.d.cutout && (way === 'solid' || way === 'place'), k = strong ? strong(p) : 1, q = full ? this.of(p.pair, way === 'faded' || way === 'behind' ? quick && k <= FAINT && canBeFaint(p.pair.text, p.pair.dress) ? 'faint' : 'faded' : 'solid') : this.plain(way === 'place' ? 'depth' : way === 'casts' && k < 1 ? 'grains' : way);
+      const full = dressed || way === 'place' && p.d.cutout, cut = p.d.cutout && (way === 'solid' || way === 'place'), k = strong ? strong(p) : 1, q = full ? this.of(p.pair, way === 'faded' || way === 'straight' ? quick && k <= FAINT && canBeFaint(p.pair.text, p.pair.dress) ? 'faint' : 'faded' : way === 'behind' ? 'behind' : 'solid') : this.plain(way === 'place' ? 'depth' : way === 'casts' && k < 1 ? 'grains' : way);
       if (!q.ready) { this.open(q); if (!q.ready) return; } r.state.useProgram(q.made); const m = HOW[cut ? way + 'Cut' : way]; if (m !== mode) { r.state.setMaterial(m, false); mode = m; }
       if (full) { if (first) { this.shared(); first = false; } if (p.pair !== pair) { this.own(p.pair); if (this.loose) { this.shared(); this.own(p.pair); } pair = p.pair; } if (p.d.dress?.numbers && q.numbers !== p.d.dress) { q.numbers = p.d.dress; for (const [n, v] of Object.entries(q.numbers.numbers)) gl.uniform4fv(gl.getUniformLocation(q.made, n), v); } }
       const v = this.row(set, list); if (v !== row) { gl.bindVertexArray(v.vao); row = v; }
-      now.set(p.u.uThing.value); now[10] = full ? p.pair.has & needs : 0; const at = p.t.group.position; now[12] = at.x; now[13] = at.y; now[14] = at.z; now[15] = k; if (color) { now[4] = color.r; now[5] = color.g; now[6] = color.b; }
+      now.set(p.u.uThing.value); now[10] = full ? p.pair.has & needs : 0; const at = p.t.group.position; now[12] = at.x; now[13] = at.y; now[14] = at.z; now[15] = way === 'straight' ? -k : k; if (color) { now[4] = color.r; now[5] = color.g; now[6] = color.b; }
       let news = false; const { sent } = q; for (let i = 0; i < 16; i++) if (sent[i] !== now[i]) { sent[i] = now[i]; news = true; } if (news && q.thing) gl.uniform4fv(q.thing, now);
       gl.drawElements(gl.TRIANGLES, end - start, v.type, start * v.each); r.info.update(end - start, gl.TRIANGLES, 1);
     }

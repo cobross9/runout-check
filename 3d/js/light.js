@@ -81,7 +81,7 @@ export class Look {
   }
   /** How sharp the next pictures are: 1 = every point of the screen. Less only while something moves on a device that cannot keep up (keepUp in js/main.js). */
   grain(k) { const q = this.dpr * k; if (Math.abs(this.renderer.getPixelRatio() - q) > 1e-4) { this.renderer.setPixelRatio(q); this.drop(); } }
-  drop() { for (const k of ['copy', 'sum', 'mask']) { this[k]?.dispose(); this[k] = null; } }
+  drop() { for (const t of [this.copy, this.sum, ...Object.values(this.masks || {})]) t?.dispose(); this.copy = this.sum = null; this.masks = {}; }
 
   // ------------------------------------------------------------------------------------------------ getting a picture ready
   /** Says of every mesh which program draws it, lays all shapes in their row and works out the soft shadows. Call again when the world has changed. */
@@ -92,9 +92,10 @@ export class Look {
     this.painter.leave(this.runs.sets); const pairs = this.pairs = new Map();
     for (const t of world.things) {
       t.u ||= thingNumbers(); t.coreU ||= { ...t.u, uFade: { value: 0 }, uThing: { value: new Float32Array(12) } }; t.shade ||= { value: 1 }; if (t.wool) t.wool.u = t.u;
+      t.torn = !!t.wool || t.meshes.some(m => m.userData.cutout);
       for (const { userData: d } of t.meshes) {
         const core = coreOf(t, d), within = core || insideOf(t, d); d.within = insideOf(t, d); d.line = S.line(d.surface, d.dress ? null : d.picture); d.kind = S.kind(d.surface, d.picture, within) + (within ? t.unit : '') + (d.dress ? '|' + d.dress.name : '');
-        if (!pairs.has(d.kind)) pairs.set(d.kind, S.pair(d.surface, { picture: d.picture, rooms: within ? world.units[t.unit]?.rooms || {} : null, dress: d.dress })); d.pair = pairs.get(d.kind); if (d.pair.clear < 1) world.clear = true;
+        if (!pairs.has(d.kind)) pairs.set(d.kind, S.pair(d.surface, { picture: d.picture, rooms: within ? world.units[t.unit]?.rooms || {} : null, dress: d.dress })); d.pair = pairs.get(d.kind); d.pair.cut ||= !!d.cutout; if (d.pair.clear < 1) world.clear = true;
       }
     }
     this.runs.make(world); for (const p of this.runs.pieces) { const { t, d, pair } = p; p.u = coreOf(t, d) ? t.coreU : t.u; p.casts = !d.flat && pair.clear === 1 && !d.shadeless; }
@@ -299,8 +300,9 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
     this.lampSees(); this.eye(); for (const t of W.things) t.wool?.aim(c, this.canvas.height);
     P.look(c); R.look(c, fine ? 0 : this.canvas.height / 2 * c.projectionMatrix.elements[5]); r.info.reset(); const marked = this.marks();      // before the canvas is touched: Apple's chips would have to put it aside and fetch it again
     const alike = (a, b) => a.v === b.v && same(a.u, b.u), any = () => true, left = p => p.v;      // what can go in one run: what is equally strong, marked and lit
-    r.setRenderTarget(null); this.clear(); this.step(R.list(p => p.on && p.solid, alike), 'solid', null, W.things.some(t => t.wool && t.solid) && 'solid');
-    const bed = W.things.some(t => t.wool && !t.solid && !t.hidden); let used = bed ? 36 : 0; for (const p of R.pieces) if (p.on && !p.solid) used |= 1 << p.layer;
+    const bed = W.things.some(t => t.wool && !t.solid && !t.hidden), shine = t => t.lit.x * (1 - t.ghost.x); let used = bed ? 36 : 0; for (const p of R.pieces) if (p.on && !p.solid) used |= 1 << p.layer;
+    const twice = p => used && p.pair.clear === 1 && !p.t.torn && shine(p.t) > .998;      // what is picked is drawn once more over all of this at the end: here only where it is. Not what is torn at its rims: there its own color shows from under them
+    r.setRenderTarget(null); this.clear(); P.draw(R.list(p => p.on && p.solid && twice(p), (a, b) => a.pair === b.pair || !a.d.cutout && !b.d.cutout, { whole: true }), 'place'); const firm = R.list(p => p.on && p.solid && !twice(p), alike), under_ = W.things.some(t => t.wool && t.solid); this.step(firm, 'solid', null, under_ && 'solid');
     if (used) {
       if (used & 4) used |= 32; if (used & 256) used |= 64;
       /* one step after the other, each with a depth of its own: the inside of the open unit, what is Missing in it, what stands beside it, the clear walls of See-through, what is Missing there.
@@ -311,6 +313,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
       let under = share > 0; const k = under ? Object.values(W.units)[0].cabinet.core.x : 0, late = W.see.x > 0 && k > 0 && k < .5;
       const lost = p => { const g = p.t.kind === 'in' && p.t.ghost.x ? Math.min(.85, W.units[p.t.unit].cabinet.fade.x) : 0; return g > 0 ? 1 - (1 - p.v) ** (under ? g : 1 - g) : p.v; };
       for (const n of late ? [1, 5, 4, 7, 4, 6] : under ? [1, 4, 5, 7, 4, 6] : [1, 4, 5, 7, 6]) if (used >> n & 1) {
+        if (n === 1 && !firm.length && !under_) { P.draw(R.list(p => p.on && p.layer === 1, alike), 'straight', left); continue; }      // nothing but the page behind it
         P.draw(R.list(p => p.on && p.layer === n, any, { whole: true }), 'depth');      // its depth first, so that only its nearest surface shows, not everything behind it
         const rim = n === 5 ? 2 : n === 6 ? 8 : -1, wool = n === 5 && bed, cut = R.list(p => p.on && p.layer === rim, alike);      // tufts, cut out by their own picture: a plain program would lay the depth of the whole card
         if (wool || cut.length) this.step(cut, 'behind', left, wool && 'depth');
@@ -318,7 +321,7 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
         if (under && n === 4) { under = false; r.clearDepth(); this.behind(late, bed); }
       }
       /* the picked part once more, over everything of the others that still shows in front of it; the one picked before goes the same way, so that neither comes or goes at once */
-      const far = t => t.box.getCenter(new THREE.Vector3()).distanceToSquared(c.position), shine = t => t.lit.x * (1 - t.ghost.x);
+      const far = t => t.box.getCenter(new THREE.Vector3()).distanceToSquared(c.position);
       for (const top of W.things.filter(t => !t.hidden && shine(t) > .01).sort((a, b) => far(b) - far(a))) {
         r.clearDepth(); P.draw(R.list(p => p.on && p.t === top, any, { whole: true }), 'depth'); P.draw(R.list(p => p.on && p.t === top, (a, b) => a.pair === b.pair && a.u === b.u), 'faded', p => shine(top) * p.pair.clear);
       }
@@ -337,22 +340,27 @@ float z=texture(td,u.xy).r,gap=(u.z-z)*far,v=gap<.05+far*.0009*sqrt(max(0.,1.-k*
   marks() {
     const W = this.world, on = W.things.filter(t => !t.hidden && (t.lit.x > .01 || t.warn.x > .01 || t.ghost.x > .01) && t.fade.x < .99); if (!on.length) return false;
     const r = this.renderer, P = this.painter, R = this.runs, w = Math.max(1, Math.round(this.canvas.width / 2)), h = Math.max(1, Math.round(this.canvas.height / 2));
-    if (!this.mask) this.mask = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.UnsignedByteType }); r.setRenderTarget(this.mask); this.clear(0, 0);
+    const box = this.marked = this.seenBox(R.pieces.filter(p => p.on && !p.out && on.includes(p.t)), (this.M ||= new THREE.Matrix4()).multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); if (!box) return false;      // none of them in view: there is nothing to draw a line round
+    /* as big a piece of that picture as they need: all of it, half or a quarter each way. Its dots lie where they always do */
+    const from = (v, n) => Math.max(0, Math.floor((v + 1) / 2 * n) - 8), to = (v, n) => Math.min(n, Math.ceil((v + 1) / 2 * n) + 8), x0 = from(box.min.x, w), y0 = from(box.min.y, h), wide = to(box.max.x, w) - x0, high = to(box.max.y, h) - y0; if (wide <= 0 || high <= 0) return false;
+    const m = this.mask = this.masked([4, 2, 1].find(k => k === 1 || wide <= w / k && high <= h / k)), x1 = Math.min(x0, w - m.width), y1 = Math.min(y0, h - m.height); this.maskAt = [w / m.width, h / m.height, -x1 / m.width, -y1 / m.height]; m.viewport.set(-x1, -y1, w, h); r.setRenderTarget(m); this.clear(0, 0);
     let any = false; const ink = new THREE.Color(), show = (f, color) => { const L = R.list(p => p.on && f(p.t, p), () => true, { whole: true }); P.draw(L, color ? 'ink' : 'depth', null, color); any ||= !!color && L.length > 0; }, solid = W.things.filter(q => q.solid && q.id !== 'floor' && !on.some(t => t === q || t.kind === 'cabinet' && t.unit === q.unit));
     const bare = t => t.kind === 'in' ? Math.max(W.see.x, ease((W.units[t.unit].open.x - .5) / .35)) : 1;      // the lines go while the doors come, and none is left in a gap beside the flue or in the doors' slots
     const wire = p => p.d.core && [...THIN, 'vinyl', 'copper'].includes(p.d.surface);      // they belong to the cabinet, but they are no wall: a line round each of them would color them. Of a part inside only what stands on such a surface gets lines
     const paint = L => { for (const t of L) for (const [k, ch] of ['lit', 'warn', 'ghost'].entries()) if (t[ch].x > .01 && (t.id !== 'hx' || !k)) { const x = t[ch].x * (1 - t.fade.x) * bare(t); show((q, p) => q === t && (t.kind !== 'in' || !wire(p)), ink.setRGB(k === 0 ? x : 0, k === 1 ? x : 0, k === 2 ? x : 0)); } };
     // an open unit's parts show their lines through each other, but not through a wall; what stands outside is hidden by both
     show((t, p) => t.kind !== 'in' && solid.includes(t) && !wire(p)); paint(on.filter(t => t.kind === 'in')); const out = on.filter(t => t.kind !== 'in'); if (out.length) { show(t => t.kind === 'in' && solid.includes(t)); paint(out); }
-    if (any) { r.render(this.none, this.camera); this.marked = this.seenBox(R.pieces.filter(p => p.on && !p.out && on.includes(p.t)), (this.M ||= new THREE.Matrix4()).multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); } return any;      // three.js smooths its rims at the end of a picture of its own, so it draws an empty one. None of them in view: there is nothing to draw a line round
+    if (any) r.render(this.none, this.camera); return any;      // three.js smooths its rims at the end of a picture of its own, so it draws an empty one
   }
+  /** The picture the marked things are drawn in, half as fine as the screen: the k-th part of it each way. */
+  masked(k) { const n = v => Math.max(1, Math.ceil(Math.max(1, Math.round(v / 2)) / k)); return this.masks[k] ||= new THREE.WebGLRenderTarget(n(this.canvas.width), n(this.canvas.height), { samples: 4, type: THREE.UnsignedByteType, resolveDepthBuffer: false }); }
   edges() {
     const r = this.renderer, w = this.mask.width, h = this.mask.height;
-    this.edgeMat ||= flat(`uniform sampler2D t;uniform vec2 px;uniform vec3 A,M,L;uniform float wide;in vec2 u;out vec4 o;
-void main(){vec3 c=min(texture(t,u).rgb,1.),hi=c,lo=c;for(int i=0;i<12;i++){float a=float(i)*.5236;vec3 s=min(texture(t,u+vec2(cos(a),sin(a))*px*wide).rgb,1.);hi=max(hi,s);lo=min(lo,s);}
+    this.edgeMat ||= flat(`uniform sampler2D t;uniform vec2 px;uniform vec4 at;uniform vec3 A,M,L;uniform float wide;in vec2 u;out vec4 o;
+void main(){vec2 v=u*at.xy+at.zw;vec3 c=min(texture(t,v).rgb,1.),hi=c,lo=c;for(int i=0;i<12;i++){float a=float(i)*.5236;vec3 s=min(texture(t,v+vec2(cos(a),sin(a))*px*wide).rgb,1.);hi=max(hi,s);lo=min(lo,s);}
 vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.r*.55+A*e.g+M*e.b)/max(.001,e.r*.55+e.g+e.b);o=vec4(col*k,k)*.95;}`,
-      { t: { value: null }, px: { value: new THREE.Vector2() }, A: { value: new THREE.Color() }, M: { value: new THREE.Color() }, L: { value: new THREE.Color() }, wide: { value: 1 } }, true);
-    const U = this.edgeMat.uniforms; U.t.value = this.mask.texture; U.px.value.set(1 / w, 1 / h); U.wide.value = 1.1 * r.getPixelRatio() / 2; for (const [k, n] of [['A', 'attn'], ['M', 'missing'], ['L', 'lit']]) U[k].value.copy(this.colors[n]).convertLinearToSRGB();
+      { t: { value: null }, px: { value: new THREE.Vector2() }, at: { value: new THREE.Vector4() }, A: { value: new THREE.Color() }, M: { value: new THREE.Color() }, L: { value: new THREE.Color() }, wide: { value: 1 } }, true);
+    const U = this.edgeMat.uniforms; U.t.value = this.mask.texture; U.px.value.set(1 / w, 1 / h); U.at.value.set(...this.maskAt); U.wide.value = 1.1 * r.getPixelRatio() / 2; for (const [k, n] of [['A', 'attn'], ['M', 'missing'], ['L', 'lit']]) U[k].value.copy(this.colors[n]).convertLinearToSRGB();
     /* only where the marked things are, and a little round them: this step looks thirteen times for every dot */
     const { min, max } = this.marked, W = this.canvas.width, H = this.canvas.height, q = r.getPixelRatio(), x = Math.max(0, (min.x + 1) / 2 * W - 8), y = Math.max(0, (min.y + 1) / 2 * H - 8);
     r.setScissor(x / q, y / q, (Math.min(W, (max.x + 1) / 2 * W + 8) - x) / q, (Math.min(H, (max.y + 1) / 2 * H + 8) - y) / q); r.setScissorTest(true); this.pass(this.edgeMat, null); r.setScissorTest(false);
@@ -383,6 +391,7 @@ vec3 e=(hi-c);float k=max(e.r*.55,max(e.g,e.b));if(k<.004)discard;vec3 col=(L*e.
     for (const v of [.5, 0]) { for (const [n] of keep) n.x = v; this.pose(); this.draw(); }
     { const t = W.things.find(t => t.kind === 'rest' && t.name); if (t) { t.warn.x = 1; this.pose(); this.draw(); t.warn.x = 0; } }      // a mark while everything stands solid: the only time the mask gets a depth step
     this.behind(false, false);      // Apple's chips build a program once more for a step without color
+    for (const k of [1, 2, 4]) this.renderer.initRenderTarget(this.masked(k));
     this.still(0); this.still(1);
     for (const [n, x, to, s] of keep) { n.x = x; n.to = to; n.v = s; } this.pose(); this.draw();
     const gl = this.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));

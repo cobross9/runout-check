@@ -75,6 +75,6 @@ void main() {
   if (uMark.w > 0. || uTouch > 0.) { out_ = mix(out_, uMark.rgb * (.37 + .9 * dot(out_, vec3(.2126, .7152, .0722))), min(1., uMark.w * (.7 + .2 * rim))); out_ += uTouchColor * uTouch * (.05 + .3 * rim); }
   ${film('out_', true)}
   vec2 e = (vAt.xz - uEdge.xy) * uRim; e *= e; float s = dot(e, e); if (s > .2998) out_ = mix(out_, uBack, smoothstep(.74, 1., sqrt(sqrt(s))));
-  dot_ = vec4(out_, clamp(uFaint * (1. + 2.6 * rim), 0., 1.));
+  float alpha = clamp(abs(uFaint) * (1. + 2.6 * rim), 0., 1.); dot_ = uFaint < 0. ? vec4(mix(uBack, out_, alpha), 1.) : vec4(out_, alpha);      // below 0: only the page lies behind it
 }`;
 }
