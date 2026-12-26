@@ -23,4 +23,43 @@ const job = async (browser, j, size = 'phone') => {
   const [width, height, scale] = SIZES[size], pg = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
   try { await pg.setContent(jobPage(j, size)); return await pg.screenshot({ type: 'png' }); } finally { await pg.close(); }
 };
-Object.assign(exports, { JOBS, job });
+
+// ---- a meter app's three screens, with the same layout as the real ones and no logo. Every place and size is for a screen 1189 across, the
+// width the shapes in js/shot.js were measured at, and it's drawn as large as asked for. A value that isn't a number (--, LINK TOOL, SELECT)
+// stands in its box as it is. The typeface is Open Sans (its license is beside it in fonts/).
+const fs = require('fs'), path = require('path'), FONT = [400, 600, 800].map(w => `@font-face{font-family:OS;font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(__dirname, 'fonts', `open-sans-latin-${w}-normal.woff2`)).toString('base64')})}`).join('');
+const one = v => (Math.round(v * 10) / 10).toFixed(1), num = v => typeof v === 'number' ? one(v) : v;
+// a box: its number with the unit beside its top, and its name under it. tall: how tall a digit is
+const cell = (x, y, w, v, unit, name, o = {}) => {
+  const tall = o.tall || 65, word = v !== '' && !/^-?[\d.]+$/.test(v), h = o.h || tall + 118;
+  return `<div class="b" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="v" style="height:${tall}px;font-size:${tall / .74}px;top:${o.top || 34}px${word ? `;font-size:${o.word || 40}px;font-weight:600;color:${/^-+$/.test(v) ? '#1f242b' : '#1766ad'}` : ''}"><span>${v}${o.cursor ? '<s></s>' : ''}${word || !unit ? '' : `<i>${unit}</i>`}</span></div><div class="n" style="top:${(o.top || 34) + tall + 24}px">${name}</div></div>`;
+};
+const TOOL = {
+  // amps on the start winding, the volts across it, the rated size and the variation, and the measured size beside CALC
+  cap: v => `<h1>Capacitor Under Load</h1>${cell(60, 330, 1069, num(v.amps), 'A', 'Amperage of Motor Start Winding', { tall: 104 })}${cell(60, 590, 1069, num(v.volts), 'VAC', 'Voltage Across Capacitor', { tall: 104 })}
+    <div class="t" style="left:237px;top:868px">Enter capacitance from capacitor data tag</div><div class="b" style="left:237px;top:948px;width:490px;height:150px"><div class="v" style="height:84px;font-size:113.5px;top:33px"><span>${num(v.measured)}</span></div></div><div class="go" style="left:760px;top:948px;width:190px;height:150px">CALC</div>
+    ${cell(60, 1150, 520, num(v.rated), 'MFD', 'Capacitor Rated MFD', { cursor: v.cursor })}${cell(609, 1150, 520, num(v.variation), '%', 'MicroFarad Variation')}`,
+  // suction on the left and liquid on the right. refr is on a button above them
+  cool: v => `<h1>Refrigerant Side</h1><div class="pick" style="left:${v.at ? v.at[0] : 60}px;top:${v.at ? v.at[1] : 262}px">${v.refr === undefined ? 'R-410A' : v.refr}</div>
+    ${[[60, 'Suction', [[v.suction, 'psig', 'Pressure'], [v.suctionLine, '°F', 'Temperature'], [v.vapor, '°F', 'Vapor Saturation'], [v.superheat, '°F', 'Actual Superheat'], ['SELECT', '', 'Target Superheat']]], [609, 'Liquid', [[v.head, 'psig', 'Pressure'], [v.liquidLine, '°F', 'Temperature'], [v.liquid, '°F', 'Liquid Saturation'], [v.subcooling, '°F', 'Actual Subcooling'], [v.target === undefined ? '--' : num(v.target), '°F', 'Target Subcooling']]]]
+    .map(([x, t, list]) => `<div class="c" style="left:${x}px;top:356px;width:520px">${t}</div>` + list.map(([n, u, l], i) => cell(x, 424 + i * 212, 520, u === 'psig' && typeof n === 'number' && Number.isInteger(n) && v.whole ? String(n) : num(n), u, l)).join('')).join('')}`,
+  // return on the left and supply on the right, with Delta T under them
+  split: v => `<h1>Air Side</h1>${[[60, 'Return', [[v.returnAir, 'Dry Bulb'], [v.wetBulb, 'Wet Bulb'], [v.returnRh === undefined ? 'LINK TOOL' : num(v.returnRh), 'Relative Humidity']]], [609, 'Supply', [[v.supplyAir, 'Dry Bulb'], [v.supplyWet, 'Wet Bulb'], [v.supplyRh === undefined ? 'LINK TOOL' : num(v.supplyRh), 'Relative Humidity']]]]
+    .map(([x, t, list]) => `<div class="c" style="left:${x}px;top:270px;width:520px">${t}</div>` + list.map(([n, l], i) => cell(x, 340 + i * 212, 520, num(n), l === 'Relative Humidity' ? '%' : '°F', l)).join('')).join('')}${cell(334, 976, 520, num(v.delta), '°F', 'Delta T')}`
+};
+const toolPage = (kind, v) => `<!doctype html><meta charset="utf-8"><style>${FONT}*{box-sizing:border-box}body{margin:0;width:1189px;height:2640px;position:relative;background:#eef0f3;color:#1f242b;font-family:OS;-webkit-font-smoothing:antialiased}
+  .bar{position:absolute;left:0;right:0;top:0;height:76px;padding:18px 48px;display:flex;justify-content:space-between;font-weight:600;font-size:32px}h1{position:absolute;left:60px;top:110px;margin:0;font-weight:600;font-size:52px}.sub{position:absolute;left:60px;top:190px;font-size:30px;color:#59626e}
+  .b,.go,.pick,.c,.t{position:absolute}.b{background:#fff;border-radius:18px;border:2px solid #dfe3e8}.v{position:absolute;left:0;right:0;text-align:center;font-weight:800;line-height:1;display:flex;justify-content:center;align-items:center}.v span{position:relative;display:block}.v i{position:absolute;left:calc(100% + 10px);top:2px;font-style:normal;font-weight:600;font-size:30px;line-height:1}.v s{position:absolute;left:calc(100% + 2px);top:0;width:5px;height:80px;background:#1f242b}
+  .n{position:absolute;left:0;right:0;text-align:center;font-weight:600;font-size:28.2px;line-height:1.2}.c{text-align:center;font-weight:600;font-size:40px;color:#59626e}.t{font-size:36.9px;white-space:nowrap}.go{background:#1766ad;color:#fff;border-radius:18px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:44px}.pick{padding:14px 30px;border:2px solid #9aa4b0;border-radius:40px;font-weight:600;font-size:38px;line-height:1.2}
+  .nav{position:absolute;left:0;right:0;bottom:0;height:170px;background:#fff;display:flex;justify-content:space-around;align-items:center;font-size:28px;color:#59626e}</style><div class="bar"><span>10:24</span><span>87%</span></div><div class="sub">${v.job || 'System 1'}</div>${TOOL[kind](v)}<div class="nav"><span>Tools</span><span>Measure</span><span>Jobs</span><span>More</span></div>`;
+// the numbers that screen works out by itself
+const works = (kind, v) => ({
+  cap: () => { const m = v.measured === undefined ? Math.round(2652 * v.amps / v.volts * 10) / 10 : v.measured; return { measured: m, variation: Math.round((m / v.rated - 1) * 1000) / 10, ...v }; },
+  cool: () => ({ superheat: v.suctionLine - v.vapor, subcooling: v.liquid - v.liquidLine, ...v }), split: () => ({ delta: v.returnAir - v.supplyAir, ...v })
+}[kind]());
+// width: how wide the picture is. jpeg: its quality, when it was sent on instead of taken here
+const tool = async (browser, kind, v, { width = 1080, jpeg, high = 2640 } = {}) => {
+  const pg = await browser.newPage({ viewport: { width: 1189, height: high }, deviceScaleFactor: width / 1189 });
+  try { await pg.setContent(toolPage(kind, works(kind, v))); await pg.evaluate(() => document.fonts.ready); return await pg.screenshot(jpeg ? { type: 'jpeg', quality: jpeg } : { type: 'png' }); } finally { await pg.close(); }
+};
+Object.assign(exports, { JOBS, job, tool, works });

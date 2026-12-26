@@ -31,6 +31,7 @@ const FILES = [
   'js/plate.js',
   'js/models.js',
   'js/reader.js',
+  'js/shot.js',
   'js/checks.js',
   'js/answers.js',
   'js/hear.js',
