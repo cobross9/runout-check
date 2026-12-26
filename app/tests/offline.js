@@ -2,7 +2,7 @@
 // works with no signal too, and that neither one touches what the other one saved. For Claude's checks only; no part of the app.
 // Needs Playwright.
 //   node app/tests/offline.js
-const { chromium } = require('playwright'), { serve } = require('./serve');
+const { chromium } = require('playwright'), { serve } = require('./serve'), { draw, PLATES } = require('./drawn');
 const PHONE = { viewport: { width: 384, height: 638 }, screen: { width: 384, height: 854 }, isMobile: true, hasTouch: true }, IPAD = { viewport: { width: 1376, height: 893 }, screen: { width: 1376, height: 1032 }, hasTouch: true };
 const must = (yes, what) => { if (!yes) throw new Error(what); }, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const NAME = 'Test Customer', PLATE = { kind: 'ac', model: 'EL16XC1-048-230A04', serial: '', rla: '20', lra: '110' };
@@ -25,8 +25,12 @@ const pictures = p => p.evaluate(async () => { await Promise.all([...document.im
 
 // fills a call and leaves it with a number half typed
 const start = async p => { await p.evaluate(u => { RC.app.guard = 0; RC.app.change(c => { c.name = 'Test Customer'; c.sys[0].units.out = u; c.sys[0].did.cap = 1; }); }, PLATE); await go(p, '#/ask/1.cap/capRated'); await keys(p, '45'); await p.locator('.big').click(); await keys(p, '41'); await p.evaluate(() => RC.store.waiting()); };
+// a made-up plate, read by the app's own reader
+let plate = '';
+const reads = p => p.evaluate(async t => { const r = await RC.reader.read(await RC.reader.open(new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))], { type: 'image/jpeg' })), [0, 0, 1, 1], {}); return [r.model && r.model.v, r.serial && r.serial.v, r.rla && r.rla.v, r.lra && r.lra.v, !!RC.reader.close(r)].join(' '); }, plate);
 // the same call to its end, with no signal
 const finish = async (p, end) => {
+  const got = await reads(p); must(got === 'ML14XC1-036-230A02 5819C04512 16.7 79 true', 'the plate reader read: ' + got);
   await p.evaluate(() => { RC.app.guard = 0; }); must(await p.evaluate(() => !navigator.onLine || true) && await at(p) === '#/ask/1.cap/capMeasured' && /^41\b/.test(await p.locator('.number').innerText()), 'it isn’t where it was left: ' + await at(p)); must((await call(p)).name === NAME, 'the call is gone');
   await keys(p, '.5'); await p.locator('.big').click(); must(await p.locator('.h').innerText() === 'Compressor capacitor is weak', 'the answer is ' + await p.locator('.h').innerText());
   const all = await p.evaluate(() => Object.keys(RC.words.PARTS).map(x => `#/part/1.${RC.words.PARTS[x].in}/${RC.call.partSlug(x)}`));
@@ -87,7 +91,7 @@ const TESTS = {
 };
 
 (async () => {
-  const only = process.argv[2], b = await chromium.launch(); let bad = 0;
+  const only = process.argv[2], b = await chromium.launch(); let bad = 0; plate = (await draw(b, PLATES.condenser)).toString('base64');
   await Promise.all([['phone', PHONE], ['iPad', IPAD]].flatMap(([n, size]) => Object.entries(TESTS).filter(([t]) => !only || t.includes(only)).map(async ([name, t]) => { try { const more = await t(b, size); console.log(`ok      ${n}, ${name}${more ? ': ' + more : ''}`); } catch (e) { bad++; console.log(`FAILED  ${n}, ${name}: ${String(e.message).split('\n').slice(0, 3).join(' ')}`); } })));
   await b.close(); process.exitCode = bad ? 1 : 0;
 })();

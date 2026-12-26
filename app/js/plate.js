@@ -163,7 +163,7 @@
   const big = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 
   RC.plate = {
-    KINDS, PLACE, read, name, year, clean,
+    KINDS, PLACE, read, name, year, clean, pattern,
     place: unit => PLACE[unit.kind] || '',
     // One line for the call: Lennox EL16XC1-048, 4 ton. Lennox ML180UH090, 80 %
     line: unit => { const i = read(unit), t = unit.kind === 'furnace' ? i.afue && i.afue + ' %' : i.tons && i.tons + ' ton'; return name(unit) + (t ? ', ' + t : ''); },

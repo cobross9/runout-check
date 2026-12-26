@@ -4,10 +4,10 @@
    app/tests/files.js checks that the two match and that FILES holds everything the app loads.
 
    The live app's worker covers this folder too, and it looks through every cache on the device. So this one:
-   - reads only its own cache, by name, never caches.match() across all of them
+   - reads only its own caches, by name, never caches.match() across all of them
    - never touches a cache whose name doesn't start with rc2-
-   - keeps the live app's files it uses under names of its own (LIVE below), so the live app can never be handed an old copy */
-const VERSION = 1;
+   - keeps the live app's files it uses under names of its own (LIVE and ENGINE below), so the live app can never be handed an old copy */
+const VERSION = 2;
 const CACHE = 'rc2-app-' + VERSION;
 const FILES = [
   './',
@@ -28,6 +28,8 @@ const FILES = [
   'js/rules/air.js',
   'js/words.js',
   'js/plate.js',
+  'js/models.js',
+  'js/reader.js',
   'js/checks.js',
   'js/answers.js',
   'js/hear.js',
@@ -67,26 +69,35 @@ const FILES = [
   'pictures/surge-protector.webp'
 ];
 // The live app's own files, loaded from where they are: real address -> the name the copy is kept under.
-const LIVE = { '../js/nomen.js': '_live/nomen.js' };
+const LIVE = { '../js/nomen.js': '_live/nomen.js', '../js/label.js': '_live/label.js' };
+// The plate reader's engine, about 6 MB, from the live app's vendor/tesseract. It has a cache of its own, so a new version of this app
+// doesn't fetch it again, and a first download that broke off goes on where it stopped. Raise the number when a file in there changes.
+// (app/tests/files.js says so.) Of the engine's two builds only the one this device can run is kept; js/label.js picks it the same way.
+const READER = 'rc2-reader-1';
+const FAST = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+const ENGINE = ['tesseract.min.js', 'worker.min.js', ...['.js', '.wasm'].map(x => (FAST ? 'tesseract-core-simd-lstm' : 'tesseract-core-lstm') + x), 'eng.traineddata.gz'];
 
 const full = path => new URL(path, self.location.href).href;
 const KEPT_AS = new Map(Object.entries(LIVE).map(([from, as]) => [full(from), full(as)]));
+const ENGINE_AS = new Map(ENGINE.map(f => [full('../vendor/tesseract/' + f), full('_live/tesseract/' + f)]));
 const HOME = full('./');
-
-// All or nothing: a version is only ready once every one of its files is on the device.
 // 'reload' = straight from the server, never the browser's own older copy.
+const fetchTo = async (cache, from, as) => {
+  const res = await fetch(new Request(from, { cache: 'reload' }));
+  if (!res.ok) throw new Error('Could not fetch ' + from);
+  await cache.put(as, res);
+};
+
+// All or nothing: a version is only ready once every one of its files is on the device, the plate reader's too.
 self.addEventListener('install', e => e.waitUntil((async () => {
-  const cache = await caches.open(CACHE);
+  const cache = await caches.open(CACHE), engine = await caches.open(READER);
   await cache.addAll(FILES.map(path => new Request(full(path), { cache: 'reload' })));
-  await Promise.all([...KEPT_AS].map(async ([from, as]) => {
-    const res = await fetch(new Request(from, { cache: 'reload' }));
-    if (!res.ok) throw new Error('Could not fetch ' + from);
-    await cache.put(as, res);
-  }));
+  await Promise.all([...KEPT_AS].map(([from, as]) => fetchTo(cache, from, as)));
+  for (const [from, as] of ENGINE_AS) if (!await engine.match(as)) await fetchTo(engine, from, as);
 })()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const name of await caches.keys()) if (name.startsWith('rc2-app-') && name !== CACHE) await caches.delete(name);
+  for (const name of await caches.keys()) if (name.startsWith('rc2-app-') && name !== CACHE || name.startsWith('rc2-reader-') && name !== READER) await caches.delete(name);
   await self.clients.claim();
 })()));
 
@@ -98,12 +109,12 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   const page = req.mode === 'navigate';
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE), at = url.origin + url.pathname, key = page ? HOME : KEPT_AS.get(at) || at;
+    const at = url.origin + url.pathname, engine = ENGINE_AS.get(at), cache = await caches.open(engine ? READER : CACHE), key = page ? HOME : engine || KEPT_AS.get(at) || at;
     const kept = await cache.match(key);
     if (kept) return kept;
     const res = await fetch(page ? HOME : req);
     // a file this version should have had: put it back
-    if (res.ok && (page || KEPT_AS.has(at) || FILES.some(path => full(path) === at))) await cache.put(key, res.clone());
+    if (res.ok && (page || engine || KEPT_AS.has(at) || FILES.some(path => full(path) === at))) await cache.put(key, res.clone());
     return res;
   })());
 });

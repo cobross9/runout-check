@@ -1,7 +1,7 @@
 // Checks the files themselves: the version, what's kept for no signal, the names things are saved under, and what must never be in
 // here. For Claude's checks only; no part of the app.
 //   node app/tests/files.js
-const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), APP = path.join(__dirname, '..'), bad = [];
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process'), APP = path.join(__dirname, '..'), bad = [];
 const say = t => bad.push(t), read = f => fs.readFileSync(path.join(APP, f), 'utf8');
 const walk = d => fs.readdirSync(path.join(APP, d), { withFileTypes: true }).flatMap(x => x.isDirectory() ? walk(path.join(d, x.name)) : [path.join(d, x.name)]), all = walk('').sort();
 const html = read('index.html'), sw = read('sw.js'), css = read('css/app.css'), code = all.filter(f => f.startsWith('js/') && f.endsWith('.js'));
@@ -16,6 +16,11 @@ const used = [...new Set([...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m =>
 for (const f of used) if (!kept.includes(f) && !live.includes(f)) say(`${f} is loaded, but sw.js doesn't keep it`);
 for (const f of all.filter(f => /^(js|css|pictures|icons|lib)\//.test(f) && !/\.txt$/.test(f))) if (!kept.includes(f)) say(`${f} isn't in sw.js's list`);
 for (const f of live) if (!fs.existsSync(path.join(APP, f))) say(`the live app's ${f} is gone`);
+// the plate reader's engine has a cache of its own (READER in sw.js). A changed file in vendor/tesseract needs a new number there, and its fingerprint here
+const VENDOR = path.join(APP, '../vendor/tesseract'), ENGINE = { 'rc2-reader-1': 'fc9231d3abed0f64' }, reader = sw.match(/const READER = '([^']+)'/)[1], print = crypto.createHash('sha256');
+for (const f of fs.readdirSync(VENDOR).filter(x => !x.startsWith('LICENSE')).sort()) print.update(f).update(fs.readFileSync(path.join(VENDOR, f)));
+const now = print.digest('hex').slice(0, 16); if (ENGINE[reader] !== now) say(`vendor/tesseract isn't what ${reader} was made for: raise READER in sw.js and write ${now} here`);
+for (const f of ['tesseract.min.js', 'worker.min.js', 'tesseract-core-simd-lstm.js', 'tesseract-core-simd-lstm.wasm', 'tesseract-core-lstm.js', 'tesseract-core-lstm.wasm', 'eng.traineddata.gz']) if (!fs.existsSync(path.join(VENDOR, f))) say(`the plate reader's ${f} is gone`);
 for (const m of [...code.map(read).join('\n').matchAll(/'([a-z]+(?:-[a-z]+)+)'/g)].map(m => m[1])) if (/^(capacitor|contactor|filter|duct|gas|air|outdoor|evaporator|supply|float|surge|hard|clamp)-/.test(m) && !kept.includes(`pictures/${m}.webp`) && /-(new|worn|dirty|drier|failing|sealed|furnace|handler|purifier|unit|coil|register|switch|protector|kit|meter)$/.test(m)) say(`no picture called ${m}`);
 
 // ---- what must never be in here
@@ -24,8 +29,8 @@ for (const f of ['index.html', 'manifest.webmanifest', 'css/app.css', 'sw.js', .
   no(/['"`]runout-/, 'a saved name of the live app'); no(/https?:\/\/(?!www\.w3\.org)[^\s'"`)]+/, 'an address outside'); no(/\bManual [DJ]\b|\bACCA\b|\bASHRAE\b/i, 'a book it can’t name'); no(/70 ?(?:%|percent)|0?\.15 to 0?\.35/, 'a line from Manual D');
   no(/\beval\(|new Function|innerHTML\s*=(?!\s*html\b)/, 'code made from text'); no(/caches\.match/, 'a look through every app’s copies'); no(/localStorage/, 'storage it doesn’t use');
 }
-for (const m of bare(code.map(read).join('\n') + sw).matchAll(/(?:indexedDB\.open|caches\.open|sessionStorage\.\w+)\(([^,)]+)/g)) if (!/^(NAME|CACHE|KEY)$/.test(m[1].trim())) say('something is saved under ' + m[1]);
-for (const [f, re] of [['js/store.js', /NAME = 'rc2-/], ['js/nav.js', /KEY = 'rc2-/], ['sw.js', /CACHE = 'rc2-/]]) if (!re.test(read(f))) say(f + ': its saved name doesn’t start with rc2-');
+for (const m of bare(code.map(read).join('\n') + sw).matchAll(/(?:indexedDB\.open|caches\.open|sessionStorage\.\w+)\(([^,)]+)/g)) if (!/^(NAME|CACHE|KEY|READER|engine \? READER : CACHE)$/.test(m[1].trim())) say('something is saved under ' + m[1]);
+for (const [f, re] of [['js/store.js', /NAME = 'rc2-/], ['js/nav.js', /KEY = 'rc2-/], ['sw.js', /CACHE = 'rc2-/], ['sw.js', /READER = 'rc2-/]]) if (!re.test(read(f))) say(f + ': its saved name doesn’t start with rc2-');
 for (const f of all) {
   if (/\.(pdf|zip|docx?|xlsx?|heic|jpe?g|mp4|mov)$/i.test(f)) say(`${f} doesn't belong here`);
   if (/\.(webp|png)$/.test(f)) { const b = fs.readFileSync(path.join(APP, f)); if (/EXIF|XMP |<x:xmpmeta|GPS/.test(b.toString('latin1'))) say(`${f} still holds a camera's notes`); }
