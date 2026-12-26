@@ -1,5 +1,5 @@
 // Tries to lose a call: closing the app in the middle of typing, a dead battery, the app open twice, no room left, storage that won't
-// open, a newer version, what Versions 1 and 2 saved, and finished calls after 7 days. For Claude's checks only; no part of the app. Needs
+// open, a newer version, what every version before this one saved (it also has to go over to the iPad whole), and finished calls after 7 days. For Claude's checks only; no part of the app. Needs
 // Playwright.
 //   node app/tests/saving.js [part of a name]
 const { chromium } = require('playwright'), { execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), { serve } = require('./serve');
@@ -143,6 +143,17 @@ const TESTS = {
     } finally { await s.stop(); }
   }
 };
+// a call goes from the phone (p) to an iPad that has nothing on it yet, and once more after one change
+const sent = async (b, s, p) => {
+  const c = await b.newContext({ ...IPAD, serviceWorkers: 'block' }), t = await open(c, s.url), things = x => x.evaluate(() => JSON.stringify([...RC.merge.things(RC.app.call)].sort((a, z) => a[0] < z[0] ? -1 : 1))), pics = x => x.evaluate(async () => { const out = []; for (const { id } of RC.app.call.photos) for (const k of [id, id + '.s']) { const r = await RC.store.photos.get(k); out.push(k + ' ' + (r ? new Uint8Array(await crypto.subtle.digest('SHA-1', r.bytes)).join('.') : 'gone')); } return out.sort().join(' '); });
+  const over = async big => {
+    await go(p, '#/call'); await p.evaluate(() => { RC.app.guard = 0; window.SHARED = []; navigator.canShare = () => true; navigator.share = async o => { SHARED.push(o); }; }); await p.locator('.top [data-act^="send"]').click(); await p.locator('.card .big').click(); await p.waitForFunction(() => SHARED.length && /^Sent/.test(document.querySelector('.card .h').innerText)); await p.locator('.card .big').click();
+    const f = await p.evaluate(async () => { const f = SHARED[0].files[0], v = new Uint8Array(await f.arrayBuffer()); let x = ''; for (let k = 0; k < v.length; k += 32768) x += String.fromCharCode(...v.subarray(k, k + 32768)); return { name: f.name, mimeType: f.type, b: btoa(x) }; });
+    const [ch] = await Promise.all([t.waitForEvent('filechooser'), t.locator('[data-act=openCall]').first().click()]); await ch.setFiles({ name: f.name, mimeType: f.mimeType, buffer: Buffer.from(f.b, 'base64') }); await t.waitForFunction(x => location.hash === '#/open' && document.querySelector('.foot .big').innerText === x, big); const said = await t.locator('.page .holds').innerText();
+    await t.locator('.foot .big').click(); await t.waitForFunction(() => location.hash === '#/call' && !RC.nav.moving()); const [x, y] = [await things(p), await things(t)]; if (x !== y) { let i = 0; while (x[i] === y[i]) i++; throw new Error(`${big}: on the phone it’s ${x.slice(Math.max(0, i - 80), i + 120)} and on the iPad ${y.slice(Math.max(0, i - 80), i + 120)}`); } must(await pics(p) === await pics(t) && !/gone/.test(await pics(t)), big + ': the photos aren’t the same'); return said.replace(/\s+/g, ' ');
+  };
+  await over('Use it'); await p.evaluate(() => { RC.app.change(c => { c.sys[0].marks.Drain = 'Needs attention'; }); }); const said = await over('Add what’s new'); must(said === 'Marked Drain', 'what’s new is: ' + said); must(!t.errors.length, t.errors.join(' ')); await c.close();
+};
 // what an older version saved, opened in this one. commit: where that version was published
 const older = async (b, version, commit) => {
   const ROOT = path.join(__dirname, '../..'), was = {}, git = f => { try { return execFileSync('git', ['-C', ROOT, 'show', commit + ':' + f], { maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return null; } }; must(git('app/index.html'), `Version ${version} isn’t in this copy of the repo: git fetch --unshallow`);
@@ -170,6 +181,7 @@ const older = async (b, version, commit) => {
         old = false; p = await open(c, s.url); must(await p.evaluate(() => RC.app.version) !== version, 'it’s still Version ' + version); must(await at(p) === there, `left on ${there}, it opened on ${await at(p)}`); must(await title() === t, `${there} said "${t}", and now "${await title()}"`); same(want, await all(p), 'opened on ' + there); must(!p.errors.length, there + ': ' + p.errors.join(' '));
       }
       if (version > 1) { const k = await kept(); must(k.photos === 4 && k.shown === 4 && !k.gone.length && k.lessons === 1, 'the photos and the lessons: ' + JSON.stringify(k)); }
+      if (size === PHONE) await sent(b, s, p);
       // the finished one comes back whole, and a photo goes in like in any other
       await p.evaluate(() => { RC.app.change(c => { Object.assign(c, RC.call.fresh()); }); RC.nav.swap('#/call'); }); await go(p, '#/back'); await p.locator('.old').first().click(); await p.waitForFunction(() => location.hash === '#/call' && RC.app.call.name === 'Test Customer'); same({ ...want, call: want.done[0].call, done: [] }, await all(p), 'put back');
       must(await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 30; const x = RC.photos.copy(c, 40, .7); await RC.photos.put({ big: x, small: x }, { s: 0, of: 'Attic' }); return RC.app.call.photos.length; }) === 1, 'a photo didn’t go in'); must(!p.errors.length, p.errors.join(' ')); await c.close();

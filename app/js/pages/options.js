@@ -19,7 +19,7 @@
       const i = o.it.findIndex(twin(l)), m = o.it[i];
       return `<div class="cell${o === on ? ' on' : ''}${last ? ' last' : ''}">${!m ? '<i></i>' : has(m) ? U.icon('ok') + `<span>${money(RC.call.money(m.p))}</span>` : U.link('Price', { act: `price:${o.id}:${i}` })}</div>`;
     };
-    const table = `<div class="wide-table"><div class="table" style="--n:${os.length}"><div class="table-title">${U.h('Options')}${U.link('Edit', { go: '#/options/edit' })}</div>`
+    const table = `<div class="wide-table"><div class="table${os.length > 6 ? ' many' : ''}" style="--n:${os.length}"><div class="table-title">${U.h('Options')}${U.link('Edit', { go: '#/options/edit' })}</div>`
       + os.map(o => U.btn('tier' + (o === on ? ' on' : ''), { act: 'choose:' + o.id }, (o.id === call.rec ? '<span class="ours">Our pick</span>' : '') + `<span>${U.esc(nameOf(o))}</span><b>${total(o)}</b>`, ` aria-pressed="${o === on}"`)).join('')
       + rows.map((l, r) => { const o = on.it.some(twin(l)) ? on : os.find(x => x.it.some(twin(l))), p = pic(l); return U.btn('item', { go: `#/line/${o.id}/${o.it.findIndex(twin(l))}` }, (p ? U.img(p, '', true) : '') + `<span>${U.say(nameIn(l))}${which(l)}</span>`) + os.map(x => cell(l, x, r === rows.length - 1)).join(''); }).join('') + '</div></div>';
     return {

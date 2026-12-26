@@ -36,7 +36,7 @@
       ...Object.keys(M.rec).map(f => [nm(f), M.rec[f] ? 'You recommend: ' + M.rec[f] : 'You recommend nothing', 'rec', f]),
       ...Object.keys(M.last).map(f => [app(f), 'You said it was: ' + (M.last[f].name || nm(M.last[f].id)), 'last', f]),
       ...Object.keys(M.own).flatMap(f => M.own[f].filter(t => t !== M.rec[f]).map(t => [nm(f), 'You added: ' + t, 'own', f + '|' + t])),
-      ...Object.keys(M.price).map(n => [n, 'Your price: $' + M.price[n], 'price', n]),
+      ...Object.keys(M.price).map(n => [n, 'Your price: ' + A.money(RC.call.money(M.price[n])), 'price', n]),
       ...Object.keys(M.pics).map(n => [n, 'Your own photo', 'pics', n])
     ], n = L.at.n;
     return { title: 'What it learned from you', wide: 560, words: (got.length ? `<div>${got.map(([a, b, box, k]) => `<div class="memory"><div><b>${U.say(a)}</b><span>${U.say(b)}</span></div>${U.link('Forget', { act: `forget:${box}:${k}` }, 'quiet')}</div>`).join('')}</div>` : n ? '' : U.p('Nothing yet. It learns when you finish a call.')) + (got.length > 1 ? U.link('Forget all of it', { act: 'forgetAll' }, 'quiet') : '')

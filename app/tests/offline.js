@@ -1,9 +1,9 @@
 // Proves the new app opens, reads a plate and two screenshots, and keeps its call with no signal on a device where the live app was opened first, that the live
-// app still works with no signal too, that neither one touches what the other one saved, and that a first download that broke off goes on
-// by itself. For Claude's checks only; no part of the app.
+// app still works with no signal too, that neither one touches what the other one saved, that a first download that broke off goes on
+// by itself, and that the phone sends a call and the iPad opens it with no signal on either. For Claude's checks only; no part of the app.
 // Needs Playwright.
-//   node app/tests/offline.js
-const { chromium } = require('playwright'), { serve } = require('./serve'), { draw, PLATES } = require('./drawn'), { JOBS, job, tool } = require('./screens');
+//   node app/tests/offline.js [part of a name]
+const { chromium } = require('playwright'), { serve } = require('./serve'), { draw, PLATES } = require('./drawn'), { JOBS, job, tool } = require('./screens'), { APPLE } = require('./tap'), { shot } = require('./shots');
 const PHONE = { viewport: { width: 384, height: 638 }, screen: { width: 384, height: 854 }, isMobile: true, hasTouch: true }, IPAD = { viewport: { width: 1376, height: 893 }, screen: { width: 1376, height: 1032 }, hasTouch: true };
 const must = (yes, what) => { if (!yes) throw new Error(what); }, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const NAME = 'Test Customer', PLATE = { kind: 'ac', model: 'EL16XC1-048-230A04', serial: '', rla: '20', lra: '110' };
@@ -110,9 +110,37 @@ const TESTS = {
   }
 };
 
+// two devices with the live app on them already, and no signal on either one: the phone sends a call with photos, the iPad opens it, both go
+// on with it, and then the phone sends what's new
+const BOTH = {
+  async 'a call, and then what’s new'(b) {
+    const s = await serve(), url = s.url, a = await b.newContext(PHONE), i = await b.newContext({ ...IPAD, isMobile: true }); let up = true, files = 0; await i.addInitScript(APPLE);
+    for (const c of [a, i]) await c.addInitScript(() => { window.SHARED = []; navigator.canShare = () => true; navigator.share = async o => { SHARED.push(o); }; });
+    const things = p => p.evaluate(() => JSON.stringify([...RC.merge.things(RC.app.call)].sort((x, y) => x[0] < y[0] ? -1 : 1))), pics = p => p.evaluate(async () => { const out = []; for (const k of (await RC.store.photos.names()).map(String).sort()) { const r = await RC.store.photos.get(k); out.push(k + [...new Uint8Array(await crypto.subtle.digest('SHA-1', r.bytes))].join('.')); } return out.join(' '); });
+    const says = (p, t) => p.waitForFunction(t => (document.querySelector('.card') || document.querySelector('.page')).innerText.replace(/\u2060/g, '').includes(t), t), tap = (p, t) => p.locator(`button:visible:text-is("${t}")`).last().tap();
+    const photo = async (p, how, of) => p.evaluate(async ([t, of]) => { await RC.app.addPhotos([new File([Uint8Array.from(atob(t), c => c.charCodeAt(0))], 'x.jpg', { type: 'image/jpeg' })], { s: 0, of }); }, [(await shot(b, how)).toString('base64'), of]);
+    // out through the window, as a file, and in on the other one
+    const over = async (from, to, link, big) => {
+      await from.locator('.top [data-act^="send"]').tap(); await says(from, 'Send it'); await from.locator('.card .big').tap(); await says(from, 'Sent at'); const x = await from.evaluate(async () => { const o = SHARED.pop(), f = o.files[0], v = new Uint8Array(await f.arrayBuffer()); let t = ''; for (let k = 0; k < v.length; k += 32768) t += String.fromCharCode(...v.subarray(k, k + 32768)); return { name: f.name, type: f.type, t: btoa(t) }; }); await tap(from, 'Done');
+      must(x.type === 'application/pdf', 'it sent ' + x.type); const [c] = await Promise.all([to.waitForEvent('filechooser'), tap(to, link)]); await c.setFiles({ name: x.name, mimeType: x.type, buffer: Buffer.from(x.t, 'base64') }); await says(to, big); await tap(to, big); await to.waitForFunction(() => location.hash === '#/call' && !RC.nav.moving()); await to.evaluate(() => RC.store.waiting()); files++;
+    };
+    try {
+      for (const c of [a, i]) { const l = await live(c, url); await liveReady(l); await l.close(); const p = await app(c, url); await ready(p); await p.close(); }
+      await s.stop(); up = false; for (const c of [a, i]) await c.setOffline(true);
+      let p = await app(a, url), t = await app(i, url); for (const x of [p, t]) await x.evaluate(() => { RC.app.guard = 0; });
+      await start(p); await go(p, '#/call'); await photo(p, 'unit', ''); await photo(p, 'worn', 'Contactor'); await over(p, t, 'Open the call from my phone', 'Use it'); must(await things(t) === await things(p) && await pics(t) === await pics(p), 'the call on the iPad isn’t the one on the phone');
+      // both go on with it, the app is closed and opened again in between, and what's new goes over too
+      await t.evaluate(() => { RC.app.change(c => { c.sys[0].marks['Condenser coil'] = 'Needs attention'; c.why = 'No cooling'; }); }); await p.evaluate(() => { RC.app.change(c => { c.addr = '123 Sample St'; c.sys[0].did.comp = 1; c.sys[0].v.amps = '12.8'; }); }); await photo(p, 'meter', 'amps');
+      for (const x of [p, t]) { must(!x.errors.length, x.errors.join(' ')); await x.evaluate(() => RC.store.waiting()); await x.close(); } p = await app(a, url); t = await app(i, url); for (const x of [p, t]) await x.evaluate(() => { RC.app.guard = 0; });
+      await over(p, t, 'Open the call from my phone', 'Add what’s new'); const c = await call(t); must(c.why === 'No cooling' && c.sys[0].marks['Condenser coil'] && c.addr === '123 Sample St' && c.sys[0].v.amps === '12.8' && c.photos.length === 3, 'something is missing on the iPad: ' + JSON.stringify(c).slice(0, 900));
+      for (const x of [p, t]) must(!x.errors.length, x.errors.join(' ')); must(!(await pictures(t)).length, 'a picture is missing on the iPad'); return `${files} files`;
+    } finally { await a.close(); await i.close(); if (up) await s.stop(); }
+  }
+};
+
 (async () => {
   const only = process.argv[2], b = await chromium.launch(); let bad = 0; plate = (await draw(b, PLATES.condenser)).toString('base64');
   SHOTS.job = await job(b, JOBS.noise); SHOTS.tool = await tool(b, 'cool', { refr: 'R-22', suction: 72, head: 226.5, suctionLine: 54.4, liquidLine: 96.8, vapor: 42.3, liquid: 110.1 });
-  await Promise.all([['phone', PHONE], ['iPad', IPAD]].flatMap(([n, size]) => Object.entries(TESTS).filter(([t]) => !only || t.includes(only)).map(async ([name, t]) => { try { const more = await t(b, size); console.log(`ok      ${n}, ${name}${more ? ': ' + more : ''}`); } catch (e) { bad++; console.log(`FAILED  ${n}, ${name}: ${String(e.message).split('\n').slice(0, 3).join(' ')}`); } })));
+  await Promise.all([['phone', PHONE, TESTS], ['iPad', IPAD, TESTS], ['phone to iPad', null, BOTH]].flatMap(([n, size, list]) => Object.entries(list).filter(([t]) => !only || t.includes(only)).map(async ([name, t]) => { try { const more = await t(b, size); console.log(`ok      ${n}, ${name}${more ? ': ' + more : ''}`); } catch (e) { bad++; console.log(`FAILED  ${n}, ${name}: ${String(e.message).split('\n').slice(0, 3).join(' ')}`); } })));
   await b.close(); process.exitCode = bad ? 1 : 0;
 })();

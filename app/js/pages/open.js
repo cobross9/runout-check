@@ -4,7 +4,7 @@
   const A = RC.app, U = RC.ui, C = RC.checks, K = RC.call, G = RC.merge, F = RC.parcel, S = RC.store, T = RC.photos, W = RC.words, P = RC.pages, D = RC.acts;
   const first = t => t.replace(/^./, c => c.toUpperCase()), many = (n, one) => n === 1 ? '1 ' + one : `${n} ${one}s`;
   // A few things in one line go on in small letters. What the technician named (own) stays as it was typed, because it can start with a brand
-  const NAMES = new Set([...Object.keys(W.LINES), ...W.ADDS, ...Object.values(W.PROBLEMS).map(p => p.name)]), small = (t, own) => own && !NAMES.has(t.replace(/ left out$/, '')) ? t : t.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
+  const HP = { units: { out: { kind: 'hp' } } }, NAMES = new Set([...Object.keys(W.LINES), ...W.ADDS, ...Object.values(W.PROBLEMS).map(p => p.name)].flatMap(t => [t, K.words(HP, t)])), small = (t, own) => own && !NAMES.has(t.replace(/ left out$/, '')) ? t : t.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
   const line = (list, own) => list.map((t, i) => i ? small(t, own) : first(t)).join(', '), few = (list, one, most = 3, own) => { const l = K.uniq(list); return l.length > most ? many(l.length, one) : line(l, own); };
   // the two devices, in words. by: which kind of device a file is from
   const here = () => 'this ' + S.device(), there = by => (by === S.device() || by === 'device' ? 'your other ' : 'your ') + by;
@@ -42,7 +42,7 @@
     put('Marked', few(on('marks').map(x => A.short(x.at[2], sys(x))), 'part'));
     put('Found', few([...[...on('fix'), ...off.filter(x => /^(fix|left)$/.test(x.at[0]))].map(x => problem(c, x.at[1], x.at[2])), ...on('left').map(x => problem(c, x.at[1], x.at[2]) + ' left out')], 'problem', 2, true));
     put('Photos', on('photo').length && many(on('photo').length, 'photo'));
-    const prices = on('price').length, lines = K.uniq([...on('line'), ...on('is'), ...on('does')].map(x => x.at[0] === 'line' ? x.at[3] : x.at[2]));
+    const prices = on('price').length, lines = K.uniq([...on('line').map(x => x.at.slice(2)), ...on('is').map(x => x.at.slice(1)), ...on('does').map(x => x.at.slice(1))].map(([i, n]) => K.words(c.sys[i], n)));
     const options = [prices && many(prices, 'price'), ...(lines.length > 2 ? [many(lines.length, 'line')] : lines), on('call').some(x => x.at[1] === 'rec') && 'which one is our pick'].filter(Boolean);
     put('Options', options.length ? line(options, true) : on('option').length || on('cut').length || off.some(x => ['option', 'cut', 'line', 'price', 'is', 'does'].includes(x.at[0])) ? 'Changed by hand' : '');
     const gone = { call: x => WHO[x.at[1]], unit: x => x.at[3] ? '' : onSys(c, A.PLACES.includes(x.at[2]) ? { out: 'Outdoor unit', in: 'Indoor unit', coil: 'Evaporator coil' }[x.at[2]] : '', x.at[1]), v: x => nameV(x.at[2]), marks: x => A.short(x.at[2], sys(x)) };

@@ -272,6 +272,9 @@ const type = high => {
     const priced = `for (const o of A.call.os) for (const l of o.it) l.p = '12850';`, more = n => `${priced} while (A.call.os.length < ${n}) { A.now.foc = 'o2'; D.another(); }`;
     await page('options', [FULL], '#/options'); await page('options with prices', [FULL], '#/options', {}, priced + 'A.draw();'); await page('options, two systems', [FULL, FULL], '#/options'); await page('options, a lot', [{ ...FULL, marks: marks('Compressor', 'Contactor', 'Filter', 'Igniter', 'Drain', 'Blower') }], '#/options');
     for (const n of [4, 6]) { await page(n + ' options', [FULL], '#/options', {}, more(n) + 'A.draw();'); await page(n + ' options, edit', [FULL], '#/options/edit', {}, more(n) + 'A.draw();'); }
+    // one device makes 6 at most, but when both added some there can be more
+    const nine = more(6) + `for (const t of ['eco', 'mid', 'prem']) { const L = A.call.os, i = L.map(o => o.t).lastIndexOf(t); L.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(L[i])), id: 'o9' + t }); } A.draw();`;
+    await page('9 options', [FULL], '#/options', {}, nine); await page('9 options, edit', [FULL], '#/options/edit', {}, nine); await page('9 options, two systems', [FULL, FULL], '#/options', {}, nine);
     await page('options, edit', [FULL], '#/options/edit'); await page('options, edit, empty', [{ units: { out: AC } }], '#/options/edit'); await page('one line', [FULL], '#/line/o3/0', {}, priced + 'A.draw();'); await page('one line, its words', [FULL], '#/line/o3/0/words'); await page('how it works', [FULL], '#/line/o3/0', {}, 'D.film();'); await page('another option picked', [FULL], '#/options', {}, `${priced} D.choose('o3');`);
     // ---- the small windows, and the pages after a call
     await page('window, price', [FULL], '#/options', {}, `D.price('o2', 0);`); await page('window, add', [FULL], '#/options/edit', {}, 'D.add();'); await page('window, finish', [FULL], '#/options', {}, 'D.finish();');

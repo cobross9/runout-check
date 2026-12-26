@@ -33,7 +33,7 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 - Static pressure and zones: `src/system`, without its lines built on Manual D (the 0.15 to 0.35 and the 70 percent).
 - The plate reader: `js/label.js`, `js/nomen.js`, `js/specs.js` and `src/label`. Keep the live camera scan, the near-miss suggestions, and saving and exporting lessons.
 - The screenshot of a call: `src/call`, picked or pasted.
-- Sending and opening a call, and Add what's new: `src/job`. On Android the file goes through the share menu as .txt.
+- Sending and opening a call, and Add what's new: `src/job` is where the idea is from. The file is this app's own (see Phone to iPad).
 - Photos: `src/photos`.
 - New, not in the live app: dew point and enthalpy, and reading Fieldpiece screenshots (`readShot` in the mockup's `logic.js` already reads them).
 
@@ -91,6 +91,26 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 - All of it works with no signal.
 - The owner's real screenshots are never in the repo or in a test. The tests draw made-up ones with the same layout, other numbers and no logo.
 
+## Phone to iPad
+
+- **Sending, on the phone.** Send is at the top right once there's something to send, and Send this call is there when a call is finished.
+- The file is a PDF, not a .txt. The live app's .txt lost its call on the way with Quick Share: the phone passed the title along as text and dropped the file. A PDF can't be taken for text.
+- The PDF has one page to read, because the iPad opens it by itself when it arrives. It says Call from your phone, the customer, the address and when it was sent. Then: 1. Close this. 2. Open Runout Check. 3. Tap Open the call from my phone. 4. Pick this file. It's in Downloads.
+- The whole call is inside the PDF as an attachment: the customer, units and plates, readings, marks, their own words, the options with their prices, and the photos with what they're of. The app writes the PDF itself, without a library. It has to open in any PDF viewer, and the call has to come out exactly as it went in.
+- The share menu gets only the file, with no title and no words. The same goes for Export of the plate lessons.
+- The window says: One file with the plates, readings, marks and photos. Quick Share sends it straight to your iPad. Drive works too.
+- When the share menu can't take it, it goes to Downloads, and the page says so.
+- After that it shows that it's sent and when, and what to do on the iPad. When something is added later, it shows there's something new to send.
+- **Opening, on the iPad.** Open the call from my phone is the yellow button on an empty call. Scan plate stays on the units. With a call open already, a quiet link on the call page opens it too.
+- The next page shows what's in it, and nothing goes in until Use it.
+- The same call sent again is Add what's new. Everything done on the iPad stays, and only what's new or changed on the phone comes in. When both changed the same thing, it shows both and the technician picks.
+- With a different call open it says so, and puts the open one away like a finished call, so it can be put back. It never just replaces it.
+- Opening the same file twice doubles nothing.
+- A file from the live app, a broken one, one that was cut off, or one with no call in it gets a plain message and changes nothing. One from a newer version says to open the app once with signal first.
+- **What each one learned.** What the phone learned stays on the phone. Only what's in the call goes along, and the iPad learns from it when the call is finished there.
+- Their own photo of a new part goes along when it's on the call. The iPad keeps it for next time, unless it already has one.
+- A line that comes in without a price gets the price the iPad knows.
+
 ## Rules that don't change
 
 - The repo is public. Manuals and PDFs, customer details, photos, serials, lessons and secrets never go in it. Made-up data only in tests and pictures.
@@ -117,7 +137,7 @@ Heating limits, fault codes, manuals, parts and specs, newer models, the 3D mode
 1. **More than one system.** One call holds up to 6 systems, with a small System 1 / System 2 switch only when there's a second. The options cover the whole house, and each line says which system.
 2. **Heat pump in heat.** Numbers only, no answer, until the limits are fixed.
 3. **The icon on the phone.** For now the phone uses a Chrome tab. The icon is still made, because the iPad uses it. The phone's icon gets settled later.
-4. **Job files from the live app** get turned away with a plain message (step 4).
+4. **Job files from the live app** get turned away with a plain message.
 5. **TXV or piston** is asked once per system, only when the model number doesn't say. Skipped counts as TXV.
 6. **Return air, wet bulb, and one speed, two-stage or inverter** are asked only when they could change the answer.
    For 5 and 6: when an answer leans on something that was skipped (counted as a TXV, 78 °F return), See the numbers says so.
@@ -143,7 +163,7 @@ Each one is something to try on the phone and the iPad. A button or row appears 
 1. **A whole call, typed.** Every check with the keys or the keyboard's microphone, Found to options to finish, saving, no signal, putting a call back. Done, Version 1.
 2. **Plates and photos.** Done, Version 2.
 3. **Screenshots**, the customer's and the Fieldpiece ones. Done, Version 3.
-4. **Phone to iPad.**
+4. **Phone to iPad.** Done, Version 4.
 
 After each step: push `new-app`, stop, and give a short report in plain words: what works, what doesn't yet, pictures at both sizes, and what to try on each device.
 
@@ -162,7 +182,7 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 - Step 1 is published as Version 1 (411958e, 26 December 2026).
 - Step 2 is published as Version 2 (b5275e5, 26 December 2026).
 - Step 3 is published as Version 3 (14b0b3c, 26 December 2026).
-- Step 4 is being built on `new-app` as Version 4. Not published.
+- Step 4 is built on `new-app` as Version 4. Not published. No step after it is planned yet: ask.
 
 ## How it's put together
 
@@ -176,10 +196,13 @@ Plain files, loaded in order by `index.html`. Every script starts `(RC => {` and
 - `js/rules/job.js`: what a screenshot of a call says, the live app's rules for it (`src/call`). `js/pages/customer.js`: The customer, typed, from a screenshot (`#/screenshot`) or pasted. What was read is in `A.now.shot` until Use it, and only what's in the boxes is saved: never the picture or the rest of its words. It learns only where a line stands (`A.learned.places`), never what it said.
 - `js/shot.js`: reads the three meter screens by the shapes of their names and digits, without the reader's engine. Only the refrigerant's name takes the engine (`RC.shot.which`). `js/pages/picture.js`: the pictures that were picked (`#/picture/…`), what goes in from each, and the one that stays beside a number while it's typed. They're in memory only.
 - `js/photos.js`: the smaller copies, where they're kept, and which photo goes with what. `js/pages/photos.js`: their pages. `js/lessons.js`: what was fixed on a plate. `js/send.js`: a file out of the app, through the share menu or to Downloads.
+- `js/parcel.js`: one call in one file, what goes in and how it's read back, checked byte for byte and then field by field. `js/pdf.js`: the PDF around it, with its one page. **`FORM` in `js/parcel.js` goes up by one whenever a call gets something new in it.** An older app leaves out what it doesn't know, so it has to turn such a file away and not take a part of it.
+- `js/merge.js`: a call as a list of single things, who changed each one last (`call.log`, kept with every change), and two devices' changes put together. The questions that are still open are in `call.asks`. `js/pages/send.js`: Send, its window, and what's new to send (`call.sent`). `js/pages/open.js`: a file that was picked (`#/open`) and the questions (`#/differ/1`). That file is only in memory until Use it.
+- Each device has a name of its own for the log, made up at random (`me` in `rc2-app`). It says nothing about the device or its owner. What the other device's memory showed on a call comes along as `call.from` and counts on that call only.
 - `js/call.js`: a call, its problems, its options, and what's learned when it's finished. `js/store.js`: saving. `js/nav.js`: addresses and Back. `js/ui.js`: drawing. `js/pics.js`: which picture. `js/app.js`: what every page shares. `js/start.js`: opening, taps, typing, the offline copy.
 - `js/pages/`: a page is a function in `RC.pages`, named by the first part of its address (`#/about/1.cap` is `RC.pages.about('1.cap')`). A tap is `data-go` (an address) or `data-act` (a function in `RC.acts`), typing is `data-in` (`RC.inputs`), a small window is in `RC.windows`.
 - Drawing only touches what changed. A field that's being typed in must stay the same field, or the keyboard closes in the middle of a word.
-- Saved: the database `rc2-app` (`now` holds the call on the screen, what was learned, the last models used, and `aside`, a call that couldn't be shown; `done` holds finished calls), and `rc2-trail` for a reload.
+- Saved: the database `rc2-app` (`now` holds the call on the screen, what was learned, the last models used, this device's name, and `aside`, a call that couldn't be shown; `done` holds finished calls), and `rc2-trail` for a reload.
 - Photos and lessons are in a database of their own, `rc2-photos`, so nothing that goes wrong with a photo can reach the call. A picture is on the device before the call names it. If the call can't be saved after that, the picture goes back out and the call is saved without it. Pictures nobody names go after an hour, at the next start.
 - **Room for the call.** A browser never says how much room is really left. So before the first photo or lesson, 8 MB is taken up in `rc2-photos` (`spare`). When the call can't be saved because the device is full, that's let go first. Chrome can also get stuck counting what it just refused, and only a change in that same database gets it going again, so every new try starts by emptying `spare`. Don't take any of this out: without it a full device refused about one call in three.
 - The offline copy is the cache `rc2-app-<version>` (under 2 MB). The reader's engine, about 6 MB, has its own, `rc2-reader-1`, so a new version doesn't fetch it again. Raise that number when a file in `vendor/tesseract/` changes. A first download that broke off goes on by itself once there's signal. The live app's files are kept under names of this app's own (`_live/…`), because the live app's worker looks through every cache on the device.
@@ -198,11 +221,13 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - `node app/tests/volts.js`: a line with volts is never read as a serial, and a serial beside one still is.
 - `node app/tests/job.js`: what a screenshot of a call says, against v205's own code. `node app/tests/customer.js`: From a screenshot and Paste it, tapped through at both sizes.
 - `node app/tests/meter.js 5 1`: made-up meter screens with random numbers, at 1080 and 1440 across and made smaller, with empty boxes and with math that doesn't fit. Use another last number each time. `node app/tests/refrigerant.js`: the refrigerant's name in eight styles and several places. `node app/tests/picture.js`: readings from pictures, tapped through at both sizes. It takes part of a name, and `PICTURES=`.
-- `node app/tests/pages.js phone ipad`: opens close to 750 pages at each size and says what's cut off, covered, squeezed or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. `PICTURES=` works here too, and `JUST='photo|plate'` opens only the pages with that in their name.
-- `node app/tests/saving.js`: tries to lose a call, and opens what every published version saved. After a publish, add that version and its commit there. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later, and a first download that breaks off. It reads a plate and both kinds of screenshot that way too. `node app/tests/monkey.js 3000 1`: taps at random, with a pretend camera, made-up photos and made-up screenshots.
+- `node app/tests/parcel.js 60 1`: made-up calls into a file and back, the same to the last byte, and files that were cut off, changed, or made by something else. `OUT=<folder outside the repo>` keeps them, to open with other PDF programs. `node app/tests/merge.js 60 1`: random changes on two devices, to and fro: nothing lost, nothing double, nothing asked without a reason. Use another last number each time for both.
+- `node app/tests/send.js`: phone to iPad through the pages, on two devices with storage of their own and a pretend share menu: what's in it, what's new, what doesn't match, another call that's open, files it can't use, a full device, what each one learned. It takes part of a name, `PICTURES=`, and `SEED=` for its random ones.
+- `node app/tests/pages.js phone ipad`: opens about 900 pages at each size and says what's cut off, covered, squeezed or under 44. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. One size takes over a minute, so run three at a time. `PICTURES=` works here too, `JUST='photo|plate'` opens only the pages with that in their name, and `SLOW=1` says which ones take long.
+- `node app/tests/saving.js`: tries to lose a call, and opens what every published version saved. After a publish, add that version and its commit there. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later, and a first download that breaks off. It reads a plate and both kinds of screenshot that way too, and a call goes from the phone to the iPad. It takes part of a name. `node app/tests/monkey.js 3000 1 phone`: taps at random, with a pretend camera, made-up photos and screenshots, and a made-up other device that sends files.
 - `node app/tests/ask.js cool suction=118 head=332 outdoor=85`: asks the rules one thing.
-- Made-up plates are drawn by `drawn.js`, screenshots by `screens.js`, photos by `shots.js`, and what the pretend camera sees by `film.js`. `tap.js` and `serve.js` are shared by the rest.
-- There's no Safari here. Everything was checked in Chrome's engine at the iPad's size, so what's special to an iPad needs a look on the real one: its keyboard, the microphone, the camera, its photo menu, the Paste button it shows at the finger, the home-screen icon, and no signal.
+- Made-up plates are drawn by `drawn.js`, screenshots by `screens.js`, photos by `shots.js`, what the pretend camera sees by `film.js`, and random calls by `house.js`. `tap.js` and `serve.js` are shared by the rest. The iPad sizes pretend to be an iPad (`APPLE` in `tap.js`).
+- There's no Safari here. Everything was checked in Chrome's engine at the iPad's size, so what's special to an iPad needs a look on the real one: its keyboard, the microphone, the camera, its photo menu, the Paste button it shows at the finger, picking a file, the PDF that opens by itself, the home-screen icon, and no signal. There's no real share menu and no Quick Share here either.
 
 ## Settled while building step 1
 
@@ -249,18 +274,24 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **A photo of a meter** isn't read, only the three screens are. It stands beside the number while it's typed. When the check has all its numbers already, See the numbers opens with the picture beside them.
 - **A full device** still gets the reading in, and the page says only the picture didn't save.
 
+## Settled while building step 4
+
+- **Sent** means the share menu took it. The app can't know whether it arrived. A share menu that was closed again isn't sent, and neither is a file that only got to Downloads, so that call stays on the phone until it's sent or deleted.
+- **A dot on Send** says something is new since, and the window lists it. What was only skipped isn't something new.
+- **The file** is made as soon as the window opens, because a share menu only opens right at a tap. A name in letters the PDF's own fonts don't have is drawn on the page.
+- **A photo that's gone from the device** doesn't go along. The window says so, and it stays on the other device.
+- **Both ways.** A finished call on the iPad has Send this call too, and the phone's empty call has a quiet Open a call. The iPad has no Send at the top right.
+- **What's new** has a row for each kind of thing, also for what was taken out. On the phone a call with two or three systems shows one unit for each.
+- **What doesn't match** comes up one at a time, right after Add what's new. A tap on one of the two is the answer, and Skip this one keeps what's here. Back leaves the rest for later, and Looks right goes to them first. What was picked is the last word on the other device too.
+- **Not asked:** what was skipped or left out, and a photo that's gone on one side. What's here stays.
+- **A customer that was typed before the call came** isn't another call. The one from the phone joins it, unless its customer is somebody else.
+- **The same call, finished here already,** comes back with what's new in it. With nothing new it says so and offers Put it back.
+- **Photos that don't fit:** the page says so, with Try again and Use it without the photos. The same file brings them later.
+- **A phone that's out of room** offers Send this call on that page, because that saves the call.
+- **What the other one learned** counts on that call only. This device learns it when the call is finished here, and only where it has nothing of its own yet.
+
 ## Know this before testing on a device
 
 - The address needs its last slash. With the live app's worker on the device, `…/runout-check/app` without it shows an error page or the live app, and that can't be fixed from inside `app/`.
 - On the iPad the home-screen icon has storage of its own. Open it from there once with signal, until the empty call says "Ready with no signal", before trying it without. The plate reader is part of that.
 - A new version downloads while the app is open and shows the next time it's opened.
-
-## What step 4 needs
-
-- The design's pages for it: Send at the top right on the phone once there's something to send, Open the call from my phone as the yellow button of the iPad's empty call, and what's in that call before Use it. Decision 4 and `src/job` say the rest: Add what's new, for a call that was sent before.
-- In the live app, `01-names-and-files.js` holds the file's name and what's in it, `03-open.js` reads and checks a file and changes nothing, and `05` and `06` compare three things: what's on this device, the file, and a copy of the last file that came in.
-- The new app's file needs a `kind` of its own, because the live app's `runout-job` files get turned away with a plain message.
-- `js/send.js` is the way out already, with the .txt on Android. Opening one has to take a .json and a .txt.
-- What goes along: the whole call (`js/call.js`, `fresh` and `system`; each system also has `run`), and its photos from `rc2-photos` with what they're of (`of`, listed at the top of `js/photos.js`), their turn and `fit`. What comes in gets checked as carefully as a saved call.
-- Sending has to be marked. A finished call already has `sent` for it (`js/pages/done.js`, always false until then, and `stale` in `js/store.js` looks at it), because on the phone one that was never sent stays until it's sent or deleted (decision 17).
-- Not decided, so ask: whether what was learned on one device (words, prices, own photos) goes along to the other.
