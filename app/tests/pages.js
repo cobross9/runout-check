@@ -126,6 +126,8 @@ const look = () => {
     const w = Math.min(x.r.right, y.r.right) - Math.max(x.r.left, y.r.left), h = Math.min(x.r.bottom, y.r.bottom) - Math.max(x.r.top, y.r.top);
     if (w > 2 && h > 6) bad.push(`"${x.t}" lies on "${y.t}"`);
   }
+  // a box for a picture with nothing in it
+  for (const e of document.querySelectorAll('.picture')) if (!e.firstElementChild && getComputedStyle(e).visibility !== 'hidden' && e.offsetWidth * e.offsetHeight > 0) bad.push('the box for the picture is empty');
   // pictures squeezed to a sliver: how tall and wide each one is really drawn inside its box
   const drawn = [...layer.querySelectorAll('.picture img, .band img, .slider img')].map(e => { const r = e.getBoundingClientRect(), k = e.naturalWidth ? Math.min(r.width / e.naturalWidth, r.height / e.naturalHeight) : 0; return [e.src.split('/').pop(), e.naturalWidth * k, e.naturalHeight * k, !!e.closest('.one, .still, .slider')]; });
   for (const [n, w, h, alone] of drawn) if (w && Math.max(w, h) < (alone ? 80 : 30)) bad.push(`the picture ${n} is only ${Math.round(w)} by ${Math.round(h)}`);

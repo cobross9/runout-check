@@ -328,6 +328,8 @@ div.value { padding-right: 17px; } /* the ones it worked out have no arrow, and 
 .show .p { font-size: 21px; line-height: 1.45; }
 .show .price { font-weight: 600; font-size: 46px; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .show.no-pic { grid-template: 'words' minmax(0, 1fr) 'foot' auto / minmax(0, 720px); justify-content: center; }
+/* standing up the words stay where they always are, without an empty box over them */
+.show.no-pic .picture { visibility: hidden; }
 .slider { position: absolute; inset: 0; touch-action: pan-y; cursor: ew-resize; }
 .slider img, .still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; padding: 5% 5% 4%; }
 .slider > img:first-child { clip-path: inset(0 0 0 var(--at)); }
