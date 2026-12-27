@@ -309,18 +309,19 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 Found on 27 December 2026 by going through every other sure answer with points 2 and 3. The owner has the list, the worst first. **Nothing here gets changed until they say so.**
 
 1. **Under-fired and Over-fired.** From the manifold: it goes by 3.5 and 10, and the plate is never asked. A furnace that's set right for high altitude at 3.0 comes up as Under-fired. From the meter: another appliance that runs makes it Over-fired, and high altitude, a modulating furnace at 80 to 90 % or a meter on 2 psi gas makes it Under-fired.
-2. **The return, the supply, or both sides are too tight.** It goes by a rating of 0.50, and the plate is never asked. An air handler that's rated 0.80 comes up as a problem at 0.75. And with a filter at 0.20 and a coil at 0.30, both still fine, the ducts get the blame for the 0.11 that's left.
-3. **Too much refrigerant, or air in it.** A dirty condenser coil or a weak fan reads the same.
-4. **A capacitor that reads high.** The app itself says that's usually the clamp on the wrong wire, and still calls it a problem and recommends a new one.
-5. **The heat strips aren't heating.** On a heat pump they're off until something calls for them.
-6. **Temperature rise is too high.** The customer reads that not enough air is moving, but too much gas does that too. It's also a problem at 1 °F over the plate.
-7. **Condenser can't shed heat.** An outdoor temp from somewhere else, 10 °F too low, is enough for it. It recommends cleaning the coil, and a weak fan reads the same.
-8. **Low on refrigerant and Something is restricting it.** They go by 8 to 14 on every unit. The unit's own subcooling is on its plate and never asked. Low on refrigerant is also sure in a hot house, which raises superheat by itself.
-9. **Too much air for one zone.** The bypass that sticks isn't the only thing that does it: the filter and the coil are in that reading too, and the setpoint doesn't count them.
-10. **A capacitor 6 to 10 % off.** Some are marked 10 % either way. And the question doesn't say to take the wires off when it's measured with the power off.
-11. **Igniter is broken.** A lead that doesn't touch reads OL too.
+2. **Not enough gas is coming in.** With the gas valve's two ports mixed up (manifold 7, inlet 3.5) it comes up too. A manifold can't be higher than the inlet, and the app doesn't notice.
+3. **The return, the supply, or both sides are too tight.** It goes by a rating of 0.50, and the plate is never asked. An air handler that's rated 0.80 comes up as a problem at 0.75. And with a filter at 0.20 and a coil at 0.30, both still fine, the ducts get the blame for the 0.11 that's left.
+4. **Too much refrigerant, or air in it.** A dirty condenser coil or a weak fan reads the same.
+5. **A capacitor that reads high, or far too low.** The app itself says high is usually the clamp on the wrong wire, and still calls it a problem and recommends a new one. With the clamp on the fan's wire it reads far too low, and that comes up as has failed.
+6. **The heat strips aren't heating.** On a heat pump they're off until something calls for them.
+7. **Temperature rise is too high.** The customer reads that not enough air is moving, but too much gas does that too. It's also a problem at 1 °F over the plate.
+8. **Condenser can't shed heat.** An outdoor temp from somewhere else, 10 °F too low, is enough for it. It recommends cleaning the coil, and a weak fan reads the same.
+9. **Low on refrigerant and Something is restricting it.** They go by 8 to 14 on every unit. The unit's own subcooling is on its plate and never asked. Low on refrigerant is also sure in a hot house, which raises superheat by itself, and right after a start. No question says to let it run first.
+10. **Too much air for one zone.** The bypass that sticks isn't the only thing that does it: the filter and the coil are in that reading too, and the setpoint doesn't count them.
+11. **A capacitor 6 to 10 % off.** Some are marked 10 % either way. And the question doesn't say to take the wires off when it's measured with the power off.
+12. **Igniter is broken.** A lead that doesn't touch reads OL too.
 
-Fine answers that can be wrong: Pressures look right under 70 °F outside. Airflow has room on a furnace, because its limits for the supply (0.10 and 0.15) are from when it was read after the coil. A dump zone takes the extra air, which is a green check without a reading. Gas pressure, igniter and flame signal with no brand known, where a few brands are tighter (only See the numbers says so).
+Fine answers that can be wrong: Pressures look right under 70 °F outside. Airflow has room, with the blower on low, and on a furnace, because its limits for the supply (0.10 and 0.15) are from when it was read after the coil. A dump zone takes the extra air, which is a green check without a reading. Gas pressure, igniter and flame signal with no brand known, where a few brands are tighter (only See the numbers says so).
 
 Points 1, 4 and 5 of the rule, also with the owner: the limits with no paper (every one from the live app but the PT chart, and the owner's own), the questions with live power, gas or refrigerant that don't say how to read them safely, and the words on the option lines that promise something or touch on health.
 
