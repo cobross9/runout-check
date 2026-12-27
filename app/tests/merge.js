@@ -136,6 +136,19 @@ const play = game => {
   // and with nobody changing anything, nothing is new or asked
   const f = send(D.phone), x = G.join(D.iPad.call, f, D.iPad.me, D.iPad.M); if (x.came.length || x.asks.length) wrong('nobody changed anything, and something is new', x.came.map(c => c.k).join(' '), x.asks.map(q => q.k).join(' '));
 };
+// One story by itself, because chance brings it about once in 10,000 calls: the phone has typed a price for a new filter, and there it's for another
+// problem now than when it was typed. Here that line goes away with this very file, and this device recommends something else for the problem it's
+// for now. The price and its line have to be there the first time, and not only when the same file comes again
+const oneGo = () => {
+  const K = RC.call, M = K.nothing(), N = K.nothing(), sensor = rec => s => { s.marks['Flame sensor'] = 'Needs attention'; s.fixes['p:Flame sensor'] = { rec }; }, plugged = s => { s.marks.Filter = 'Needs attention'; s.fixes['p:Filter'] = { id: 'plugged' }; };
+  M.rec.plugged = 'New filter'; N.rec.plugged = 'My own fix';
+  const step = (c, L, dev, fn) => { fn(c.sys[0]); K.settle(c, L); G.stamp(c, dev); }, file = c => copy({ by: 'phone', dev: 'dphone', call: RC.parcel.pack(c, M), log: c.log, asked: {} }), prices = c => c.os.flatMap(o => o.it.filter(l => l.n === 'New filter').map(l => l.p)).join(' ');
+  const phone = K.fresh(); step(phone, M, 'dphone', sensor('New filter')); phone.touched = true; for (const o of phone.os) for (const l of o.it) if (l.n === 'New filter') { l.p = '833'; l.typed = 1; } G.stamp(phone, 'dphone');
+  let pad = G.first(file(phone), 'dipad', N); step(phone, M, 'dphone', plugged); step(pad, N, 'dipad', plugged); pad = G.join(pad, file(phone), 'dipad', N).call;
+  step(phone, M, 'dphone', sensor('New flame sensor')); const f = file(phone), one = G.join(pad, f, 'dipad', N).call, again = G.join(one, f, 'dipad', N);
+  if (prices(phone) !== '833 833 833' || prices(one) !== '833 833 833' || again.came.length || again.asks.length) { bad++; console.log('WRONG: a price whose line went away with this very file isn’t there the first time:', prices(phone), '|', prices(one), '|', again.came.map(c => c.k).join(' ')); }
+};
+if (!only) oneGo();
 for (let i = only || 1; i <= (only || many); i++) { try { play(i); } catch (e) { bad++; if (bad < 12) console.log(`call ${i}:`, e.stack.split('\n').slice(0, 5).join('\n')); } }
 console.log(`${only ? 1 : many} calls on two devices, ${joins} files added, ${came} things came in, ${asked} questions ${JSON.stringify(kinds)}, ${answered} answered`);
 console.log(bad ? `${bad} wrong ${JSON.stringify(said, null, 1)}` : 'nothing lost, nothing doubled, nothing asked without a reason'); process.exit(bad ? 1 : 0);

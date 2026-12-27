@@ -182,9 +182,10 @@
       K.settle(call, M);
       // A price or words that were typed over there bring their line along when it isn't on any option here. When they had been here before,
       // and went away with their line, only for a problem that the two recommend something else for: a line that was taken off here stays off.
-      // One that never had a place here (waited, see below) still comes on, once it's recommended here too
+      // One that never had a place here (waited, see below) still comes on, once it's recommended here too. And one whose line only went away
+      // with this very file counts like one that wasn't here, so it's right the first time and not when the same file comes again
       const typed = at(...TYPED).map(k => [k, ...JSON.parse(k)]), on = (s, n) => lines(call).some(named(s, n)); let there = null;
-      for (const [k, , s, n] of typed) if (!on(s, n) && B.has(k) && (fresh(k) || !a.at[k])) {
+      for (const [k, , s, n] of typed) if (!on(s, n) && B.has(k) && (fresh(k) || !a.at[k] || before.some(named(s, n)))) {
         const never = !late && (waited || {})[key('line', s, n)];
         for (const y of theirs.os) {
           const x = two(y.id), l = x && y.it.find(named(s, n)), off = a.at[key('line', y.id, s, n)]; if (!l) continue;
