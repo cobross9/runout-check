@@ -9,7 +9,7 @@ import { Labels } from './labels.js';
 import { Look } from './light.js';
 import { build } from './model.js';
 
-const BUILD = 1;                     // one higher with every build that is published, together with a new small file builds/<number>.txt
+const BUILD = 2;                     // one higher with every build that is published, together with a new small file builds/<number>.txt
 const $ = id => document.getElementById(id), page = document.documentElement, ask = new URLSearchParams(location.search);
 page.dataset.on = '1';               // from here on this file says what goes wrong; before that, a few lines in index.html do
 const canvas = $('view'), night = matchMedia('(prefers-color-scheme: dark)'), MEASURE = ask.get('measure') === '1';
