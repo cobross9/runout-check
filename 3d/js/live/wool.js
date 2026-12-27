@@ -186,7 +186,7 @@ void main() {
     for (const k of KINDS) for (const l of sets[k]) l.n = 0;
     const near = this.near ||= [...this.roots];      // solid: the nearest first, so that what a lump hides is not worked out. Faded it can be seen which comes first, where two coats lie over each other
     /* which of the three grids: with few squares where those are enough */
-    const put = (s, x, z, w, h, gx, gz) => { if (!solid && s !== sets.hair) s = s === sets.over ? sets.overNear : sets.fieldNear; const a = w <= LESS * SLACK * gx, b = h <= LESS * SLACK * gz, { t, n } = s[a && b ? 2 : a || b ? 1 : 0], i = 4 * n; s[a && b ? 2 : a || b ? 1 : 0].n++; t[i] = x; t[i + 1] = z; t[i + 2] = a && !b ? -w : w; t[i + 3] = h; };
+    const put = (s, x, z, w, h, gx, gz) => { if (!first && s !== sets.hair) s = s === sets.over ? sets.overNear : sets.fieldNear; const a = w <= LESS * SLACK * gx, b = h <= LESS * SLACK * gz, { t, n } = s[a && b ? 2 : a || b ? 1 : 0], i = 4 * n; s[a && b ? 2 : a || b ? 1 : 0].n++; t[i] = x; t[i + 1] = z; t[i + 2] = a && !b ? -w : w; t[i + 3] = h; };
     const cut = (s, n, all, gx, gz) => {
       const p = max(1, ceil(n.w / (M * gx) - .2)), q = max(1, ceil(n.h / (M * gz) - .2)), w = n.w / p, h = n.h / q; if (p * q === 1) return put(s, n.x, n.z, w, h, gx, gz);
       for (let j = 0; j < q; j++) for (let i = 0; i < p; i++) { const x = n.x + i * w, z = n.z + j * h; if ((all || seen(x, z, w, h)) && (n.whole || this.shows(x, z, w, h)) && (s !== sets.hair || lands(x, z, w, h, this.top(x, z, w, h)))) put(s, x, z, w, h, gx, gz); }
