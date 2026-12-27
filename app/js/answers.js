@@ -99,7 +99,7 @@
       case 'block': case 'restriction': return 'High superheat, but there is plenty of liquid behind it.';
       case 'pump': case 'compressor':
         return o.far ? 'High suction with low head.' : o.apLo ? 'The pressures are close, but the amps are low for them.' : 'The pressures are close, but superheat and subcooling are both high for them.';
-      case 'hot': case 'overair': case 'headhigh': return 'Head pressure is too high for how hot it is outside' + (o.scHi ? ', and subcooling is high too.' : '.');
+      case 'hot': case 'overair': case 'headhigh': return 'Head pressure is too high for how hot it is outside' + (id === 'overair' || o.scHi ? ', and subcooling is high too.' : '.');
       case 'airflow':
         return sh ? 'The coil is cold and superheat is low' + (o.scHi ? '. Subcooling is high too, so it could also be too much refrigerant.' : ', so it isn’t picking up heat.')
           : 'The coil is too cold' + (o.scHi ? '. Subcooling is high too, so it could also be too much refrigerant.' : ', so it may not be getting enough air.');
@@ -308,9 +308,10 @@
     return (r.level === 'fault' ? fault : first)(id, { why: burning(r), look, ...x });
   };
   // The rise, on any heat. Only a gas furnace has a range on its plate, so for a heat pump and for electric heat it's numbers only. So it is for a
-  // heat pump with a furnace when that range was skipped: then the heat pump was running
-  const rise = s => {
-    const v = f => val(s, f), t = risen(s), up = t.up, burns = C.burns(s), judged = burns && t.level !== 'waiting', x = { rows: [], notes: [] };
+  // heat pump with a furnace when that range was skipped: then the heat pump was running. Before Version 5 (was) it was a part of Gas input,
+  // and judged on any unit
+  const rise = (s, _, was) => {
+    const v = f => val(s, f), t = risen(s), up = t.up, burns = was || C.burns(s), judged = burns && t.level !== 'waiting', x = { rows: [], notes: [] };
     if (up == null) return wait('Need both air temps', 'The rise is the supply air minus the return air.');
     if (up <= 0) return { kind: 'note', id: '', name: 'Air was read in cooling', why: Math.round(-up) ? 'The supply air is ' + n0(-up) + ' °F colder than the return.' : 'The supply air isn’t warmer than the return.', more: 'Read it again with the heat on.', rows: [{ l: 'Supply under return', n: 'cooling', v: n0(-up) + ' °F', tone: '' }] };
     x.rows.push({ l: 'Temperature rise', n: judged ? v('riseFrom') + ' to ' + v('riseTo') : '', v: n0(up) + ' °F', tone: !judged ? '' : t.level === 'good' ? 'ok' : 'off' });
@@ -436,7 +437,7 @@
   };
   // ---- a call from Versions 1 to 4 keeps the problems it had. js/older.js puts down which of its answers are another one today, with the numbers
   // they went by (print, in s.old). As long as those are the same, the answer is the one from before
-  const PRINT = { cool: s => C.cooling(s), air: s => C.HAS.air.map(f => val(s, f)), gas: s => [...C.HAS.gas.slice(0, 3).map(f => val(s, f)), get(s, 'fuel')] }, print = (s, id) => PRINT[id] ? JSON.stringify(PRINT[id](s)) : '';
+  const PRINT = { cool: s => C.cooling(s), air: s => C.HAS.air.map(f => val(s, f)), gas: s => [...C.HAS.gas.slice(0, 3).map(f => val(s, f)), get(s, 'fuel')], rise: s => C.HAS.rise.map(f => val(s, f)) }, print = (s, id) => PRINT[id] ? JSON.stringify(PRINT[id](s)) : '';
   const full = (s, id, was) => { const a = { check: id, look: [], rows: [], notes: [], leans: [], finds: [], why: '', say: '', more: '', ...RUN[id](s, id, was) }; a.notes = RC.call.uniq([...a.notes, ...a.leans]); return a; };
   RC.answers = {
     FIRST, get: (s, id) => full(s, id, !!s.old && !!s.old[id] && s.old[id].includes(print(s, id))), before: (s, id) => full(s, id, true), print,

@@ -15,6 +15,9 @@
     if (call.v >= 2) return call;
     const at = log ? log.at : {}, now = {}, tests = {}; // now: what a thing is called today, tests: the numbers that belong to the rise today
     const same = (from, to) => { if (at[from]) at[to] = at[from].slice(); now[from] = to; }, out = k => { delete at[k]; };
+    // What was taken back or taken out here before (its stamp says that it's empty) has to be known under its new name too. Without that the
+    // other device's would look new, and come back in
+    const empty = Object.fromEntries(Object.entries(at).filter(([, x]) => x[0] === '')), off = (from, to, there) => { if (empty[from] && !there && !at[to]) at[to] = empty[from].slice(); };
     const leave = (s, i, id, was) => { if (s.left[id]) return; s.left[id] = 1; const d = at[key('did', i, was)]; if (d) at[key('left', i, id)] = d.slice(); };
     call.sys.forEach((s, i) => {
       const skipped = (f, from, to) => { if (s.skip[from + '.' + f]) { if (to) { s.skip[to + '.' + f] = 1; same(key('skip', i, from + '.' + f), key('skip', i, to + '.' + f)); } delete s.skip[from + '.' + f]; } out(key('skip', i, from + '.' + f)); };
@@ -47,12 +50,16 @@
         for (const f of ['returnAir', 'supplyAir', 'wetBulb', 'supplyWet']) if (!has(s.v[f])) out(key('v', i, f));
         for (const k of had) out(key('skip', i, k)); for (const k of [key('did', i, 'split'), key('left', i, 'split'), ...['', 'words', 'rec'].map(p => key('fix', i, 'split', p))]) out(k);
       }
+      for (const box of ['did', 'left']) off(key(box, i, 'gas'), key(box, i, 'rise'), s[box].rise);
+      for (const part of ['', 'words', 'rec']) off(key('fix', i, 'gas', part), key('fix', i, 'rise', part), s.fixes.rise);
+      for (const f of RISE) off(key('skip', i, 'gas.' + f), key('skip', i, 'rise.' + f), s.skip['rise.' + f]);
       delete s.run; out(key('run', i)); // which way a heat pump ran is on the page now, not in the system
       // Since Version 5 fewer answers are sure, and some of them say something else. What was a problem on this call stays the one it was, as
-      // long as its numbers do (before, in js/answers.js): one the readings said, or a check-first that was answered
-      for (const id of ['cool', 'air', 'gas']) if (s.did[id]) {
+      // long as its numbers do (before, in js/answers.js): one the readings said, or a check-first that was answered. So does a rise that's only
+      // numbers today, because there's an air handler on the call by now
+      for (const id of ['cool', 'air', 'gas', 'rise']) if (s.did[id]) {
         const then = RC.answers.before(s, id), today = RC.answers.get(s, id), fix = s.fixes[id] || {};
-        if ((then.kind === 'fault' || then.kind === 'check' && (fix.id || fix.name)) && (then.kind !== today.kind || then.id !== today.id)) (s.old = s.old || {})[id] = [RC.answers.print(s, id)];
+        if ((then.kind === 'fault' || then.kind === 'check' && (fix.id || fix.name || today.kind === 'note')) && (then.kind !== today.kind || then.id !== today.id)) (s.old = s.old || {})[id] = [RC.answers.print(s, id)];
       }
     });
     // The same for options that nobody changed by hand: the first one's first line is for the problem that leads them

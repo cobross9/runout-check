@@ -22,7 +22,8 @@ const rise = ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'];
     const M = H.learned(), c = H.call(M, r.between(4, 60)), s0 = r.pick(c.sys);
     // half of them get a temperature rise in Gas input for sure, or a heat pump with its heat on
     if (r.chance(.6)) {
-      if (r.chance(.7)) { if ((s0.units.in || {}).kind === 'ah') delete s0.units.in; const put = (f, v) => V4.checks.put(s0, 'gas', f, String(v)); if (r.chance(.5)) { put('gasInput', r.pick([80000, 90000, 100000])); put('gasSeconds', r.between(28, 60)); } put('gasReturn', r.between(65, 72)); put('gasSupply', r.between(90, 150)); if (r.chance(.8)) { put('riseFrom', 35); put('riseTo', 65); } }
+      // (one in six of those rises has an air handler on the call by now)
+      if (r.chance(.7)) { if (r.chance(1 / 6)) s0.units.in = { kind: 'ah', model: '', serial: '', rla: '', lra: '' }; else if ((s0.units.in || {}).kind === 'ah') delete s0.units.in; const put = (f, v) => V4.checks.put(s0, 'gas', f, String(v)); if (r.chance(.5)) { put('gasInput', r.pick([80000, 90000, 100000])); put('gasSeconds', r.between(28, 60)); } put('gasReturn', r.between(65, 72)); put('gasSupply', r.between(90, 150)); if (r.chance(.8)) { put('riseFrom', 35); put('riseTo', 65); } }
       else { s0.units.out = { kind: 'hp', model: 'ML14XP1-036', serial: '', rla: '', lra: '' }; if (r.chance(.4)) s0.run = 'heat'; V4.checks.put(s0, 'split', 'returnAir', String(r.between(66, 72))); if (r.chance(.3)) V4.checks.put(s0, 'split', 'wetBulb', '58'); V4.checks.put(s0, 'split', 'supplyAir', String(r.between(68, 110))); }
       V4.call.settle(c, M); for (let n = r.between(0, 6); n > 0; n--) H.change(c, M, r.pick(['fix', 'fix', 'leave', 'price', 'cutLine', 'addLine', 'lineWords']));
     }
@@ -49,7 +50,8 @@ const rise = ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'];
       kept += Object.keys(n.old || {}).length;
       if (gas) {
         const a = V4.answers.get(s, 'gas'), two = ['gas', 'rise'].filter(id => n.did[id]).map(id => RC.answers.get(n, id)), x = two.find(b => b.kind === a.kind && b.id === a.id && b.name === a.name);
-        if (!x && a.kind !== 'wait') wrong(i, 'the old answer isn’t one of the two', a.kind, a.name, two.map(b => b.kind + ' ' + b.name)); if (x && a.kind !== 'wait' && x.why !== a.why && !(x.kind === 'check' && x.ask && x.why.startsWith(a.why))) wrong(i, 'its words changed', a.why, x.why);
+        // (a rise that was fine is only its numbers now, with an air handler on the call. A problem or a check first stays what it was)
+        if (!x && a.kind !== 'wait' && !(a.kind === 'ok' && !C.gasIn(n) && two.some(b => b.numbersOnly))) wrong(i, 'the old answer isn’t one of the two', a.kind, a.name, two.map(b => b.kind + ' ' + b.name)); if (x && a.kind !== 'wait' && x.why !== a.why && !(x.kind === 'check' && x.ask && x.why.startsWith(a.why))) wrong(i, 'its words changed', a.why, x.why);
         if (x && x === two[1]) led++; if (two.length > 1 && two.every(b => b.kind === 'fault')) both++;
       }
     });
@@ -83,9 +85,24 @@ const rise = ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'];
     const { call: old } = V4.merge.join(b, await V4.parcel.open((await send(V4, a, M, ME, 'phone')).file), PAD, N), open = V4.merge.open(old), here = RC.older(copy(old)), now = RC.merge.open(here); asked += open.length;
     if (open.length !== now.length) wrong(i, 'open questions:', open.length, open.map(q => q.k), 'and now', now.length, now.map(q => q.k), here.asks && here.asks.map(q => q.k));
     // the phone, with this version too, sends its own once more: nothing is asked twice, and nothing is new that wasn't. (With a number still
-    // open between them, one of the two can say the rise was led by something else, so what was skipped, left out or picked for it may stand under the other one. And a
+    // open between them, one of the two can say the rise was led by something else, so what was skipped, left out, picked or taken off an option for it may stand under the other one. And a
     // price or changed words that Version 4 lost on the way, because their line wasn't on the other device, come in now)
-    const file = await RC.parcel.open((await send(RC, RC.older(copy(a)), M, ME, 'phone')).file), again = RC.merge.join(here, file, PAD, N), had = V4.merge.things(a), got = V4.merge.things(old), lost = x => /^\["(price|is|does)"/.test(x.k) && had.has(x.k) && !got.has(x.k) && plain(had.get(x.k)) === plain(x.now), came = again.came.filter(x => !(open.length && /^\["(skip|left|fix)",\d,"(rise|gas|split)/.test(x.k)) && !(lost(x) && ++late)); if (came.length || again.asks.length) wrong(i, 'after both have this version, the same call again', came.map(x => [x.k, x.was, x.now]), again.asks.map(q => q.k));
+    const file = await RC.parcel.open((await send(RC, RC.older(copy(a)), M, ME, 'phone')).file), again = RC.merge.join(here, file, PAD, N), had = V4.merge.things(a), got = V4.merge.things(old), lost = x => /^\["(price|is|does)"/.test(x.k) && had.has(x.k) && !got.has(x.k) && plain(had.get(x.k)) === plain(x.now), came = again.came.filter(x => !(open.length && /^\["(skip|left|fix)",\d,"(rise|gas|split)|^\["cut",.*\.(rise|gas)"\]$/.test(x.k)) && !(lost(x) && ++late)); if (came.length || again.asks.length) wrong(i, 'after both have this version, the same call again', came.map(x => [x.k, x.was, x.now]), again.asks.map(q => q.k));
+  }
+  // ---- what the iPad took back with Version 4 stays taken back, also when the phone's same call comes once more: a skip that was answered, a
+  // test that was left out and brought back, and a cause that was changed and changed back. And the phone hears of it from the iPad's file
+  const M = V4.call.nothing(), both2 = RC.call.nothing(), a = V4.call.fresh(), s = a.sys[0], put = (c, f, v) => V4.checks.put(c.sys[0], 'gas', f, v); a.name = 'Test Customer'; s.units.in = { kind: 'furnace', model: '', serial: '', rla: '', lra: '' };
+  for (const [f, v] of [['gasReturn', '68'], ['gasSupply', '150'], ['riseFrom', '35'], ['riseTo', '65'], ['riseFrom', '']]) put(a, f, v); s.left.gas = 1; s.fixes.gas = { name: 'It runs hot' }; V4.call.settle(a, M); V4.merge.stamp(a, ME);
+  const b = V4.merge.first(await V4.parcel.open((await send(V4, a, M, ME, 'phone')).file), PAD, M), S = b.sys[0]; put(b, 'riseFrom', '35'); delete S.left.gas; delete S.fixes.gas; V4.call.settle(b, M); V4.merge.stamp(b, PAD);
+  const mine = c => { const s = c.sys[0]; return plain([Object.keys(s.did), s.v, s.left, s.fixes, s.skip]); }, phone = RC.older(copy(a)), pad = RC.older(copy(b)), again = RC.merge.join(pad, await RC.parcel.open((await send(RC, copy(phone), M, ME, 'phone')).file), PAD, both2);
+  if (again.came.length || again.asks.length || mine(again.call) !== mine(pad)) wrong('taken back', 'the phone’s same call once more', again.came.map(x => x.k), mine(again.call));
+  const heard = RC.merge.join(phone, await RC.parcel.open((await send(RC, copy(pad), M, PAD, 'iPad')).file), ME, both2); if (heard.asks.length || mine(heard.call) !== mine(pad)) wrong('taken back', 'the iPad’s call, on the phone', heard.came.map(x => x.k), mine(heard.call), mine(pad));
+  // the same for a rise in Gas input whose numbers were taken out on the iPad, with a meter reading beside it and without one
+  for (const meter of [[], [['gasInput', '80000'], ['gasSeconds', '45']]]) {
+    const c = V4.call.fresh(), air = [['gasReturn', '68'], ['gasSupply', '150']]; c.sys[0].units.in = { kind: 'furnace', model: '', serial: '', rla: '', lra: '' }; for (const [f, v] of [...meter, ...air]) put(c, f, v); V4.call.settle(c, M); V4.merge.stamp(c, ME);
+    const d = V4.merge.first(await V4.parcel.open((await send(V4, c, M, ME, 'phone')).file), PAD, M); for (const [f] of air) put(d, f, ''); V4.call.settle(d, M); V4.merge.stamp(d, PAD); const phone = RC.older(copy(c)), pad = RC.older(copy(d));
+    const again = RC.merge.join(pad, await RC.parcel.open((await send(RC, copy(phone), M, ME, 'phone')).file), PAD, both2); if (again.came.length || again.asks.length || again.call.sys[0].did.rise) wrong('taken out', 'the phone’s same call once more', again.came.map(x => x.k), mine(again.call));
+    const heard = RC.merge.join(phone, await RC.parcel.open((await send(RC, copy(pad), M, PAD, 'iPad')).file), ME, both2); if (heard.asks.length || mine(heard.call) !== mine(pad)) wrong('taken out', 'the iPad’s call, on the phone', mine(heard.call), mine(pad));
   }
   console.log(`${asked} questions that were still open on two devices are still the same ones. ${late} prices or words that Version 4 lost on the way came in.`);
   console.log(`${many} calls from Version 4: ${rises} with a rise in Gas input (${led} led by it, ${both} with both too far off), ${pumps} heat pumps with their heat on, ${files} files both ways.`);
