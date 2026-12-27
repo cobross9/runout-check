@@ -7,8 +7,7 @@
      the app's manifest is not linked here, because an icon made from it would open the app. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f7f5f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15171a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#15171a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="3D model">
@@ -17,8 +16,12 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
 <script>
-/* Light or dark before anything shows, so that nothing flashes. ?theme= goes before the device's own setting. */
-(t => { document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; })(new URLSearchParams(location.search).get('theme'));
+/* Light or dark before anything shows, so that nothing flashes. ?theme= goes before the device's own setting. The bar with the time and the battery gets its color from
+   the one theme-color line above, which always says what the page is: js/main.js keeps it so. With a line for light and one for dark the device would choose by itself. */
+(t => {
+  const dark = t === 'dark' || t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]').content = dark ? '#15171a' : '#f7f5f1';
+})(new URLSearchParams(location.search).get('theme'));
 </script>
 <script>
 /* If the page's own script cannot even start, nobody else could say so. After a new build that can happen once, when the device has half of the old files and half

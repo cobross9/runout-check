@@ -230,53 +230,26 @@ function fibers() {
 }
 
 /**
- * Lays that picture and the fibers over the plywood when it is first drawn; the shared surface does the rest. Only what looks up gets them, not the cut edges.
+ * Lays that picture and the fibers over the plywood; the program all surfaces share does the rest (js/dots.js says what the names mean). Only what looks up gets them, not the cut edges.
  * Old plywood's late wood stands in bold red-brown bands: the shared picture has them pale, so they are made deeper here.
  */
-function usedWood(mesh, used, fiber) {
-  const changes = [
-    ['void main() {', `uniform sampler2D uUsed, uFiber; uniform vec4 uDeck;
-void main() {
-  float up_ = transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y, top_ = step(.6, up_) * step(-.3, vAt.y), flat_ = mix(1., smoothstep(.9, .995, up_), top_);
-  float near_ = top_ * (1. - smoothstep(24., 120., length(vViewPosition)));
-  vec4 used_ = texture2D(uUsed, (vAt.xz - uDeck.xy) * uDeck.zw) * top_;
-  vec4 fiber_ = .62 * texture2D(uFiber, vMapUv * 12.) + .38 * texture2D(uFiber, vMapUv * 8.7 + .37);`],
-    ['diffuseColor.rgb *= vTint.rgb * vTint.rgb;', `diffuseColor.rgb *= vTint.rgb * vTint.rgb;
-  {
-    // deeper and redder bands, single fibers near the eye
-    float band_ = clamp(dot(texture2D(map, vMapUv).rgb / uTone.rgb, vec3(.25, .5, .25)), .4, 1.25);
-    diffuseColor.rgb *= mix(vec3(1.), pow(vec3(band_), vec3(.75, 1.35, 1.9)), top_) * (1. + .8 * near_ * (fiber_.r - .5)) * (1. + .55 * (.35 * top_ + .65 * near_) * (fiber_.g - .5));
+const USED = {
+  more: 'uniform sampler2D uUsed, uFiber; uniform vec4 uDeck;',
+  // flat_: no bumps on the broken edge: there they would look like the teeth of a zipper
+  tinted: `float top_ = step(.6, N0.y) * step(-.3, vAt.y), grit_ = texture(uDirt, vAt.xz * .13 + .21).g; vec4 used_ = texture(uUsed, (vAt.xz - uDeck.xy) * uDeck.zw) * top_; vec2 a_ = dFdx(uvM), b_ = dFdy(uvM);
+  if (top_ > 0.) {
+    // deeper and redder bands, single fibers near the eye (uHas 16: see needs in js/surfaces.js)
+    float near_ = 1. - smoothstep(24., 120., far), band_ = clamp(dot(tone, vec3(.25, .5, .25)), .4, 1.25); vec4 fiber_ = vec4(.5); if ((int(uHas) & 16) > 0) fiber_ = .62 * textureGrad(uFiber, uvM * 12., a_ * 12., b_ * 12.) + .38 * textureGrad(uFiber, uvM * 8.7 + .37, a_ * 8.7, b_ * 8.7);
+    flat_ = smoothstep(.9, .995, N0.y); col *= exp2(log2(band_) * vec3(.75, 1.35, 1.9)) * ((1. + .8 * near_ * (fiber_.r - .5)) * (1. + .55 * (.35 + .65 * near_) * (fiber_.g - .5)));
     // gray with age, dark where feet and knees rubbed dirt in, and dust over all of it
-    float lum_ = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
-    diffuseColor.rgb = mix(diffuseColor.rgb, lum_ * vec3(1.14, .985, .78), .8 * (1. - top_));      // the cut sides: dull tan and brown, whatever band of the picture lies there
-    float grit_ = texture2D(uDirt, vAt.xz * .13 + .21).g;
-    diffuseColor.rgb = mix(diffuseColor.rgb, lum_ * vec3(1.03, 1., .93), .24 + .40 * used_.a) * (1. - .42 * used_.a) * (1. - vec3(.25, .28, .28) * top_);
-    diffuseColor.rgb *= 1. - used_.g * vec3(.68, .70, .70);
-    diffuseColor.rgb = mix(diffuseColor.rgb, uDust * vec3(.75, .765, .83), clamp(1.3 * used_.r * (.40 + 1.2 * grit_) * (1.15 - .3 * band_), 0., .82));
-  }`],
-    // what stands or lies on it takes the sky and some of the lamp away; the white wool beside its cut sides throws light on them,
-    // and gives some back to the boards where the equipment shades them
-    ['skyHere = min(baked, soft);', `skyHere = min(baked, soft);
-  skyHere = max(mix(skyHere, 1., .55 * smoothstep(.2, .7, skyHere)) * (1. - .36 * used_.b - .38 * used_.b * used_.b * used_.b), .7 * (1. - top_));`],
-    ['normalScale * mix(1., .25,', 'normalScale * flat_ * mix(1., .25,'],                       // no bumps on the broken edge: there they would look like the teeth of a zipper
-    ['vec3 totalDiffuse =', 'reflectedLight.directDiffuse *= 1. - .72 * used_.b;\n  vec3 totalDiffuse ='],
-  ];
-  mesh.onBeforeRender = () => {
-    const pair = mesh.userData.pair; if (!pair || pair.used) return; pair.used = true;
-    const own = { uUsed: { value: used.map }, uFiber: { value: fiber }, uDeck: { value: new THREE.Vector4(used.x, used.z, 1 / used.wide, 1 / used.long) } };
-    for (const m of [pair.solid, pair.faded]) {
-      const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = () => key() + 'used';
-      m.onBeforeCompile = (s, r) => {
-        was(s, r); Object.assign(s.uniforms, own);
-        for (const [from, to] of changes) {
-          if (!s.fragmentShader.includes(from)) throw new Error('deck: no ' + from); s.fragmentShader = s.fragmentShader.replaceAll(from, () => to);
-        }
-      };
-      m.normalScale.multiplyScalar(.3); m.needsUpdate = true;                                   // full strength on top of the fibers looks like corduroy
-    }
-  };
-  return mesh;
-}
+    float lum_ = dot(col, vec3(.2126, .7152, .0722)); col = mix(col, lum_ * vec3(1.03, 1., .93), .24 + .40 * used_.a) * ((1. - .42 * used_.a) * vec3(.75, .72, .72)) * (1. - used_.g * vec3(.68, .70, .70));
+    col = mix(col, uDust * vec3(.75, .765, .83), clamp(1.3 * used_.r * (.40 + 1.2 * grit_) * (1.15 - .3 * band_), 0., .82));
+  } else { float lum_ = dot(col, vec3(.2126, .7152, .0722)); col = mix(col, lum_ * vec3(1.14, .985, .78), .8); col = mix(col, lum_ * vec3(1.03, 1., .93), .24); }      // the cut sides: dull tan and brown, whatever band of the picture lies there`,
+  // what stands or lies on it takes the sky and some of the lamp away; the white wool beside its cut sides throws light on them, and gives some back to the boards where the equipment shades them
+  sky: 'sky = max(mix(sky, 1., .55 * smoothstep(.2, .7, sky)) * (1. - .36 * used_.b - .38 * used_.b * used_.b * used_.b), .7 * (1. - top_));',
+  total: 'direct *= 1. - .72 * used_.b;',
+};
+const usedWood = (mesh, used, fiber) => { mesh.userData.dress = { name: 'used', faint: true, ...USED, pictures: { uUsed: used.map, uFiber: fiber }, numbers: { uDeck: [used.x, used.z, 1 / used.wide, 1 / used.long] } }; return mesh; };
 
 /**
  * The deck: four pieces of plywood. It lies on the frame, so the sheets are never higher than y = 0 where something stands on them; they sag a hair between
@@ -655,14 +628,11 @@ export function framing(world, L) {
   const ceiling = tone('#F1EEE8');
   S.dry.quad(...[[0, 1], [1, 1], [1, 0], [0, 0]].map(([i, j]) => S.dry.point(P.x[i], F.drywall, P.z[j], 0, 1, 0, P.x[i], P.z[j], ceiling)));
 
-  const surfaces = { top: 'plywood', edge: 'plywood', dark: 'gasket', lint: 'fluff', paste: 'paste', zinc: 'cut', nails: 'steel', wood: 'wood', dry: 'drywall' };
+  const surfaces = { top: 'plywood', edge: 'plywood', dark: 'gasket', lint: 'fluff', paste: 'paste', zinc: 'cut', nails: 'nail', wood: 'wood', dry: 'drywall' };
   const fiber = fibers();
   for (const k in surfaces) {
     const m = S[k].mesh();
-    if (k === 'nails') {                                                                         // dull with age: the lamp must not turn a head into a white button
-      m.userData.picture = nailHeads();
-      m.onBeforeRender = () => { const q = m.userData.pair; if (q) for (const x of [q.solid, q.faded]) { x.roughness = .6; x.metalness = .3; x.color.set('#ffffff'); } };
-    }
+    if (k === 'nails') m.userData.picture = nailHeads();
     floor.add(surfaces[k] === 'plywood' ? usedWood(m, wood.used, fiber) : m, surfaces[k]);
   }
 

@@ -10,8 +10,8 @@ let still = false; // the picture script and the tests set this: no motion at al
 export const SPEED = { view: 11, flick: 5, door: 10, fade: 16, choices: 18, touch: 24 };
 
 export class Num {
-  /** x: where it starts. w: how quick (SPEED). eps: closer than this counts as there. */
-  constructor(x, w, eps) { this.x = this.to = x; this.v = 0; this.w = w; this.eps = eps; all.push(this); }
+  /** x: where it starts. w: how quick (SPEED). eps: closer than this counts as there. letters: it only moves something that stands on the picture, such as a name. */
+  constructor(x, w, eps, letters = false) { this.x = this.to = x; this.v = 0; this.w = w; this.eps = eps; this.letters = letters; all.push(this); }
 
   /** Moves on by h seconds. Tells whether it moved. */
   step(h) {
@@ -29,8 +29,8 @@ export class Num {
   set(x) { this.x = this.to = x; this.v = 0; }
 }
 
-/** Moves every number on by h seconds. True while anything moves. */
-export function step(h) { let m = false; for (const n of all) m = n.step(h) || m; return m; }
+/** Moves every number on by h seconds. 0: nothing moved; 1: only letters did, the picture under them stays as it is; 2: the picture changes. */
+export function step(h) { let m = 0; for (const n of all) if (n.step(h) && m < 2) m = n.letters ? 1 : 2; return m; }
 
 /** Puts every number where it is going, at once. */
 export function settle() { for (const n of all) { n.x = n.to; n.v = 0; } }

@@ -26,7 +26,7 @@ export class Labels {
   world(world) {
     for (const t of this.tags) [t.a, t.x, t.y, t.sx, t.gx, ...t.end].forEach(drop); for (const t of this.titles) [t.a, t.up].forEach(drop); for (const t of this.dots) drop(t.a);
     this.lines.replaceChildren(); this.low.replaceChildren(); this.from = null; this.todo = []; for (const c of this.cards) { c.a.set(0); c.key = ''; }
-    const n = (w = 14, eps = .05) => new Num(0, w, eps), alpha = () => n(SPEED.fade, .003);
+    const n = (w = 14, eps = .05) => new Num(0, w, eps, true), alpha = () => n(SPEED.fade, .003);
     this.dots = Object.values(world.units).map(unit => { const el = add(this.low, 'i', 'dot'), box = add(el, 'svg'); box.setAttribute('viewBox', '0 0 20 20'); return { unit, el, sign: add(box, 'path'), a: alpha() }; });
     this.deep = world.things.filter(t => t.id === 'hx' && t.kind === 'in').map(thing => { const el = add(this.low, 'i', 'dot'), box = add(el, 'svg'); box.setAttribute('viewBox', '0 0 20 20'); return { thing, el, sign: add(box, 'path'), a: alpha(), at: null }; });
     this.titles = Object.values(world.units).map(unit => { const el = add(this.low, 'div', 'title'); el.textContent = unit.name; return { unit, el, a: alpha(), up: n() }; });
@@ -250,7 +250,7 @@ function show(el, a, x = 0, y = 0) { el.style.opacity = a.toFixed(3); el.style.v
 /** One card: the part's name, and under it the three choices. There are two, so that one can go while the next comes. */
 class Card {
   constructor(root) {
-    this.el = add(root, 'div', 'card'); this.el.setAttribute('role', 'group'); this.name = add(this.el, 'b'); this.a = new Num(0, SPEED.choices, .003); this.key = ''; this.thing = null; this.x = this.y = this.w = this.h = 0;
+    this.el = add(root, 'div', 'card'); this.el.setAttribute('role', 'group'); this.name = add(this.el, 'b'); this.a = new Num(0, SPEED.choices, .003, true); this.key = ''; this.thing = null; this.x = this.y = this.w = this.h = 0;
     this.rows = CHOICES.map(([v, word, d]) => { const b = add(this.el, 'button'); b.type = 'button'; b.dataset.v = v; b.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg><span>${word}</span>`; return b; });
   }
   /** How big the card is with the choices, or with a name alone. */
