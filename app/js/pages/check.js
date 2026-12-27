@@ -24,7 +24,7 @@
     const rows = list.map(id => row(s, n, id)); if (more.length) rows.push({ t: 'More tests', quiet: true, mark: ['found', 'fine', 'read'].find(m => more.some(id => C.mark(s, id) === m)), go: `#/check/${n}/more` });
     return {
       name: 'check', title: 'What are you checking?', step: A.lit(), back: anything() ? '#/found' : '#/call', cls: 'no-pic-phone', picture,
-      words: A.which('check') + U.h('What are you checking?') + U.which([['side:heat', 'Heating'], ['side:cool', 'Cooling']], 'side:' + side) + U.btn('row add', { act: 'addPicture:' + n }, U.icon('camera') + '<span>Add a screenshot or photo</span>') + U.rows(rows, true) + '<h2 class="h2">Or mark a part</h2>' + U.rows(PARTS[side](s).map(g => ({ t: A.group(g, s), go: `#/parts/${n}.${g}` })), true),
+      words: A.which('check', n - 1) + U.h('What are you checking?') + U.which([['side:heat', 'Heating'], ['side:cool', 'Cooling']], 'side:' + side) + U.btn('row add', { act: 'addPicture:' + n }, U.icon('camera') + '<span>Add a screenshot or photo</span>') + U.rows(rows, true) + '<h2 class="h2">Or mark a part</h2>' + U.rows(PARTS[side](s).map(g => ({ t: A.group(g, s), go: `#/parts/${n}.${g}` })), true),
       foot: back
     };
   };
@@ -36,6 +36,8 @@
   // and a test that only shows numbers from its own page, which has them too
   A.numbersAt = (si, id) => `#/about/${si + 1}.${id}/numbers`;
   const numbersOf = A.numbersOf = (si, id) => { const own = A.numbersAt(si, id); return RC.nav.last(own, `#/about/${si + 1}.${id}`, ...(/^capf?$/.test(id) ? [`#/about/${si + 1}.cap/both`] : [])) || own; };
+  // Answer it now, on a check-first, opens the question it hangs on, and after that it goes back there
+  const answering = () => { const b = RC.nav.before(); return b.startsWith('#/about/') ? b : ''; };
   // what's typed stays beside the call until Next puts it in
   const typed = (at, s, f) => A.now.num && A.now.num.at === at ? A.now.num.v : s.v[f] === undefined ? '' : String(s.v[f]);
   const question = (how, key, f) => {
@@ -46,7 +48,7 @@
     // right after a picture: what's in, or that it couldn't be read. That picture, or the one that stayed with the reading, takes the drawing's place
     const note = A.now.note && A.now.note.at === `#/${how}/${key}/${f}` ? A.now.note : {}, shot = A.beside(n, id), kept = cap ? RC.photos.find(k.si, id) : f === 'startAmps' ? RC.photos.find(k.si, 'amps') : null, pic = kept ? '@' + kept.id : C.pic(id, f);
     const kicker = note.kicker || (miss ? (miss.length > 1 ? miss.length + ' numbers are missing' : 'One number is missing') + (A.call.sys.length > 1 ? ', System ' + n : '') : A.on(RC.call.words(s, C.name(id)), n));
-    const base = { name: 'ask', k: 'ask' + (shot ? shot.id : pic), title: F.label, step: how === 'missing' ? 0 : how === 'fix' ? A.stepOf(k) : A.lit(), picture: shot ? shot.html : U.one(pic), after: shot && shot.placed, back: how === 'missing' ? '#/call' : how === 'fix' ? numbersOf(k.si, id) : A.lastAsked(key) || RC.nav.last(...(id === 'zone' ? ['ask', 'fix'].map(x => `#/${x}/${n}.air/supply`) : cap ? [`#/check/${n}/cap`] : ['#/check/' + n, `#/check/${n}/more`])) || (cap ? `#/check/${n}/cap` : '#/check/' + n) };
+    const base = { name: 'ask', k: 'ask' + (shot ? shot.id : pic), title: F.label, step: how === 'missing' ? 0 : how === 'fix' ? A.stepOf(k) : A.lit(), picture: shot ? shot.html : U.one(pic), after: shot && shot.placed, back: how === 'missing' ? '#/call' : how === 'fix' ? numbersOf(k.si, id) : A.lastAsked(key) || answering() || RC.nav.last(...(id === 'zone' ? ['ask', 'fix'].map(x => `#/${x}/${n}.air/supply`) : cap ? [`#/check/${n}/cap`] : ['#/check/' + n, `#/check/${n}/more`])) || (cap ? `#/check/${n}/cap` : '#/check/' + n) };
     if (F.choices) {
       const now = String(C.get(s, f)), on = F.choices.some(c => c[0] === now);
       return { ...base, words: U.kicker(kicker) + U.h(F.label) + U.p(C.hint(s, id, f)) + U.rows(F.choices.map(c => ({ t: c[1], on: now === c[0], act: 'pick:' + c[0] }))), foot: U.big(on ? 'Next' : 'Skip this one', { act: 'answered', dim: !on }) };
@@ -56,7 +58,7 @@
     const zones = id === 'air' && f === 'supply' && how !== 'missing' && !note.kicker ? U.btn('link quiet', { go: s.did.zone ? A.numbersAt(k.si, 'zone') : A.start(k.si, 'zone') }, 'This house has zones' + U.mark(C.stands(s, 'zone'))) : '';
     return {
       ...base,
-      words: U.titled(U.kicker(kicker), zones, true) + U.h(F.label) + (note.say ? U.p(note.say, 'strong') : U.p(C.hint(s, id, f), 'hint')) + `<p class="number" aria-live="polite">${U.esc(v.replace('-', '−') || '—')}${v && v !== 'OL' ? `<i>${F.unit}</i>` : ''}</p>`
+      words: U.titled(U.kicker(kicker), zones, true) + U.h(F.label) + (note.say ? U.p(note.say, 'strong') : U.p(C.hint(s, id, f), 'hint tip')) + `<p class="number" aria-live="polite">${U.esc(v.replace('-', '−') || '—')}${v && v !== 'OL' ? `<i>${F.unit}</i>` : ''}</p>`
         + (A.now.talk ? `<div class="talk"><input type="text" class="field" data-in="said" aria-label="${U.esc(F.label)}" value="${U.esc(A.now.said)}" placeholder="Say the number" autocomplete="off" enterkeyhint="next" data-focus>${U.p('Tap the microphone on your keyboard and talk.')}${U.link('Type it instead', { act: 'talk' })}</div>`
           : `<div class="pad">${U.keys(F.minus)}<div class="way-in">${F.ol ? U.btn('way', { act: 'readsOL' }, '<span>It reads OL</span>') : C.shown(f) ? U.btn('way', { act: `addPicture:${key}:${how}:${f}` }, U.icon('camera') + '<span>Photo or screenshot</span>') : ''}${U.btn('way', { act: many ? 'sayAll' : 'talk' }, U.icon('mic') + `<span>${many ? 'Say them' : 'Say it'}</span>`)}</div></div>`),
       foot: U.big(on ? 'Next' : 'Skip this one', { act: 'answered', dim: !on })
@@ -110,7 +112,7 @@
     if (A.more(n, id)) return;
     if (!s.did[id]) return RC.nav.go(anything() ? '#/found' : '#/check/' + n);
     A.now.far = Math.max(0, A.list().findIndex(x => x.si === si && x.checks.includes(id)));
-    RC.nav.go(A.open(si, id));
+    const asked = answering(); if (asked) RC.nav.back(asked); else RC.nav.go(A.open(si, id));
   };
 
   // ---- say them: several readings in one go, checked before they go in
@@ -128,15 +130,17 @@
   // ---- marking a part
   const parts = (s, g) => Object.keys(W.PARTS).filter(p => W.PARTS[p].in === g && !(g === 'fur' && RC.pics.handler(s) && /^(Igniter|Flame sensor|Gas valve|Inducer capacitor)$/.test(p)) && (p !== 'Heat strips' || C.fits(s, 'strips')));
   const state = (s, si, p) => s.marks[p] || (A.list().some(x => x.si === si && !x.open && x.part === p) ? 'Needs attention' : '');
+  // the big button of both: what was found, else the tests again. Finish this call is only on Found and Options
+  const ahead = n => { const on = A.onward(Math.max(0, A.now.far)); return !anything() ? U.big('Go back', { act: 'back', dim: true }) : on.act === 'finish' ? U.big('Check something else', { go: '#/check/' + n }) : U.big(on.t, on); };
   P.parts = key => {
     const k = A.part(key); if (!k || !W.GROUPS[k.id]) return null;
-    const { s, si, n, id } = k, on = A.onward(Math.max(0, A.now.far)), some = anything();
-    return { name: 'parts', title: A.group(id, s), step: A.lit(), back: '#/check/' + n, picture: U.one(RC.pics.group(id, s)), words: (A.call.sys.length > 1 ? U.kicker('System ' + n) : '') + U.h(A.group(id, s)) + U.p('Which part?') + U.rows(parts(s, id).map(p => ({ t: RC.call.words(s, p), m: state(s, si, p), on: !!state(s, si, p), go: `#/part/${key}/${RC.call.partSlug(p)}` }))), foot: some ? U.big(on.t, on) : U.big('Go back', { act: 'back', dim: true }) };
+    const { s, si, n, id } = k;
+    return { name: 'parts', title: A.group(id, s), step: A.lit(), back: '#/check/' + n, picture: U.one(RC.pics.group(id, s)), words: (A.call.sys.length > 1 ? U.kicker('System ' + n) : '') + U.h(A.group(id, s)) + U.p('Which part?') + U.rows(parts(s, id).map(p => ({ t: RC.call.words(s, p), m: state(s, si, p), on: !!state(s, si, p), go: `#/part/${key}/${RC.call.partSlug(p)}` }))), foot: ahead(n) };
   };
   P.part = (key, slug) => {
     const k = A.part(key), p = RC.call.PART_OF[slug]; if (!k || !p) return null;
-    const { s, si, n } = k, now = state(s, si, p), on = A.onward(Math.max(0, A.now.far)), some = anything();
-    return { name: 'part', title: p, step: A.lit(), back: '#/parts/' + key, picture: U.one(RC.pics.part(p, s)), words: (A.call.sys.length > 1 ? U.kicker('System ' + n) : '') + U.h(RC.call.words(s, p)) + U.p('How is it?') + U.rows(['Good', 'Needs attention', 'Missing'].map(x => ({ t: x, on: now === x, act: 'mark:' + x }))), foot: some ? U.big(on.t, on) : U.big('Go back', { act: 'back', dim: true }) };
+    const { s, si, n } = k, now = state(s, si, p);
+    return { name: 'part', title: p, step: A.lit(), back: '#/parts/' + key, picture: U.one(RC.pics.part(p, s)), words: (A.call.sys.length > 1 ? U.kicker('System ' + n) : '') + U.h(RC.call.words(s, p)) + U.p('How is it?') + U.rows(['Good', 'Needs attention', 'Missing'].map(x => ({ t: x, on: now === x, act: 'mark:' + x }))), foot: ahead(n) };
   };
   // Good leaves out what was found on it. The other two bring it back.
   D.mark = how => {

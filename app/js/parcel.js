@@ -88,7 +88,8 @@
       units: box(s.units, (p, u) => PLACES.includes(p) && is(u) && RC.plate.PLACE[u.kind] === p, u => some(u, 'kind', 'model', 'serial', 'rla', 'lra', 'brand', 'refr')),
       v: box(s.v, reading), skip: box(s.skip, asked, one), did: box(s.did, checkOf, one), marks: box(s.marks, (p, v) => Object.hasOwn(W.PARTS, p) && STATES.includes(v)), left: box(s.left, spot, one),
       fixes: box(s.fixes, (k, x) => spot(k) && is(x) && (x.id === undefined || Object.hasOwn(W.PROBLEMS, x.id) || typeof x.id === 'string' && x.id.startsWith('part:') && Object.hasOwn(W.PARTS, x.id.slice(5))), x => some(x, 'id', 'name', 'reads', 'rec')),
-      ...(old && (s.run === 'cool' || s.run === 'heat') ? { run: s.run } : {})
+      ...(old && (s.run === 'cool' || s.run === 'heat') ? { run: s.run } : {}),
+      ...(is(s.old) ? { old: box(s.old, (k, v) => checkOf(k) && Array.isArray(v), v => list(v, 50).filter(x => typeof x === 'string' && x.length < 2000)) } : {}) // what was a problem before Version 5 (js/older.js)
     };
   };
   const clean = c => {
@@ -101,7 +102,7 @@
     if (new Set(photos.map(p => p.id)).size < photos.length) fail('broken');
     const F = is(c.from) ? c.from : null;
     return {
-      v, id: c.id, made: time(c.made), changed: time(c.changed), name: str(c.name), addr: str(c.addr), why: str(c.why), ...(c.side === 'heat' || c.side === 'cool' ? { side: c.side } : {}), at: int(c.at, 0, sys.length - 1), sys, os, keys: list(c.keys || [], 400).filter(T), touched: !!c.touched, rec: os.some(o => o.id === c.rec) ? c.rec : os[0].id, photos,
+      v, id: c.id, made: time(c.made), changed: time(c.changed), name: str(c.name), addr: str(c.addr), why: str(c.why), ...(c.side === 'heat' || c.side === 'cool' ? { side: c.side } : {}), at: int(c.at, 0, sys.length - 1), sys, os, keys: list(c.keys || [], 400).filter(T), touched: !!c.touched, rec: os.some(o => o.id === c.rec) ? c.rec : os[0].id, photos, ...(c.old && T(c.old) ? { old: str(c.old, 80) } : {}),
       ...(F ? { from: { words: box(F.words, (k, w) => is(w) && T(w.name), w => some(w, 'name', 'reads')), rec: box(F.rec, (k, v) => T(v), v => str(v)), price: box(F.price, (k, v) => number(v)) } } : {})
     };
   };

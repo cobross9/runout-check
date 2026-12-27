@@ -48,7 +48,16 @@
         for (const k of had) out(key('skip', i, k)); for (const k of [key('did', i, 'split'), key('left', i, 'split'), ...['', 'words', 'rec'].map(p => key('fix', i, 'split', p))]) out(k);
       }
       delete s.run; out(key('run', i)); // which way a heat pump ran is on the page now, not in the system
+      // Since Version 5 fewer answers are sure, and some of them say something else. What was a problem on this call stays the one it was, as
+      // long as its numbers do (before, in js/answers.js): one the readings said, or a check-first that was answered
+      for (const id of ['cool', 'air', 'gas']) if (s.did[id]) {
+        const then = RC.answers.before(s, id), today = RC.answers.get(s, id), fix = s.fixes[id] || {};
+        if ((then.kind === 'fault' || then.kind === 'check' && (fix.id || fix.name)) && (then.kind !== today.kind || then.id !== today.id)) (s.old = s.old || {})[id] = [RC.answers.print(s, id)];
+      }
     });
+    // The same for options that nobody changed by hand: the first one's first line is for the problem that leads them
+    const lead = !call.touched && call.os[0] && call.os[0].it.find(l => l.k), led = lead && RC.call.problems(call, RC.call.nothing()).find(x => x.key === lead.k);
+    if (led && RC.words.LATER.includes(led.part)) call.old = led.key;
     // the questions that are still open, here or over there
     const named = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [now[k] || k, v]));
     for (const q of call.asks || []) {

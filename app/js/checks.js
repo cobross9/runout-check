@@ -3,7 +3,7 @@
 // pressures use. sys.skip holds what was skipped, sys.did which checks were taken. On the pages a check is called a test.
 (RC => {
   const num = (label, unit, hint, more) => ({ label, unit, hint, ...more }), pick = (label, hint, choices, row) => ({ label, hint, choices, row });
-  const BURNERS = 'With the burners on. On a two-stage, on high.';
+  const BURNERS = 'With the burners on. On a two-stage or modulating one, on high.', PLATE_RISE = 'On the furnace’s nameplate. On a two-stage, for the stage it’s on.';
   // more: abs = a gauge may show it as a minus, minus = it can really be under zero, ol = the meter can also say OL there, which is an answer
   const FIELDS = {
     refr: pick('Which refrigerant?', '', RC.pt.ORDER.map(k => [k, RC.pt.name(k)]), 'Refrigerant'),
@@ -22,18 +22,20 @@
     amps: num('Running amps', 'A', 'Clamp the common wire while it runs.'),
     lra: num('Nameplate LRA', 'A', 'Right beside RLA.'),
     startAmps: num('Starting amps', 'A', 'The meter’s inrush reading as it starts.'),
-    supply: num('Supply static', 'in', 'In the supply plenum, after the coil.', { abs: true }),
-    ret: num('Return static', 'in', 'At the cabinet, before the filter.', { abs: true }),
+    // Total static is over everything outside the unit's cabinet. The coil and the filter sit outside a furnace, so they count too (Goodman
+    // MH95 manual, page 32). An air handler has its coil inside (hint, below)
+    supply: num('Supply static', 'in', 'Between the furnace and the coil.', { abs: true }),
+    ret: num('Return static', 'in', 'Between the filter and the unit.', { abs: true }),
     rated: num('Rated static', 'in', 'On the unit’s nameplate.', { abs: true }),
     filter: num('Filter pressure drop', 'in', 'Across the filter.', { abs: true }),
     coil: num('Coil pressure drop', 'in', 'Across the evaporator coil, when it’s dry.', { abs: true }),
     gasInput: num('Nameplate input', 'BTU', 'On the furnace’s nameplate.'),
     gasDial: pick('Which dial did you time?', 'On the gas meter.', [['0.5', '½ cubic foot'], ['1', '1 cubic foot'], ['2', '2 cubic feet']], 'Dial'),
-    gasSeconds: num('Seconds for one turn', 'sec', 'Time one full turn of the dial, with all other gas off.'),
+    gasSeconds: num('Seconds for one turn', 'sec', 'Time one full turn of the dial, with all other gas off. On a two-stage, on high.'),
     gasReturn: num('Return air temp', '°F', 'Where the air goes back in, with the heat on.'),
     gasSupply: num('Supply air temp', '°F', 'Out of sight of the heat exchanger.'),
-    riseFrom: num('Lowest temperature rise', '°F', 'On the furnace’s nameplate.'),
-    riseTo: num('Highest temperature rise', '°F', 'On the furnace’s nameplate.'),
+    riseFrom: num('Lowest temperature rise', '°F', PLATE_RISE),
+    riseTo: num('Highest temperature rise', '°F', PLATE_RISE),
     flame: num('Flame signal', 'µA', 'In line with the sensor’s wire, with the burners on.'),
     ohms: num('Igniter ohms', 'Ω', 'Unplugged and cool. If it lights with a spark, skip this one.', { ol: true }),
     fuel: pick('Natural gas or propane?', '', [['ng', 'Natural gas'], ['lp', 'Propane']], 'Gas'),
@@ -118,7 +120,8 @@
       return [asked(s, 'refr') && 'refr', 'suction', 'head', 'outdoor', 'suctionLine', 'liquidLine', asked(s, 'meter') && lines && 'meter', worth('returnAir') && 'returnAir', worth('wetBulb') && 'wetBulb', worth('stages') && 'stages'].filter(Boolean);
     },
     split: () => ['returnAir', 'wetBulb', 'supplyAir', 'supplyWet'],
-    air: s => ['supply', 'ret', 'filter', ...(has(s.v.coil) || (val(s, 'supply') + val(s, 'ret')) > 1.2 * (val(s, 'rated') || .5) ? ['coil'] : [])],
+    // the coil's own drop only with a gas furnace: an air handler has its coil inside, so it's no part of the static there
+    air: s => ['supply', 'ret', 'filter', ...(gasIn(s) && (has(s.v.coil) || (val(s, 'supply') + val(s, 'ret')) > 1.2 * (val(s, 'rated') || .5)) ? ['coil'] : [])],
     flame: () => ['flame'], ignite: () => ['ohms'], press: () => ['fuel', 'manifold', 'inlet'], strips: () => ['kit', 'kitVolts', 'kitAmps'],
     // only a gas furnace has a range on its plate
     rise: s => [asked(s, 'gasReturn') && 'gasReturn', 'gasSupply', ...(burns(s) && warmer(s) || has(s.v.riseFrom) || has(s.v.riseTo) ? ['riseFrom', 'riseTo'] : [])].filter(Boolean),
@@ -133,12 +136,13 @@
     comp: { name: 'Compressor amps', pic: 'compressor' }, cool: { name: 'Pressures', pic: 'refrigerant' }, split: { name: 'Temperature split', pic: 'supply-register' }, air: { name: 'Airflow', pic: 'filter-new' },
     rise: { name: 'Temperature rise', pic: 'supply-register' }, gas: { name: 'Gas input', pic: 'gas-furnace' }, zone: { name: 'Zones', pic: 'duct-joint-sealed' }, heat: { name: 'Heating pressures', pic: 'outdoor-unit' }
   };
-  // Every number that belongs to a test, also the ones only See the numbers shows
+  // Every number that belongs to a test, also the ones only See the numbers shows. Gas input goes by natural gas or propane too, but it never
+  // asks for it by itself
   const HAS = {
     ...Object.fromEntries(Object.keys(CAPS).map(id => [id, ['Rated', 'Measured', 'Amps', 'Volts'].map(k => id + k)])),
     flame: ['flame'], ignite: ['ohms'], press: ['fuel', 'manifold', 'inlet', 'onPlate'], strips: ['kit', 'kitVolts', 'kitAmps'], comp: ['rla', 'amps', 'lra', 'startAmps'],
     cool: ['refr', 'suction', 'head', 'outdoor', 'suctionLine', 'liquidLine', 'meter', 'returnAir', 'wetBulb', 'stages'], split: ['returnAir', 'wetBulb', 'supplyAir', 'supplyWet'], air: ['supply', 'ret', 'rated', 'filter', 'coil'],
-    rise: ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'], gas: ['gasInput', 'gasDial', 'gasSeconds'], zone: ['zoneExtra', 'zoneSet', 'zoneSupply', 'zoneReturn', 'zoneAir'], heat: ['refr', 'heatSuction', 'heatHead', 'heatOutdoor', 'heatReturn']
+    rise: ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'], gas: ['gasInput', 'gasDial', 'gasSeconds', 'fuel'], zone: ['zoneExtra', 'zoneSet', 'zoneSupply', 'zoneReturn', 'zoneAir'], heat: ['refr', 'heatSuction', 'heatHead', 'heatOutdoor', 'heatReturn']
   };
 
   // ---- heating and cooling
@@ -168,7 +172,7 @@
       delete s.v[f];
     }
     for (const k of Object.keys(s.skip)) if (k.startsWith(id + '.')) delete s.skip[k];
-    for (const box of ['did', 'left', 'fixes']) delete s[box][id];
+    for (const box of ['did', 'left', 'fixes', 'old']) if (s[box]) delete s[box][id];
   };
   // Supply air warmer than the return: the heat was on, so the two temperatures of a split are the rise. Not when the rise has its own already
   const toRise = s => {
@@ -184,7 +188,7 @@
   // A few of them see more in the same number than the check it was first typed for
   const HINTS = { 'cool.wetBulb': 'A piston’s superheat depends on it.' };
   // The rise goes with what makes the heat. The 10 minutes: Goodman RS6612022R1 (service manual)
-  const hint = (s, id, f) => id === 'rise' && f === 'gasReturn' && burns(s) ? 'After 10 minutes of heat.'
+  const hint = (s, id, f) => id === 'air' && f === 'supply' && !gasIn(s) ? 'Right after the air handler.' : id === 'rise' && f === 'gasReturn' && burns(s) ? 'After 10 minutes of heat.'
     : id === 'rise' && f === 'gasSupply' && !burns(s) ? isHP(s) ? FIELDS.supplyAir.hint : 'Out of sight of the heat strips.'
     : id === 'rise' && /^rise/.test(f) && isHP(s) ? FIELDS[f].hint + ' Skip it if the heat pump was running.' : HINTS[id + '.' + f] || FIELDS[f].hint;
   const open = (s, id) => FLOW[id](s).filter(f => !has(s.v[f]) && !s.skip[id + '.' + f]);

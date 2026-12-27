@@ -6,8 +6,8 @@
   const nothingRead = call => !call.sys.some(s => C.taken(s).length) && !A.list().length;
   const bare = call => !call.sys.some(s => A.PLACES.some(p => s.units[p])) && nothingRead(call);
 
-  // the small switch, only when there's a second system. It stays on the kind of page it's on.
-  A.which = to => A.call.sys.length < 2 ? '' : `<div class="which${A.call.sys.length > 4 ? ' tight' : ''}">${A.call.sys.map((s, i) => U.btn('', { act: 'system:' + i + ':' + to }, `<span>System </span>${i + 1}`, ` aria-pressed="${i === A.call.at}"`)).join('')}</div>`;
+  // the small switch, only when there's a second system. It stays on the kind of page it's on, and shows the system that page is about (on)
+  A.which = (to, on) => A.call.sys.length < 2 ? '' : `<div class="which${A.call.sys.length > 4 ? ' tight' : ''}">${A.call.sys.map((s, i) => U.btn('', { act: 'system:' + i + ':' + to }, `<span>System </span>${i + 1}`, ` aria-pressed="${i === on}"`)).join('')}</div>`;
   D.system = (i, to) => { A.change(c => { c.at = Number(i); }, true); RC.nav.swap(to === 'check' ? '#/check/' + (Number(i) + 1) : '#/call'); };
 
   P.call = () => {
@@ -30,7 +30,7 @@
     return {
       name: 'call', title: call.name || 'New call', step: 0,
       picture: `<div class="things${list.length > 2 ? ' many' : ''}${none > 1 ? ' few' : ''}">${list.map(thing).join('')}</div>`,
-      words: who + A.which('call') + `<div class="facts">${fact('Readings', read ? read + (read === 1 ? ' reading' : ' readings') : 'None yet', read ? `#/readings/${n}` : `#/check/${n}`, gaps ? gaps + ' missing' : '')}${fact('Marked', marked ? marked[0].toUpperCase() + marked.slice(1) : 'Nothing yet', `#/marked/${n}`)}${fact('Photos', photos ? photos + (photos === 1 ? ' photo' : ' photos') : 'None yet', '#/photos')}</div>` + back
+      words: who + A.which('call', si) + `<div class="facts">${fact('Readings', read ? read + (read === 1 ? ' reading' : ' readings') : 'None yet', read ? `#/readings/${n}` : `#/check/${n}`, gaps ? gaps + ' missing' : '')}${fact('Marked', marked ? marked[0].toUpperCase() + marked.slice(1) : 'Nothing yet', `#/marked/${n}`)}${fact('Photos', photos ? photos + (photos === 1 ? ' photo' : ' photos') : 'None yet', '#/photos')}</div>` + back
         + (blank ? `<p class="version">Version ${A.version}${A.ready ? '. Ready with no signal' : ''}</p>` : ''),
       foot: empty ? phone ? U.big('Scan a plate', { go: `#/scan/${n}.any`, icon: 'scan' }) : U.big('Open the call from my phone', { act: 'openCall' }) : nothingRead(call) ? U.big('Take the readings', { go: `#/check/${n}` }) : U.big('Looks right', { go: next })
     };

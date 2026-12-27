@@ -1,6 +1,7 @@
-// Calls from before Version 5, where the temperature rise was a part of Gas input. Version 4's own code (out of its commit) makes them, at
-// random, and this version opens them: everything that was typed, found, said and priced has to be there, nothing may look new to send, and a
-// file that Version 4 sent opens as the same call. A file from here is turned away over there, with the message for a newer one.
+// Calls from before Version 5, where the temperature rise was a part of Gas input, and more answers were sure. Version 4's own code (out of
+// its commit) makes them, at random, and this version opens them: everything that was typed, found, said and priced has to be there, also
+// where the answer isn't sure any more, and the options are still the same ones after something else on the call changes. Nothing may look new
+// to send, and a file that Version 4 sent opens as the same call. A file from here is turned away over there, with the message for a newer one.
 //   node app/tests/older.js [how many calls] [seed]
 const T = require('./load'), { FILES } = require('./house'), OLD = T.was('5fa17a8');
 const many = Number(process.argv[2]) || 400, seed = Number(process.argv[3]) || 1, r = T.random(seed), ME = 'dtestphone1', PAD = 'dtestpad001';
@@ -10,12 +11,13 @@ const plain = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Ar
 const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z', 'base64');
 const send = (app, call, M, dev, by) => app.parcel.make({ call, learned: M, dev, by, at: Date.now(), app: 4, photo: async () => ({ bytes: new Uint8Array(40).buffer, w: 4, h: 3 }), pic: t => ({ bytes: new Uint8Array(JPEG), w: 1, h: 1, px: 64, up: 1 }) });
 const codeOf = async (app, f) => { try { await app.parcel.open(f); return 'opened'; } catch (e) { return e.code || String(e.stack); } };
-// a problem as the technician sees it
-const said = x => [x.si, x.open ? 'first' : 'found', x.id, x.name, x.reads, x.rec].join(' | ');
+// a problem as the technician sees it. What the customer reads for a low charge has new words since
+const LOW = [V4.words.PROBLEMS.low.reads, RC.words.PROBLEMS.low.reads], said = x => [x.si, x.id, x.name, x.reads === LOW[0] ? LOW[1] : x.reads, x.rec].join(' | ');
+const ops = c => c.os.map(o => [o.id, o.t, o.it.map(l => ({ ...l, k: '' }))]);
 const rise = ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'];
 
 (async () => {
-  let rises = 0, pumps = 0, led = 0, files = 0, both = 0;
+  let rises = 0, pumps = 0, led = 0, files = 0, both = 0, kept = 0, softer = 0, pairs = 0;
   for (let i = 0; i < many; i++) {
     const M = H.learned(), c = H.call(M, r.between(4, 60)), s0 = r.pick(c.sys);
     // half of them get a temperature rise in Gas input for sure, or a heat pump with its heat on
@@ -35,23 +37,29 @@ const rise = ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'];
       for (const id of V4.checks.taken(s)) { const want = id === 'split' && hot ? ['rise'] : id === 'gas' ? [...(['gasInput', 'gasDial', 'gasSeconds'].some(f => V4.checks.has(s.v[f])) ? ['gas'] : []), ...(gas ? ['rise'] : [])] : [id]; for (const w of want) if (!n.did[w]) wrong(i, `${id} was taken, and ${w} isn't now`); }
       if (Object.keys(n.did).some(id => !s.did[id] && !(id === 'rise' && (gas || hot)))) wrong(i, 'a test that wasn’t taken', Object.keys(n.did), Object.keys(s.did));
       if (n.run !== undefined) wrong(i, 'it still says how it ran');
-      // what it says: the same answers, but for the two that are apart now
+      // what it says: the same answers, but for the two that are apart now. One that's still the same can say why in other words, a check-first
+      // that nobody answered can say which question it hangs on, and an air handler's coil isn't a part of its static any more
       for (const id of V4.checks.taken(s)) {
         // with a rise of its own in Gas input too, a heat pump's split stays one, and it says the heat was on
         if (id === 'gas' || id === 'split' && V4.checks.heatOn(s)) continue;
-        const a = V4.answers.get(s, id), b = RC.answers.get(n, id), one = x => [x.kind, x.id, x.name, x.why, x.look]; if (plain(one(a)) !== plain(one(b)) && !(id === 'cool' && a.name === 'The numbers don’t agree yet')) wrong(i, `${id} said`, plain(one(a)).slice(0, 200), 'and says', plain(one(b)).slice(0, 200));
+        const a = V4.answers.get(s, id), b = RC.answers.get(n, id), one = x => [x.kind, x.id, x.name, ...(/^(cool|air)$/.test(id) && !(n.old || {})[id] ? [] : [x.why, x.look])]; if (plain(one(a)) === plain(one(b))) continue;
+        if (a.kind === 'check' && id === 'air' && !C.gasIn(n) && !(s.fixes.air || {}).id && !(s.fixes.air || {}).name) { softer++; continue; }
+        wrong(i, `${id} said`, plain(one(a)).slice(0, 200), 'and says', plain(one(b)).slice(0, 200));
       }
+      kept += Object.keys(n.old || {}).length;
       if (gas) {
         const a = V4.answers.get(s, 'gas'), two = ['gas', 'rise'].filter(id => n.did[id]).map(id => RC.answers.get(n, id)), x = two.find(b => b.kind === a.kind && b.id === a.id && b.name === a.name);
-        if (!x && a.kind !== 'wait') wrong(i, 'the old answer isn’t one of the two', a.kind, a.name, two.map(b => b.kind + ' ' + b.name)); if (x && a.kind !== 'wait' && x.why !== a.why) wrong(i, 'its words changed', a.why, x.why);
+        if (!x && a.kind !== 'wait') wrong(i, 'the old answer isn’t one of the two', a.kind, a.name, two.map(b => b.kind + ' ' + b.name)); if (x && a.kind !== 'wait' && x.why !== a.why && !(x.kind === 'check' && x.ask && x.why.startsWith(a.why))) wrong(i, 'its words changed', a.why, x.why);
         if (x && x === two[1]) led++; if (two.length > 1 && two.every(b => b.kind === 'fault')) both++;
       }
     });
     // ---- every problem is still there, in the same words, with the same line behind it, and there's no new one
-    const left = now.map(said); for (const x of was) { const at = left.indexOf(said(x)); if (at >= 0) left.splice(at, 1); else wrong(i, 'gone:', said(x), 'now:', now.map(said)); }
+    const left = now.filter(x => !x.open).map(said); for (const x of was.filter(x => !x.open)) { const at = left.indexOf(said(x)); if (at >= 0) left.splice(at, 1); else wrong(i, 'gone:', said(x), 'now:', now.map(said)); }
     for (const x of left) wrong(i, 'new:', x);
-    // ---- the options are what they were, before anything is made over
-    const ops = c => c.os.map(o => [o.id, o.t, o.it.map(l => ({ ...l, k: '' }))]); if (plain(ops(old)) !== plain(ops(call))) wrong(i, 'the options changed');
+    const firsts = was.filter(x => x.open).flatMap(x => x.checks.map(c => x.si + c)); for (const x of now.filter(x => x.open)) if (!x.checks.some(c => firsts.includes(x.si + c) || c === 'rise')) wrong(i, 'a new check first:', x.key, x.name);
+    // ---- the options are what they were, before anything is made over and after it
+    if (plain(ops(old)) !== plain(ops(call))) wrong(i, 'the options changed');
+    if (call.old) pairs++; const next = copy(call); next.name = 'Somebody'; RC.call.settle(next, M); const then = copy(old); then.name = 'Somebody'; V4.call.settle(then, M); if (plain(ops(then)) !== plain(ops(next))) wrong(i, 'the options change with the next thing that changes', call.old, plain(ops(then)).slice(0, 300), plain(ops(next)).slice(0, 300));
     for (const o of call.os) for (const l of o.it) if (l.k && !now.some(x => x.key === l.k) && was.some(x => x.key === l.k)) wrong(i, 'a line lost its problem', l.k);
     // ---- the log fits it: nothing looks new, and what was new still does
     const after = RC.merge.stamp(copy(call), ME); if (plain(after.log.at) !== plain(call.log.at)) { const a = after.log.at, b = call.log.at; wrong(i, 'the log didn’t fit', [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => plain(a[k]) !== plain(b[k])).map(k => [k, b[k], a[k]])); }
@@ -81,5 +89,6 @@ const rise = ['gasReturn', 'gasSupply', 'riseFrom', 'riseTo'];
   }
   console.log(`${asked} questions that were still open on two devices are still the same ones. ${late} prices or words that Version 4 lost on the way came in.`);
   console.log(`${many} calls from Version 4: ${rises} with a rise in Gas input (${led} led by it, ${both} with both too far off), ${pumps} heat pumps with their heat on, ${files} files both ways.`);
+  console.log(`${kept} answers that aren’t the same today are still the ones they were, and ${pairs} calls keep what went with a furnace’s part. ${softer} times an air handler’s coil isn’t counted any more.`);
   console.log(bad ? `${bad} WRONG` : 'All as it should be.'); process.exit(bad ? 1 : 0);
 })();

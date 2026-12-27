@@ -500,7 +500,7 @@ div.value { padding-right: 17px; } /* the ones it worked out have no arrow, and 
   .h { font-size: 23px; }
   .p { font-size: 16.5px; line-height: 1.36; }
   .kicker { font-size: 15px; }
-  .hint { display: none; }
+  .hint:not(.tip) { display: none; } /* .tip: how to read the number that's asked. The keys below it can do with less room */
   .big { height: 56px; font-size: 18.5px; }
   .lines p { padding: 7px 0; font-size: 16px; line-height: 1.28; }
   .version { margin: 0; font-size: 13.5px; }

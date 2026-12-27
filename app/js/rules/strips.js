@@ -4,7 +4,7 @@
 // same: a 5 kW kit pulls 18.06 A at 208 V and 19.97 A at 230 V.
 // 85 % is the owner's own, with no document. Kits are often smaller than their name (Trane's 08 is 7.5 kW and its 20 is 19.2, J4AH4 heater
 // kit sheet; Goodman's 10 is 9.5, HKP20 spec sheet), and one dead strip out of four leaves 75 %, one out of five 80 %.
-// The 10 and the 115 % are the owner's own too.
+// The 10 and the 115 % are the owner's own too. From 10 up to 85 % nothing has to be wrong: some kits turn on in steps, so it's only a check.
 (RC => {
   const speck = 1e-9, HOME = 240;
   RC.rules = RC.rules || {};

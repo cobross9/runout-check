@@ -37,9 +37,10 @@
   };
   // where a problem stands among the others: Problem 1 of 3
   const place = (o, x) => { const real = o.L.filter(y => !y.open); return (real.length > 1 ? `Problem ${real.indexOf(x) + 1} of ${real.length}` : 'The problem') + (two() ? ', System ' + o.n : '') + (x.mine ? ', in your words' : ''); };
-  // numbers that can't all be right: they come first, and what was found only after that
-  const clash = x => x.open && /^(mixed|kit)$/.test(x.a.id);
-  const button = o => { const x = o.x; if (!x) return A.onward(Math.max(0, A.now.far)); return clash(x) ? { t: 'Change the numbers', go: A.numbersAt(o.si, x.k) } : x.open ? { t: 'What did you find?', go: `#/about/${x.key}/change` } : { t: 'Show the customer', go: '#/show/' + x.key }; };
+  // What comes before What did you find?: a question that was left blank and could change the answer, or numbers that have to be read again.
+  // A test that found nothing goes back to the tests of its system, also when the call has problems
+  const sooner = (o, x) => !x.open ? null : x.a.ask ? { t: 'Answer it now', go: `#/ask/${o.n}.${x.a.ask.replace('.', '/')}` } : x.a.again ? { t: 'Change the numbers', go: A.numbersAt(o.si, x.k) } : null;
+  const button = o => { const x = o.x, found = x && { t: 'What did you find?', go: `#/about/${x.key}/change` }; return !x ? { t: 'Check something else', go: '#/check/' + o.n } : sooner(o, x) || (x.open ? found : { t: 'Show the customer', go: '#/show/' + x.key }); };
   const behind = o => o.at > 0 ? '#/about/' + o.L[o.at - 1].key : '#/found';
   const pic = o => o.x ? RC.pics.found(o.x, o.s) : C.LIST[o.id].pic;
   // measured over rated, with a mark where it stops being good: 94 %, or 106 % for one that reads high
@@ -49,11 +50,11 @@
     const x = o.x, a = o.a, on = button(o), at = x && a && a.both ? `#/about/${key}/both` : A.numbersAt(o.si, !x ? o.id : a ? x.k : 'comp'), base = { name: 'about', title: x ? x.name : a.name, step: A.stepOf(o), back: behind(o), picture: U.one(pic(o)), foot: U.big(on.t, on) };
     if (x) A.now.far = o.at;
     // numbers with nothing said about them, like heating pressures: they are the answer
-    if (!x && a.numbersOnly) return { ...numbers(key), back: '#/found', foot: U.big('Check something else', { go: '#/check/' + o.n }) };
-    if (!x) return { ...base, back: '#/found', words: (two() ? U.kicker('System ' + o.n) : '') + U.h(RC.call.words(o.s, a.name)) + U.p(a.why) + U.p(a.more, 'strong') + U.link('See the numbers', { go: at }) };
+    if (!x && a.numbersOnly) return { ...numbers(key), back: '#/found', foot: base.foot };
+    if (!x) return { ...base, back: '#/found', words: (two() ? U.kicker('System ' + o.n) : '') + U.h(RC.call.words(o.s, a.name)) + [a.why, ...a.leans].map(t => U.p(t)).join('') + U.p(a.more, 'strong') + U.link('See the numbers', { go: at }) };
     if (x.open) {
       const few = A.now.all === key || a.look.length <= 4 ? a.look : a.look.slice(0, 3), more = a.look.length - few.length;
-      return { ...base, words: U.kicker('Check first' + (two() ? ', System ' + o.n : '')) + U.h(x.name) + U.p(RC.call.words(o.s, a.why)) + U.lines(few.map(t => RC.call.words(o.s, t))) + U.links([more ? U.link(more + ' more to look at', { act: 'allLines:' + key }) : '', clash(x) ? U.link('What did you find?', { go: `#/about/${x.key}/change` }) : U.link('See the numbers', { go: at })]) };
+      return { ...base, words: U.kicker('Check first' + (two() ? ', System ' + o.n : '')) + U.h(x.name) + U.p(RC.call.words(o.s, a.why)) + U.lines(few.map(t => RC.call.words(o.s, t))) + U.links([more ? U.link(more + ' more to look at', { act: 'allLines:' + key }) : '', sooner(o, x) ? U.link('What did you find?', { go: `#/about/${x.key}/change` }) : U.link('See the numbers', { go: at })]) };
     }
     const m = marked(o), says = m ? started(o.s) : !a || a.gauge ? '' : a.say || a.why;
     return { ...base, picture: base.picture + A.photoButton(x, o.s), words:

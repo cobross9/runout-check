@@ -97,6 +97,8 @@
         if (A.now.note && A.now.note.at !== at) A.now.note = null;
         A.now.talk = false; A.now.said = '';
         if (at !== '#/call') A.now.lit = '';
+        // What are you checking? is about the system in its address, however it was opened, and the call page stays on that one
+        const sys = Number((at.match(/^#\/check\/(\d)/) || [])[1]) - 1; if (A.call.sys[sys]) A.call.at = sys;
       }
       if (A.undo) A.undo.stay = false;
       A.keep(); A.draw();
@@ -107,7 +109,7 @@
   D.up = () => RC.nav.back(page.back);
   D.back = () => RC.nav.back(page.back);
   D.shut = () => { A.now.sheet = null; A.hold(); };
-  D.undo = u => { u = A.undo; A.undo = null; if (u) A.call = u.call; A.hold(); };
+  D.undo = u => { u = A.undo; A.undo = null; if (u) A.call = { ...u.call, at: A.call.at }; A.hold(); };
   // The next page's or window's big button can sit where the last tap was. The second tap of a quick double tap doesn't count.
   A.tooSoon = () => performance.now() - moved < A.guard;
 })(window.RC = window.RC || {});

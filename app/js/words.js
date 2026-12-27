@@ -13,7 +13,7 @@
         part: 'Refrigerant', rec: ['Set the refrigerant charge', 'Weigh in a new charge'], also: ['noair', 'mixed'] },
       mixed: { name: 'Air got into the refrigerant', reads: 'Air got into the system, so it runs hotter and works harder than it should.',
         part: 'Refrigerant', rec: ['Weigh in a new charge'], also: ['over', 'hot'] },
-      low: { name: 'Low on refrigerant', reads: 'Some of it is getting out, so your home can’t cool the way it should.',
+      low: { name: 'Low on refrigerant', reads: 'There isn’t enough of it in your system, so your home can’t cool the way it should.',
         part: 'Refrigerant', rec: ['Find and repair the leak', 'New evaporator coil', 'Add refrigerant'], also: ['leakcoil', 'block'] },
       leakcoil: { name: 'Evaporator coil is leaking', reads: 'The coil has a leak, and the refrigerant is getting out.',
         part: 'Evaporator coil', rec: ['New evaporator coil', 'Add refrigerant'], also: ['low'] },
@@ -125,6 +125,8 @@
         part: 'Blower', rec: ['New filter', 'Blower cleaning', 'Set the blower speed'], also: ['plugged', 'slowblower', 'tightret'], ask: true },
 
       // ---- The heating tests, in the owner's words
+      flamesignal: { name: 'Flame signal is too low', reads: 'Your furnace can’t see its flame well, so it can shut itself off.',
+        part: 'Flame sensor', rec: ['Flame sensor cleaning', 'New flame sensor'], also: ['flame'] },
       flame: { name: 'Flame sensor is dirty', reads: 'It’s dirty, so the furnace shuts itself off.',
         part: 'Flame sensor', rec: ['Flame sensor cleaning', 'New flame sensor'], also: [] },
       igniter: { name: 'Igniter is broken', reads: 'It’s worn out, so your heat may not come on.',
@@ -199,9 +201,9 @@
         film: ['Before your furnace lights, a small fan has to clear the exhaust.', 'The capacitor gives that fan the push it needs to start.', 'If the fan can’t start, the heat won’t either.'], old: 'A failing one' },
       'New contactor': { is: 'It’s the switch that turns your outdoor unit on and off when your thermostat calls.',
         does: 'Clean new contacts pass full power to the compressor, so your system starts every time.', where: 'In the control box of your outdoor unit.', old: 'A worn one' },
-      'Surge protector': { is: 'It catches spikes from lightning or the power grid before they reach your outdoor unit.',
-        does: 'A spike can damage the compressor, the most expensive part to replace. This takes the hit instead, and its light shows you it’s still working.', where: 'At the power shut-off beside your outdoor unit.',
-        film: ['Lightning or the power grid can send a spike down the line.', 'This catches it before it gets to your outdoor unit.', 'It takes the hit, so your compressor doesn’t.'] },
+      'Surge protector': { is: 'It helps catch spikes from lightning or the power grid before they reach your equipment.',
+        does: 'A spike can damage the control board or the compressor. This is made to take the hit first, and its light shows you it’s still working.', where: 'At the power shut-off beside your unit.',
+        film: ['Lightning or the power grid can send a spike down the line.', 'This is made to catch it before it gets to your equipment.', 'It takes the hit first.'] },
       'Hard start kit': { is: 'It gives the compressor an extra push of power for the second it takes to start.',
         does: 'An easier start puts less strain on the compressor every time it turns on, so it lasts longer.', where: 'In the control box of your outdoor unit, beside the capacitor.',
         film: ['Starting is the hardest second of a compressor’s day.', 'This adds a strong extra push, then steps out of the way.', 'Less strain at every start means more years from it.'] },
@@ -288,11 +290,12 @@
     // What Add something offers after the recommendations
     ADDS: ['Surge protector', 'Hard start kit', 'Float switch', 'In-duct air purifier', 'Media air filter', 'Seal the duct joints', 'Condenser coil cleaning', 'New contactor'],
 
-    // What fills up Mid-range and Premium next to a fix, by the part the problem belongs to
+    // What fills up Mid-range and Premium next to a fix, by the part the problem belongs to. A hard start kit does nothing for a furnace.
+    // LATER: these got theirs in Version 5. A call from before keeps the ones it had (js/older.js)
+    LATER: ['Flame sensor', 'Igniter', 'Gas valve', 'Blower', 'Heat strips'],
     PAIRS: {
       any: ['Hard start kit', 'Surge protector'],
-      'Blower capacitor': ['Surge protector', 'Media air filter'],
-      'Inducer capacitor': ['Surge protector', 'Media air filter'],
+      ...Object.fromEntries(['Flame sensor', 'Igniter', 'Gas valve', 'Blower', 'Heat strips', 'Blower capacitor', 'Inducer capacitor'].map(p => [p, ['Surge protector', 'Media air filter']])),
       'Drain': ['Float switch', 'In-duct air purifier'],
       'Filter': ['Media air filter', 'In-duct air purifier'],
       'Flex duct': ['Seal the duct joints', 'Media air filter'],

@@ -101,6 +101,8 @@
   const join = (here, file, me, M) => {
     const call = stamp(copy(here), me), theirs = theirsOf(file), shown = K.shows(here, M), late = (theirs.log.seen[file.dev] || 0) < (call.log.seen[file.dev] || 0), waited = call.typed; delete call.typed;
     while (call.sys.length < theirs.sys.length) call.sys.push(K.system());
+    // what was a problem before Version 5 stays one here too, whichever of the two's numbers stay in the end (js/older.js)
+    theirs.sys.forEach((s, i) => { for (const id in s.old) { const o = call.sys[i].old = call.sys[i].old || {}; o[id] = K.uniq([...(o[id] || []), ...s.old[id]]); } }); if (theirs.old && !call.old) call.old = theirs.old;
     const A = things(call), B = things(theirs), a = call.log, b = theirs.log, ta = k => text(k, A.get(k)), tb = k => text(k, B.get(k)), same = k => ta(k) === tb(k);
     const old = call.asks || [], asked = Object.assign({}, ...old.map(q => q.d)), saw = (log, open, k, [, dev, n]) => (log.seen[dev] || 0) >= n && !(open[k] && open[k][0] === dev && open[k][1] === n);
     // Each of the two has seen the other's change, and they're still not the same: a price went away with its line here, and a late file

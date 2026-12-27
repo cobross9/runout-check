@@ -72,13 +72,14 @@
 
   // ---- what gets recommended becomes the three options
   const line = (M, n, x) => ({ n, p: M.price[n] || '', k: x ? x.key : '', s: x ? x.si : 0 });
-  const offer = (L, M) => {
+  // old: the problem that leads the options of a call from Versions 1 to 4 (call.old). What goes with a furnace's part was another pair then
+  const offer = (L, M, old) => {
     const want = L.filter((x, i) => x.rec && L.findIndex(y => y.rec === x.rec && y.si === x.si) === i);
     if (!want.length) return blank();
     const hard = want.find(x => x.rec === 'Hard start kit'), rest = want.filter(x => x !== hard), fix = rest.map(x => line(M, x.rec, x)), lead = rest[0] || hard;
     const plain = n => ({ ...line(M, n), s: lead.si }), make = list => list.map((it, i) => ({ id: 'o' + (i + 1), t: TIERS[i], it }));
     if (!fix.length) { const h = line(M, 'Hard start kit', hard), c = plain('New capacitor'); return make([[h], [h, c], [h, c, plain('Surge protector')]]); }
-    const two = W.PAIRS[lead.part] || W.PAIRS.any, up = hard ? line(M, 'Hard start kit', hard) : plain(two[0]), top = hard && two[1] === 'Hard start kit' ? two[0] : two[1];
+    const two = !(lead.key === old && W.LATER.includes(lead.part)) && W.PAIRS[lead.part] || W.PAIRS.any, up = hard ? line(M, 'Hard start kit', hard) : plain(two[0]), top = hard && two[1] === 'Hard start kit' ? two[0] : two[1];
     const has = (list, l) => list.some(y => y.n === l.n && y.s === l.s), all = has(fix, up) ? fix : [...fix, up], best = plain(top);
     return make([fix, all, has(all, best) ? all : [...all, best]]);
   };
@@ -90,7 +91,7 @@
   // the words that were typed for it, and not with what was learned
   const as = (call, l) => { const m = call.os.flatMap(o => o.it).find(twin(l)); return m ? { ...m, k: l.k, p: m.p || m.typed ? m.p : l.p } : l; };
   const merge = (call, L, M) => {
-    const want = offer(L, M), at = k => L.find(x => x.key === k && x.rec);
+    const want = offer(L, M, call.old), at = k => L.find(x => x.key === k && x.rec);
     const os = call.os.map(o => {
       // one that was added by hand is the one that stays
       const due = ((want.find(y => y.t === o.t) || {}).it || []).filter(l => l.k), own = o.it.filter(l => !l.k), it = [], put = l => { if (!it.some(twin(l)) && !(l.k && own.some(twin(l)))) it.push(l); };
@@ -108,7 +109,7 @@
   const addLine = (call, o, l) => { call.touched = true; if (o.cut) o.cut = o.cut.filter(k => k !== l.k); o.it.push(as(call, l)); };
   const settle = (call, learned) => {
     const M = know(call, learned), L = problems(call, M);
-    call.os = call.touched ? merge(call, L, M) : offer(L, M);
+    call.os = call.touched ? merge(call, L, M) : offer(L, M, call.old);
     call.keys = L.filter(x => x.rec).map(x => x.key);
     // What was typed on the other device for a line that isn't on here (js/merge.js). When what it's for gets recommended here too, the line goes
     // where it stands over there, but not on an option it was taken off. And a line that comes on gets the price and the words
