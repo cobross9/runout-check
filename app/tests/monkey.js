@@ -97,8 +97,8 @@ const play = async ([n, seed, make]) => {
   // every photo that a call or the technician's own parts name is there, both copies of it
   const named = [...[A.call, ...A.done.map(x => x.call)].flatMap(c => (c.photos || []).map(p => p.id)), ...Object.values(A.learned.pics)], kept = (await RC.store.photos.names()).map(String), gone = named.filter(id => !kept.includes(id) || !kept.includes(id + '.s')); if (gone.length) return fail('photos that are gone: ' + gone.join(', ')); if (kept.length / 2 > new Set(named).size) return fail(kept.length / 2 - new Set(named).size + ' photos nobody names');
   // only in memory, so it's not there any more after opening the app again: what the last picture or the last paste left to say, a picture beside a number,
-  // and Show how it works that was still playing
-  const here = RC.nav.here(), text = document.querySelector('.page').innerText, loose = !!A.now.note || A.now.film >= 0 || !!document.querySelector('.beside') || /nothing to paste yet|Nothing was pasted|Pasting is turned off/.test(text);
+  // Say it that was open (what was said is kept), the other side of a picture, and Show how it works that was still playing
+  const here = RC.nav.here(), text = document.querySelector('.page').innerText, loose = !!A.now.note || A.now.talk || A.now.face === 'new' || A.now.film >= 0 || !!document.querySelector('.beside') || /nothing to paste yet|Nothing was pasted|Pasting is turned off/.test(text);
   return { seen, loose, call: JSON.stringify(A.call), here, text, photos: named.length, lessons: await RC.store.lessons.count(), got: !!(A.now.plate && A.now.plate.got) };
 };
 
