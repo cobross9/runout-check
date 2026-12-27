@@ -110,11 +110,13 @@
   // ---- show the customer: one problem, with what fixes it
   P.show = key => {
     const L = A.list(), i = L.findIndex(y => y.key === key), x = L[i]; if (!x || x.open) return { to: x ? '#/about/' + key : '#/found' };
-    const os = A.call.os, line = [os[1], os[0], ...os.slice(2)].filter(Boolean).flatMap(o => o.it).find(l => l.k === key), l = line || { n: x.rec, p: '', k: key, s: x.si }, w = l.n ? wordsOf(l, x) : { is: '', does: x.reads }, p = l.n ? picture(l, x) : '', on = A.onward(i + 1);
+    const os = A.call.os, line = [os[1], os[0], ...os.slice(2)].filter(Boolean).flatMap(o => o.it).find(l => l.k === key), l = line || { n: x.rec, p: '', k: key, s: x.si }, w = l.n ? wordsOf(l, x) : { is: '', does: x.reads }, p = l.n ? picture(l, x) : '';
     return {
       name: 'show', title: l.n || x.name, bare: true, back: '#/about/' + key, cls: 'show' + (p ? '' : ' no-pic'), picture: p, stack: has(l) ? 'priced' : '',
       words: U.h(l.n ? nameIn(l) : x.name) + (l.n ? measured(l, x) : '') + U.p(w.does) + U.p(w.is) + (has(l) ? `<b class="price">${money(RC.call.money(l.p))}</b>` : ''),
-      foot: U.big(i + 1 < L.length ? 'Next' : on.t, on)
+      // after the last one it's always the options, also with nothing on them. Finish this call is only on Found and Options, and this page has
+      // no Back arrow: with that button on it there was no way back from here
+      foot: i + 1 < L.length ? U.big('Next', A.onward(i + 1)) : U.big('See the options', { go: '#/options' })
     };
   };
   let timer = 0;

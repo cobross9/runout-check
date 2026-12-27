@@ -112,7 +112,7 @@ Calls from Versions 1 to 4 keep the problems and options they had, also where th
 - On the iPad the picture follows the switch.
 - What are you checking? fits on the owner's phone (384 x 745) without scrolling.
 - With two systems the page and the System switch are always about the same one, however the page was opened.
-- A test that comes out fine has Check something else as its yellow button, back to What are you checking? for that test's system, also when the call has problems already. Finish this call is on Found and Options.
+- A test that comes out fine has Check something else as its yellow button, back to What are you checking? for that test's system, also when the call has problems already. Finish this call is on Found and Options, and nowhere else. The customer page has no Back arrow, so after the last problem it always goes on to See the options, also with nothing on them.
 - The small line under a question says where and how to read it. It shows at every size, on the phone too.
 
 ## The five tests of step 5

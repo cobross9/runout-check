@@ -103,6 +103,14 @@ const CALLS = {
     // numbers only is the same, and so is a second system
     await h.p.evaluate(() => RC.nav.go('#/check/1')); await h.tap('Compressor amps'); await number(h, '9'); await h.big('Skip this one'); await h.page('#/about/1.comp'); await h.big('Check something else'); await h.page('#/check/1'); await h.p.evaluate(() => { RC.app.change(c => { c.sys.push(RC.call.system()); for (const [f, v] of [['capbRated', '10'], ['capbMeasured', '10']]) RC.checks.put(c.sys[1], 'capb', f, v); }, true); RC.nav.go('#/found'); }); await h.tap('System 2: Blower capacitor is good'); await h.big('Check something else'); await h.page('#/check/2');
   },
+  // the customer page has no Back arrow, so its yellow button always leads on, also with nothing on the options, and back from there
+  async 'the customer, with nothing on the options'(h) {
+    await plate(h); await h.big('Take the readings'); await cap(h); await h.p.evaluate(() => RC.app.change(c => { c.touched = true; for (const o of c.os) { o.cut = o.it.map(l => l.k).filter(Boolean); o.it = []; } }, true));
+    await h.big('Show the customer'); await h.page('#/show/1.cap'); await h.not('Finish this call'); await h.big('See the options'); await h.page('#/options/edit'); await h.big('Finish this call'); await h.tap('Cancel'); await h.page('#/options/edit'); await h.tap('Back'); await h.page('#/about/1.cap');
+    // one that nothing was picked for yet, behind another one
+    await h.p.evaluate(() => { RC.app.change(c => { for (const [f, v] of [['supply', '0.45'], ['ret', '0.40'], ['filter', '0.15'], ['coil', '0.25']]) RC.checks.put(c.sys[0], 'air', f, v); }, true); RC.nav.go('#/show/1.cap'); });
+    await h.big('Next'); await h.page('#/about/1.air', 'Both sides are too tight'); await h.big('Show the customer'); await h.page('#/show/1.air'); await h.big('See the options'); await h.page('#/options/edit'); await h.tap('Back'); await h.page('#/about/1.air');
+  },
   async 'the options, changed by hand'(h) {
     await plate(h); await h.big('Take the readings'); await cap(h); await h.big('Show the customer'); await h.big('See the options'); await h.tap('Edit'); await h.page('#/options/edit'); const was = (await h.call()).os.map(o => o.it.length); await h.tap('Add something'); await h.tap('Surge protector'); h.is((await h.call()).os.map(o => o.it.length).reduce((a, b) => a + b) > was.reduce((a, b) => a + b), true, 'a line being added');
     await h.tap('+ Another mid-range'); h.is((await h.call()).os.map(o => o.t), ['eco', 'mid', 'mid', 'prem'], 'the options'); await h.has('Mid-range 2'); await h.tap('Remove Mid-range 2'); h.is((await h.call()).os.map(o => o.t), ['eco', 'mid', 'prem'], 'the options after taking it off'); await h.tap('Done editing'); await h.page('#/options');
