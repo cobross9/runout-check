@@ -111,6 +111,8 @@ const STORIES = {
     // two this time: one is skipped, and what's here stays
     await both(b, '333', '39'); await both(a, '341', '38'); f = await send(a); await pick(b, f); await b.has('2 numbers don’t match. It asks you about those next.'); await b.big('Add what’s new'); await b.page('#/differ/1', 'Which head pressure?'); await b.big('Skip this one');
     await b.page('#/differ/2', 'Which compressor capacitor reading?'); await b.has('39 µF On this iPad', '38 µF From your phone'); await b.tap('38 µF'); await b.page('#/call'); b.is(await b.p.evaluate(() => [RC.app.call.sys[0].v.head, RC.app.call.sys[0].v.capMeasured, RC.merge.open(RC.app.call).length]), ['333', '38', 0], 'the two numbers, and what’s still asked'); await pick(b, f); await b.has('Nothing new'); await b.big('Go back');
+    // the last answer, right when a picture that comes in draws the page again: it stops at the call page, and doesn't leave the app
+    await both(b, '334', '38'); await both(a, '342', '38'); f = await send(a); await pick(b, f); await b.big('Add what’s new'); await b.page('#/differ/1', 'Which head pressure?'); await b.p.evaluate(() => { document.querySelector('[data-act="differs:mine"]').click(); RC.app.draw(); }); await b.p.waitForTimeout(150); await b.page('#/call'); b.is(await head(), '334', 'the number that was picked then');
     // what was settled here is the last word on the phone too
     await b.p.evaluate(() => RC.acts.finish()); await b.tap('Send this call'); await b.big('Send it'); await b.big('Done'); await b.tap('Cancel'); await finish(a); await pick(a, await last(b), 'Open a call'); await a.not('match'); await a.big('Add what’s new'); a.is(await things(a), await things(b), 'the call on both');
   },

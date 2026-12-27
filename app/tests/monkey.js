@@ -31,8 +31,10 @@ const pretend = async ([seed, make, HOUSE]) => {
   const n = (a, b) => (a + r() * (b - a)).toFixed(1), KIND = { cap: () => ({ rated: one(['5.0', '45.0', '80.0']), ...(r() < .7 ? { measured: n(4, 60) } : { amps: n(1, 9), volts: n(300, 460) }) }), cool: () => ({ suction: n(60, 180), head: n(200, 500), suctionLine: n(30, 80), liquidLine: n(70, 120) }), split: () => ({ returnAir: n(60, 85), supplyAir: n(45, 130), wetBulb: n(50, 70), supplyWet: n(45, 68) }) };
   RC.shot.scan = async () => { await wait(); if (r() < .25) return null; const kind = one(Object.keys(KIND)), v = KIND[kind](); for (const k of Object.keys(v)) if (r() < .12 && Object.keys(v).length > 1) delete v[k]; return { kind, v, own: {}, fits: r() < .8, low: .9, part: [.05, .2, .9, .4], marks: Object.keys(v).map((k, i) => [.1 + .45 * (i % 2), .25 + .15 * (i >> 1), .2, .06]), size: 1189 }; };
   RC.shot.which = async () => { await wait(); await wait(); if (r() < .05) throw { code: 'load' }; return one(['', '410', '410', '22', '454', 'R-404A']); };
-  // a share menu that takes the file, that's closed again, that can't take it, or that isn't there
-  navigator.canShare = () => r() > .1; navigator.share = async o => { await wait(); if (Object.keys(o).join() !== 'files' || o.files.length !== 1) throw new Error('the share menu got more than a file'); const x = r(); if (x < .3) throw new DOMException('no', x < .2 ? 'AbortError' : 'NotAllowedError'); };
+  // a share menu that takes the file, that's closed again, that can't take it, or that isn't there. It's open for a moment, and the file takes
+  // one too: the call only says that it's sent, and when, after both
+  const busy = job => { const over = job.then(() => {}, () => {}); JOBS.add(over); over.then(() => JOBS.delete(over)); return job; }, write = F.make; F.make = (...a) => busy(write(...a));
+  navigator.canShare = () => r() > .1; navigator.share = o => busy((async () => { await wait(); if (Object.keys(o).join() !== 'files' || o.files.length !== 1) throw new Error('the share menu got more than a file'); const x = r(); if (x < .3) throw new DOMException('no', x < .2 ? 'AbortError' : 'NotAllowedError'); })());
   // a file from the other device: this call with a few things changed over there, now and then the same thing as here, or the one it kept from
   // before, a finished one, another one, one that came before, or none
   const DEV = 'dotherdevice', HAS = window.HAS = new Map(), OLD = window.OLD = window.OLD || [], copy = v => JSON.parse(JSON.stringify(v)), made = await (async () => { const c = draw(64, 48), b = await file(c); return { bytes: await b.arrayBuffer(), type: 'image/jpeg', w: 64, h: 48, put: 1 }; })();
@@ -71,8 +73,8 @@ const play = async ([n, seed, make]) => {
     // now and then straight to where pictures, screenshots and files are picked, or it would hardly ever get there
     else if (r() < .03 && !A.now.sheet && !/^#\/(full|next|back|open|differ)/.test(RC.nav.here())) { trail.push('open a file @' + RC.nav.here()); RC.acts.openCall(); }
     else if (r() < .05 && !A.now.sheet && !/^#\/(full|next|back|picture|screenshot)/.test(RC.nav.here())) { const L = ['#/check/1', '#/check/1', '#/customer', '#/ask/1.cool/suction', '#/ask/1.cap/capMeasured', '#/ask/1.split/supplyAir', '#/ask/1.comp/startAmps'], to = L[Math.floor(r() * L.length)]; trail.push('go ' + to); RC.nav.go(to); }
-    // (on the first page the device's Back leaves the app, also when a window had put the same page under it)
-    else if (r() < .06 && history.state && history.state.rc2 > 0 && (A.now.sheet || history.state.rc2 > 1 || RC.nav.before() !== RC.nav.here())) { trail.push('device back'); await new Promise(ok => { addEventListener('popstate', ok, { once: true }); setTimeout(ok, 4000); history.back(); }); }
+    // (on the first page the device's Back leaves the app, also when the same page is under it once more: a window puts it there)
+    else if (r() < .06 && history.state && history.state.rc2 > 0 && (A.now.sheet || JSON.parse(sessionStorage.getItem('rc2-trail')).slice(0, history.state.rc2).some(x => x !== RC.nav.here()))) { trail.push('device back'); await new Promise(ok => { addEventListener('popstate', ok, { once: true }); setTimeout(ok, 4000); history.back(); }); }
     else { const big = root.querySelector('.foot > .big, .card .big'), new2 = taps.filter(b => PHOTO.test(b.dataset.act || '')), from = new2.length && r() < (pics ? .7 : .3) ? new2 : taps, b = big && r() < (pics ? .2 : .35) ? big : from[Math.floor(r() * from.length)]; trail.push((b.dataset.go || b.dataset.act) + ' @' + RC.nav.here()); b.click(); }
     await rest(); for (const t = performance.now(); (A.busy || RC.nav.moving()) && performance.now() - t < 8000;) await new Promise(ok => setTimeout(ok, 2));
     if (errs.length) return fail(errs.join(' | '));
@@ -88,14 +90,15 @@ const play = async ([n, seed, make]) => {
     if (JOBS.size && r() < .6) { await Promise.all([...JOBS]); for (const t = performance.now(); /^Opening it$/m.test(document.querySelector('.page').innerText) && performance.now() - t < 3000;) await new Promise(ok => setTimeout(ok, 5)); const now = RC.nav.here().split('/')[1]; if (now === 'open') seen.open = (seen.open || 0) + 1; } else if (r() < .06) await new Promise(ok => setTimeout(ok, r() * 260)); else if (at.startsWith('#/scan/') && r() < .4) for (const t = performance.now(); RC.nav.here() === at && RC.camera.at.on !== !!RC.camera.at.why && performance.now() - t < 2500;) await new Promise(ok => setTimeout(ok, 20));
     if (A.call.sys.length > 6) return fail('more than six systems'); if (A.call.os.length > most) return fail(A.call.os.length + ' options');
   }
-  // what's still under way comes to its end
-  for (const t = performance.now(); performance.now() - t < 9000 && (JOBS.size || /Adding |Reading the plate|Reading your picture|Reading it/.test(document.querySelector('.page').innerText));) await new Promise(ok => setTimeout(ok, 20));
+  // what's still under way comes to its end, also what starts right after it: a file that's ready goes to the share menu
+  for (let t = performance.now(), still = 0; performance.now() - t < 9000 && still < 3;) { still = JOBS.size || /Adding |Reading the plate|Reading your picture|Reading it/.test(document.querySelector('.page').innerText) ? 0 : still + 1; await new Promise(ok => setTimeout(ok, 20)); }
   if (JOBS.size) return fail('a photo never got in'); if (errs.length) return fail(errs.join(' | '));
   await RC.store.waiting(); const live = STREAMS.filter(s => s.getTracks().some(t => t.readyState === 'live')).length; if (live > (RC.nav.here().startsWith('#/scan/') ? 1 : 0)) return fail(live + ' cameras are on, and it’s on ' + RC.nav.here());
   // every photo that a call or the technician's own parts name is there, both copies of it
   const named = [...[A.call, ...A.done.map(x => x.call)].flatMap(c => (c.photos || []).map(p => p.id)), ...Object.values(A.learned.pics)], kept = (await RC.store.photos.names()).map(String), gone = named.filter(id => !kept.includes(id) || !kept.includes(id + '.s')); if (gone.length) return fail('photos that are gone: ' + gone.join(', ')); if (kept.length / 2 > new Set(named).size) return fail(kept.length / 2 - new Set(named).size + ' photos nobody names');
-  // only in memory, so it's not there any more after opening the app again: what the last picture or the last paste left to say, and a picture beside a number
-  const here = RC.nav.here(), text = document.querySelector('.page').innerText, loose = !!A.now.note || !!document.querySelector('.beside') || /nothing to paste yet|Nothing was pasted|Pasting is turned off/.test(text);
+  // only in memory, so it's not there any more after opening the app again: what the last picture or the last paste left to say, a picture beside a number,
+  // and Show how it works that was still playing
+  const here = RC.nav.here(), text = document.querySelector('.page').innerText, loose = !!A.now.note || A.now.film >= 0 || !!document.querySelector('.beside') || /nothing to paste yet|Nothing was pasted|Pasting is turned off/.test(text);
   return { seen, loose, call: JSON.stringify(A.call), here, text, photos: named.length, lessons: await RC.store.lessons.count(), got: !!(A.now.plate && A.now.plate.got) };
 };
 
@@ -114,7 +117,7 @@ const play = async ([n, seed, make]) => {
         // close the app and open it again: the same call, the same page, the same words
         await p.evaluate(() => RC.store.waiting()); await p.close(); p = await start(n + 1); last = got;
         const now = await p.evaluate(() => ({ call: JSON.stringify(RC.app.call), here: RC.nav.here(), text: document.querySelector('.page').innerText }));
-        if (now.call !== got.call) throw new Error('the call isn’t the same after opening it again'); 
+        if (now.call !== got.call) { const a = JSON.parse(got.call), b = JSON.parse(now.call); throw new Error('the call isn’t the same after opening it again: ' + [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map(k => `${k} was ${String(JSON.stringify(a[k])).slice(0, 500)} and is ${String(JSON.stringify(b[k])).slice(0, 500)}`).join('\n    ') + '\n    after ' + taps); }
         // a photo of a plate is only in memory: with nothing read off it yet, that page goes back to where it was started from. So is a file that was picked
         const photo = got.here.startsWith('#/read/') && !got.got, [, name, , key, how, f] = got.here.split('/'), home = photo && [got.here.replace('/read/', '/unit/'), '#/call'].includes(now.here) || got.here === '#/open' && now.here === '#/call' || got.here === '#/screenshot' && now.here === '#/customer' || name === 'picture' && now.here === (f ? `#/${how}/${key}/${f}` : '#/check/' + key); if (now.here !== got.here && got.here !== '#/full' && !home) throw new Error(`it was left on ${got.here} and opened on ${now.here}`);
         if (now.here === got.here && !now.here.startsWith('#/scan/') && !got.loose && now.text !== got.text) throw new Error(`${now.here} said "${got.text}", and now "${now.text}"`);

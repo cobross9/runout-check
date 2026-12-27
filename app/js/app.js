@@ -56,6 +56,8 @@
     // ---- drawing
     draw() {
       const here = RC.nav.here(), [name, ...rest] = here.slice(2).split('/').map(decodeURIComponent), p = Object.hasOwn(P, name) ? P[name](...rest) : null;
+      // This page isn't possible any more, and the browser is on its way to another one. That one gets drawn when it's there
+      if ((!p || p.to) && RC.nav.moving()) return;
       if ((!p || p.to) && A.undo) A.undo.stay = true; // on its way to the page that offers it
       if (!p) return RC.nav.swap(name === 'call' ? '#/found' : '#/call');
       if (p.to) return RC.nav.swap(p.to);

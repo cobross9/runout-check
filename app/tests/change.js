@@ -61,6 +61,16 @@ const STORIES = {
     // emptied on the page where it's typed
     await go(h, '#/unit/1.in'); await h.tap('Type it'); await h.type('plate:model', ''); await h.big('Take it off'); await h.page('#/call'); await h.has('Put it back'); await h.tap('Put it back'); h.is((await h.call()).sys[0].units.in.model, 'GMEC960803BNAA', 'the furnace');
   },
+  async 'in the same moment the page is drawn again'(h) {
+    // a photo that comes in or the share menu's answer draws the page, right while the browser goes back: it still stops where it should
+    const at = (t, back) => h.p.evaluate(t => { [...document.querySelectorAll('.page button')].find(b => b.innerText.replace(/\u2060/g, '').trim() === t).click(); RC.app.draw(); }, t).then(() => h.p.waitForTimeout(80)).then(() => h.page(back));
+    for (const [pages, back] of [[['#/found', '#/about/1.cap', '#/about/1.cap/numbers'], '#/found'], [['#/readings/1', '#/about/1.cap/numbers'], '#/readings/1'], [['#/found', '#/about/1.cap/numbers'], '#/found']]) {
+      await house(h, { ...WEAK, comp: { amps: 12.8 } }); await go(h, '#/call'); const was = await whole(h); for (const p of pages) await go(h, p); await at('Take this reading out', back); await h.has('Put it back'); await h.tap('Put it back'); h.is(await whole(h), was, 'the call after Put it back');
+    }
+    await go(h, '#/call'); await go(h, '#/unit/1.out'); await at('Take it off this call', '#/call'); await h.has('Put it back'); await h.tap('Put it back');
+    // two Backs at once, one of them from something that was still under way: the app goes back once
+    for (const p of ['#/found', '#/about/1.cap', '#/about/1.cap/numbers']) await go(h, p); await h.p.evaluate(() => { RC.acts.back(); RC.nav.back('#/found'); }); await h.p.waitForTimeout(80); await h.page('#/about/1.cap');
+  },
   async 'the numbers don’t agree yet'(h) {
     await house(h, CLASH); await go(h, '#/about/1.cool'); await h.has('Check first', 'The numbers don’t agree yet', 'With 269 psi of head, it can’t be 89 °F outside. One of those two is off.'); h.is(await h.p.locator('.page .foot > .big').innerText(), 'Change the numbers', 'the yellow button'); await h.tap('What did you find?'); await h.page('#/about/1.cool/change', 'What did you find?'); await h.tap('Back'); await h.page('#/about/1.cool');
     await h.big('Change the numbers'); await h.page('#/about/1.cool/numbers'); await h.tap('Outdoor temp'); await number(h, '74'); await h.page('#/about/1.cool/numbers'); await h.not('The numbers don’t agree yet'); await h.big('Done'); await h.page('#/about/1.cool'); await h.not('One of those two is off');
