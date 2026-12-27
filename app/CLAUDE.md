@@ -73,6 +73,7 @@ With every question answered, this is what's another answer than in v205:
 | A high head, a low charge or a restriction, with a reading that can't be right or under 70 °F outside | Mostly a fault | Check first |
 | Static over 120 %, filter over 0.20 | A fault, the ducts | Check the filter |
 | Static over 120 %, coil over 0.30 (gas furnace) | A fault, the ducts | Check the evaporator coil |
+| Static over 120 %, with a filter or coil drop that's more than all of the static on its side | A fault, the ducts | Check why static is high |
 | Static over 120 %, filter and coil fine | The side with the most static | The side where the ducts have the most |
 | Static under 0.20, supply under 0.10 | A fault, the supply | Check the blower speed |
 | Gas input under 80 % | A fault, under-fired | Is it on low fire? |
