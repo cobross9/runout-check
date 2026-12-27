@@ -30,7 +30,7 @@ Everything for the new app is in this one folder, `app/`, beside the live app. T
 
 Its rules decide every answer. The design decides the look, the flow and the words.
 
-- Pressures, amps, target split, capacitors and gas: `src/diagnose` as of v205. The same readings have to give the same answer.
+- Pressures, amps, target split, capacitors and gas: `src/diagnose` as of v205. For the same readings `js/rules/` has to say the same as v205. What comes up as a problem right away is stricter in here, on purpose: see Sure, or check first.
 - Static pressure and zones: `src/system`, without its lines built on Manual D (the 0.15 to 0.35 and the 70 percent).
 - The plate reader: `js/label.js`, `js/nomen.js`, `js/specs.js` and `src/label`. Keep the live camera scan, the near-miss suggestions, and saving and exporting lessons.
 - The screenshot of a call: `src/call`, picked or pasted.
@@ -46,6 +46,39 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 - Normal gets the green check.
 - Starting amps are never a problem by themselves, because a good compressor starts close to its LRA. Show the number. "It struggles to start" is the technician's to mark.
 - Nothing is shown to the customer as a problem unless it's a Fault, that capacitor, or something the technician picked or marked.
+
+## Sure, or check first
+
+A Fault comes up as a problem right away, so it has to be sure. The owner made that stricter on 27 December 2026, before Version 5 went out. **These answers are different from the old app on purpose.** The same readings can be a problem over there and check first in here. That's no mistake, so don't bring the two back together.
+
+- **A question that was skipped.** A problem is only sure when nothing that was skipped could change it: natural gas or propane, which dial, TXV or piston, the return air, a line temperature, the filter's or the coil's pressure drop. When it could, it's check first, and the line says which one: The manifold pressure is 10 in. You skipped natural gas or propane, and that could change this. The yellow button is Answer it now and opens that question. What did you find? is the small link. When a fine answer leans on one, its page says so: Counted as natural gas, because you skipped it.
+- **Low fire.** A two-stage furnace on low reads about half on the manifold and burns about two thirds. A manifold under 80 % of what it should be, or a gas input under 80 % of the nameplate, is Is it on low fire? From 80 % up it's judged.
+- **Heat strips in steps.** 10 to 85 % of what they should pull is Are all the strips on? Under 10 % they aren't heating.
+- **Inlet pressure**, when the furnace's brand isn't on the call or has no numbers of its own: only sure when it's off for every brand on the list. If not, it's Check the gas pressure.
+- **The compressor.** Compressor isn't pumping is never sure: a good two-stage left in low reads the same, and so does a heat pump with a leaking reversing valve. It's always Check the compressor, and unless it was said to have one speed, the first thing to look at is Run it at full speed, then read again.
+- **The charge.** High superheat with normal subcooling is check first. Low on refrigerant is only sure with subcooling under 5, and Something is restricting it only over 16, on a TXV and on a piston.
+- **Readings that can't be right.** Nothing about the refrigerant is sure under 70 °F outside, with superheat or subcooling under 0, or with a liquid line colder than the air outside. The live app's own lines for those go first.
+- **A high head that isn't sure** is Check why head pressure is high.
+- **Static.** On a gas furnace the coil and the filter sit outside the cabinet, so they count too (Goodman MH95 manual, page 32). Supply static is read between the furnace and the coil, return static between the filter and the unit. On an air handler it's right after the air handler: its coil is inside, so there the coil's drop isn't asked and isn't taken off. When the total is over 120 % of the rating, a filter over 0.20 leads, then a coil over 0.30, and only after those it's the ducts. Which side is too tight goes by the ducts alone: the return without the filter's drop, the supply without the coil's.
+- **Low static** is always check first: Check the blower speed.
+- **Gas input** only knows natural gas. On propane it shows the numbers and says This only works for natural gas. Other appliances that run while the meter is timed make it read high, not low.
+- **The flame sensor** under its limit is Flame signal is too low, because a bad wire or ground does that too. Flame sensor is dirty is in Change.
+
+With every question answered, this is what's another answer than in v205:
+
+| The readings | The old app | In here |
+|---|---|---|
+| High suction with low head, or low amps with it | A fault, the compressor | Check the compressor |
+| Low suction, high superheat, subcooling 5 to 16 | A fault, low charge or restriction | Check for a low charge, or for a restriction |
+| A high head, a low charge or a restriction, with a reading that can't be right or under 70 °F outside | Mostly a fault | Check first |
+| Static over 120 %, filter over 0.20 | A fault, the ducts | Check the filter |
+| Static over 120 %, coil over 0.30 (gas furnace) | A fault, the ducts | Check the evaporator coil |
+| Static over 120 %, filter and coil fine | The side with the most static | The side where the ducts have the most |
+| Static under 0.20, supply under 0.10 | A fault, the supply | Check the blower speed |
+| Gas input under 80 % | A fault, under-fired | Is it on low fire? |
+| Gas input on propane | Judged as natural gas | Numbers only |
+
+Calls from Versions 1 to 4 keep the problems and options they had, also where the answer isn't sure any more. That holds as long as the numbers behind it stay the same.
 
 ## Saving
 
@@ -77,12 +110,15 @@ Its rules decide every answer. The design decides the look, the flow and the wor
 - On a heat pump the switch answers cooling or heating, so that isn't asked. When a picture's own numbers say otherwise, the page says so. Heat pumps in heat stay numbers only.
 - On the iPad the picture follows the switch.
 - What are you checking? fits on the owner's phone (384 x 745) without scrolling.
+- With two systems the page and the System switch are always about the same one, however the page was opened.
+- A test that comes out fine has Check something else as its yellow button, back to What are you checking? for that test's system, also when the call has problems already. Finish this call is on Found and Options.
+- The small line under a question says where and how to read it. It shows at every size, on the phone too.
 
 ## The five tests of step 5
 
-They use the pages that are there: one question at a time, then the answer. No new kinds of pages. The limits are the owner's list of 26 December 2026. Each one's document and page is in `js/rules/furnace.js` and `js/rules/strips.js`, and `app/tests/limits.js` has the list by itself to hold the app to it. Don't change a limit, a name or what the customer reads without asking.
+They use the pages that are there: one question at a time, then the answer. No new kinds of pages. The limits are the owner's list of 26 December 2026, and the owner has opened the documents: they say the same. Each one's document and page is in `js/rules/furnace.js` and `js/rules/strips.js`, and `app/tests/limits.js` has the list by itself to hold the app to it. Don't change a limit, a name or what the customer reads without asking.
 
-- **Flame sensor** (gas furnace): the flame signal, in µA. Too low is a fault. Between too low and normal is check first.
+- **Flame sensor** (gas furnace): the flame signal, in µA. Too low is a fault, called Flame signal is too low. Between too low and normal is check first.
 
   | | normal from | too low under |
   |---|---|---|
@@ -93,7 +129,7 @@ They use the pages that are there: one question at a time, then the answer. No n
   | Any other brand, or not known | 1.5 | 0.5 |
 
 - **Igniter** (gas furnace): its ohms, or It reads OL, which is a fault. Lennox 39 to 70. Goodman, Amana, Daikin 37 to 68. Carrier, Bryant, Payne 40 to 90. Any other brand, or not known, 37 to 90. Outside of that is check first.
-- **Gas pressure** (gas furnace): natural gas or propane, once for each system, then the manifold and the inlet, in inches. The manifold is 3.5 on natural gas and 10 on propane, and 0.3 off is fine. The furnace's own plate leads over those two: See the numbers has Manifold on the plate, and it's never asked. The inlet:
+- **Gas pressure** (gas furnace): natural gas or propane, once for each system, then the manifold and the inlet, in inches. The manifold is 3.5 on natural gas and 10 on propane, and 0.3 off is fine. Under 80 % of that it may be on low fire. The furnace's own plate leads over those two: See the numbers has Manifold on the plate, and it's never asked. (Trane's 3.0 to 3.7 is only for high altitude.) The inlet:
 
   | | natural gas | propane |
   |---|---|---|
@@ -102,8 +138,8 @@ They use the pages that are there: one question at a time, then the answer. No n
   | Trane, American Standard | 5 to 13.8 | 11 to 13.8 |
   | Any other brand, or not known | 4.5 to 10 | 11 to 13 |
 
-  An inlet that's off leads over the manifold. With one of the two skipped it judges the one it has, and says so.
-- **Heat strips** (air handler, and a heat pump without a gas furnace): the kit's size in kW, volts and amps. It should pull kW x 1000 x volts / 240 / 240. 85 % of that or more is right, less is a fault, under 10 % they aren't heating, and over 115 % the numbers don't agree yet. The answer says how much they're making: volts x amps, of the kit's size.
+  An inlet that's off for sure leads over the manifold. With the manifold skipped it judges the inlet, and says so. With the inlet skipped a manifold that's off asks for it first, because an inlet that's off would be the real problem.
+- **Heat strips** (air handler, and a heat pump without a gas furnace): the kit's size in kW, volts and amps. It should pull kW x 1000 x volts / 240 / 240. 85 % of that or more is right, from 10 up to 85 % is Are all the strips on?, under 10 % they aren't heating, and over 115 % the numbers don't agree yet. The answer says how much they're making: volts x amps, of the kit's size.
 - **Temperature rise** (any heat): the return and the supply air. On a gas furnace also the lowest and highest rise on its plate, with the answers it had as a part of Gas input. On electric heat numbers only, and with the heat strips' numbers in, See the numbers also shows the air it moves. On a heat pump as it was. **Gas input** only asks for the meter now.
 
 ## Changing what was put in
@@ -112,7 +148,8 @@ They use the pages that are there: one question at a time, then the answer. No n
 - Take this reading out, at the bottom there, takes that test's numbers, answer and picture off the call. A number another test uses stays.
 - Take it off this call is on a unit's page.
 - After either of those, the page it goes back to offers Put it back until something else is done.
-- The numbers don't agree yet: the yellow button is Change the numbers, and What did you find? is the small link.
+- The numbers don't agree yet: the yellow button is Change the numbers, and What did you find? is the small link. The same on Is it on low fire?, on Are all the strips on?, and on a filter or coil drop that's more than all of the static on its side.
+- Answer it now opens the question that was skipped, and goes back to the answer after it.
 - When the condensing temperature comes out at or under the outdoor temp, it says which two clash, with the call's own numbers: With 269 psi of head, it can't be 89 °F outside. One of those two is off.
 - On the Readings page a tap opens the numbers, not the answer.
 - The scan page has From a photo beside Type it.
@@ -174,6 +211,16 @@ They use the pages that are there: one question at a time, then the answer. No n
 
 ## Rules that don't change
 
+**Safe to publish.** This comes before every other rule and holds for every change.
+1. Every limit and number is from a maker's paper or is a textbook formula, with the paper and page in the code. No paper: leave it out and ask.
+2. Think of every unit and every way of reading it that would make an answer wrong. There it's check first, or it doesn't judge. Sounding sure and being wrong is the worst thing this app can do.
+3. An answer never names a cause the reading can't prove.
+4. With gas, high voltage or refrigerant, the page says how to read it safely. The app never says how to get past a safety.
+5. The customer reads what a part does. No promises, and nothing about health.
+6. Our own words and pictures, brand names in plain text, nothing from ACCA's or ASHRAE's books.
+7. People's information stays on the device and never goes in the repo.
+Every report ends with Safe to publish: what was checked, what couldn't be, and what the owner has to decide.
+
 - The repo is public. Manuals and PDFs, customer details, photos, serials, lessons and secrets never go in it. Made-up data only in tests and pictures.
 - No paid services, no outside services, no Cloudflare. Fonts and libraries are served from the repo.
 - No build step and no Node to run it: plain files, because the owner's laptop only has Python 3.
@@ -199,23 +246,28 @@ Limits for a heat pump in heat, fault codes, manuals, parts and specs, newer mod
 2. **Heat pump in heat.** Numbers only, no answer, until the limits are fixed. Its heat strips are electric heat, and those are judged.
 3. **The icon on the phone.** For now the phone uses a Chrome tab. The icon is still made, because the iPad uses it. The phone's icon gets settled later.
 4. **Job files from the live app** get turned away with a plain message.
-5. **TXV or piston** is asked once per system, only when the model number doesn't say. Skipped counts as TXV.
+5. **TXV or piston** is asked once per system, only when the model number doesn't say. Skipped counts as TXV, and a problem that leans on it is check first.
 6. **Return air, wet bulb, and one speed, two-stage or inverter** are asked only when they could change the answer.
-   For 5 and 6: when an answer leans on something that was skipped (counted as a TXV, 78 °F return), See the numbers says so.
+   For 5 and 6: when an answer leans on something that was skipped (counted as a TXV, 78 °F return), See the numbers says so. Since Version 5 a fine answer's own page says it too, and a problem that leans on it is check first.
 7. **Amps with no pressures.** Over 100 % of RLA is check first. Low amps just show the number.
 8. **The split by itself** is check first outside the live app's target: 3 °F either way, or 14 to 20 °F with no wet bulb.
 9. **Dew point, enthalpy and cooling delivered** are numbers only, not judged, at 350 CFM per ton.
 10. **Zones** ask the live app's questions: where the extra air goes, the bypass setpoint, and static and supply temp with one zone calling. Since step 5 they're behind Airflow.
 11. **One duct** is left out for now.
-12. **Gas input** has the dial size. The temperature rise with the plate's range was a part of it, and is a test of its own since step 5.
-13. **Airflow.** Total static under 0.20 with fair supply pressure is check first. A filter drop over 0.20 is check first. Static past 70 % of the rating is a plain green check with no sentence about it.
-14. **Coil pressure drop** is asked only when static is too high. No discharge temp, no blower-table CFM.
+12. **Gas input** has the dial size. The temperature rise with the plate's range was a part of it, and is a test of its own since step 5. It only knows natural gas, so on propane it shows the numbers.
+13. **Airflow.** Total static under 0.20 is check first, always. A filter drop over 0.20 is check first, and it leads when static is too high. Static past 70 % of the rating is a plain green check with no sentence about it.
+14. **Coil pressure drop** is asked only when static is too high, and only on a gas furnace. No discharge temp, no blower-table CFM.
 15. **The names** of every answer are in `js/answers.js`, as approved.
 16. **What it learns.** The live app's answer stays on the page, and what the technician picked last time for it goes first under Change. It never leads by itself. Their own wording for the same problem is used every time, and so are what they recommend and their prices.
 17. **Putting a call back.** On the phone: every call from the last 7 days, and one that was never sent stays until it's sent or deleted. On the iPad a finished call goes after 7 days even if it was never sent.
 18. **"Or pick one"** on a unit's page is the last models used in this app, hidden until there are some.
 19. **The extra pages** are built as they were drawn, except the one for a duct.
 20. **Small things.** Spoken and pasted numbers keep their tenths. With no plate to say, pressures wait until a refrigerant is picked. The question about superheat at the evaporator coil is a line to look at. For a Fault, the live app's lines go at the bottom of See the numbers. A capacitor that reads high leads with the warning that it's usually the clamp on the wrong wire. The measured size question covers both ways, while it runs, or with the power off and discharged. Supply air warmer than the return is the temperature rise, on every system (until step 5 it was that on a heat pump only). Every tap area is 44 or bigger. Gas input shows a furnace even when none is in. Practice scan stays in the live app only.
+
+21. **What goes with a furnace problem** (27 December 2026). A problem on the flame sensor, igniter, gas valve, blower or heat strips gets Surge protector on Mid-range and Media air filter on Premium. A hard start kit does nothing for a furnace. Options that were changed by hand and words that were typed stay as they are.
+22. **Surge protector's words** fit the outdoor unit and the furnace.
+23. **The limits stay as they are** (27 December 2026). The owner opened the papers. Trane's 3.0 to 3.7 on the manifold is only for high altitude, and at normal altitude it's 3.5 on high. The Lennox with an igniter of 300 to 1,300 ohms is a furnace for Australia. The 80 % of low fire, the 10 % of the strips, and the 85 % are the owner's own.
+24. **The names of Version 5** are fine (27 December 2026).
 
 ## The steps
 
@@ -225,16 +277,18 @@ Each one is something to try on the phone and the iPad. A button or row appears 
 2. **Plates and photos.** Done, Version 2.
 3. **Screenshots**, the customer's and the Fieldpiece ones. Done, Version 3.
 4. **Phone to iPad.** Done, Version 4.
-5. **Heating and cooling tests, and changing what was put in.** Done, Version 5.
+5. **Heating and cooling tests, and changing what was put in.** Done, Version 5, with the owner's fixes about what's sure.
 
-After each step: push `new-app`, stop, and give a short report in plain words: what works, what doesn't yet, pictures at both sizes, and what to try on each device.
+After each step: push `new-app`, stop, and give a short report in plain words: what works, what doesn't yet, pictures at both sizes, and what to try on each device. It ends with Safe to publish: what was checked, what couldn't be, and what the owner has to decide.
 
 ## Before a step is done
 
-- Random readings on all five refrigerants give the same answers as v205, with none different that the owner didn't approve.
+- Random readings on all five refrigerants give the same answers as v205, with none different that the owner didn't approve. (`js/rules/` never differs. What's sure is stricter on purpose, see the table under Sure, or check first.)
+- With every question that can be skipped, skipped, one at a time and together, no problem is sure that an answer to it could change.
 - The owner's own reading (suction 101.6, head 326.5, suction line 34.4, liquid line 85, outdoor 85) comes up as Check the airflow, with Too much refrigerant as one of the choices.
 - Every page matches the design's picture at both sizes: nothing covered, cut off or bunched up, and tap targets 44 or bigger. What are you checking? also fits on 384 x 745 without scrolling.
-- Every limit is tried right at it, just under and just over, for each brand and with no brand known.
+- Every limit is tried right at it, just under and just over, for each brand and with no brand known. Low fire at 80 % on natural gas, on propane, with a number from the plate, and on the meter.
+- Static on a furnace: supply 0.45, return 0.40, filter 0.15, coil 0.25 is Both sides are too tight. With the filter at 0.35 it's Check the filter. With the filter skipped it's check first.
 - Calls saved by every published version still open. A file that an older version sent opens here, and an older version turns a new file away with its message.
 - It opens and keeps the call with no signal, also with the live app already opened on the same device.
 - `git diff` against the point where `new-app` last took in the live branch (`git merge-base HEAD origin/pwa-split`) lists only files in `app/`.
@@ -247,18 +301,39 @@ After each step: push `new-app`, stop, and give a short report in plain words: w
 - Step 2 is published as Version 2 (b5275e5, 26 December 2026).
 - Step 3 is published as Version 3 (14b0b3c, 26 December 2026).
 - Step 4 is published as Version 4 (5fa17a8, 26 December 2026).
-- Step 5 is built as Version 5 on `new-app`. Not published yet.
+- Step 5 is built as Version 5 on `new-app`, with the owner's fixes of 27 December 2026. Not published yet.
+
+## Doesn't pass Safe to publish yet
+
+Found on 27 December 2026 by going through every other sure answer with points 2 and 3. The owner has the list, the worst first. **Nothing here gets changed until they say so.**
+
+1. **Under-fired and Over-fired.** From the manifold: it goes by 3.5 and 10, and the plate is never asked. A furnace that's set right for high altitude at 3.0 comes up as Under-fired. From the meter: another appliance that runs makes it Over-fired, and high altitude, a modulating furnace at 80 to 90 % or a meter on 2 psi gas makes it Under-fired.
+2. **The return, the supply, or both sides are too tight.** It goes by a rating of 0.50, and the plate is never asked. An air handler that's rated 0.80 comes up as a problem at 0.75. And with a filter at 0.20 and a coil at 0.30, both still fine, the ducts get the blame for the 0.11 that's left.
+3. **Too much refrigerant, or air in it.** A dirty condenser coil or a weak fan reads the same.
+4. **A capacitor that reads high.** The app itself says that's usually the clamp on the wrong wire, and still calls it a problem and recommends a new one.
+5. **The heat strips aren't heating.** On a heat pump they're off until something calls for them.
+6. **Temperature rise is too high.** The customer reads that not enough air is moving, but too much gas does that too. It's also a problem at 1 °F over the plate.
+7. **Condenser can't shed heat.** An outdoor temp from somewhere else, 10 °F too low, is enough for it. It recommends cleaning the coil, and a weak fan reads the same.
+8. **Low on refrigerant and Something is restricting it.** They go by 8 to 14 on every unit. The unit's own subcooling is on its plate and never asked. Low on refrigerant is also sure in a hot house, which raises superheat by itself.
+9. **Too much air for one zone.** The bypass that sticks isn't the only thing that does it: the filter and the coil are in that reading too, and the setpoint doesn't count them.
+10. **A capacitor 6 to 10 % off.** Some are marked 10 % either way. And the question doesn't say to take the wires off when it's measured with the power off.
+11. **Igniter is broken.** A lead that doesn't touch reads OL too.
+
+Fine answers that can be wrong: Pressures look right under 70 °F outside. Airflow has room on a furnace, because its limits for the supply (0.10 and 0.15) are from when it was read after the coil. A dump zone takes the extra air, which is a green check without a reading. Gas pressure, igniter and flame signal with no brand known, where a few brands are tighter (only See the numbers says so).
+
+Points 1, 4 and 5 of the rule, also with the owner: the limits with no paper (every one from the live app but the PT chart, and the owner's own), the questions with live power, gas or refrigerant that don't say how to read them safely, and the words on the option lines that promise something or touch on health.
 
 ## How it's put together
 
 Plain files, loaded in order by `index.html`. Every script starts `(RC => {` and ends `})(window.RC = window.RC || {});`, so everything hangs off `RC`.
 
 - `js/rules/`: the live app's rules without their page parts, each with a note of where its numbers came from. `cooling.js` keeps the live app's own names and lines word for word, so the check can compare them. No page shows them raw except as lines to look at. `furnace.js` (flame sensor, igniter, gas pressure) and `strips.js` (heat strips, and the air they warm) aren't from the live app: they're the owner's limits from step 5.
-- `js/answers.js`: what this app calls each answer, what to look at, what to pick. `js/words.js`: parts, problems, what the customer reads, the lines on an option.
-- `js/checks.js`: the checks and their questions, in order, and which ones are asked only when they'd change the answer. On the pages a check is called a test. `tests` and `motors` say which ones fit the units on each side, `mark` how each one stands, `HAS` which numbers belong to it, `takeOut` takes one off, and `toRise` makes a split with warmer supply air into the temperature rise.
-- `js/older.js`: a call that Versions 1 to 4 saved or sent, made into one of today's (`v: 2` on a call says it is one). The temperature rise was a part of Gas input then. When both were too far off, the one that wasn't leading comes back as left out, so a finished call never gets a problem it didn't have.
+- `js/answers.js`: what this app calls each answer, what to look at, what to pick, and what's sure. `leaning` tries every value a skipped question could well have, and when the answer comes out different, it leans on that question. A check then has `ask` (the question for Answer it now), or `again` when its numbers have to be read again (Change the numbers), and a fine answer has `leans` (the sentences for its own page). `before` is the way Versions 1 to 4 said it, for old calls. `js/words.js`: parts, problems, what the customer reads, the lines on an option.
+- `js/checks.js`: the checks and their questions, in order, and which ones are asked only when they'd change the answer. On the pages a check is called a test. `tests` and `motors` say which ones fit the units on each side, `hint` the small line under a question, `mark` how each one stands, `HAS` which numbers belong to it, `takeOut` takes one off, and `toRise` makes a split with warmer supply air into the temperature rise.
+- `js/older.js`: a call that Versions 1 to 4 saved or sent, made into one of today's (`v: 2` on a call says it is one). The temperature rise was a part of Gas input then. When both were too far off, the one that wasn't leading comes back as left out, so a finished call never gets a problem it didn't have. It also puts down which answers are another one today (`old` on a system, with the numbers they went by), and which problem's options were there (`old` on the call). `RC.answers.get` gives the old answer as long as those numbers are the same. `LATER` in `js/words.js` has the parts whose Mid-range and Premium lines are new in Version 5.
 - `RC.call.side` in `js/call.js` says Heating or Cooling: what was tapped (`call.side`), else the reason (`side` in `js/rules/job.js`), else the month.
 - `A.takeOff` in `js/app.js` is behind Take this reading out and Take it off this call, and `A.undo` is the call from before, for Put it back. It's only in memory, and any other change drops it.
+- `call.at` is the system the page is about. Opening `#/check/2` turns it, in `moved` in `js/app.js`, so the switch and the page never say two things.
 - Taps share one list of names (`RC.acts`), over every file. A new one must not have a name that's there already.
 - `js/plate.js`: what a model number says (uses the live `js/nomen.js`). `js/hear.js`: numbers said or pasted.
 - `js/reader.js`: the live app's `js/label.js`, not changed. This file tells it which models there are, starts its engine from this app's own copies, and works out where the lines are that it read, for the rings. `js/models.js`: the model numbers from the live `js/specs.js` and nothing else of it. `js/camera.js`: the live scan, with the live app's own limits. `js/pages/plate.js`: the unit's page, scanning, what it read, fixing it, typing it. What was read is in `A.now.plate` until Use it. The photo of the plate is only in memory.
@@ -286,8 +361,9 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - `node app/tests/same-answers.js 6000 11`: random readings on all five refrigerants, capacitors, gas and static against v205's own code. Use another last number each time.
 - `node app/tests/plates.js` and `node app/tests/say.js`: model numbers and spoken readings against the live app, that the plate reader is told the same as there, and that `js/models.js` holds model numbers and nothing else.
 - `node app/tests/limits.js`: every limit of the five tests, right at it, just under and just over, for each brand and with none known, with the words and what's recommended. Also which tests each side has with every pair of units, and which side a call opens on.
-- `node app/tests/heating.js`: the switch and the five tests, tapped through at both sizes. `node app/tests/change.js`: changing a number, taking a reading or a unit off, and Put it back, the same way. Both take part of a name.
-- `node app/tests/older.js 1000 1`: calls that Version 4's own code makes at random (`was()` in `load.js` gets it out of its commit), opened here: saved ones, sent ones, and two devices with one of each. Nothing goes missing and nothing looks new. Use another last number each time.
+- `node app/tests/sure.js 12000 1`: random readings on every test with random questions skipped, and then every answer those could have, tried by the test's own way of thinking and not by `leaning`: no sure answer hangs on one, every line names the right question, and with everything answered it says what the old app says but for the table under Sure, or check first. Use another last number each time. `ALL=1` counts what came up.
+- `node app/tests/heating.js`: the switch and the five tests, tapped through at both sizes. `node app/tests/change.js`: changing a number, taking a reading or a unit off, Put it back, and Answer it now, the same way. Both take part of a name.
+- `node app/tests/older.js 1000 1`: calls that Version 4's own code makes at random (`was()` in `load.js` gets it out of its commit), opened here: saved ones, sent ones, and two devices with one of each. Nothing goes missing, nothing looks new, and every problem and option is still what it was. Use another last number each time.
 - `node app/tests/calls.js`: whole calls tapped through at both sizes. `node app/tests/typing.js`: every field, letter by letter.
 - `node app/tests/scan.js`: made-up plates with a pretend camera and from a photo: right, nearly right, not found, no camera, no signal the first time. `node app/tests/photos.js`: photos, lessons (opened with the laptop's own tool) and a device that runs out of room. Both take part of a name (`'phone, '`, `'near miss'`; all of `scan.js` takes 2 minutes, so run its two sizes side by side), and `PICTURES=<folder outside the repo>` keeps pictures of the pages on the way.
 - `node app/tests/volts.js`: a line with volts is never read as a serial, and a serial beside one still is.
@@ -297,7 +373,7 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - `node app/tests/send.js`: phone to iPad through the pages, on two devices with storage of their own and a pretend share menu: what's in it, what's new, what doesn't match, another call that's open, files it can't use, a full device, what each one learned. It takes part of a name, `PICTURES=`, and `SEED=` for its random ones.
 - `node app/tests/pages.js phone ipad`: opens about 1,250 pages at each size and says what's cut off, covered, squeezed or under 44. `phonefull` is the owner's phone without Chrome's bars, and there What are you checking? may not scroll. Also `ipadtouch`, `small`, `tall`, `sideways`, `standing`, `half`, `typing`, `ipadtyping`. One size takes over a minute, so run three at a time, or a size in two halves with `PART=1/2` and `PART=2/2`. `PICTURES=` works here too, `JUST='photo|plate'` opens only the pages with that in their name, and `SLOW=1` says which ones take long.
 - `node app/tests/saving.js`: tries to lose a call, opens what every published version saved, and sends that from the phone to an iPad. After a publish, add that version and its commit there. `node app/tests/offline.js`: no signal, with the live app opened first, last, or updated later, and a first download that breaks off. It reads a plate and both kinds of screenshot that way too, and a call goes from the phone to the iPad. It takes part of a name. `node app/tests/monkey.js 3000 1 phone`: taps at random, with a pretend camera, made-up photos and screenshots, and a made-up other device that sends files.
-- `node app/tests/ask.js cool suction=118 head=332 outdoor=85`: asks the rules one thing.
+- `node app/tests/ask.js cool suction=118 head=332 outdoor=85`: asks the rules one thing. `skip=filter,coil` skips questions, `out=hp` makes the outdoor unit a heat pump, `in=ah` puts an air handler in, and `in=<model number>` a furnace.
 - Made-up plates are drawn by `drawn.js`, screenshots by `screens.js`, photos by `shots.js`, what the pretend camera sees by `film.js`, and random calls by `house.js`. `tap.js` and `serve.js` are shared by the rest. The iPad sizes pretend to be an iPad (`APPLE` in `tap.js`). What are you checking? opens by the month, so `tap` turns the switch by itself when a test is on the other side.
 - There's no Safari here. Everything was checked in Chrome's engine at the iPad's size, so what's special to an iPad needs a look on the real one: its keyboard, the microphone, the camera, its photo menu, the Paste button it shows at the finger, picking a file, the PDF that opens by itself, the home-screen icon, and no signal. There's no real share menu and no Quick Share here either.
 
@@ -367,14 +443,26 @@ They need Node and Playwright, which Claude's cloud computer has and the owner's
 - **Condenser and air handler** is electric heat. With a heat pump and no indoor unit yet, both the heat strips and the gas furnace's tests can be found: the strips on the page, the furnace's behind More tests.
 - **A test never moves on the page** because it was taken. What was taken on a unit that's off the call now is still on Readings, and can be changed or taken out there.
 - **A capacitor's mark** on What are you checking? is the worst one of its motors, and Airflow's goes by its zones too.
-- **What a skipped question did.** The kind of gas counts as natural gas and the meter's dial as 1 foot when they're skipped. See the numbers says so. Gas input goes by natural gas's heat, also with Propane picked for the gas pressure.
+- **What a skipped question did.** The kind of gas counts as natural gas and the meter's dial as 1 foot when they're skipped. See the numbers says so, and so does a fine answer's own page. (Since the fixes a problem that leans on one is check first.)
 - **Nothing was found for a brand:** the answer says it goes by what's normal on any furnace. The same when the furnace's brand isn't on the call.
 - **A split with warmer supply air,** typed or said, turns into the temperature rise, and the app goes on with the range on the plate. A rise with colder supply air says Air was read in cooling, and to read it again with the heat on.
 - **What does it show?** lists the tests of the side the switch is on, and the rest of them behind More tests.
 - **Put it back** brings the whole call back as it was, its photo too. It's gone after anything else: another page, another change, or closing the app. Taking something off and putting it back is nothing new to send.
 - **Both sides of a capacitor** from See the numbers can be changed on one page. Take this reading out takes one side at a time.
 - **Names added while building** (ask before changing any approved name): Air was read in cooling, Need the flame signal, Need its ohms, Need the gas pressure, Need its size, volts and amps. And the short notes on the answers in `js/answers.js`, like "The inlet pressure isn't in, so this is only the manifold."
-- **The makers' documents** couldn't be opened where this was built. What a web search shows of them says the same as the owner's list. Two were never seen: Lennox's inlet pressures, and Goodman's RS6612022R1 itself, only a sister guide of it.
+- **The makers' documents** couldn't be opened where this was built. The owner opened them on 27 December 2026, and they say the same as the list. Goodman's MH95 manual, page 32, for where static is read, is from the owner too.
+
+## Settled while fixing Version 5
+
+- **Which question is named** when more than one was skipped: the first one, in the order they're asked. After that answer the next one comes up, if it still matters. When nothing was skipped but a question isn't in yet, the line says so: The liquid line temp isn't in yet, and that could change this.
+- **The inlet was skipped** and the manifold is off, but not by enough for low fire: Check the gas pressure, and Answer it now opens the inlet.
+- **An inlet that's only off for some brands** never hides a manifold that's off for sure. It's one of the lines to look at then.
+- **Gas input** goes by natural gas or propane from Gas pressure. When it was never said, a reading that's off asks for it, and a fine one says Counted as natural gas. See the numbers has a row for it. With the meter on propane it's a gray check.
+- **What a plate says counts as said:** one speed from the model number is enough for the compressor.
+- **A filter or coil drop that's more than all of the static on its side** can't be right: The filter's pressure drop is more than all of the return static. One of those two is off. It's Check why static is high, with Change the numbers.
+- **A fine Pressures** also says when the line temps, the nameplate RLA or the running amps were skipped, because then those weren't checked. A fine Airflow says it about the filter, and The bypass keeps up about the supply air.
+- **Temperature rise** only goes by what the meter said when nothing about the meter was skipped.
+- **Names added** (ask before changing any): Check why head pressure is high, Check the filter, Check the evaporator coil, Is it on low fire?, and Are all the strips on? are the owner's. The sentences under them in `js/answers.js` that aren't in the owner's list are in the same style.
 
 ## Know this before testing on a device
 
