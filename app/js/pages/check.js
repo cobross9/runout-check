@@ -36,7 +36,7 @@
   // and a test that only shows numbers from its own page, which has them too
   A.numbersAt = (si, id) => `#/about/${si + 1}.${id}/numbers`;
   const numbersOf = A.numbersOf = (si, id) => { const own = A.numbersAt(si, id); return RC.nav.last(own, `#/about/${si + 1}.${id}`, ...(/^capf?$/.test(id) ? [`#/about/${si + 1}.cap/both`] : [])) || own; };
-  // Answer it now, on a check-first, opens the question it hangs on, and after that it goes back there
+  // Answer it now, on a check-first, opens the one question it hangs on, and after that it goes right back there
   const answering = () => { const b = RC.nav.before(); return b.startsWith('#/about/') ? b : ''; };
   // what's typed stays beside the call until Next puts it in
   const typed = (at, s, f) => A.now.num && A.now.num.at === at ? A.now.num.v : s.v[f] === undefined ? '' : String(s.v[f]);
@@ -100,6 +100,8 @@
     A.now.num = null; if (C.has(v)) A.typedFrom(si, id, f);
     if (warm) return risen(si, n);
     if (how === 'fix') return A.more(n, id) || RC.nav.back(numbersOf(si, id));
+    // Answer it now was for this one question. The answer it goes back to says when there's another one
+    const asked = how === 'ask' && answering(); if (asked) return RC.nav.back(asked);
     const flow = C.flow(s, id), from = flow.includes(f) ? flow.indexOf(f) : before.indexOf(f);
     if (how === 'missing') {
       // what's left of this check first, then what was missing after it
@@ -112,7 +114,7 @@
     if (A.more(n, id)) return;
     if (!s.did[id]) return RC.nav.go(anything() ? '#/found' : '#/check/' + n);
     A.now.far = Math.max(0, A.list().findIndex(x => x.si === si && x.checks.includes(id)));
-    const asked = answering(); if (asked) RC.nav.back(asked); else RC.nav.go(A.open(si, id));
+    RC.nav.go(A.open(si, id));
   };
 
   // ---- say them: several readings in one go, checked before they go in
